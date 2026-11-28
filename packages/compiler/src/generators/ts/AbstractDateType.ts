@@ -16,14 +16,14 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
   override readonly conversionFunction: Maybe<AbstractTypedLiteralType.ConversionFunction> =
     Maybe.empty();
   override readonly equalsFunction = new BuiltinCallable(
-    this.reusables.snippets.dateEquals,
+    this.reusables.snippets.Date_equals,
   );
   override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.filterDate,
+    this.reusables.snippets.Date_filter_,
   );
-  override readonly filterType = code`${this.reusables.snippets.DateFilter}`;
+  override readonly filterType = code`${this.reusables.snippets.Date_Filter}`;
   override readonly fromJsonValueFunction = new BuiltinCallable(
-    this.reusables.snippets.dateFromJsonString,
+    this.reusables.snippets.Date_fromJsonString,
   );
   override readonly jsTypes = [
     {
@@ -32,7 +32,7 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
     },
   ] as const;
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
-    this.reusables.snippets.dateSparqlWherePatterns,
+    this.reusables.snippets.Date_sparqlWherePatterns,
   );
 
   @Memoize()
@@ -46,7 +46,7 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
   override get schema(): SchemaObject<SchemaObject.BuiltinType> {
     return new SchemaObject({
       properties: super.schema.properties,
-      type: new SchemaObject.BuiltinType(this.reusables.snippets.DateSchema),
+      type: new SchemaObject.BuiltinType(this.reusables.snippets.Date_Schema),
       variable: super.schema.variable,
     });
   }

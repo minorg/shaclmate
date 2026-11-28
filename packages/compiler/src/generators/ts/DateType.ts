@@ -8,25 +8,25 @@ import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class DateType extends AbstractDateType {
   override readonly fromJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.dateFromJsonObject,
+    this.reusables.snippets.Date_fromJsonObject,
   );
   override readonly fromRdfResourceValuesFunction = new BuiltinCallable(
-    this.reusables.snippets.dateFromRdfResourceValues,
+    this.reusables.snippets.Date_fromRdfResourceValues,
   );
   override readonly graphqlType = new DateTimeType.GraphqlType(
     code`${this.reusables.imports.GraphQLDate}`,
     this.reusables,
   );
   override readonly hashFunction = new BuiltinCallable(
-    this.reusables.snippets.hashDate,
+    this.reusables.snippets.Date_hash,
   );
   override readonly kind = "Date";
   protected override readonly jsonStringFormat = "date";
   override readonly toJsonValueFunction = new BuiltinCallable(
-    this.reusables.snippets.dateToJsonString,
+    this.reusables.snippets.Date_toJsonString,
   );
   override readonly toJsonObjectFunction = new BuiltinCallable(
-    code`${this.reusables.snippets.dateToJsonObject}(${this.rdfjsTermExpression(this.datatype)})`,
+    code`${this.reusables.snippets.Date_toJsonObject}(${this.rdfjsTermExpression(this.datatype)})`,
   );
 
   override valueExpression(literal: Date | Literal): Code {

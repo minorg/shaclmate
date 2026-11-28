@@ -52,8 +52,24 @@ import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boole
 import { snippets_CollectionFilter } from "./_snippets/snippets_CollectionFilter.js";
 import { snippets_CollectionSchema } from "./_snippets/snippets_CollectionSchema.js";
 import { snippets_ConversionFunction } from "./_snippets/snippets_ConversionFunction.js";
-import { snippets_DateFilter } from "./_snippets/snippets_DateFilter.js";
-import { snippets_DateSchema } from "./_snippets/snippets_DateSchema.js";
+import { snippets_DateTime_fromJsonObject } from "./_snippets/snippets_DateTime_fromJsonObject.js";
+import { snippets_DateTime_fromRdfResourceValues } from "./_snippets/snippets_DateTime_fromRdfResourceValues.js";
+import { snippets_DateTime_hash } from "./_snippets/snippets_DateTime_hash.js";
+import { snippets_DateTime_jsonSchema } from "./_snippets/snippets_DateTime_jsonSchema.js";
+import { snippets_DateTime_toJsonString } from "./_snippets/snippets_DateTime_toJsonString.js";
+import { snippets_Date_Filter } from "./_snippets/snippets_Date_Filter.js";
+import { snippets_Date_Schema } from "./_snippets/snippets_Date_Schema.js";
+import { snippets_Date_equals } from "./_snippets/snippets_Date_equals.js";
+import { snippets_Date_filter_ } from "./_snippets/snippets_Date_filter_.js";
+import { snippets_Date_fromJsonObject } from "./_snippets/snippets_Date_fromJsonObject.js";
+import { snippets_Date_fromJsonString } from "./_snippets/snippets_Date_fromJsonString.js";
+import { snippets_Date_fromRdfResourceValues } from "./_snippets/snippets_Date_fromRdfResourceValues.js";
+import { snippets_Date_hash } from "./_snippets/snippets_Date_hash.js";
+import { snippets_Date_jsonSchema } from "./_snippets/snippets_Date_jsonSchema.js";
+import { snippets_Date_sparqlWherePatterns } from "./_snippets/snippets_Date_sparqlWherePatterns.js";
+import { snippets_Date_toIsoDateString } from "./_snippets/snippets_Date_toIsoDateString.js";
+import { snippets_Date_toJsonObject } from "./_snippets/snippets_Date_toJsonObject.js";
+import { snippets_Date_toJsonString } from "./_snippets/snippets_Date_toJsonString.js";
 import { snippets_DefaultValueSchema } from "./_snippets/snippets_DefaultValueSchema.js";
 import { snippets_EqualsFunction } from "./_snippets/snippets_EqualsFunction.js";
 import { snippets_EqualsResult } from "./_snippets/snippets_EqualsResult.js";
@@ -145,18 +161,6 @@ import { snippets_convertToMutableList } from "./_snippets/snippets_convertToMut
 import { snippets_convertToMutableScalarSet } from "./_snippets/snippets_convertToMutableScalarSet.js";
 import { snippets_convertToScalarSet } from "./_snippets/snippets_convertToScalarSet.js";
 import { snippets_convertWithDefaultValue } from "./_snippets/snippets_convertWithDefaultValue.js";
-import { snippets_dateEquals } from "./_snippets/snippets_dateEquals.js";
-import { snippets_dateFromJsonObject } from "./_snippets/snippets_dateFromJsonObject.js";
-import { snippets_dateFromJsonString } from "./_snippets/snippets_dateFromJsonString.js";
-import { snippets_dateFromRdfResourceValues } from "./_snippets/snippets_dateFromRdfResourceValues.js";
-import { snippets_dateJsonSchema } from "./_snippets/snippets_dateJsonSchema.js";
-import { snippets_dateSparqlWherePatterns } from "./_snippets/snippets_dateSparqlWherePatterns.js";
-import { snippets_dateTimeFromJsonObject } from "./_snippets/snippets_dateTimeFromJsonObject.js";
-import { snippets_dateTimeFromRdfResourceValues } from "./_snippets/snippets_dateTimeFromRdfResourceValues.js";
-import { snippets_dateTimeJsonSchema } from "./_snippets/snippets_dateTimeJsonSchema.js";
-import { snippets_dateTimeToJsonString } from "./_snippets/snippets_dateTimeToJsonString.js";
-import { snippets_dateToJsonObject } from "./_snippets/snippets_dateToJsonObject.js";
-import { snippets_dateToJsonString } from "./_snippets/snippets_dateToJsonString.js";
 import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_deduplicateSparqlPatterns.js";
 import { snippets_defaultValueFromJsonObject } from "./_snippets/snippets_defaultValueFromJsonObject.js";
 import { snippets_defaultValueFromJsonValue } from "./_snippets/snippets_defaultValueFromJsonValue.js";
@@ -164,7 +168,6 @@ import { snippets_defaultValueFromRdfResourceValues } from "./_snippets/snippets
 import { snippets_defaultValueSparqlWherePatterns } from "./_snippets/snippets_defaultValueSparqlWherePatterns.js";
 import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
-import { snippets_filterDate } from "./_snippets/snippets_filterDate.js";
 import { snippets_filterIri } from "./_snippets/snippets_filterIri.js";
 import { snippets_filterLiteral } from "./_snippets/snippets_filterLiteral.js";
 import { snippets_filterMaybe } from "./_snippets/snippets_filterMaybe.js";
@@ -174,8 +177,6 @@ import { snippets_filterTerm } from "./_snippets/snippets_filterTerm.js";
 import { snippets_floatFromJsonNumber } from "./_snippets/snippets_floatFromJsonNumber.js";
 import { snippets_floatFromJsonObject } from "./_snippets/snippets_floatFromJsonObject.js";
 import { snippets_floatFromRdfResourceValues } from "./_snippets/snippets_floatFromRdfResourceValues.js";
-import { snippets_hashDate } from "./_snippets/snippets_hashDate.js";
-import { snippets_hashDateTime } from "./_snippets/snippets_hashDateTime.js";
 import { snippets_hashMaybe } from "./_snippets/snippets_hashMaybe.js";
 import { snippets_hashNumeric } from "./_snippets/snippets_hashNumeric.js";
 import { snippets_hashString } from "./_snippets/snippets_hashString.js";
@@ -253,7 +254,6 @@ import { snippets_termLikeFromRdfResourceValues } from "./_snippets/snippets_ter
 import { snippets_termSchemaSparqlPatterns } from "./_snippets/snippets_termSchemaSparqlPatterns.js";
 import { snippets_termSparqlWherePatterns } from "./_snippets/snippets_termSparqlWherePatterns.js";
 import { snippets_termToJsonObject } from "./_snippets/snippets_termToJsonObject.js";
-import { snippets_toIsoDateString } from "./_snippets/snippets_toIsoDateString.js";
 import { snippets_typedLiteralToJsonObject } from "./_snippets/snippets_typedLiteralToJsonObject.js";
 import { snippets_validateMaybe } from "./_snippets/snippets_validateMaybe.js";
 import { snippets_validateMutableArray } from "./_snippets/snippets_validateMutableArray.js";
@@ -526,13 +526,93 @@ export class Snippets {
   }
 
   @Memoize()
-  get DateFilter(): Snippet {
-    return this.snippet(snippets_DateFilter);
+  get DateTime_fromJsonObject(): Snippet {
+    return this.snippet(snippets_DateTime_fromJsonObject);
   }
 
   @Memoize()
-  get DateSchema(): Snippet {
-    return this.snippet(snippets_DateSchema);
+  get DateTime_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_DateTime_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get DateTime_hash(): Snippet {
+    return this.snippet(snippets_DateTime_hash);
+  }
+
+  @Memoize()
+  get DateTime_jsonSchema(): Snippet {
+    return this.snippet(snippets_DateTime_jsonSchema);
+  }
+
+  @Memoize()
+  get DateTime_toJsonString(): Snippet {
+    return this.snippet(snippets_DateTime_toJsonString);
+  }
+
+  @Memoize()
+  get Date_Filter(): Snippet {
+    return this.snippet(snippets_Date_Filter);
+  }
+
+  @Memoize()
+  get Date_Schema(): Snippet {
+    return this.snippet(snippets_Date_Schema);
+  }
+
+  @Memoize()
+  get Date_equals(): Snippet {
+    return this.snippet(snippets_Date_equals);
+  }
+
+  @Memoize()
+  get Date_filter_(): Snippet {
+    return this.snippet(snippets_Date_filter_);
+  }
+
+  @Memoize()
+  get Date_fromJsonObject(): Snippet {
+    return this.snippet(snippets_Date_fromJsonObject);
+  }
+
+  @Memoize()
+  get Date_fromJsonString(): Snippet {
+    return this.snippet(snippets_Date_fromJsonString);
+  }
+
+  @Memoize()
+  get Date_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_Date_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get Date_hash(): Snippet {
+    return this.snippet(snippets_Date_hash);
+  }
+
+  @Memoize()
+  get Date_jsonSchema(): Snippet {
+    return this.snippet(snippets_Date_jsonSchema);
+  }
+
+  @Memoize()
+  get Date_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_Date_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get Date_toIsoDateString(): Snippet {
+    return this.snippet(snippets_Date_toIsoDateString);
+  }
+
+  @Memoize()
+  get Date_toJsonObject(): Snippet {
+    return this.snippet(snippets_Date_toJsonObject);
+  }
+
+  @Memoize()
+  get Date_toJsonString(): Snippet {
+    return this.snippet(snippets_Date_toJsonString);
   }
 
   @Memoize()
@@ -991,66 +1071,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get dateEquals(): Snippet {
-    return this.snippet(snippets_dateEquals);
-  }
-
-  @Memoize()
-  get dateFromJsonObject(): Snippet {
-    return this.snippet(snippets_dateFromJsonObject);
-  }
-
-  @Memoize()
-  get dateFromJsonString(): Snippet {
-    return this.snippet(snippets_dateFromJsonString);
-  }
-
-  @Memoize()
-  get dateFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_dateFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get dateJsonSchema(): Snippet {
-    return this.snippet(snippets_dateJsonSchema);
-  }
-
-  @Memoize()
-  get dateSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_dateSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get dateTimeFromJsonObject(): Snippet {
-    return this.snippet(snippets_dateTimeFromJsonObject);
-  }
-
-  @Memoize()
-  get dateTimeFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_dateTimeFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get dateTimeJsonSchema(): Snippet {
-    return this.snippet(snippets_dateTimeJsonSchema);
-  }
-
-  @Memoize()
-  get dateTimeToJsonString(): Snippet {
-    return this.snippet(snippets_dateTimeToJsonString);
-  }
-
-  @Memoize()
-  get dateToJsonObject(): Snippet {
-    return this.snippet(snippets_dateToJsonObject);
-  }
-
-  @Memoize()
-  get dateToJsonString(): Snippet {
-    return this.snippet(snippets_dateToJsonString);
-  }
-
-  @Memoize()
   get deduplicateSparqlPatterns(): Snippet {
     return this.snippet(snippets_deduplicateSparqlPatterns);
   }
@@ -1083,11 +1103,6 @@ export class Snippets {
   @Memoize()
   get errorToProblemDetailsJson(): Snippet {
     return this.snippet(snippets_errorToProblemDetailsJson);
-  }
-
-  @Memoize()
-  get filterDate(): Snippet {
-    return this.snippet(snippets_filterDate);
   }
 
   @Memoize()
@@ -1133,16 +1148,6 @@ export class Snippets {
   @Memoize()
   get floatFromRdfResourceValues(): Snippet {
     return this.snippet(snippets_floatFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get hashDate(): Snippet {
-    return this.snippet(snippets_hashDate);
-  }
-
-  @Memoize()
-  get hashDateTime(): Snippet {
-    return this.snippet(snippets_hashDateTime);
   }
 
   @Memoize()
@@ -1528,11 +1533,6 @@ export class Snippets {
   @Memoize()
   get termToJsonObject(): Snippet {
     return this.snippet(snippets_termToJsonObject);
-  }
-
-  @Memoize()
-  get toIsoDateString(): Snippet {
-    return this.snippet(snippets_toIsoDateString);
   }
 
   @Memoize()
