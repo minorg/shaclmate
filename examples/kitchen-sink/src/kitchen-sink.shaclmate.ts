@@ -949,100 +949,6 @@ const $convertToLangString: $ConversionFunction<Literal, Literal> = (value) => {
   return Either.of(value);
 };
 
-function $convertToLazy<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $Lazy<PartialT, ResolvedT> | ResolvedT,
-  $Lazy<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (value instanceof $Lazy) {
-      return Either.of(value);
-    }
-
-    const resolved = value as ResolvedT;
-    return Either.of(
-      new $Lazy({
-        partial: resolvedToPartial(resolved),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToLazyOption<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
-  $LazyOption<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (value instanceof $LazyOption) {
-      return Either.of(value);
-    }
-
-    let extractedValue: PartialT | ResolvedT | undefined;
-    if (typeof value === "undefined") {
-      extractedValue = value;
-    } else if (Maybe.isMaybe(value)) {
-      extractedValue = value.extract();
-    } else {
-      extractedValue = value;
-    }
-
-    if (typeof extractedValue === "undefined") {
-      return Either.of(
-        new $LazyOption<PartialT, ResolvedT>({
-          partial: Maybe.empty(),
-          resolver: async () => {
-            throw new Error("should never be called");
-          },
-        }),
-      );
-    }
-
-    const resolved = extractedValue as ResolvedT;
-    return Either.of(
-      new $LazyOption({
-        partial: Maybe.of(resolvedToPartial(resolved)),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToLazySet<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazySet<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined,
-  $LazySet<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (typeof value === "undefined") {
-      return Either.of(
-        new $LazySet<PartialT, ResolvedT>({
-          partials: [],
-          resolver: async () => Right([]),
-        }),
-      );
-    }
-
-    if (value instanceof $LazySet) {
-      return Either.of(value);
-    }
-
-    const resolved = (
-      Array.isArray(value) ? value : [value]
-    ) as readonly ResolvedT[];
-    return Either.of(
-      new $LazySet<PartialT, ResolvedT>({
-        partials: resolved.map(resolvedToPartial),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
 function $convertToList<
   DefaultNamespaceT extends NamespaceBuilder,
   ItemSourceT,
@@ -2252,6 +2158,29 @@ export class $Lazy<PartialT, ResolvedT> {
   }
 }
 
+export namespace $Lazy {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    $Lazy<PartialT, ResolvedT> | ResolvedT,
+    $Lazy<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (value instanceof $Lazy) {
+        return Either.of(value);
+      }
+
+      const resolved = value as ResolvedT;
+      return Either.of(
+        new $Lazy({
+          partial: resolvedToPartial(resolved),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
+  }
+}
+
 /**
  * Type of lazy properties that return a single optional value. This is a class instead of an interface so it can be instanceof'd elsewhere.
  */
@@ -2303,6 +2232,49 @@ export class $LazyOption<PartialT, ResolvedT> {
     return (await this.resolver(this.partial.unsafeCoerce(), options)).map(
       Maybe.of,
     );
+  }
+}
+
+export namespace $LazyOption {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
+    $LazyOption<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (value instanceof $LazyOption) {
+        return Either.of(value);
+      }
+
+      let extractedValue: PartialT | ResolvedT | undefined;
+      if (typeof value === "undefined") {
+        extractedValue = value;
+      } else if (Maybe.isMaybe(value)) {
+        extractedValue = value.extract();
+      } else {
+        extractedValue = value;
+      }
+
+      if (typeof extractedValue === "undefined") {
+        return Either.of(
+          new $LazyOption<PartialT, ResolvedT>({
+            partial: Maybe.empty(),
+            resolver: async () => {
+              throw new Error("should never be called");
+            },
+          }),
+        );
+      }
+
+      const resolved = extractedValue as ResolvedT;
+      return Either.of(
+        new $LazyOption({
+          partial: Maybe.of(resolvedToPartial(resolved)),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
   }
 }
 
@@ -2370,6 +2342,43 @@ export class $LazySet<PartialT, ResolvedT> {
     return await this.resolver(this.partials.slice(offset, offset + limit), {
       preferredLanguages: options?.preferredLanguages,
     });
+  }
+}
+
+export namespace $LazySet {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    | $LazySet<PartialT, ResolvedT>
+    | readonly ResolvedT[]
+    | ResolvedT
+    | undefined,
+    $LazySet<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (typeof value === "undefined") {
+        return Either.of(
+          new $LazySet<PartialT, ResolvedT>({
+            partials: [],
+            resolver: async () => Right([]),
+          }),
+        );
+      }
+
+      if (value instanceof $LazySet) {
+        return Either.of(value);
+      }
+
+      const resolved = (
+        Array.isArray(value) ? value : [value]
+      ) as readonly ResolvedT[];
+      return Either.of(
+        new $LazySet<PartialT, ResolvedT>({
+          partials: resolved.map(resolvedToPartial),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
   }
 }
 
@@ -37174,7 +37183,7 @@ export namespace LazyPropertiesStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LazyPropertiesStruct" as const),
-      optionalLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazyOption<
+      optionalLazyToResolvedBlankNodeOrIriIdentifier: $LazyOption.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37183,24 +37192,22 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      optionalLazyToResolvedDiscriminatedUnion: $convertToLazyOption<
+      optionalLazyToResolvedDiscriminatedUnion: $LazyOption.convert<
         $DefaultPartial,
         LazilyResolvedDiscriminatedUnion
       >($DefaultPartial.createUnsafe)(
         parameters.optionalLazyToResolvedDiscriminatedUnion,
         { defaultNamespace: parameters.$defaultNamespace },
       ),
-      optionalLazyToResolvedIriIdentifier: $convertToLazyOption<
+      optionalLazyToResolvedIriIdentifier: $LazyOption.convert<
         $NamedDefaultPartial,
         LazilyResolvedIriIdentifierStruct
       >($NamedDefaultPartial.createUnsafe)(
         parameters.optionalLazyToResolvedIriIdentifier,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
+        { defaultNamespace: parameters.$defaultNamespace },
       ),
       optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion:
-        $convertToLazyOption<
+        $LazyOption.convert<
           PartialDiscriminatedUnion,
           LazilyResolvedDiscriminatedUnion
         >((resolved: LazilyResolvedDiscriminatedUnion) => {
@@ -37219,7 +37226,7 @@ export namespace LazyPropertiesStruct {
             defaultNamespace: parameters.$defaultNamespace,
           },
         ),
-      optionalPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazyOption<
+      optionalPartialToResolvedBlankNodeOrIriIdentifier: $LazyOption.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(
@@ -37228,16 +37235,14 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      optionalPartialToResolvedDiscriminatedUnion: $convertToLazyOption<
+      optionalPartialToResolvedDiscriminatedUnion: $LazyOption.convert<
         PartialStruct,
         LazilyResolvedDiscriminatedUnion
       >(PartialStruct.createUnsafe)(
         parameters.optionalPartialToResolvedDiscriminatedUnion,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
+        { defaultNamespace: parameters.$defaultNamespace },
       ),
-      requiredLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazy<
+      requiredLazyToResolvedBlankNodeOrIriIdentifier: $Lazy.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37246,7 +37251,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      requiredPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazy<
+      requiredPartialToResolvedBlankNodeOrIriIdentifier: $Lazy.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(
@@ -37255,7 +37260,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      setLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazySet<
+      setLazyToResolvedBlankNodeOrIriIdentifier: $LazySet.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37264,7 +37269,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      setPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazySet<
+      setPartialToResolvedBlankNodeOrIriIdentifier: $LazySet.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(

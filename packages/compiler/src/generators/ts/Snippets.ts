@@ -85,8 +85,11 @@ import { snippets_LangStringJsonObject } from "./_snippets/snippets_LangStringJs
 import { snippets_LangStringSchema } from "./_snippets/snippets_LangStringSchema.js";
 import { snippets_Lazy } from "./_snippets/snippets_Lazy.js";
 import { snippets_LazyOption } from "./_snippets/snippets_LazyOption.js";
+import { snippets_LazyOption_convert } from "./_snippets/snippets_LazyOption_convert.js";
 import { snippets_LazySchema } from "./_snippets/snippets_LazySchema.js";
 import { snippets_LazySet } from "./_snippets/snippets_LazySet.js";
+import { snippets_LazySet_convert } from "./_snippets/snippets_LazySet_convert.js";
+import { snippets_Lazy_convert } from "./_snippets/snippets_Lazy_convert.js";
 import { snippets_LiteralFilter } from "./_snippets/snippets_LiteralFilter.js";
 import { snippets_LiteralJsonObject } from "./_snippets/snippets_LiteralJsonObject.js";
 import { snippets_LiteralSchema } from "./_snippets/snippets_LiteralSchema.js";
@@ -134,9 +137,6 @@ import { snippets_convertToIriIdentifierProperty } from "./_snippets/snippets_co
 import { snippets_convertToIriLiteral } from "./_snippets/snippets_convertToIriLiteral.js";
 import { snippets_convertToIriLiteralIdentifierProperty } from "./_snippets/snippets_convertToIriLiteralIdentifierProperty.js";
 import { snippets_convertToLangString } from "./_snippets/snippets_convertToLangString.js";
-import { snippets_convertToLazy } from "./_snippets/snippets_convertToLazy.js";
-import { snippets_convertToLazyOption } from "./_snippets/snippets_convertToLazyOption.js";
-import { snippets_convertToLazySet } from "./_snippets/snippets_convertToLazySet.js";
 import { snippets_convertToList } from "./_snippets/snippets_convertToList.js";
 import { snippets_convertToLiteral } from "./_snippets/snippets_convertToLiteral.js";
 import { snippets_convertToMaybe } from "./_snippets/snippets_convertToMaybe.js";
@@ -691,6 +691,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get LazyOption_convert(): Snippet {
+    return this.snippet(snippets_LazyOption_convert);
+  }
+
+  @Memoize()
   get LazySchema(): Snippet {
     return this.snippet(snippets_LazySchema);
   }
@@ -698,6 +703,16 @@ export class Snippets {
   @Memoize()
   get LazySet(): Snippet {
     return this.snippet(snippets_LazySet);
+  }
+
+  @Memoize()
+  get LazySet_convert(): Snippet {
+    return this.snippet(snippets_LazySet_convert);
+  }
+
+  @Memoize()
+  get Lazy_convert(): Snippet {
+    return this.snippet(snippets_Lazy_convert);
   }
 
   @Memoize()
@@ -933,21 +948,6 @@ export class Snippets {
   @Memoize()
   get convertToLangString(): Snippet {
     return this.snippet(snippets_convertToLangString);
-  }
-
-  @Memoize()
-  get convertToLazy(): Snippet {
-    return this.snippet(snippets_convertToLazy);
-  }
-
-  @Memoize()
-  get convertToLazyOption(): Snippet {
-    return this.snippet(snippets_convertToLazyOption);
-  }
-
-  @Memoize()
-  get convertToLazySet(): Snippet {
-    return this.snippet(snippets_convertToLazySet);
   }
 
   @Memoize()
