@@ -6,7 +6,7 @@ import type { Type } from "../Type.js";
 import type { Typeof } from "../Typeof.js";
 import { code, joinCode } from "../ts-poet-wrapper.js";
 
-export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
+export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
   MemberTypeT extends Type,
 >(
   this: AbstractDiscriminatedUnionType<MemberTypeT>,
@@ -16,7 +16,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
     // Don't consider the member types' conversion functions, since the source types might overlap.
     // Only consider the member types' declared type(s) (e.g., type.jsTypes).
     return Maybe.of({
-      code: code`${this.reusables.snippets.identityConversionFunction}`,
+      code: code`${this.reusables.snippets.identityFromJsFunction}`,
       sourceTypes: this.members.flatMap(({ type }) =>
         type.jsTypes.map((jsType) => ({
           expression: type.expression,
@@ -40,7 +40,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       [AbstractType.FromJsFunction.SourceType, AbstractType.FromJsFunction]
     >();
     for (const member of this.members) {
-      const memberConversionFunction = member.type.fromJsFunction.extract();
+      const memberFromJsFunction = member.type.fromJsFunction.extract();
 
       const memberIdentitySourceType: AbstractType.FromJsFunction.SourceType = {
         expression: member.type.discriminatedType.unsafeCoerce().expression,
@@ -51,12 +51,12 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       };
       memberIdentitySourceTypes.push(memberIdentitySourceType);
 
-      if (!memberConversionFunction) {
+      if (!memberFromJsFunction) {
         // Identity conversion
         continue;
       }
 
-      const memberSourceTypes = memberConversionFunction.sourceTypes;
+      const memberSourceTypes = memberFromJsFunction.sourceTypes;
       invariant(
         memberSourceTypes.length > 1,
         "member type should return Maybe.empty() instead of returning an identity conversion alone",
@@ -94,7 +94,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
         }
         otherMemberConversionsByTypeof.set(memberSourceType.jsType.typeof, [
           memberSourceType,
-          memberConversionFunction,
+          memberFromJsFunction,
         ]);
       }
       invariant(
@@ -121,8 +121,8 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
     case "object": return ${this.reusables.imports.Either}.of(value);
     ${joinCode(
       otherMemberConversions.map(
-        ([otherMemberSourceType, otherMemberConversionFunction]) =>
-          code`case "${otherMemberSourceType.jsType.typeof}": return ${otherMemberConversionFunction.code}(value, options);`,
+        ([otherMemberSourceType, otherMemberFromJsFunction]) =>
+          code`case "${otherMemberSourceType.jsType.typeof}": return ${otherMemberFromJsFunction.code}(value, options);`,
       ),
       { on: "\n" },
     )}

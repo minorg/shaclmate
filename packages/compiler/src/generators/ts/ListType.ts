@@ -63,16 +63,16 @@ export class ListType<
 
   @Memoize()
   override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
-    const itemConversionFunction = this.itemType.fromJsFunction.orDefault(
-      this.itemConversionFunctionDefault,
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
 
     return Maybe.of({
-      code: code`${this._mutable ? this.reusables.snippets.MutableList_convert : this.reusables.snippets.List_convert}(${itemConversionFunction.code})`,
+      code: code`${this._mutable ? this.reusables.snippets.MutableList_convert : this.reusables.snippets.List_convert}(${itemFromJsFunction.code})`,
       sourceTypes: [
         {
           expression: code`readonly (${joinCode(
-            itemConversionFunction.sourceTypes.map(
+            itemFromJsFunction.sourceTypes.map(
               (itemSourceType) => code`${itemSourceType.expression}`,
             ),
             { on: " | " },

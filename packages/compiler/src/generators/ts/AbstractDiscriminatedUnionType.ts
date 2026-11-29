@@ -1,11 +1,11 @@
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-import { AbstractDiscriminatedUnionType_conversionFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_conversionFunction.js";
 import type { AbstractDiscriminatedUnionType_Discriminant } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_Discriminant.js";
 import { AbstractDiscriminatedUnionType_equalsFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_equalsFunction.js";
 import { AbstractDiscriminatedUnionType_filterFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_filterFunction.js";
 import { AbstractDiscriminatedUnionType_filterTypeExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_filterTypeExpression.js";
+import { AbstractDiscriminatedUnionType_fromJsFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_fromJsFunction.js";
 import { AbstractDiscriminatedUnionType_fromJsonObjectFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_fromJsonObjectFunction.js";
 import { AbstractDiscriminatedUnionType_fromRdfResourceValuesFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_fromRdfResourceValuesFunction.js";
 import { AbstractDiscriminatedUnionType_hashFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_hashFunction.js";
@@ -202,18 +202,18 @@ export abstract class AbstractDiscriminatedUnionType<
 
   @Memoize()
   override get fromJsFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
-    if (this.conversionFunctionExpression.isNothing()) {
-      return this.conversionFunctionExpression;
+    if (this.fromJsFunctionExpression.isNothing()) {
+      return this.fromJsFunctionExpression;
     }
 
     return this.name
       .map((name) =>
         Maybe.of({
           code: code`${name}.fromJs`,
-          sourceTypes: this.conversionFunctionExpression.extract()!.sourceTypes,
+          sourceTypes: this.fromJsFunctionExpression.extract()!.sourceTypes,
         }),
       )
-      .orDefault(this.conversionFunctionExpression);
+      .orDefault(this.fromJsFunctionExpression);
   }
 
   @Memoize()
@@ -378,10 +378,8 @@ export abstract class AbstractDiscriminatedUnionType<
   }
 
   @Memoize()
-  private get conversionFunctionExpression(): Maybe<AbstractCompoundType.FromJsFunction> {
-    return AbstractDiscriminatedUnionType_conversionFunctionExpression.call(
-      this,
-    );
+  private get fromJsFunctionExpression(): Maybe<AbstractCompoundType.FromJsFunction> {
+    return AbstractDiscriminatedUnionType_fromJsFunctionExpression.call(this);
   }
 
   protected override staticModuleDeclarations(
@@ -391,7 +389,7 @@ export abstract class AbstractDiscriminatedUnionType<
       ...super.staticModuleDeclarations(name),
     };
 
-    this.conversionFunctionExpression.ifJust((fromJsFunction) => {
+    this.fromJsFunctionExpression.ifJust((fromJsFunction) => {
       staticModuleDeclarations["fromJs"] =
         code`export const fromJs = ${fromJsFunction.code};`;
     });

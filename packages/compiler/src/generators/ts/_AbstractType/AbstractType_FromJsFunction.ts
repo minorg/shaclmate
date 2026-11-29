@@ -2,12 +2,12 @@ import { codeEquals } from "../codeEquals.js";
 import type { Code } from "../ts-poet-wrapper.js";
 import { AbstractType_JsType } from "./AbstractType_JsType.js";
 
-export interface AbstractType_ConversionFunction {
+export interface AbstractType_FromJsFunction {
   readonly code: Code;
-  readonly sourceTypes: AbstractType_ConversionFunction.SourceType[];
+  readonly sourceTypes: AbstractType_FromJsFunction.SourceType[];
 }
 
-export namespace AbstractType_ConversionFunction {
+export namespace AbstractType_FromJsFunction {
   export interface SourceType {
     readonly expression: Code;
     readonly jsType: AbstractType_JsType;

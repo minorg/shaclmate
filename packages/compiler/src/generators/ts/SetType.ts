@@ -48,8 +48,8 @@ export class SetType<
 
   @Memoize()
   override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
-    const itemConversionFunction = this.itemType.fromJsFunction.orDefault(
-      this.itemConversionFunctionDefault,
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
 
     let fromJsFunction: Snippet;
@@ -57,7 +57,7 @@ export class SetType<
       [];
 
     if (
-      itemConversionFunction.sourceTypes.some(
+      itemFromJsFunction.sourceTypes.some(
         (sourceType) =>
           sourceType.jsType.typeof === "object" &&
           sourceType.jsType.instanceof === "Array",
@@ -71,13 +71,13 @@ export class SetType<
         ? this.reusables.snippets.convertToMutableScalarSet
         : this.reusables.snippets.convertToScalarSet;
       // Convert from a single item
-      sourceTypes.push(...itemConversionFunction.sourceTypes);
+      sourceTypes.push(...itemFromJsFunction.sourceTypes);
     }
 
     // Convert from an array of items
     sourceTypes.push({
       expression: code`readonly (${joinCode(
-        itemConversionFunction.sourceTypes.map(
+        itemFromJsFunction.sourceTypes.map(
           (itemSourceType) => code`${itemSourceType.expression}`,
         ),
         { on: " | " },
@@ -94,7 +94,7 @@ export class SetType<
     }
 
     return Maybe.of({
-      code: code`${fromJsFunction}(${itemConversionFunction.code})`,
+      code: code`${fromJsFunction}(${itemFromJsFunction.code})`,
       sourceTypes,
     });
   }
