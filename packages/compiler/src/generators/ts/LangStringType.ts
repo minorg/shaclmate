@@ -16,7 +16,7 @@ export class LangStringType extends AbstractLiteralType {
 
   override readonly conversionFunction: Maybe<AbstractLiteralType.ConversionFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.convertToLangString}`,
+      code: code`${this.reusables.snippets.LangString_convert}`,
       sourceTypes: [
         {
           expression: code`${this.reusables.imports.Literal}`,
@@ -29,11 +29,11 @@ export class LangStringType extends AbstractLiteralType {
   );
   override readonly filterType = code`${this.reusables.snippets.LiteralFilter}`;
   override readonly fromJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.langStringFromJsonObject,
+    this.reusables.snippets.LangString_fromJsonObject,
   );
   override readonly fromJsonValueFunction = this.fromJsonObjectFunction;
   override readonly fromRdfResourceValuesFunction = new BuiltinCallable(
-    this.reusables.snippets.langStringFromRdfResourceValues,
+    this.reusables.snippets.LangString_fromRdfResourceValues,
   );
   override readonly jsTypes = [
     { instanceof: "Object", typeof: "object" },
@@ -48,8 +48,8 @@ export class LangStringType extends AbstractLiteralType {
       },
       {
         snippets: {
-          expression: code`${this.reusables.snippets.LangStringJsonObject}`,
-          schema: code`${this.reusables.snippets.LangStringJsonObject}.schema`,
+          expression: code`${this.reusables.snippets.LangString_JsonObject}`,
+          schema: code`${this.reusables.snippets.LangString_JsonObject}.schema`,
         },
       },
     );
@@ -57,11 +57,11 @@ export class LangStringType extends AbstractLiteralType {
     this.jsonObjectType;
   override readonly kind = "LangString";
   override readonly toJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.langStringToJsonObject,
+    this.reusables.snippets.LangString_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
-    this.reusables.snippets.langStringSparqlWherePatterns,
+    this.reusables.snippets.LangString_sparqlWherePatterns,
   );
 
   constructor({
@@ -101,7 +101,7 @@ export class LangStringType extends AbstractLiteralType {
             }
           : super.schema.properties,
       type: new SchemaObject.BuiltinType(
-        this.reusables.snippets.LangStringSchema,
+        this.reusables.snippets.LangString_Schema,
       ),
       variable: super.schema.variable,
     });

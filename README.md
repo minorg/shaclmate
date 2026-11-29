@@ -8,11 +8,11 @@ Command line program and libraries for generating [TypeScript](https://www.types
 
 Working with [RDF](https://www.w3.org/RDF/), [SPARQL](https://www.w3.org/TR/sparql11-overview/), and triple stores in code has never been as easy or productive as working with more mainstream technologies like relational databases. The RDF ecosystem lacks open source tools like [dbt](https://www.getdbt.com/) or [Prisma](https://www.prisma.io/) that minimize friction in the developer experience and lower the barrier to adoption. The degree of friction is far out of proportion to any differences in essential complexity between the underlying graph and relational technologies.
 
-**SHACLmate is a tool for generating idiomatic, object-oriented abstractions over RDF graphs**, so developers can concentrate more on concise business logic and less on the graph data model.  Most tools in the RDF ecosystem take the opposite approach, emphasizing explicit, low-level manipulation and navigation of RDF graphs and execution of hand-written SPARQL queries at runtime. That approach is comparable to writing SQL directly in code when working with a relational database. It's occasionally necessary, but it shouldn't be the only option, especially for developers who are relatively unfamiliar with the RDF data model.
+**SHACLmate is a tool for generating idiomatic, object-oriented abstractions over RDF graphs**, so developers can concentrate more on concise business logic and less on the graph data model. Most tools in the RDF ecosystem take the opposite approach, emphasizing explicit, low-level manipulation and navigation of RDF graphs and execution of hand-written SPARQL queries at runtime. That approach is comparable to writing SQL directly in code when working with a relational database. It's occasionally necessary, but it shouldn't be the only option, especially for developers who are relatively unfamiliar with the RDF data model.
 
 ## Prerequisites
 
-* [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) 18+
 
 ## Usage
 
@@ -34,23 +34,23 @@ See [`examples/kitchen-sink/package.json`](examples/kitchen-sink/package.json) a
 
 #### TypeScript generator
 
-* Browser-, Node.js-, and React Native-compatible
-* [Union type](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types) from `sh:xone`
-* [Literal type](https://www.typescriptlang.org/docs/handbook/literal-types.html) from `sh:in`
-* RDF serialization and deserialization functions
-* JSON serialization and deserialization functions
-* SPARQL CONSTRUCT queries
-* Deep equals functions
-* Deep hash functions
-* Recognition of RDF list-modeling shapes
-* Surrogate objects with lazy, asynchronous resolution
-* Runtime filtering of node properties (in memory and SPARQL)
-* Numeric types in generated code: floating point, fixed-width integers, arbitrary-precision decimals and integers
-* [Zod schemas](https://zod.dev/)
-* [JSON Forms](https://jsonforms.io/) schema 
-* GraphQL schemas and resolvers for [GraphQL.js](https://www.graphql-js.org)-compatible servers
-* [purify-ts](https://gigobyte.github.io/purify/) [`Maybe`](https://gigobyte.github.io/purify/adts/Maybe) types instead of `null`/`undefined`
-* Built on [RDF/JS](https://rdf.js.org/) standards
+- Browser-, Node.js-, and React Native-compatible
+- [Union type](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types) from `sh:xone`
+- [Literal type](https://www.typescriptlang.org/docs/handbook/literal-types.html) from `sh:in`
+- RDF serialization and deserialization functions
+- JSON serialization and deserialization functions
+- SPARQL CONSTRUCT queries
+- Deep equals and hash functions
+- Recognition of RDF list-modeling shapes
+- Surrogate objects with lazy, asynchronous resolution
+- Runtime filtering of node properties (in memory and SPARQL)
+- Numeric types in generated code: floating point, fixed-width integers, arbitrary-precision decimals and integers
+- [Zod schemas](https://zod.dev/)
+- [JSON Forms](https://jsonforms.io/) schema
+- GraphQL schemas and resolvers for [GraphQL.js](https://www.graphql-js.org)-compatible servers
+- [purify-ts](https://gigobyte.github.io/purify/) [`Maybe`](https://gigobyte.github.io/purify/adts/Maybe) types instead of `null`/`undefined`
+- Built on [RDF/JS](https://rdf.js.org/) standards
+- Services and operations with shape inputs and outputs
 
 ## Examples
 
@@ -58,8 +58,8 @@ See [`examples/kitchen-sink/package.json`](examples/kitchen-sink/package.json) a
 
 A "kitchen sink" demonstrating the code SHACLmate generates from many different SHACL shapes.
 
-* [`src/kitchen-sink.shaclmate.ttl`](examples/kitchen-sink/src/kitchen-sink.shaclmate.ttl): SHACL shapes in RDF demonstrating different features of SHACLmate
-* [`src/generated.ts`](example/kitchen-sink/src/generated.ts): generated TypeScript code
+- [`src/kitchen-sink.shaclmate.ttl`](examples/kitchen-sink/src/kitchen-sink.shaclmate.ttl): SHACL shapes in RDF demonstrating different features of SHACLmate
+- [`src/generated.ts`](example/kitchen-sink/src/generated.ts): generated TypeScript code
 
 To reproduce the generated code to stdout, run:
 
@@ -69,8 +69,8 @@ To reproduce the generated code to stdout, run:
 
 Modules and command line scripts demonstrating how to use the SHACLmate compiler programmatically.
 
-* `src/`
-    * `shapesGraph.ts`: SHACL shapes graph defined programmatically in TypeScript
+- `src/`
+  - `shapesGraph.ts`: SHACL shapes graph defined programmatically in TypeScript
 
 #### Command lines
 
@@ -101,6 +101,18 @@ Run the application with:
     npm start
 
 then open [http://localhost:3000/graphql](http://localhost:3000/graphql) to use the Graphiql interface.
+
+### REST client and server  ([examples/rest](examples/rest))
+
+A web application that exposes a REST endpoint for a service and operations defined in RDF.
+
+Run the application with:
+
+    npm start
+
+Test the client with:
+
+    npm test
 
 ## SHACL support
 
@@ -143,36 +155,36 @@ SHACLmate treats sh:class as the equivalent of `sh:nodeKind sh:BlankNodeOrIRI`. 
 
 SHACLmate generates built-in TypeScript types from corresponding RDF datatypes:
 
-| Datatype | TypeScript type |
-| -------- | --------------- |
-| `xsd:anyURI` | `string` |
-| `xsd:base64Binary`| `string` |
-| `xsd:boolean`| `boolean` |
-| `xsd:byte` | `number` |
-| `xsd:date`   | `Date` |
-| `xsd:dateTime` | `Date` |
-| `xsd:dateTimeStamp` | `Date` |
-| `xsd:decimal` | [decimal.js](https://mikemcl.github.io/decimal.js/) `Decimal` |
-| `xsd:duration`| `string` |
-| `xsd:double` | `number` |
-| `xsd:float` | `number` |
-| `xsd:hexBinary`| `string` |
-| `xsd:long` | `bigint` |
-| `xsd:integer` | `bigint` |
-| `xsd:language`| `string` |
-| `xsd:negativeInteger` | `bigint` |
-| `xsd:nonNegativeInteger` | `bigint` |
-| `xsd:nonPositiveInteger` | `bigint` |
-| `xsd:normalizedString` | `string` |
-| `xsd:positiveInteger` | `bigint` |
-| `xsd:QName` | `string` |
-| `xsd:short` | `number` |
-| `xsd:string` | `string` |
-| `xsd:time` | `string` |
-| `xsd:unsignedByte` | `number` |
-| `xsd:unsignedInt` | `number` |
-| `xsd:unsignedLong` | `bigint` |
-| `xsd:unsignedShort` | `number` |
+| Datatype                 | TypeScript type                                               |
+| ------------------------ | ------------------------------------------------------------- |
+| `xsd:anyURI`             | `string`                                                      |
+| `xsd:base64Binary`       | `string`                                                      |
+| `xsd:boolean`            | `boolean`                                                     |
+| `xsd:byte`               | `number`                                                      |
+| `xsd:date`               | `Date`                                                        |
+| `xsd:dateTime`           | `Date`                                                        |
+| `xsd:dateTimeStamp`      | `Date`                                                        |
+| `xsd:decimal`            | [decimal.js](https://mikemcl.github.io/decimal.js/) `Decimal` |
+| `xsd:duration`           | `string`                                                      |
+| `xsd:double`             | `number`                                                      |
+| `xsd:float`              | `number`                                                      |
+| `xsd:hexBinary`          | `string`                                                      |
+| `xsd:long`               | `bigint`                                                      |
+| `xsd:integer`            | `bigint`                                                      |
+| `xsd:language`           | `string`                                                      |
+| `xsd:negativeInteger`    | `bigint`                                                      |
+| `xsd:nonNegativeInteger` | `bigint`                                                      |
+| `xsd:nonPositiveInteger` | `bigint`                                                      |
+| `xsd:normalizedString`   | `string`                                                      |
+| `xsd:positiveInteger`    | `bigint`                                                      |
+| `xsd:QName`              | `string`                                                      |
+| `xsd:short`              | `number`                                                      |
+| `xsd:string`             | `string`                                                      |
+| `xsd:time`               | `string`                                                      |
+| `xsd:unsignedByte`       | `number`                                                      |
+| `xsd:unsignedInt`        | `number`                                                      |
+| `xsd:unsignedLong`       | `bigint`                                                      |
+| `xsd:unsignedShort`      | `number`                                                      |
 
 All other datatypes generate an RDF/JS [`Literal`](https://rdf.js.org/data-model-spec/#literal-interface) type.
 
@@ -188,14 +200,15 @@ On a property shape, `sh:nodeKind` determines the type of the property.
 
 SHACLmate uses [`sh:minCount`](https://www.w3.org/TR/shacl/#MinCountConstraintComponent) and [`sh:maxCount`](https://www.w3.org/TR/shacl/#MaxCountConstraintComponent) on property shapes to generate containers for the underlying property shape type. Consider a property shape with `sh:datatype` `xsd:string`:
 
-* `sh:minCount 1` and `sh:maxCount 1` would generate a required `string` in TypeScript.
-* `sh:minCount 0` and `sh:maxCount 0` would generate an [option type](https://en.wikipedia.org/wiki/Option_type) e.g., a `purify-ts` `Maybe<string>` in TypeScript.
-* All other combinations generate an array e.g., `string[]` in TypeScript.
+- `sh:minCount 1` and `sh:maxCount 1` would generate a required `string` in TypeScript.
+- `sh:minCount 0` and `sh:maxCount 0` would generate an [option type](https://en.wikipedia.org/wiki/Option_type) e.g., a `purify-ts` `Maybe<string>` in TypeScript.
+- All other combinations generate an array e.g., `string[]` in TypeScript.
 
 Note that:
-* A property shape without an `sh:minCount` has an implicit `sh:minCount` of 0.
-* `sh:minCount` cannot be negative.
-* `sh:maxCount` must be greater than or equal to `sh:minCount`.
+
+- A property shape without an `sh:minCount` has an implicit `sh:minCount` of 0.
+- `sh:minCount` cannot be negative.
+- `sh:maxCount` must be greater than or equal to `sh:minCount`.
 
 `sh:minCount` and `sh:maxCount` are ignored on node shapes.
 
@@ -215,8 +228,8 @@ Unsupported.
 
 ### [Logical constraint components](https://www.w3.org/TR/shacl/#core-components-logical)
 
-* `sh:and` is supported on node shapes with `sh:property` but is unsupported on other node shapes (e.g., `sh:in` intersections); it is used to generate [intersection types](https://www.typescriptlang.org/docs/handbook/unions-and-intersections.html) in TypeScript.
-* `sh:xone` is (mostly) supported on node shapes and property shapes and used to generate discriminated [union types](https://www.typescriptlang.org/docs/handbook/unions-and-intersections.html) in TypeScript. 
+- `sh:and` is supported on node shapes with `sh:property` but is unsupported on other node shapes (e.g., `sh:in` intersections); it is used to generate [intersection types](https://www.typescriptlang.org/docs/handbook/unions-and-intersections.html) in TypeScript.
+- `sh:xone` is (mostly) supported on node shapes and property shapes and used to generate discriminated [union types](https://www.typescriptlang.org/docs/handbook/unions-and-intersections.html) in TypeScript.
 
 ### [Shape-based constraint components](https://www.w3.org/TR/shacl/#core-components-shape)
 

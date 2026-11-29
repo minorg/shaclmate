@@ -933,137 +933,6 @@ function $convertToIriLiteralIdentifierProperty<InIriT extends string>(
   }
 }
 
-const $convertToLangString: $ConversionFunction<Literal, Literal> = (value) => {
-  if (!value.datatype.equals($rdf_langString)) {
-    return Left(
-      new Error(
-        `expected Literal to have rdf:langString datatype, not ${value.datatype.value}`,
-      ),
-    );
-  }
-
-  if (value.language.length === 0) {
-    return Left(new Error("expected Literal to have non-empty language"));
-  }
-
-  return Either.of(value);
-};
-
-function $convertToLazy<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $Lazy<PartialT, ResolvedT> | ResolvedT,
-  $Lazy<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (value instanceof $Lazy) {
-      return Either.of(value);
-    }
-
-    const resolved = value as ResolvedT;
-    return Either.of(
-      new $Lazy({
-        partial: resolvedToPartial(resolved),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToLazyOption<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
-  $LazyOption<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (value instanceof $LazyOption) {
-      return Either.of(value);
-    }
-
-    let extractedValue: PartialT | ResolvedT | undefined;
-    if (typeof value === "undefined") {
-      extractedValue = value;
-    } else if (Maybe.isMaybe(value)) {
-      extractedValue = value.extract();
-    } else {
-      extractedValue = value;
-    }
-
-    if (typeof extractedValue === "undefined") {
-      return Either.of(
-        new $LazyOption<PartialT, ResolvedT>({
-          partial: Maybe.empty(),
-          resolver: async () => {
-            throw new Error("should never be called");
-          },
-        }),
-      );
-    }
-
-    const resolved = extractedValue as ResolvedT;
-    return Either.of(
-      new $LazyOption({
-        partial: Maybe.of(resolvedToPartial(resolved)),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToLazySet<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazySet<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined,
-  $LazySet<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (typeof value === "undefined") {
-      return Either.of(
-        new $LazySet<PartialT, ResolvedT>({
-          partials: [],
-          resolver: async () => Right([]),
-        }),
-      );
-    }
-
-    if (value instanceof $LazySet) {
-      return Either.of(value);
-    }
-
-    const resolved = (
-      Array.isArray(value) ? value : [value]
-    ) as readonly ResolvedT[];
-    return Either.of(
-      new $LazySet<PartialT, ResolvedT>({
-        partials: resolved.map(resolvedToPartial),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToList<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  readonly ItemSourceT[],
-  readonly ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) =>
-    Either.sequence(
-      value.map((value) => convertToItem(value, options)),
-    ) as Either<Error, readonly ItemTargetT[]>;
-}
-
 const $convertToLiteral: $ConversionFunction<
   bigint | boolean | Date | number | string | Literal,
   Literal
@@ -1107,27 +976,6 @@ function $convertToMaybe<
 
     return convertToItem(value, options).map(Maybe.of);
   };
-}
-
-function $convertToMutableList<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  readonly ItemSourceT[],
-  ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) =>
-    Either.sequence(
-      value.map((value) => convertToItem(value, options)),
-    ) as Either<Error, ItemTargetT[]>;
 }
 
 function $convertToMutableScalarSet<
@@ -1204,200 +1052,286 @@ function $convertWithDefaultValue<ItemSourceT, ItemTargetT>(
   };
 }
 
-/**
- * Compare two Dates and return an $EqualsResult.
- */
-function $dateEquals(left: Date, right: Date): $EqualsResult {
-  return $EqualsResult.fromBooleanEqualsResult(
-    left,
-    right,
-    left.getTime() === right.getTime(),
-  );
+namespace $Date {
+  export const equals: $EqualsFunction<Date> = (left, right) =>
+    $EqualsResult.fromBooleanEqualsResult(
+      left,
+      right,
+      left.getTime() === right.getTime(),
+    );
 }
 
-interface $DateFilter {
-  readonly in?: readonly Date[];
-  readonly maxExclusive?: Date;
-  readonly maxInclusive?: Date;
-  readonly minExclusive?: Date;
-  readonly minInclusive?: Date;
+namespace $Date {
+  export const filter: $FilterFunction<$Date.Filter, Date> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inValue) => inValue.getTime() === value.getTime())
+    ) {
+      return false;
+    }
+
+    if (
+      filter.maxExclusive !== undefined &&
+      value.getTime() >= filter.maxExclusive.getTime()
+    ) {
+      return false;
+    }
+
+    if (
+      filter.maxInclusive !== undefined &&
+      value.getTime() > filter.maxInclusive.getTime()
+    ) {
+      return false;
+    }
+
+    if (
+      filter.minExclusive !== undefined &&
+      value.getTime() <= filter.minExclusive.getTime()
+    ) {
+      return false;
+    }
+
+    if (
+      filter.minInclusive !== undefined &&
+      value.getTime() < filter.minInclusive.getTime()
+    ) {
+      return false;
+    }
+
+    return true;
+  };
 }
 
-const $dateFromJsonObject: $FromJsonFunction<
-  $TypedLiteralJsonObject,
-  Date,
-  undefined
-> = (jsonObject) =>
-  $literalFromJsonObject(jsonObject).chain(LiteralDecoder.decodeDateLiteral);
-
-const $dateFromJsonString: $FromJsonFunction<string, Date, $DateSchema> = (
-  jsonValue,
-) => Either.encase(() => new Date(jsonValue));
-
-const $dateFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Date,
-  $DateSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in ? value.toDate(options.schema.in) : value.toDate(),
-    ),
-  );
-
-const $dateJsonSchema = z.coerce
-  .date()
-  .transform((v) => v.toISOString().slice(0, 10));
-
-interface $DateSchema {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly Date[];
-  readonly kind: "Date" | "DateTime";
+namespace $Date {
+  export interface Filter {
+    readonly in?: readonly Date[];
+    readonly maxExclusive?: Date;
+    readonly maxInclusive?: Date;
+    readonly minExclusive?: Date;
+    readonly minInclusive?: Date;
+  }
 }
 
-const $dateSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-  $DateFilter,
-  $DateSchema
-> = ({ filter, schema, valueVariable, ...otherParameters }) => {
-  const filterPatterns: $SparqlFilterPattern[] = [];
+namespace $Date {
+  export const fromJsonObject: $FromJsonFunction<
+    $TypedLiteralJsonObject,
+    Date,
+    undefined
+  > = (jsonObject) =>
+    $literalFromJsonObject(jsonObject).chain(LiteralDecoder.decodeDateLiteral);
+}
 
-  if (filter) {
-    if (filter.in !== undefined && filter.in.length > 0) {
-      filterPatterns.push({
-        expression: {
-          type: "operation",
-          operator: "in",
-          args: [
-            valueVariable,
-            filter.in.map((inValue) =>
+namespace $Date {
+  export const fromJsonString: $FromJsonFunction<string, Date, $Date.Schema> = (
+    jsonValue,
+  ) => Either.encase(() => new Date(jsonValue));
+}
+
+namespace $Date {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Date,
+    $Date.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in ? value.toDate(options.schema.in) : value.toDate(),
+      ),
+    );
+}
+
+namespace $Date {
+  export const hash: $HashFunction<Date> = (hasher, value) => {
+    hasher.update($Date.toIsoDateString(value));
+  };
+}
+
+namespace $Date {
+  export const jsonSchema = z.coerce
+    .date()
+    .transform((v) => v.toISOString().slice(0, 10));
+}
+
+namespace $Date {
+  export interface Schema {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly Date[];
+    readonly kind: "Date" | "DateTime";
+  }
+}
+
+namespace $Date {
+  export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    $Date.Filter,
+    $Date.Schema
+  > = ({ filter, schema, valueVariable, ...otherParameters }) => {
+    const filterPatterns: $SparqlFilterPattern[] = [];
+
+    if (filter) {
+      if (filter.in !== undefined && filter.in.length > 0) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: "in",
+            args: [
+              valueVariable,
+              filter.in.map((inValue) =>
+                $literalFactory.date(
+                  inValue,
+                  schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
+                ),
+              ),
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
+
+      if (filter.maxExclusive !== undefined) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: "<",
+            args: [
+              valueVariable,
               $literalFactory.date(
-                inValue,
+                filter.maxExclusive,
                 schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
               ),
-            ),
-          ],
-        },
-        lift: true,
-        type: "filter",
-      });
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
+
+      if (filter.maxInclusive !== undefined) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: "<=",
+            args: [
+              valueVariable,
+              $literalFactory.date(
+                filter.maxInclusive,
+                schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
+              ),
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
+
+      if (filter.minExclusive !== undefined) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: ">",
+            args: [
+              valueVariable,
+              $literalFactory.date(
+                filter.minExclusive,
+                schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
+              ),
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
+
+      if (filter.minInclusive !== undefined) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: ">=",
+            args: [
+              valueVariable,
+              $literalFactory.date(
+                filter.minInclusive,
+                schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
+              ),
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
     }
 
-    if (filter.maxExclusive !== undefined) {
-      filterPatterns.push({
-        expression: {
-          type: "operation",
-          operator: "<",
-          args: [
-            valueVariable,
-            $literalFactory.date(
-              filter.maxExclusive,
-              schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
-            ),
-          ],
-        },
-        lift: true,
-        type: "filter",
-      });
-    }
-
-    if (filter.maxInclusive !== undefined) {
-      filterPatterns.push({
-        expression: {
-          type: "operation",
-          operator: "<=",
-          args: [
-            valueVariable,
-            $literalFactory.date(
-              filter.maxInclusive,
-              schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
-            ),
-          ],
-        },
-        lift: true,
-        type: "filter",
-      });
-    }
-
-    if (filter.minExclusive !== undefined) {
-      filterPatterns.push({
-        expression: {
-          type: "operation",
-          operator: ">",
-          args: [
-            valueVariable,
-            $literalFactory.date(
-              filter.minExclusive,
-              schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
-            ),
-          ],
-        },
-        lift: true,
-        type: "filter",
-      });
-    }
-
-    if (filter.minInclusive !== undefined) {
-      filterPatterns.push({
-        expression: {
-          type: "operation",
-          operator: ">=",
-          args: [
-            valueVariable,
-            $literalFactory.date(
-              filter.minInclusive,
-              schema.kind === "Date" ? $xsd_date : $xsd_dateTime,
-            ),
-          ],
-        },
-        lift: true,
-        type: "filter",
-      });
-    }
-  }
-
-  return $termSchemaSparqlPatterns({
-    ...otherParameters,
-    filterPatterns,
-    schema,
-    valueVariable,
-  });
-};
-
-const $dateTimeFromJsonObject: $FromJsonFunction<
-  $TypedLiteralJsonObject,
-  Date,
-  undefined
-> = (jsonObject) =>
-  $literalFromJsonObject(jsonObject).chain(
-    LiteralDecoder.decodeDateTimeLiteral,
-  );
-
-const $dateTimeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Date,
-  $DateSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toDateTime(options.schema.in)
-        : value.toDateTime(),
-    ),
-  );
-
-const $dateTimeJsonSchema = z.coerce.date().transform((v) => v.toISOString());
-
-const $dateTimeToJsonString: $ToJsonFunction<Date, string> = (date) =>
-  date.toISOString();
-
-function $dateToJsonObject(
-  datatype: NamedNode,
-): $ToJsonFunction<Date, $TypedLiteralJsonObject> {
-  return (value) =>
-    $typedLiteralToJsonObject($literalFactory.date(value, datatype));
+    return $termSchemaSparqlPatterns({
+      ...otherParameters,
+      filterPatterns,
+      schema,
+      valueVariable,
+    });
+  };
 }
 
-const $dateToJsonString: $ToJsonFunction<Date, string> = (date) =>
-  $toIsoDateString(date);
+namespace $Date {
+  export function toIsoDateString(date: Date): string {
+    return date.toISOString().replace(/T.*$/, "");
+  }
+}
+
+namespace $Date {
+  export function toJsonObject(
+    datatype: NamedNode,
+  ): $ToJsonFunction<Date, $TypedLiteralJsonObject> {
+    return (value) =>
+      $typedLiteralToJsonObject($literalFactory.date(value, datatype));
+  }
+}
+
+namespace $Date {
+  export const toJsonString: $ToJsonFunction<Date, string> = (date) =>
+    $Date.toIsoDateString(date);
+}
+
+namespace $DateTime {
+  export const fromJsonObject: $FromJsonFunction<
+    $TypedLiteralJsonObject,
+    Date,
+    undefined
+  > = (jsonObject) =>
+    $literalFromJsonObject(jsonObject).chain(
+      LiteralDecoder.decodeDateTimeLiteral,
+    );
+}
+
+namespace $DateTime {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Date,
+    $Date.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toDateTime(options.schema.in)
+          : value.toDateTime(),
+      ),
+    );
+}
+
+namespace $DateTime {
+  export const hash: $HashFunction<Date> = (hasher, value) => {
+    hasher.update(value.toISOString());
+  };
+}
+
+namespace $DateTime {
+  export const jsonSchema = z.coerce.date().transform((v) => v.toISOString());
+}
+
+namespace $DateTime {
+  export const toJsonString: $ToJsonFunction<Date, string> = (date) =>
+    date.toISOString();
+}
 
 function $deduplicateSparqlPatterns(
   patterns: readonly $SparqlPattern[],
@@ -1552,45 +1486,6 @@ export namespace $EqualsResult {
       }
     | { readonly left: any; readonly type: "right-null" };
 }
-
-const $filterDate: $FilterFunction<$DateFilter, Date> = (filter, value) => {
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inValue) => inValue.getTime() === value.getTime())
-  ) {
-    return false;
-  }
-
-  if (
-    filter.maxExclusive !== undefined &&
-    value.getTime() >= filter.maxExclusive.getTime()
-  ) {
-    return false;
-  }
-
-  if (
-    filter.maxInclusive !== undefined &&
-    value.getTime() > filter.maxInclusive.getTime()
-  ) {
-    return false;
-  }
-
-  if (
-    filter.minExclusive !== undefined &&
-    value.getTime() <= filter.minExclusive.getTime()
-  ) {
-    return false;
-  }
-
-  if (
-    filter.minInclusive !== undefined &&
-    value.getTime() < filter.minInclusive.getTime()
-  ) {
-    return false;
-  }
-
-  return true;
-};
 
 export type $FilterFunction<FilterT, ValueT> = (
   filter: FilterT,
@@ -1824,14 +1719,6 @@ export type $FromRdfResourceValuesFunction<ValueT, ValueSchemaT> = (
     schema: ValueSchemaT;
   },
 ) => Either<Error, Resource.Values<ValueT>>;
-
-const $hashDate: $HashFunction<Date> = (hasher, value) => {
-  hasher.update($toIsoDateString(value));
-};
-
-const $hashDateTime: $HashFunction<Date> = (hasher, value) => {
-  hasher.update(value.toISOString());
-};
 
 export type $Hasher = {
   update: (message: string | number[] | ArrayBuffer | Uint8Array) => void;
@@ -2165,55 +2052,85 @@ function $iriToJsonString<IriT extends string = string>(
   return iri.value;
 }
 
-const $langStringFromJsonObject: $FromJsonFunction<
-  $LangStringJsonObject,
-  Literal,
-  $LangStringSchema
-> = (jsonObject) =>
-  Either.of<Error, Literal>(
-    dataFactory.literal(jsonObject["@value"], jsonObject["@language"]),
-  );
+namespace $LangString {
+  export const convert: $ConversionFunction<Literal, Literal> = (value) => {
+    if (!value.datatype.equals($rdf_langString)) {
+      return Left(
+        new Error(
+          `expected Literal to have rdf:langString datatype, not ${value.datatype.value}`,
+        ),
+      );
+    }
 
-const $langStringFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Literal,
-  $LangStringSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) => value.toLangString(options.schema.in)),
-  );
+    if (value.language.length === 0) {
+      return Left(new Error("expected Literal to have non-empty language"));
+    }
 
-interface $LangStringJsonObject {
-  "@language": string;
-  "@value": string;
+    return Either.of(value);
+  };
 }
 
-namespace $LangStringJsonObject {
-  export const schema = z.object({
-    "@language": z.string().min(1),
-    "@value": z.string().min(1),
-  });
+namespace $LangString {
+  export const fromJsonObject: $FromJsonFunction<
+    $LangString.JsonObject,
+    Literal,
+    $LangString.Schema
+  > = (jsonObject) =>
+    Either.of<Error, Literal>(
+      dataFactory.literal(jsonObject["@value"], jsonObject["@language"]),
+    );
 }
 
-type $LangStringSchema = Omit<$LiteralSchema, "kind"> & {
-  readonly kind: "LangString";
-};
+namespace $LangString {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Literal,
+    $LangString.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) => value.toLangString(options.schema.in)),
+    );
+}
 
-const $langStringSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-  $LiteralFilter,
-  $LangStringSchema
-> = (parameters) =>
-  $literalSchemaSparqlPatterns({
-    filterPatterns: $termFilterSparqlPatterns(parameters),
-    ...parameters,
+namespace $LangString {
+  export interface JsonObject {
+    "@language": string;
+    "@value": string;
+  }
+
+  export namespace JsonObject {
+    export const schema = z.object({
+      "@language": z.string().min(1),
+      "@value": z.string().min(1),
+    });
+  }
+}
+
+namespace $LangString {
+  export type Schema = Omit<$LiteralSchema, "kind"> & {
+    readonly kind: "LangString";
+  };
+}
+
+namespace $LangString {
+  export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    $LiteralFilter,
+    $LangString.Schema
+  > = (parameters) =>
+    $literalSchemaSparqlPatterns({
+      filterPatterns: $termFilterSparqlPatterns(parameters),
+      ...parameters,
+    });
+}
+
+namespace $LangString {
+  export const toJsonObject: $ToJsonFunction<
+    Literal,
+    $LangString.JsonObject
+  > = (literal) => ({
+    "@language": literal.language,
+    "@value": literal.value,
   });
-
-const $langStringToJsonObject: $ToJsonFunction<
-  Literal,
-  $LangStringJsonObject
-> = (literal) => ({
-  "@language": literal.language,
-  "@value": literal.value,
-});
+}
 
 /**
  * Type of lazy properties that return a single required value. This is a class instead of an interface so it can be instanceof'd elsewhere.
@@ -2249,6 +2166,29 @@ export class $Lazy<PartialT, ResolvedT> {
     preferredLanguages?: readonly string[];
   }): Promise<Either<Error, ResolvedT>> {
     return this.resolver(this.partial, options);
+  }
+}
+
+export namespace $Lazy {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    $Lazy<PartialT, ResolvedT> | ResolvedT,
+    $Lazy<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (value instanceof $Lazy) {
+        return Either.of(value);
+      }
+
+      const resolved = value as ResolvedT;
+      return Either.of(
+        new $Lazy({
+          partial: resolvedToPartial(resolved),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
   }
 }
 
@@ -2303,6 +2243,49 @@ export class $LazyOption<PartialT, ResolvedT> {
     return (await this.resolver(this.partial.unsafeCoerce(), options)).map(
       Maybe.of,
     );
+  }
+}
+
+export namespace $LazyOption {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
+    $LazyOption<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (value instanceof $LazyOption) {
+        return Either.of(value);
+      }
+
+      let extractedValue: PartialT | ResolvedT | undefined;
+      if (typeof value === "undefined") {
+        extractedValue = value;
+      } else if (Maybe.isMaybe(value)) {
+        extractedValue = value.extract();
+      } else {
+        extractedValue = value;
+      }
+
+      if (typeof extractedValue === "undefined") {
+        return Either.of(
+          new $LazyOption<PartialT, ResolvedT>({
+            partial: Maybe.empty(),
+            resolver: async () => {
+              throw new Error("should never be called");
+            },
+          }),
+        );
+      }
+
+      const resolved = extractedValue as ResolvedT;
+      return Either.of(
+        new $LazyOption({
+          partial: Maybe.of(resolvedToPartial(resolved)),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
   }
 }
 
@@ -2373,6 +2356,43 @@ export class $LazySet<PartialT, ResolvedT> {
   }
 }
 
+export namespace $LazySet {
+  export function convert<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $ConversionFunction<
+    | $LazySet<PartialT, ResolvedT>
+    | readonly ResolvedT[]
+    | ResolvedT
+    | undefined,
+    $LazySet<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (typeof value === "undefined") {
+        return Either.of(
+          new $LazySet<PartialT, ResolvedT>({
+            partials: [],
+            resolver: async () => Right([]),
+          }),
+        );
+      }
+
+      if (value instanceof $LazySet) {
+        return Either.of(value);
+      }
+
+      const resolved = (
+        Array.isArray(value) ? value : [value]
+      ) as readonly ResolvedT[];
+      return Either.of(
+        new $LazySet<PartialT, ResolvedT>({
+          partials: resolved.map(resolvedToPartial),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
+  }
+}
+
 function $liftSparqlPatterns(
   patterns: Iterable<$SparqlPattern>,
 ): [readonly $SparqlPattern[], readonly $SparqlFilterPattern[]] {
@@ -2388,257 +2408,295 @@ function $liftSparqlPatterns(
   return [unliftedPatterns, liftedPatterns];
 }
 
-function $listFromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(
-  itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
-): $FromJsonFunction<
-  { "@list": ItemJsonValueT[] },
-  ItemT[],
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (jsonObject, options) => {
-    const { schema, ...otherOptions } = options;
-    const itemFromJsonValueOptions = {
-      schema: schema.itemType,
-      ...otherOptions,
-    };
-    return Either.sequence(
-      jsonObject["@list"].map((itemJsonValue) =>
-        itemFromJsonValue(itemJsonValue, itemFromJsonValueOptions),
-      ),
-    );
-  };
+namespace $List {
+  export function convert<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    convertToItem: $ConversionFunction<
+      ItemSourceT,
+      ItemTargetT,
+      DefaultNamespaceT
+    >,
+  ): $ConversionFunction<
+    readonly ItemSourceT[],
+    readonly ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) =>
+      Either.sequence(
+        value.map((value) => convertToItem(value, options)),
+      ) as Either<Error, readonly ItemTargetT[]>;
+  }
 }
 
-function $listFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (values, options) =>
-    values
-      .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
-      .chain((valueLists) =>
-        valueLists.chainMap((valueList) =>
-          itemFromRdfResourceValues(
-            Resource.Values.fromArray({
-              focusResource: options.focusResource,
-              propertyPath: options.propertyPath,
-              values: valueList.toArray(),
-            }),
-            { ...options, schema: options.schema.itemType },
-          ),
+namespace $List {
+  export function fromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(
+    itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
+  ): $FromJsonFunction<
+    { "@list": ItemJsonValueT[] },
+    ItemT[],
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (jsonObject, options) => {
+      const { schema, ...otherOptions } = options;
+      const itemFromJsonValueOptions = {
+        schema: schema.itemType,
+        ...otherOptions,
+      };
+      return Either.sequence(
+        jsonObject["@list"].map((itemJsonValue) =>
+          itemFromJsonValue(itemJsonValue, itemFromJsonValueOptions),
         ),
-      ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
-      .map((valueLists) => valueLists.map((valueList) => valueList.toArray())); // Convert inner Resource.Values to arrays
+      );
+    };
+  }
 }
 
-function $listSparqlConstructTriples<ItemFilterT, ItemSchemaT>(
-  itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlConstructTriplesFunction<
-  $CollectionFilter<ItemFilterT>,
-  $CollectionSchema<ItemSchemaT>
-> {
-  return ({
-    filter,
-    schema,
-    valueVariable: listVariable,
-    variablePrefix: variablePrefixPrefix,
-  }) => {
-    let triples: sparqljs.Triple[] = [];
-    const variable = (suffix: string) =>
-      dataFactory.variable!(`${variablePrefixPrefix}${suffix}`);
-    const variablePrefix = (suffix: string) =>
-      `${variablePrefixPrefix}${suffix}`;
+namespace $List {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      values
+        .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
+        .chain((valueLists) =>
+          valueLists.chainMap((valueList) =>
+            itemFromRdfResourceValues(
+              Resource.Values.fromArray({
+                focusResource: options.focusResource,
+                propertyPath: options.propertyPath,
+                values: valueList.toArray(),
+              }),
+              { ...options, schema: options.schema.itemType },
+            ),
+          ),
+        ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
+        .map((valueLists) =>
+          valueLists.map((valueList) => valueList.toArray()),
+        ); // Convert inner Resource.Values to arrays
+  }
+}
 
-    {
-      // ?list rdf:first ?item0
-      const item0Variable = variable("Item0");
+namespace $List {
+  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(
+    itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlConstructTriplesFunction<
+    $CollectionFilter<ItemFilterT>,
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return ({
+      filter,
+      schema,
+      valueVariable: listVariable,
+      variablePrefix: variablePrefixPrefix,
+    }) => {
+      let triples: sparqljs.Triple[] = [];
+      const variable = (suffix: string) =>
+        dataFactory.variable!(`${variablePrefixPrefix}${suffix}`);
+      const variablePrefix = (suffix: string) =>
+        `${variablePrefixPrefix}${suffix}`;
+
+      {
+        // ?list rdf:first ?item0
+        const item0Variable = variable("Item0");
+        triples.push({
+          subject: listVariable,
+          predicate: $rdf_first,
+          object: item0Variable,
+        });
+        triples = triples.concat(
+          itemSparqlConstructTriplesFunction({
+            filter,
+            ignoreRdfType: false,
+            schema: schema.itemType,
+            valueVariable: item0Variable,
+            variablePrefix: variablePrefix("Item0"),
+          }),
+        );
+      }
+      // ?list rdf:rest ?rest0
       triples.push({
         subject: listVariable,
-        predicate: $rdf_first,
-        object: item0Variable,
+        predicate: $rdf_rest,
+        object: variable("Rest0"),
       });
-      triples = triples.concat(
-        itemSparqlConstructTriplesFunction({
-          filter,
-          ignoreRdfType: false,
-          schema: schema.itemType,
-          valueVariable: item0Variable,
-          variablePrefix: variablePrefix("Item0"),
-        }),
-      );
-    }
-    // ?list rdf:rest ?rest0
-    triples.push({
-      subject: listVariable,
-      predicate: $rdf_rest,
-      object: variable("Rest0"),
-    });
 
-    // Don't do ?list rdf:rest+ ?restN in CONSTRUCT
-    const restNVariable = variable("RestN");
+      // Don't do ?list rdf:rest+ ?restN in CONSTRUCT
+      const restNVariable = variable("RestN");
 
-    {
-      // ?rest rdf:first ?itemN
-      const itemNVariable = variable("ItemN");
+      {
+        // ?rest rdf:first ?itemN
+        const itemNVariable = variable("ItemN");
+        triples.push({
+          subject: restNVariable,
+          predicate: $rdf_first,
+          object: itemNVariable,
+        });
+        triples = triples.concat(
+          itemSparqlConstructTriplesFunction({
+            filter,
+            ignoreRdfType: false,
+            schema: schema.itemType,
+            valueVariable: itemNVariable,
+            variablePrefix: variablePrefix("ItemN"),
+          }),
+        );
+      }
+
+      // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
       triples.push({
         subject: restNVariable,
-        predicate: $rdf_first,
-        object: itemNVariable,
+        predicate: $rdf_rest,
+        object: variable("RestNBasic"),
       });
-      triples = triples.concat(
-        itemSparqlConstructTriplesFunction({
-          filter,
-          ignoreRdfType: false,
-          schema: schema.itemType,
-          valueVariable: itemNVariable,
-          variablePrefix: variablePrefix("ItemN"),
-        }),
-      );
-    }
 
-    // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
-    triples.push({
-      subject: restNVariable,
-      predicate: $rdf_rest,
-      object: variable("RestNBasic"),
-    });
-
-    return triples;
-  };
+      return triples;
+    };
+  }
 }
 
-function $listSparqlWherePatterns<ItemFilterT, ItemSchemaT>(
-  itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlWherePatternsFunction<
-  $CollectionFilter<ItemFilterT>,
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (parameters) => {
-    // Need to handle two cases:
-    // (1) (?s, ?p, ?list) where ?list binds to rdf:nil
-    // (2) (?s, ?p, ?list) (?list, rdf:first, "element") (?list, rdf:rest, rdf:nil) etc. where list binds to the head of a list
-    // Case (2) is case (1) with OPTIONAL graph patterns to handle actual list elements.
+namespace $List {
+  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(
+    itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlWherePatternsFunction<
+    $CollectionFilter<ItemFilterT>,
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (parameters) => {
+      // Need to handle two cases:
+      // (1) (?s, ?p, ?list) where ?list binds to rdf:nil
+      // (2) (?s, ?p, ?list) (?list, rdf:first, "element") (?list, rdf:rest, rdf:nil) etc. where list binds to the head of a list
+      // Case (2) is case (1) with OPTIONAL graph patterns to handle actual list elements.
 
-    const listVariable = parameters.valueVariable;
-    const patterns: $SparqlPattern[] = [];
-    const variable = (suffix: string) =>
-      dataFactory.variable!(`${parameters.variablePrefix}${suffix}`);
-    const variablePrefix = (suffix: string) =>
-      `${parameters.variablePrefix}${suffix}`;
+      const listVariable = parameters.valueVariable;
+      const patterns: $SparqlPattern[] = [];
+      const variable = (suffix: string) =>
+        dataFactory.variable!(`${parameters.variablePrefix}${suffix}`);
+      const variablePrefix = (suffix: string) =>
+        `${parameters.variablePrefix}${suffix}`;
 
-    {
-      // ?list rdf:first ?item0
-      const item0Variable = variable("Item0");
-      patterns.push(
-        {
+      {
+        // ?list rdf:first ?item0
+        const item0Variable = variable("Item0");
+        patterns.push(
+          {
+            triples: [
+              {
+                subject: listVariable,
+                predicate: $rdf_first,
+                object: item0Variable,
+              },
+            ],
+            type: "bgp",
+          },
+          ...itemSparqlWherePatternsFunction({
+            filter: parameters.filter,
+            ignoreRdfType: parameters.ignoreRdfType,
+            preferredLanguages: parameters.preferredLanguages,
+            propertyPatterns: [],
+            schema: parameters.schema.itemType,
+            valueVariable: item0Variable,
+            variablePrefix: variablePrefix("Item0"),
+          }),
+        );
+      }
+
+      {
+        // ?list rdf:rest ?rest0
+        const rest0Variable = variable("Rest0");
+        patterns.push({
           triples: [
             {
               subject: listVariable,
-              predicate: $rdf_first,
-              object: item0Variable,
+              predicate: $rdf_rest,
+              object: rest0Variable,
             },
           ],
           type: "bgp",
-        },
-        ...itemSparqlWherePatternsFunction({
-          filter: parameters.filter,
-          ignoreRdfType: parameters.ignoreRdfType,
-          preferredLanguages: parameters.preferredLanguages,
-          propertyPatterns: [],
-          schema: parameters.schema.itemType,
-          valueVariable: item0Variable,
-          variablePrefix: variablePrefix("Item0"),
-        }),
-      );
-    }
+        });
+      }
 
-    {
-      // ?list rdf:rest ?rest0
-      const rest0Variable = variable("Rest0");
-      patterns.push({
+      const optionalPatterns: $SparqlPattern[] = [];
+
+      const restNVariable = variable("RestN");
+      // ?list rdf:rest+ ?restN
+      optionalPatterns.push({
+        type: "bgp",
         triples: [
           {
             subject: listVariable,
+            predicate: { type: "path", pathType: "*", items: [$rdf_rest] },
+            object: restNVariable,
+          },
+        ],
+      });
+
+      {
+        // ?rest rdf:first ?itemN
+        const itemNVariable = variable("ItemN");
+        optionalPatterns.push(
+          {
+            triples: [
+              {
+                subject: restNVariable,
+                predicate: $rdf_first,
+                object: itemNVariable,
+              },
+            ],
+            type: "bgp",
+          },
+          ...itemSparqlWherePatternsFunction({
+            filter: parameters.filter,
+            ignoreRdfType: parameters.ignoreRdfType,
+            preferredLanguages: parameters.preferredLanguages,
+            propertyPatterns: [],
+            schema: parameters.schema.itemType,
+            valueVariable: itemNVariable,
+            variablePrefix: variablePrefix("ItemN"),
+          }),
+        );
+      }
+
+      // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
+      optionalPatterns.push({
+        triples: [
+          {
+            subject: restNVariable,
             predicate: $rdf_rest,
-            object: rest0Variable,
+            object: variable("RestNBasic"),
           },
         ],
         type: "bgp",
       });
-    }
 
-    const optionalPatterns: $SparqlPattern[] = [];
+      patterns.push({ type: "optional", patterns: optionalPatterns });
 
-    const restNVariable = variable("RestN");
-    // ?list rdf:rest+ ?restN
-    optionalPatterns.push({
-      type: "bgp",
-      triples: [
-        {
-          subject: listVariable,
-          predicate: { type: "path", pathType: "*", items: [$rdf_rest] },
-          object: restNVariable,
-        },
-      ],
-    });
-
-    {
-      // ?rest rdf:first ?itemN
-      const itemNVariable = variable("ItemN");
-      optionalPatterns.push(
-        {
-          triples: [
-            {
-              subject: restNVariable,
-              predicate: $rdf_first,
-              object: itemNVariable,
-            },
-          ],
-          type: "bgp",
-        },
-        ...itemSparqlWherePatternsFunction({
-          filter: parameters.filter,
-          ignoreRdfType: parameters.ignoreRdfType,
-          preferredLanguages: parameters.preferredLanguages,
-          propertyPatterns: [],
-          schema: parameters.schema.itemType,
-          valueVariable: itemNVariable,
-          variablePrefix: variablePrefix("ItemN"),
-        }),
-      );
-    }
-
-    // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
-    optionalPatterns.push({
-      triples: [
-        {
-          subject: restNVariable,
-          predicate: $rdf_rest,
-          object: variable("RestNBasic"),
-        },
-      ],
-      type: "bgp",
-    });
-
-    patterns.push({ type: "optional", patterns: optionalPatterns });
-
-    // Having an optional around everything handles the rdf:nil case
-    return [...parameters.propertyPatterns, { patterns, type: "optional" }];
-  };
+      // Having an optional around everything handles the rdf:nil case
+      return [...parameters.propertyPatterns, { patterns, type: "optional" }];
+    };
+  }
 }
 
-function $listToJsonObject<ItemT, ItemJsonValueT>(
-  itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
-): $ToJsonFunction<readonly ItemT[], { "@list": ItemJsonValueT[] }> {
-  return (values) => ({ "@list": values.map(itemToJsonValue) });
+namespace $List {
+  export function toJsonObject<ItemT, ItemJsonValueT>(
+    itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
+  ): $ToJsonFunction<readonly ItemT[], { "@list": ItemJsonValueT[] }> {
+    return (values) => ({ "@list": values.map(itemToJsonValue) });
+  }
 }
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
@@ -2959,16 +3017,44 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-function $mutableListFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<ItemT[], $CollectionSchema<ItemSchemaT>> {
-  const immutableListFromRdfResourceValues = $listFromRdfResourceValues(
-    itemFromRdfResourceValues,
-  );
-  return (values, options) =>
-    immutableListFromRdfResourceValues(values, options).map((values) =>
-      values.map((value) => value.concat()),
+namespace $MutableList {
+  export function convert<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    convertToItem: $ConversionFunction<
+      ItemSourceT,
+      ItemTargetT,
+      DefaultNamespaceT
+    >,
+  ): $ConversionFunction<
+    readonly ItemSourceT[],
+    ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) =>
+      Either.sequence(
+        value.map((value) => convertToItem(value, options)),
+      ) as Either<Error, ItemTargetT[]>;
+  }
+}
+
+namespace $MutableList {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<ItemT[], $CollectionSchema<ItemSchemaT>> {
+    const immutableListFromRdfResourceValues = $List.fromRdfResourceValues(
+      itemFromRdfResourceValues,
     );
+    return (values, options) =>
+      immutableListFromRdfResourceValues(values, options).map((values) =>
+        values.map((value) => value.concat()),
+      );
+  }
 }
 
 function $mutableSetFromRdfResourceValues<ItemT, ItemSchemaT>(
@@ -4424,10 +4510,6 @@ const $termToJsonObject: $ToJsonFunction<
       return $literalToJsonObject(term);
   }
 };
-
-export function $toIsoDateString(date: Date): string {
-  return date.toISOString().replace(/T.*$/, "");
-}
 
 export type $ToJsonFunction<T, JsonT> = (value: T) => JsonT;
 
@@ -11637,19 +11719,19 @@ export namespace TermsStruct {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      dateTerm: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$DateSchema>>({
+      dateTerm: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$Date.Schema>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: TermsStruct.schema.properties.dateTerm,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateFromRdfResourceValues),
+          $Date.Schema
+        >($Date.fromRdfResourceValues),
       }),
       dateTimeTerm: $shaclPropertyFromRdf<
         Maybe<Date>,
-        $MaybeSchema<$DateSchema>
+        $MaybeSchema<$Date.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -11657,8 +11739,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.dateTimeTerm,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateTimeFromRdfResourceValues),
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
       }),
       doubleTerm: $shaclPropertyFromRdf<
         Maybe<number>,
@@ -11701,7 +11783,7 @@ export namespace TermsStruct {
       }),
       langStringTerm: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LangStringSchema>
+        $MaybeSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -11709,8 +11791,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
       literalTerm: $shaclPropertyFromRdf<
         Maybe<Literal>,
@@ -11921,7 +12003,7 @@ export namespace TermsStruct {
           value,
         ),
       ),
-      langStringTerm: $convertToMaybe($convertToLangString)(
+      langStringTerm: $convertToMaybe($LangString.convert)(
         parameters.langStringTerm,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -12045,7 +12127,7 @@ export namespace TermsStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "dateTerm",
           },
           [left, left.dateTerm],
@@ -12056,7 +12138,7 @@ export namespace TermsStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "dateTimeTerm",
           },
           [left, left.dateTimeTerm],
@@ -12171,7 +12253,7 @@ export namespace TermsStruct {
     }
     if (
       filter.dateTerm !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(
         filter.dateTerm,
         value.dateTerm,
       )
@@ -12180,7 +12262,7 @@ export namespace TermsStruct {
     }
     if (
       filter.dateTimeTerm !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(
         filter.dateTimeTerm,
         value.dateTimeTerm,
       )
@@ -12257,8 +12339,8 @@ export namespace TermsStruct {
     readonly $identifier?: $Identifier.Filter;
     readonly blankNodeTerm?: $MaybeFilter<$BlankNode.Filter>;
     readonly booleanTerm?: $MaybeFilter<$Boolean.Filter>;
-    readonly dateTerm?: $MaybeFilter<$DateFilter>;
-    readonly dateTimeTerm?: $MaybeFilter<$DateFilter>;
+    readonly dateTerm?: $MaybeFilter<$Date.Filter>;
+    readonly dateTimeTerm?: $MaybeFilter<$Date.Filter>;
     readonly doubleTerm?: $MaybeFilter<$NumericFilter<number>>;
     readonly identifierTerm?: $MaybeFilter<$Identifier.Filter>;
     readonly iriTerm?: $MaybeFilter<$IriFilter>;
@@ -12330,8 +12412,8 @@ export namespace TermsStruct {
         propertyName: "dateTerm",
         propertySchema: TermsStruct.schema.properties.dateTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12344,8 +12426,8 @@ export namespace TermsStruct {
         propertyName: "dateTimeTerm",
         propertySchema: TermsStruct.schema.properties.dateTimeTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12401,7 +12483,7 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12552,9 +12634,9 @@ export namespace TermsStruct {
         propertyName: "dateTerm",
         propertySchema: TermsStruct.schema.properties.dateTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12567,9 +12649,9 @@ export namespace TermsStruct {
         propertyName: "dateTimeTerm",
         propertySchema: TermsStruct.schema.properties.dateTimeTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12628,8 +12710,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12705,14 +12787,14 @@ export namespace TermsStruct {
           schema: TermsStruct.schema.properties.booleanTerm.type,
         },
       ),
-      dateTerm: $maybeFromJsonValue($dateFromJsonString)(
+      dateTerm: $maybeFromJsonValue($Date.fromJsonString)(
         jsonObject["dateTerm"],
         {
           ...options,
           schema: TermsStruct.schema.properties.dateTerm.type,
         },
       ),
-      dateTimeTerm: $maybeFromJsonValue($dateFromJsonString)(
+      dateTimeTerm: $maybeFromJsonValue($Date.fromJsonString)(
         jsonObject["dateTimeTerm"],
         {
           ...options,
@@ -12737,7 +12819,7 @@ export namespace TermsStruct {
         ...options,
         schema: TermsStruct.schema.properties.iriTerm.type,
       }),
-      langStringTerm: $maybeFromJsonValue($langStringFromJsonObject)(
+      langStringTerm: $maybeFromJsonValue($LangString.fromJsonObject)(
         jsonObject["langStringTerm"],
         {
           ...options,
@@ -12789,8 +12871,8 @@ export namespace TermsStruct {
     }
     $hashMaybe($hashTerm)(hasher, _termsStruct.blankNodeTerm);
     $hashMaybe($Boolean.hash)(hasher, _termsStruct.booleanTerm);
-    $hashMaybe($hashDate)(hasher, _termsStruct.dateTerm);
-    $hashMaybe($hashDateTime)(hasher, _termsStruct.dateTimeTerm);
+    $hashMaybe($Date.hash)(hasher, _termsStruct.dateTerm);
+    $hashMaybe($DateTime.hash)(hasher, _termsStruct.dateTimeTerm);
     $hashMaybe($hashNumeric)(hasher, _termsStruct.doubleTerm);
     $hashMaybe($hashTerm)(hasher, _termsStruct.identifierTerm);
     $hashMaybe($hashTerm)(hasher, _termsStruct.iriTerm);
@@ -12820,7 +12902,7 @@ export namespace TermsStruct {
     doubleTerm?: number;
     identifierTerm?: string;
     iriTerm?: string;
-    langStringTerm?: $LangStringJsonObject;
+    langStringTerm?: $LangString.JsonObject;
     literalTerm?: $LiteralJsonObject;
     stringTerm?: string;
     term?: $TermJsonObject;
@@ -12848,8 +12930,8 @@ export namespace TermsStruct {
           .default(() => `_:${dataFactory.blankNode().value}`)
           .optional(),
         booleanTerm: z.boolean().optional(),
-        dateTerm: $dateJsonSchema.optional(),
-        dateTimeTerm: $dateTimeJsonSchema.optional(),
+        dateTerm: $Date.jsonSchema.optional(),
+        dateTimeTerm: $DateTime.jsonSchema.optional(),
         doubleTerm: z.number().optional(),
         identifierTerm: z
           .string()
@@ -12857,7 +12939,7 @@ export namespace TermsStruct {
           .default(() => `_:${dataFactory.blankNode().value}`)
           .optional(),
         iriTerm: z.string().min(1).optional(),
-        langStringTerm: $LangStringJsonObject.schema.optional(),
+        langStringTerm: $LangString.JsonObject.schema.optional(),
         literalTerm: $literalJsonValueSchema.optional(),
         stringTerm: z.string().optional(),
         term: $termJsonValueSchema.optional(),
@@ -13088,8 +13170,8 @@ export namespace TermsStruct {
         booleanTerm: $maybeToJsonValue($primitiveToJsonValue<boolean>)(
           _termsStruct.booleanTerm,
         ),
-        dateTerm: $maybeToJsonValue($dateToJsonString)(_termsStruct.dateTerm),
-        dateTimeTerm: $maybeToJsonValue($dateTimeToJsonString)(
+        dateTerm: $maybeToJsonValue($Date.toJsonString)(_termsStruct.dateTerm),
+        dateTimeTerm: $maybeToJsonValue($DateTime.toJsonString)(
           _termsStruct.dateTimeTerm,
         ),
         doubleTerm: $maybeToJsonValue($primitiveToJsonValue<number>)(
@@ -13101,7 +13183,7 @@ export namespace TermsStruct {
         iriTerm: $maybeToJsonValue($iriToJsonString<string>)(
           _termsStruct.iriTerm,
         ),
-        langStringTerm: $maybeToJsonValue($langStringToJsonObject)(
+        langStringTerm: $maybeToJsonValue($LangString.toJsonObject)(
           _termsStruct.langStringTerm,
         ),
         literalTerm: $maybeToJsonValue($literalToJsonObject)(
@@ -32983,7 +33065,7 @@ export namespace MutablePropertiesStruct {
           string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $mutableListFromRdfResourceValues<string, $StringSchema<string>>(
+          $MutableList.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -33117,7 +33199,7 @@ export namespace MutablePropertiesStruct {
       }),
       $type: Right("MutablePropertiesStruct" as const),
       mutableList: $convertToMaybe(
-        $convertToMutableList($identityConversionFunction),
+        $MutableList.convert($identityConversionFunction),
       )(parameters.mutableList, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -33311,7 +33393,7 @@ export namespace MutablePropertiesStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -33424,7 +33506,7 @@ export namespace MutablePropertiesStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -33857,7 +33939,7 @@ export namespace ListsStruct {
           readonly NamedNode[],
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listFromRdfResourceValues<NamedNode, $IriSchema<string>>(
+          $List.fromRdfResourceValues<NamedNode, $IriSchema<string>>(
             $iriFromRdfResourceValues<string>,
           ),
         ),
@@ -33874,7 +33956,7 @@ export namespace ListsStruct {
           readonly string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listFromRdfResourceValues<string, $StringSchema<string>>(
+          $List.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -33893,11 +33975,11 @@ export namespace ListsStruct {
           readonly (readonly string[])[],
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listFromRdfResourceValues<
+          $List.fromRdfResourceValues<
             readonly string[],
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listFromRdfResourceValues<string, $StringSchema<string>>(
+            $List.fromRdfResourceValues<string, $StringSchema<string>>(
               $stringFromRdfResourceValues<string>,
             ),
           ),
@@ -33915,7 +33997,7 @@ export namespace ListsStruct {
           readonly NonClassStruct[],
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listFromRdfResourceValues<NonClassStruct, NonClassStruct.Schema>(
+          $List.fromRdfResourceValues<NonClassStruct, NonClassStruct.Schema>(
             NonClassStruct.fromRdfResourceValues,
           ),
         ),
@@ -34227,7 +34309,7 @@ export namespace ListsStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("ListsStruct" as const),
-      iriList: $convertToMaybe($convertToList($convertToIri))(
+      iriList: $convertToMaybe($List.convert($convertToIri))(
         parameters.iriList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34238,7 +34320,7 @@ export namespace ListsStruct {
           value,
         ),
       ),
-      stringList: $convertToMaybe($convertToList($identityConversionFunction))(
+      stringList: $convertToMaybe($List.convert($identityConversionFunction))(
         parameters.stringList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34250,7 +34332,7 @@ export namespace ListsStruct {
         ),
       ),
       stringListList: $convertToMaybe(
-        $convertToList($convertToList($identityConversionFunction)),
+        $List.convert($List.convert($identityConversionFunction)),
       )(parameters.stringListList, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -34258,7 +34340,7 @@ export namespace ListsStruct {
           $Array.validate($Array.validate($identityValidationFunction)),
         )(ListsStruct.schema.properties.stringListList.type, value),
       ),
-      structList: $convertToMaybe($convertToList($identityConversionFunction))(
+      structList: $convertToMaybe($List.convert($identityConversionFunction))(
         parameters.structList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34479,7 +34561,7 @@ export namespace ListsStruct {
           $CollectionFilter<$IriFilter>,
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listSparqlConstructTriples<$IriFilter, $IriSchema<string>>(
+          $List.sparqlConstructTriples<$IriFilter, $IriSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -34497,7 +34579,7 @@ export namespace ListsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -34515,11 +34597,11 @@ export namespace ListsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             ),
           ),
@@ -34538,7 +34620,7 @@ export namespace ListsStruct {
           $CollectionFilter<NonClassStruct.Filter>,
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             NonClassStruct.Filter,
             NonClassStruct.Schema
           >(NonClassStruct.valueSparqlConstructTriples),
@@ -34623,7 +34705,7 @@ export namespace ListsStruct {
           $CollectionFilter<$IriFilter>,
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listSparqlWherePatterns<$IriFilter, $IriSchema<string>>(
+          $List.sparqlWherePatterns<$IriFilter, $IriSchema<string>>(
             $iriSparqlWherePatterns,
           ),
         ),
@@ -34642,7 +34724,7 @@ export namespace ListsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -34661,11 +34743,11 @@ export namespace ListsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+            $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
               $stringSparqlWherePatterns,
             ),
           ),
@@ -34685,7 +34767,7 @@ export namespace ListsStruct {
           $CollectionFilter<NonClassStruct.Filter>,
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             NonClassStruct.Filter,
             NonClassStruct.Schema
           >(NonClassStruct.valueSparqlWherePatterns),
@@ -35170,7 +35252,7 @@ export namespace ListSetsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $listFromRdfResourceValues<
+                memberOutputValuesEither = $List.fromRdfResourceValues<
                   string,
                   $StringSchema<string>
                 >($stringFromRdfResourceValues<string>)(inputValueAsValues, {
@@ -35217,13 +35299,15 @@ export namespace ListSetsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$listFromRdfResourceValues<string, $StringSchema<string>>(
-                    $stringFromRdfResourceValues<string>,
-                  )(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["object"].type,
-                  }).unsafeCoerce(),
+                  ...$List
+                    .fromRdfResourceValues<string, $StringSchema<string>>(
+                      $stringFromRdfResourceValues<string>,
+                    )(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["object"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -35257,11 +35341,11 @@ export namespace ListSetsStruct {
           readonly (readonly string[])[],
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listFromRdfResourceValues<
+          $List.fromRdfResourceValues<
             readonly string[],
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listFromRdfResourceValues<string, $StringSchema<string>>(
+            $List.fromRdfResourceValues<string, $StringSchema<string>>(
               $stringFromRdfResourceValues<string>,
             ),
           ),
@@ -35279,7 +35363,7 @@ export namespace ListSetsStruct {
           readonly string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listFromRdfResourceValues<string, $StringSchema<string>>(
+          $List.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -35561,7 +35645,7 @@ export namespace ListSetsStruct {
         ),
       ),
       listListSet: $convertToArraySet(
-        $convertToList($convertToList($identityConversionFunction)),
+        $List.convert($List.convert($identityConversionFunction)),
       )(parameters.listListSet, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -35569,7 +35653,7 @@ export namespace ListSetsStruct {
           $Array.validate($Array.validate($identityValidationFunction)),
         )(ListSetsStruct.schema.properties.listListSet.type, value),
       ),
-      listSet: $convertToArraySet($convertToList($identityConversionFunction))(
+      listSet: $convertToArraySet($List.convert($identityConversionFunction))(
         parameters.listSet,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -35825,7 +35909,7 @@ export namespace ListSetsStruct {
           let triples: sparqljs.Triple[] = [];
 
           triples = triples.concat(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             )({
               ...otherParameters,
@@ -35859,11 +35943,11 @@ export namespace ListSetsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             ),
           ),
@@ -35882,7 +35966,7 @@ export namespace ListSetsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -35987,15 +36071,16 @@ export namespace ListSetsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $listSparqlWherePatterns<
-              $StringFilter,
-              $StringSchema<string>
-            >($stringSparqlWherePatterns)({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $List
+              .sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+                $stringSparqlWherePatterns,
+              )({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -36025,11 +36110,11 @@ export namespace ListSetsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+            $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
               $stringSparqlWherePatterns,
             ),
           ),
@@ -36049,7 +36134,7 @@ export namespace ListSetsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -36071,7 +36156,7 @@ export namespace ListSetsStruct {
       }),
       listDiscriminatedUnionSet: $Array.fromJson(((value, options) => {
         if (value.$type === "object") {
-          return $listFromJsonObject($stringFromJsonString<string>)(value, {
+          return $List.fromJsonObject($stringFromJsonString<string>)(value, {
             ...options,
             schema: {
               itemType: { datatype: $xsd_string, kind: "String" } as const,
@@ -36398,7 +36483,7 @@ export namespace ListSetsStruct {
         listDiscriminatedUnionSet: $Array.toJson(((value) => {
           if (typeof value === "object") {
             return {
-              ...$listToJsonObject($primitiveToJsonValue<string>)(value),
+              ...$List.toJsonObject($primitiveToJsonValue<string>)(value),
               $type: "object",
             };
           }
@@ -37174,7 +37259,7 @@ export namespace LazyPropertiesStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LazyPropertiesStruct" as const),
-      optionalLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazyOption<
+      optionalLazyToResolvedBlankNodeOrIriIdentifier: $LazyOption.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37183,24 +37268,22 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      optionalLazyToResolvedDiscriminatedUnion: $convertToLazyOption<
+      optionalLazyToResolvedDiscriminatedUnion: $LazyOption.convert<
         $DefaultPartial,
         LazilyResolvedDiscriminatedUnion
       >($DefaultPartial.createUnsafe)(
         parameters.optionalLazyToResolvedDiscriminatedUnion,
         { defaultNamespace: parameters.$defaultNamespace },
       ),
-      optionalLazyToResolvedIriIdentifier: $convertToLazyOption<
+      optionalLazyToResolvedIriIdentifier: $LazyOption.convert<
         $NamedDefaultPartial,
         LazilyResolvedIriIdentifierStruct
       >($NamedDefaultPartial.createUnsafe)(
         parameters.optionalLazyToResolvedIriIdentifier,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
+        { defaultNamespace: parameters.$defaultNamespace },
       ),
       optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion:
-        $convertToLazyOption<
+        $LazyOption.convert<
           PartialDiscriminatedUnion,
           LazilyResolvedDiscriminatedUnion
         >((resolved: LazilyResolvedDiscriminatedUnion) => {
@@ -37219,7 +37302,7 @@ export namespace LazyPropertiesStruct {
             defaultNamespace: parameters.$defaultNamespace,
           },
         ),
-      optionalPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazyOption<
+      optionalPartialToResolvedBlankNodeOrIriIdentifier: $LazyOption.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(
@@ -37228,16 +37311,14 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      optionalPartialToResolvedDiscriminatedUnion: $convertToLazyOption<
+      optionalPartialToResolvedDiscriminatedUnion: $LazyOption.convert<
         PartialStruct,
         LazilyResolvedDiscriminatedUnion
       >(PartialStruct.createUnsafe)(
         parameters.optionalPartialToResolvedDiscriminatedUnion,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
+        { defaultNamespace: parameters.$defaultNamespace },
       ),
-      requiredLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazy<
+      requiredLazyToResolvedBlankNodeOrIriIdentifier: $Lazy.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37246,7 +37327,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      requiredPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazy<
+      requiredPartialToResolvedBlankNodeOrIriIdentifier: $Lazy.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(
@@ -37255,7 +37336,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      setLazyToResolvedBlankNodeOrIriIdentifier: $convertToLazySet<
+      setLazyToResolvedBlankNodeOrIriIdentifier: $LazySet.convert<
         $DefaultPartial,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >($DefaultPartial.createUnsafe)(
@@ -37264,7 +37345,7 @@ export namespace LazyPropertiesStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      setPartialToResolvedBlankNodeOrIriIdentifier: $convertToLazySet<
+      setPartialToResolvedBlankNodeOrIriIdentifier: $LazySet.convert<
         PartialStruct,
         LazilyResolvedBlankNodeOrIriIdentifierStruct
       >(PartialStruct.createUnsafe)(
@@ -41745,7 +41826,7 @@ export namespace LanguageInStruct {
         .chain((values) => values.head()),
       languageIn: $shaclPropertyFromRdf<
         readonly Literal[],
-        $CollectionSchema<$LangStringSchema>
+        $CollectionSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -41753,8 +41834,8 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
     }).chain((properties) => LanguageInStruct.create(properties));
 
@@ -41785,7 +41866,7 @@ export namespace LanguageInStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LanguageInStruct" as const),
-      languageIn: $convertToScalarSet($convertToLangString)(
+      languageIn: $convertToScalarSet($LangString.convert)(
         parameters.languageIn,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -41883,7 +41964,7 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -41918,8 +41999,8 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -41936,7 +42017,7 @@ export namespace LanguageInStruct {
         ...options,
         schema: LanguageInStruct.schema.properties.$identifier.type,
       }),
-      languageIn: $Array.fromJson($langStringFromJsonObject)(
+      languageIn: $Array.fromJson($LangString.fromJsonObject)(
         jsonObject["languageIn"],
         {
           ...options,
@@ -41981,7 +42062,7 @@ export namespace LanguageInStruct {
   > = (object): object is LanguageInStruct.Discriminated =>
     object.$type === "LanguageInStruct";
 
-  export type Json = { "@id": string; languageIn: $LangStringJsonObject[] };
+  export type Json = { "@id": string; languageIn: $LangString.JsonObject[] };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -42000,7 +42081,7 @@ export namespace LanguageInStruct {
           .default(() => `_:${dataFactory.blankNode().value}`),
         languageIn: z.preprocess(
           (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-          z.array($LangStringJsonObject.schema).min(1),
+          z.array($LangString.JsonObject.schema).min(1),
         ),
       }) satisfies z.ZodType<Json>;
     }
@@ -42102,7 +42183,7 @@ export namespace LanguageInStruct {
           _languageInStruct.$identifier().termType === "BlankNode"
             ? `_:${_languageInStruct.$identifier().value}`
             : _languageInStruct.$identifier().value,
-        languageIn: $Array.toJson($langStringToJsonObject)(
+        languageIn: $Array.toJson($LangString.toJsonObject)(
           _languageInStruct.languageIn,
         ),
       }),
@@ -42211,7 +42292,7 @@ export namespace LangStringStruct {
         : Right(true as const),
       langString: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LangStringSchema>
+        $MaybeSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -42219,8 +42300,8 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
       langStringOrString: $shaclPropertyFromRdf<
         Maybe<Literal | string>,
@@ -42229,7 +42310,7 @@ export namespace LangStringStruct {
           members: {
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
             readonly string: {
               discriminantValues: readonly (number | string)[];
@@ -42249,7 +42330,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -42271,7 +42352,7 @@ export namespace LangStringStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -42317,14 +42398,13 @@ export namespace LangStringStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -42355,7 +42435,7 @@ export namespace LangStringStruct {
             };
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
           };
         }>
@@ -42375,7 +42455,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -42407,7 +42487,7 @@ export namespace LangStringStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -42451,14 +42531,13 @@ export namespace LangStringStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -42548,7 +42627,7 @@ export namespace LangStringStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LangStringStruct" as const),
-      langString: $convertToMaybe($convertToLangString)(parameters.langString, {
+      langString: $convertToMaybe($LangString.convert)(parameters.langString, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -42816,7 +42895,7 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -42840,7 +42919,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -42896,7 +42975,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -43000,8 +43079,8 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -43025,7 +43104,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -43037,12 +43116,14 @@ export namespace LangStringStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -43084,7 +43165,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -43101,12 +43182,14 @@ export namespace LangStringStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -43128,7 +43211,7 @@ export namespace LangStringStruct {
         ...options,
         schema: LangStringStruct.schema.properties.$identifier.type,
       }),
-      langString: $maybeFromJsonValue($langStringFromJsonObject)(
+      langString: $maybeFromJsonValue($LangString.fromJsonObject)(
         jsonObject["langString"],
         {
           ...options,
@@ -43137,7 +43220,7 @@ export namespace LangStringStruct {
       ),
       langStringOrString: $maybeFromJsonValue(((value, options) => {
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, Literal | string>;
@@ -43151,7 +43234,7 @@ export namespace LangStringStruct {
 
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
-        | ($LangStringJsonObject & { $type: "object" })
+        | ($LangString.JsonObject & { $type: "object" })
         | ($TypedLiteralJsonObject & { $type: "string" }),
         Literal | string,
         undefined
@@ -43167,7 +43250,7 @@ export namespace LangStringStruct {
           }) as Either<Error, string | Literal>;
         }
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, string | Literal>;
@@ -43176,7 +43259,7 @@ export namespace LangStringStruct {
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
         | ($TypedLiteralJsonObject & { $type: "string" })
-        | ($LangStringJsonObject & { $type: "object" }),
+        | ($LangString.JsonObject & { $type: "object" }),
         string | Literal,
         undefined
       >)(jsonObject["stringOrLangString"], {
@@ -43250,13 +43333,13 @@ export namespace LangStringStruct {
   export type Json = {
     "@id": string;
     "@type": string;
-    langString?: $LangStringJsonObject;
+    langString?: $LangString.JsonObject;
     langStringOrString?:
-      | ($LangStringJsonObject & { $type: "object" })
+      | ($LangString.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     stringOrLangString?:
       | ($TypedLiteralJsonObject & { $type: "string" })
-      | ($LangStringJsonObject & { $type: "object" });
+      | ($LangString.JsonObject & { $type: "object" });
   };
 
   export namespace Json {
@@ -43275,10 +43358,12 @@ export namespace LangStringStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/LangStringStruct"),
-        langString: $LangStringJsonObject.schema.optional(),
+        langString: $LangString.JsonObject.schema.optional(),
         langStringOrString: z
           .discriminatedUnion("$type", [
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
@@ -43289,7 +43374,9 @@ export namespace LangStringStruct {
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
           ])
           .optional(),
       }) satisfies z.ZodType<Json>;
@@ -43448,12 +43535,12 @@ export namespace LangStringStruct {
             ? `_:${_langStringStruct.$identifier().value}`
             : _langStringStruct.$identifier().value,
         "@type": "http://example.com/LangStringStruct",
-        langString: $maybeToJsonValue($langStringToJsonObject)(
+        langString: $maybeToJsonValue($LangString.toJsonObject)(
           _langStringStruct.langString,
         ),
         langStringOrString: $maybeToJsonValue(((value) => {
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
           if (typeof value === "string") {
             return {
@@ -43465,7 +43552,7 @@ export namespace LangStringStruct {
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           Literal | string,
-          | ($LangStringJsonObject & { $type: "object" })
+          | ($LangString.JsonObject & { $type: "object" })
           | ($TypedLiteralJsonObject & { $type: "string" })
         >)(_langStringStruct.langStringOrString),
         stringOrLangString: $maybeToJsonValue(((value) => {
@@ -43476,14 +43563,14 @@ export namespace LangStringStruct {
             };
           }
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
 
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           string | Literal,
           | ($TypedLiteralJsonObject & { $type: "string" })
-          | ($LangStringJsonObject & { $type: "object" })
+          | ($LangString.JsonObject & { $type: "object" })
         >)(_langStringStruct.stringOrLangString),
       }),
     );
@@ -45787,7 +45874,7 @@ export namespace InPropertiesStruct {
       }),
       inDateTimes: $shaclPropertyFromRdf<
         Maybe<Date>,
-        $MaybeSchema<$DateSchema>
+        $MaybeSchema<$Date.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -45795,8 +45882,8 @@ export namespace InPropertiesStruct {
         propertySchema: InPropertiesStruct.schema.properties.inDateTimes,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateTimeFromRdfResourceValues),
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
       }),
       inDoubles: $shaclPropertyFromRdf<
         Maybe<1 | 2>,
@@ -46057,7 +46144,7 @@ export namespace InPropertiesStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "inDateTimes",
           },
           [left, left.inDateTimes],
@@ -46130,7 +46217,7 @@ export namespace InPropertiesStruct {
     }
     if (
       filter.inDateTimes !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(
         filter.inDateTimes,
         value.inDateTimes,
       )
@@ -46179,7 +46266,7 @@ export namespace InPropertiesStruct {
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
     readonly inBooleans?: $MaybeFilter<$Boolean.Filter>;
-    readonly inDateTimes?: $MaybeFilter<$DateFilter>;
+    readonly inDateTimes?: $MaybeFilter<$Date.Filter>;
     readonly inDoubles?: $MaybeFilter<$NumericFilter<1 | 2>>;
     readonly inIntegers?: $MaybeFilter<$NumericFilter<1n | 2n>>;
     readonly inIris?: $MaybeFilter<$IriFilter>;
@@ -46234,8 +46321,8 @@ export namespace InPropertiesStruct {
         propertyName: "inDateTimes",
         propertySchema: InPropertiesStruct.schema.properties.inDateTimes,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -46386,9 +46473,9 @@ export namespace InPropertiesStruct {
         propertyName: "inDateTimes",
         propertySchema: InPropertiesStruct.schema.properties.inDateTimes,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -46472,7 +46559,7 @@ export namespace InPropertiesStruct {
           schema: InPropertiesStruct.schema.properties.inBooleans.type,
         },
       ),
-      inDateTimes: $maybeFromJsonValue($dateFromJsonString)(
+      inDateTimes: $maybeFromJsonValue($Date.fromJsonString)(
         jsonObject["inDateTimes"],
         {
           ...options,
@@ -46533,7 +46620,7 @@ export namespace InPropertiesStruct {
       hasher.update(_inPropertiesStruct.$identifier().value);
     }
     $hashMaybe($Boolean.hash)(hasher, _inPropertiesStruct.inBooleans);
-    $hashMaybe($hashDateTime)(hasher, _inPropertiesStruct.inDateTimes);
+    $hashMaybe($DateTime.hash)(hasher, _inPropertiesStruct.inDateTimes);
     $hashMaybe($hashNumeric)(hasher, _inPropertiesStruct.inDoubles);
     $hashMaybe($hashNumeric)(hasher, _inPropertiesStruct.inIntegers);
     $hashMaybe($hashTerm)(hasher, _inPropertiesStruct.inIris);
@@ -46578,7 +46665,7 @@ export namespace InPropertiesStruct {
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/InPropertiesStruct"),
         inBooleans: z.literal(true).optional(),
-        inDateTimes: $dateTimeJsonSchema.optional(),
+        inDateTimes: $DateTime.jsonSchema.optional(),
         inDoubles: z.literal([1, 2]).optional(),
         inIntegers: z.enum(["1", "2"]).optional(),
         inIris: z
@@ -46783,7 +46870,7 @@ export namespace InPropertiesStruct {
         inBooleans: $maybeToJsonValue($primitiveToJsonValue<true>)(
           _inPropertiesStruct.inBooleans,
         ),
-        inDateTimes: $maybeToJsonValue($dateTimeToJsonString)(
+        inDateTimes: $maybeToJsonValue($DateTime.toJsonString)(
           _inPropertiesStruct.inDateTimes,
         ),
         inDoubles: $maybeToJsonValue($primitiveToJsonValue<1 | 2>)(
@@ -52070,7 +52157,7 @@ export namespace DefaultValuesStruct {
         : Right(true as const),
       dateDefaultValue: $shaclPropertyFromRdf<
         Date,
-        $DefaultValueSchema<$DateSchema>
+        $DefaultValueSchema<$Date.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -52078,12 +52165,12 @@ export namespace DefaultValuesStruct {
         propertySchema: DefaultValuesStruct.schema.properties.dateDefaultValue,
         typeFromRdfResourceValues: $defaultValueFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateFromRdfResourceValues),
+          $Date.Schema
+        >($Date.fromRdfResourceValues),
       }),
       dateTimeDefaultValue: $shaclPropertyFromRdf<
         Date,
-        $DefaultValueSchema<$DateSchema>
+        $DefaultValueSchema<$Date.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -52092,8 +52179,8 @@ export namespace DefaultValuesStruct {
           DefaultValuesStruct.schema.properties.dateTimeDefaultValue,
         typeFromRdfResourceValues: $defaultValueFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateTimeFromRdfResourceValues),
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
       }),
       falseBooleanDefaultValue: $shaclPropertyFromRdf<
         boolean,
@@ -52166,20 +52253,24 @@ export namespace DefaultValuesStruct {
     }
     parameters.resource.add(
       DefaultValuesStruct.schema.properties.dateDefaultValue.path,
-      $dateEquals(
-        parameters.object.dateDefaultValue,
-        new Date("2018-04-09T00:00:00.000Z"),
-      ).isLeft()
+      $Date
+        .equals(
+          parameters.object.dateDefaultValue,
+          new Date("2018-04-09T00:00:00.000Z"),
+        )
+        .isLeft()
         ? [$literalFactory.date(parameters.object.dateDefaultValue, $xsd_date)]
         : [],
       parameters.graph,
     );
     parameters.resource.add(
       DefaultValuesStruct.schema.properties.dateTimeDefaultValue.path,
-      $dateEquals(
-        parameters.object.dateTimeDefaultValue,
-        new Date("2018-04-09T10:00:00.000Z"),
-      ).isLeft()
+      $Date
+        .equals(
+          parameters.object.dateTimeDefaultValue,
+          new Date("2018-04-09T10:00:00.000Z"),
+        )
+        .isLeft()
         ? [
             $literalFactory.date(
               parameters.object.dateTimeDefaultValue,
@@ -52329,14 +52420,14 @@ export namespace DefaultValuesStruct {
     )
       .chain(() =>
         $propertyEquals(
-          { equalsFunction: $dateEquals, name: "dateDefaultValue" },
+          { equalsFunction: $Date.equals, name: "dateDefaultValue" },
           [left, left.dateDefaultValue],
           [right, right.dateDefaultValue],
         ),
       )
       .chain(() =>
         $propertyEquals(
-          { equalsFunction: $dateEquals, name: "dateTimeDefaultValue" },
+          { equalsFunction: $Date.equals, name: "dateTimeDefaultValue" },
           [left, left.dateTimeDefaultValue],
           [right, right.dateTimeDefaultValue],
         ),
@@ -52382,13 +52473,13 @@ export namespace DefaultValuesStruct {
     }
     if (
       filter.dateDefaultValue !== undefined &&
-      !$filterDate(filter.dateDefaultValue, value.dateDefaultValue)
+      !$Date.filter(filter.dateDefaultValue, value.dateDefaultValue)
     ) {
       return false;
     }
     if (
       filter.dateTimeDefaultValue !== undefined &&
-      !$filterDate(filter.dateTimeDefaultValue, value.dateTimeDefaultValue)
+      !$Date.filter(filter.dateTimeDefaultValue, value.dateTimeDefaultValue)
     ) {
       return false;
     }
@@ -52430,8 +52521,8 @@ export namespace DefaultValuesStruct {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly dateDefaultValue?: $DateFilter;
-    readonly dateTimeDefaultValue?: $DateFilter;
+    readonly dateDefaultValue?: $Date.Filter;
+    readonly dateTimeDefaultValue?: $Date.Filter;
     readonly falseBooleanDefaultValue?: $Boolean.Filter;
     readonly numberDefaultValue?: $NumericFilter<number>;
     readonly stringDefaultValue?: $StringFilter;
@@ -52610,9 +52701,9 @@ export namespace DefaultValuesStruct {
         propertyName: "dateDefaultValue",
         propertySchema: DefaultValuesStruct.schema.properties.dateDefaultValue,
         typeSparqlWherePatterns: $defaultValueSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -52626,9 +52717,9 @@ export namespace DefaultValuesStruct {
         propertySchema:
           DefaultValuesStruct.schema.properties.dateTimeDefaultValue,
         typeSparqlWherePatterns: $defaultValueSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -52709,14 +52800,14 @@ export namespace DefaultValuesStruct {
         ...options,
         schema: DefaultValuesStruct.schema.properties.$identifier.type,
       }),
-      dateDefaultValue: $defaultValueFromJsonValue($dateFromJsonString)(
+      dateDefaultValue: $defaultValueFromJsonValue($Date.fromJsonString)(
         jsonObject["dateDefaultValue"],
         {
           ...options,
           schema: DefaultValuesStruct.schema.properties.dateDefaultValue.type,
         },
       ),
-      dateTimeDefaultValue: $defaultValueFromJsonValue($dateFromJsonString)(
+      dateTimeDefaultValue: $defaultValueFromJsonValue($Date.fromJsonString)(
         jsonObject["dateTimeDefaultValue"],
         {
           ...options,
@@ -52775,8 +52866,8 @@ export namespace DefaultValuesStruct {
     if (_defaultValuesStruct.$identifier) {
       hasher.update(_defaultValuesStruct.$identifier().value);
     }
-    $hashDate(hasher, _defaultValuesStruct.dateDefaultValue);
-    $hashDateTime(hasher, _defaultValuesStruct.dateTimeDefaultValue);
+    $Date.hash(hasher, _defaultValuesStruct.dateDefaultValue);
+    $DateTime.hash(hasher, _defaultValuesStruct.dateTimeDefaultValue);
     $Boolean.hash(hasher, _defaultValuesStruct.falseBooleanDefaultValue);
     $hashNumeric(hasher, _defaultValuesStruct.numberDefaultValue);
     $hashString(hasher, _defaultValuesStruct.stringDefaultValue);
@@ -52820,8 +52911,8 @@ export namespace DefaultValuesStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/DefaultValuesStruct"),
-        dateDefaultValue: $dateJsonSchema,
-        dateTimeDefaultValue: $dateTimeJsonSchema,
+        dateDefaultValue: $Date.jsonSchema,
+        dateTimeDefaultValue: $DateTime.jsonSchema,
         falseBooleanDefaultValue: z.boolean(),
         numberDefaultValue: z.number(),
         stringDefaultValue: z.string(),
@@ -53008,10 +53099,10 @@ export namespace DefaultValuesStruct {
             ? `_:${_defaultValuesStruct.$identifier().value}`
             : _defaultValuesStruct.$identifier().value,
         "@type": "http://example.com/DefaultValuesStruct",
-        dateDefaultValue: $dateToJsonString(
+        dateDefaultValue: $Date.toJsonString(
           _defaultValuesStruct.dateDefaultValue,
         ),
-        dateTimeDefaultValue: $dateTimeToJsonString(
+        dateTimeDefaultValue: $DateTime.toJsonString(
           _defaultValuesStruct.dateTimeDefaultValue,
         ),
         falseBooleanDefaultValue: $primitiveToJsonValue<boolean>(
@@ -53136,29 +53227,29 @@ export namespace DatesStruct {
             },
           )
         : Right(true as const),
-      date: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$DateSchema>>({
+      date: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$Date.Schema>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: DatesStruct.schema.properties.date,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateFromRdfResourceValues),
+          $Date.Schema
+        >($Date.fromRdfResourceValues),
       }),
-      dateTime: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$DateSchema>>({
+      dateTime: $shaclPropertyFromRdf<Maybe<Date>, $MaybeSchema<$Date.Schema>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: DatesStruct.schema.properties.dateTime,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateTimeFromRdfResourceValues),
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
       }),
       dateTimeStamp: $shaclPropertyFromRdf<
         Maybe<Date>,
-        $MaybeSchema<$DateSchema>
+        $MaybeSchema<$Date.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -53166,8 +53257,8 @@ export namespace DatesStruct {
         propertySchema: DatesStruct.schema.properties.dateTimeStamp,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Date,
-          $DateSchema
-        >($dateTimeFromRdfResourceValues),
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
       }),
     }).chain((properties) => DatesStruct.create(properties));
 
@@ -53291,7 +53382,7 @@ export namespace DatesStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "date",
           },
           [left, left.date],
@@ -53302,7 +53393,7 @@ export namespace DatesStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "dateTime",
           },
           [left, left.dateTime],
@@ -53313,7 +53404,7 @@ export namespace DatesStruct {
         $propertyEquals(
           {
             equalsFunction: (left, right) =>
-              $maybeEquals(left, right, $dateEquals),
+              $maybeEquals(left, right, $Date.equals),
             name: "dateTimeStamp",
           },
           [left, left.dateTimeStamp],
@@ -53333,13 +53424,13 @@ export namespace DatesStruct {
     }
     if (
       filter.date !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(filter.date, value.date)
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(filter.date, value.date)
     ) {
       return false;
     }
     if (
       filter.dateTime !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(
         filter.dateTime,
         value.dateTime,
       )
@@ -53348,7 +53439,7 @@ export namespace DatesStruct {
     }
     if (
       filter.dateTimeStamp !== undefined &&
-      !$filterMaybe<Date, $DateFilter>($filterDate)(
+      !$filterMaybe<Date, $Date.Filter>($Date.filter)(
         filter.dateTimeStamp,
         value.dateTimeStamp,
       )
@@ -53360,9 +53451,9 @@ export namespace DatesStruct {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly date?: $MaybeFilter<$DateFilter>;
-    readonly dateTime?: $MaybeFilter<$DateFilter>;
-    readonly dateTimeStamp?: $MaybeFilter<$DateFilter>;
+    readonly date?: $MaybeFilter<$Date.Filter>;
+    readonly dateTime?: $MaybeFilter<$Date.Filter>;
+    readonly dateTimeStamp?: $MaybeFilter<$Date.Filter>;
   };
 
   export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
@@ -53399,8 +53490,8 @@ export namespace DatesStruct {
         propertyName: "date",
         propertySchema: DatesStruct.schema.properties.date,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -53413,8 +53504,8 @@ export namespace DatesStruct {
         propertyName: "dateTime",
         propertySchema: DatesStruct.schema.properties.dateTime,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -53427,8 +53518,8 @@ export namespace DatesStruct {
         propertyName: "dateTimeStamp",
         propertySchema: DatesStruct.schema.properties.dateTimeStamp,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $DateFilter,
-          $DateSchema
+          $Date.Filter,
+          $Date.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -53507,9 +53598,9 @@ export namespace DatesStruct {
         propertyName: "date",
         propertySchema: DatesStruct.schema.properties.date,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -53522,9 +53613,9 @@ export namespace DatesStruct {
         propertyName: "dateTime",
         propertySchema: DatesStruct.schema.properties.dateTime,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -53537,9 +53628,9 @@ export namespace DatesStruct {
         propertyName: "dateTimeStamp",
         propertySchema: DatesStruct.schema.properties.dateTimeStamp,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $DateFilter,
-          $DateSchema
-        >($dateSparqlWherePatterns),
+          $Date.Filter,
+          $Date.Schema
+        >($Date.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -53556,18 +53647,18 @@ export namespace DatesStruct {
         ...options,
         schema: DatesStruct.schema.properties.$identifier.type,
       }),
-      date: $maybeFromJsonValue($dateFromJsonString)(jsonObject["date"], {
+      date: $maybeFromJsonValue($Date.fromJsonString)(jsonObject["date"], {
         ...options,
         schema: DatesStruct.schema.properties.date.type,
       }),
-      dateTime: $maybeFromJsonValue($dateFromJsonString)(
+      dateTime: $maybeFromJsonValue($Date.fromJsonString)(
         jsonObject["dateTime"],
         {
           ...options,
           schema: DatesStruct.schema.properties.dateTime.type,
         },
       ),
-      dateTimeStamp: $maybeFromJsonValue($dateFromJsonString)(
+      dateTimeStamp: $maybeFromJsonValue($Date.fromJsonString)(
         jsonObject["dateTimeStamp"],
         {
           ...options,
@@ -53597,9 +53688,9 @@ export namespace DatesStruct {
     if (_datesStruct.$identifier) {
       hasher.update(_datesStruct.$identifier().value);
     }
-    $hashMaybe($hashDate)(hasher, _datesStruct.date);
-    $hashMaybe($hashDateTime)(hasher, _datesStruct.dateTime);
-    $hashMaybe($hashDateTime)(hasher, _datesStruct.dateTimeStamp);
+    $hashMaybe($Date.hash)(hasher, _datesStruct.date);
+    $hashMaybe($DateTime.hash)(hasher, _datesStruct.dateTime);
+    $hashMaybe($DateTime.hash)(hasher, _datesStruct.dateTimeStamp);
   };
 
   export type Identifier = $Identifier;
@@ -53636,9 +53727,9 @@ export namespace DatesStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/DatesStruct"),
-        date: $dateJsonSchema.optional(),
-        dateTime: $dateTimeJsonSchema.optional(),
-        dateTimeStamp: $dateTimeJsonSchema.optional(),
+        date: $Date.jsonSchema.optional(),
+        dateTime: $DateTime.jsonSchema.optional(),
+        dateTimeStamp: $DateTime.jsonSchema.optional(),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -53767,11 +53858,11 @@ export namespace DatesStruct {
             ? `_:${_datesStruct.$identifier().value}`
             : _datesStruct.$identifier().value,
         "@type": "http://example.com/DatesStruct",
-        date: $maybeToJsonValue($dateToJsonString)(_datesStruct.date),
-        dateTime: $maybeToJsonValue($dateTimeToJsonString)(
+        date: $maybeToJsonValue($Date.toJsonString)(_datesStruct.date),
+        dateTime: $maybeToJsonValue($DateTime.toJsonString)(
           _datesStruct.dateTime,
         ),
-        dateTimeStamp: $maybeToJsonValue($dateTimeToJsonString)(
+        dateTimeStamp: $maybeToJsonValue($DateTime.toJsonString)(
           _datesStruct.dateTimeStamp,
         ),
       }),
@@ -53954,11 +54045,11 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           members: {
             readonly date: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
             readonly dateTime: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
           };
         }
@@ -53982,7 +54073,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $dateFromRdfResourceValues(
+                memberOutputValuesEither = $Date.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -53996,7 +54087,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $dateTimeFromRdfResourceValues(
+                memberOutputValuesEither = $DateTime.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54029,11 +54120,12 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["date"].type,
-                  })
+                  ...$Date
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["date"].type,
+                    })
                     .map((values) =>
                       values.map(
                         (value) =>
@@ -54050,14 +54142,12 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateTimeFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$DateTime
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["dateTime"].type,
-                    },
-                  )
+                    })
                     .map((values) =>
                       values.map(
                         (value) =>
@@ -54084,7 +54174,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           members: {
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
             readonly string: {
               discriminantValues: readonly (number | string)[];
@@ -54112,7 +54202,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $dateFromRdfResourceValues(
+                memberOutputValuesEither = $Date.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54158,11 +54248,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["object"].type,
-                  }).unsafeCoerce(),
+                  ...$Date
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["object"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -54189,11 +54281,11 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           members: {
             readonly dateTime: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
             readonly date: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
           };
         }
@@ -54217,7 +54309,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $dateTimeFromRdfResourceValues(
+                memberOutputValuesEither = $DateTime.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54231,7 +54323,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $dateFromRdfResourceValues(
+                memberOutputValuesEither = $Date.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54264,14 +54356,12 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateTimeFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$DateTime
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["dateTime"].type,
-                    },
-                  )
+                    })
                     .map((values) =>
                       values.map(
                         (value) =>
@@ -54288,11 +54378,12 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["date"].type,
-                  })
+                  ...$Date
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["date"].type,
+                    })
                     .map((values) =>
                       values.map(
                         (value) =>
@@ -54697,7 +54788,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           members: {
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
             readonly string: {
               discriminantValues: readonly (number | string)[];
@@ -54726,7 +54817,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54772,14 +54863,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -54836,7 +54926,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $DateSchema;
+              type: $Date.Schema;
             };
           };
         }
@@ -54874,7 +54964,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $dateFromRdfResourceValues(
+                memberOutputValuesEither = $Date.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54918,11 +55008,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$dateFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["object"].type,
-                  }).unsafeCoerce(),
+                  ...$Date
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["object"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -55153,7 +55245,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
           };
         }
@@ -55192,7 +55284,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -55236,14 +55328,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -55673,13 +55764,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           {
             equalsFunction: (left, right) => {
               if (left["$type"] === "date" && right["$type"] === "date") {
-                return $dateEquals(left.value as Date, right.value as Date);
+                return $Date.equals(left.value as Date, right.value as Date);
               }
               if (
                 left["$type"] === "dateTime" &&
                 right["$type"] === "dateTime"
               ) {
-                return $dateEquals(left.value as Date, right.value as Date);
+                return $Date.equals(left.value as Date, right.value as Date);
               }
 
               return Left({
@@ -55705,7 +55796,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           {
             equalsFunction: (left, right) => {
               if (typeof left === "object" && typeof right === "object") {
-                return $dateEquals(left as Date, right as Date);
+                return $Date.equals(left as Date, right as Date);
               }
               if (typeof left === "string" && typeof right === "string") {
                 return $strictEquals(left as string, right as string);
@@ -55737,10 +55828,10 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 left["$type"] === "dateTime" &&
                 right["$type"] === "dateTime"
               ) {
-                return $dateEquals(left.value as Date, right.value as Date);
+                return $Date.equals(left.value as Date, right.value as Date);
               }
               if (left["$type"] === "date" && right["$type"] === "date") {
-                return $dateEquals(left.value as Date, right.value as Date);
+                return $Date.equals(left.value as Date, right.value as Date);
               }
 
               return Left({
@@ -55911,7 +56002,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 return $strictEquals(left as string, right as string);
               }
               if (typeof left === "object" && typeof right === "object") {
-                return $dateEquals(left as Date, right as Date);
+                return $Date.equals(left as Date, right as Date);
               }
 
               return Left({
@@ -56034,7 +56125,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       filter.dateOrDateTime !== undefined &&
       !((filter, value) => {
         if (filter.on?.["date"] !== undefined && value["$type"] === "date") {
-          if (!$filterDate(filter.on["date"], value.value)) {
+          if (!$Date.filter(filter.on["date"], value.value)) {
             return false;
           }
         }
@@ -56042,7 +56133,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           filter.on?.["dateTime"] !== undefined &&
           value["$type"] === "dateTime"
         ) {
-          if (!$filterDate(filter.on["dateTime"], value.value)) {
+          if (!$Date.filter(filter.on["dateTime"], value.value)) {
             return false;
           }
         }
@@ -56056,7 +56147,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       filter.dateOrString !== undefined &&
       !((filter, value) => {
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterDate(filter.on["object"], value)) {
+          if (!$Date.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -56078,12 +56169,12 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           filter.on?.["dateTime"] !== undefined &&
           value["$type"] === "dateTime"
         ) {
-          if (!$filterDate(filter.on["dateTime"], value.value)) {
+          if (!$Date.filter(filter.on["dateTime"], value.value)) {
             return false;
           }
         }
         if (filter.on?.["date"] !== undefined && value["$type"] === "date") {
-          if (!$filterDate(filter.on["date"], value.value)) {
+          if (!$Date.filter(filter.on["date"], value.value)) {
             return false;
           }
         }
@@ -56209,7 +56300,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
         }
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterDate(filter.on["object"], value)) {
+          if (!$Date.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -56283,20 +56374,20 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     readonly $identifier?: $Identifier.Filter;
     readonly dateOrDateTime?: {
       readonly on?: {
-        readonly date?: $DateFilter;
-        readonly dateTime?: $DateFilter;
+        readonly date?: $Date.Filter;
+        readonly dateTime?: $Date.Filter;
       };
     };
     readonly dateOrString?: {
       readonly on?: {
-        readonly object?: $DateFilter;
+        readonly object?: $Date.Filter;
         readonly string?: $StringFilter;
       };
     };
     readonly dateTimeOrDate?: {
       readonly on?: {
-        readonly dateTime?: $DateFilter;
-        readonly date?: $DateFilter;
+        readonly dateTime?: $Date.Filter;
+        readonly date?: $Date.Filter;
       };
     };
     readonly decimalOrString?: {
@@ -56330,7 +56421,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     readonly stringOrDate?: {
       readonly on?: {
         readonly string?: $StringFilter;
-        readonly object?: $DateFilter;
+        readonly object?: $Date.Filter;
       };
     };
     readonly stringOrDecimal?: {
@@ -56925,21 +57016,25 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["date"],
-              ignoreRdfType: false,
-              schema: schema.members["date"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["date"],
+                ignoreRdfType: false,
+                schema: schema.members["date"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["dateTime"],
-              ignoreRdfType: false,
-              schema: schema.members["dateTime"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["dateTime"],
+                ignoreRdfType: false,
+                schema: schema.members["dateTime"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -56961,12 +57056,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -56997,21 +57094,25 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["dateTime"],
-              ignoreRdfType: false,
-              schema: schema.members["dateTime"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["dateTime"],
+                ignoreRdfType: false,
+                schema: schema.members["dateTime"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["date"],
-              ignoreRdfType: false,
-              schema: schema.members["date"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["date"],
+                ignoreRdfType: false,
+                schema: schema.members["date"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -57164,12 +57265,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -57239,12 +57342,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $dateSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $Date
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -57350,12 +57455,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -57380,25 +57487,29 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
       dateOrDateTime: ((value, options) => {
         if (value.$type === "date") {
-          return $dateFromJsonObject(value, {
-            ...options,
-            schema: { datatype: $xsd_date, kind: "Date" } as const,
-          }).map((value) => ({
-            $type: "date" as const,
-            value: value,
-          })) as Either<
+          return $Date
+            .fromJsonObject(value, {
+              ...options,
+              schema: { datatype: $xsd_date, kind: "Date" } as const,
+            })
+            .map((value) => ({
+              $type: "date" as const,
+              value: value,
+            })) as Either<
             Error,
             { $type: "date"; value: Date } | { $type: "dateTime"; value: Date }
           >;
         }
         if (value.$type === "dateTime") {
-          return $dateTimeFromJsonObject(value, {
-            ...options,
-            schema: { datatype: $xsd_dateTime, kind: "DateTime" } as const,
-          }).map((value) => ({
-            $type: "dateTime" as const,
-            value: value,
-          })) as Either<
+          return $DateTime
+            .fromJsonObject(value, {
+              ...options,
+              schema: { datatype: $xsd_dateTime, kind: "DateTime" } as const,
+            })
+            .map((value) => ({
+              $type: "dateTime" as const,
+              value: value,
+            })) as Either<
             Error,
             { $type: "date"; value: Date } | { $type: "dateTime"; value: Date }
           >;
@@ -57413,7 +57524,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
       dateOrString: ((value, options) => {
         if (value.$type === "object") {
-          return $dateFromJsonObject(value, {
+          return $Date.fromJsonObject(value, {
             ...options,
             schema: { datatype: $xsd_date, kind: "Date" } as const,
           }) as Either<Error, Date | string>;
@@ -57433,25 +57544,29 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
       dateTimeOrDate: ((value, options) => {
         if (value.$type === "dateTime") {
-          return $dateTimeFromJsonObject(value, {
-            ...options,
-            schema: { datatype: $xsd_dateTime, kind: "DateTime" } as const,
-          }).map((value) => ({
-            $type: "dateTime" as const,
-            value: value,
-          })) as Either<
+          return $DateTime
+            .fromJsonObject(value, {
+              ...options,
+              schema: { datatype: $xsd_dateTime, kind: "DateTime" } as const,
+            })
+            .map((value) => ({
+              $type: "dateTime" as const,
+              value: value,
+            })) as Either<
             Error,
             { $type: "dateTime"; value: Date } | { $type: "date"; value: Date }
           >;
         }
         if (value.$type === "date") {
-          return $dateFromJsonObject(value, {
-            ...options,
-            schema: { datatype: $xsd_date, kind: "Date" } as const,
-          }).map((value) => ({
-            $type: "date" as const,
-            value: value,
-          })) as Either<
+          return $Date
+            .fromJsonObject(value, {
+              ...options,
+              schema: { datatype: $xsd_date, kind: "Date" } as const,
+            })
+            .map((value) => ({
+              $type: "date" as const,
+              value: value,
+            })) as Either<
             Error,
             { $type: "dateTime"; value: Date } | { $type: "date"; value: Date }
           >;
@@ -57540,7 +57655,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
       langStringOrString: ((value, options) => {
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, Literal | string>;
@@ -57585,7 +57700,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }) as Either<Error, string | Date>;
         }
         if (value.$type === "object") {
-          return $dateFromJsonObject(value, {
+          return $Date.fromJsonObject(value, {
             ...options,
             schema: { datatype: $xsd_date, kind: "Date" } as const,
           }) as Either<Error, string | Date>;
@@ -57647,7 +57762,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }) as Either<Error, string | Literal>;
         }
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, string | Literal>;
@@ -57690,11 +57805,11 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     (
       ((hasher, value) => {
         if (value["$type"] === "date") {
-          $hashDate(hasher, value.value);
+          $Date.hash(hasher, value.value);
           return;
         }
         if (value["$type"] === "dateTime") {
-          $hashDateTime(hasher, value.value);
+          $DateTime.hash(hasher, value.value);
           return;
         }
       }) satisfies $HashFunction<
@@ -57704,7 +57819,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     (
       ((hasher, value) => {
         if (typeof value === "object") {
-          $hashDate(hasher, value);
+          $Date.hash(hasher, value);
           return;
         }
         if (typeof value === "string") {
@@ -57716,11 +57831,11 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     (
       ((hasher, value) => {
         if (value["$type"] === "dateTime") {
-          $hashDateTime(hasher, value.value);
+          $DateTime.hash(hasher, value.value);
           return;
         }
         if (value["$type"] === "date") {
-          $hashDate(hasher, value.value);
+          $Date.hash(hasher, value.value);
           return;
         }
       }) satisfies $HashFunction<
@@ -57798,7 +57913,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return;
         }
         if (typeof value === "object") {
-          $hashDate(hasher, value);
+          $Date.hash(hasher, value);
           return;
         }
       }) satisfies $HashFunction<string | Date>
@@ -57875,7 +57990,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       | ($TypedLiteralJsonObject & { $type: "bigint" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     langStringOrString:
-      | ($LangStringJsonObject & { $type: "object" })
+      | ($LangString.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     namedDatatypeDiscriminatedUnion1: DatatypeDiscriminatedUnion1.Json;
     namedDatatypeDiscriminatedUnion2: DatatypeDiscriminatedUnion2.Json;
@@ -57890,7 +58005,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       | ($TypedLiteralJsonObject & { $type: "bigint" });
     stringOrLangString:
       | ($TypedLiteralJsonObject & { $type: "string" })
-      | ($LangStringJsonObject & { $type: "object" });
+      | ($LangString.JsonObject & { $type: "object" });
   };
 
   export namespace Json {
@@ -57993,7 +58108,9 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }),
         langStringOrString: z
           .discriminatedUnion("$type", [
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
@@ -58054,7 +58171,9 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
           ])
           .meta({
             description:
@@ -58430,13 +58549,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         dateOrDateTime: ((value) => {
           if (value["$type"] === "date") {
             return {
-              ...$dateToJsonObject($xsd_date)(value.value),
+              ...$Date.toJsonObject($xsd_date)(value.value),
               $type: "date",
             };
           }
           if (value["$type"] === "dateTime") {
             return {
-              ...$dateToJsonObject($xsd_dateTime)(value.value),
+              ...$Date.toJsonObject($xsd_dateTime)(value.value),
               $type: "dateTime",
             };
           }
@@ -58445,7 +58564,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         })(_datatypeDiscriminatedUnionsStruct.dateOrDateTime),
         dateOrString: ((value) => {
           if (typeof value === "object") {
-            return { ...$dateToJsonObject($xsd_date)(value), $type: "object" };
+            return { ...$Date.toJsonObject($xsd_date)(value), $type: "object" };
           }
           if (typeof value === "string") {
             return {
@@ -58459,13 +58578,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         dateTimeOrDate: ((value) => {
           if (value["$type"] === "dateTime") {
             return {
-              ...$dateToJsonObject($xsd_dateTime)(value.value),
+              ...$Date.toJsonObject($xsd_dateTime)(value.value),
               $type: "dateTime",
             };
           }
           if (value["$type"] === "date") {
             return {
-              ...$dateToJsonObject($xsd_date)(value.value),
+              ...$Date.toJsonObject($xsd_date)(value.value),
               $type: "date",
             };
           }
@@ -58534,7 +58653,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         })(_datatypeDiscriminatedUnionsStruct.jsPrimitive),
         langStringOrString: ((value) => {
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
           if (typeof value === "string") {
             return {
@@ -58559,7 +58678,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
           }
           if (typeof value === "object") {
-            return { ...$dateToJsonObject($xsd_date)(value), $type: "object" };
+            return { ...$Date.toJsonObject($xsd_date)(value), $type: "object" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -58604,7 +58723,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
           }
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -58784,10 +58903,10 @@ export namespace DatatypeDiscriminatedUnion2 {
     right,
   ) => {
     if (left["$type"] === "date" && right["$type"] === "date") {
-      return $dateEquals(left.value as Date, right.value as Date);
+      return $Date.equals(left.value as Date, right.value as Date);
     }
     if (left["$type"] === "dateTime" && right["$type"] === "dateTime") {
-      return $dateEquals(left.value as Date, right.value as Date);
+      return $Date.equals(left.value as Date, right.value as Date);
     }
 
     return Left({
@@ -58808,7 +58927,7 @@ export namespace DatatypeDiscriminatedUnion2 {
     DatatypeDiscriminatedUnion2
   > = (filter, value) => {
     if (filter.on?.["date"] !== undefined && value["$type"] === "date") {
-      if (!$filterDate(filter.on["date"], value.value)) {
+      if (!$Date.filter(filter.on["date"], value.value)) {
         return false;
       }
     }
@@ -58816,7 +58935,7 @@ export namespace DatatypeDiscriminatedUnion2 {
       filter.on?.["dateTime"] !== undefined &&
       value["$type"] === "dateTime"
     ) {
-      if (!$filterDate(filter.on["dateTime"], value.value)) {
+      if (!$Date.filter(filter.on["dateTime"], value.value)) {
         return false;
       }
     }
@@ -58826,8 +58945,8 @@ export namespace DatatypeDiscriminatedUnion2 {
 
   export type Filter = {
     readonly on?: {
-      readonly date?: $DateFilter;
-      readonly dateTime?: $DateFilter;
+      readonly date?: $Date.Filter;
+      readonly dateTime?: $Date.Filter;
     };
   };
 
@@ -58837,22 +58956,26 @@ export namespace DatatypeDiscriminatedUnion2 {
     undefined
   > = (value, options) => {
     if (value.$type === "date") {
-      return $dateFromJsonObject(value, {
-        ...options,
-        schema: DatatypeDiscriminatedUnion2.schema.members["date"].type,
-      }).map((value) => ({ $type: "date" as const, value: value })) as Either<
+      return $Date
+        .fromJsonObject(value, {
+          ...options,
+          schema: DatatypeDiscriminatedUnion2.schema.members["date"].type,
+        })
+        .map((value) => ({ $type: "date" as const, value: value })) as Either<
         Error,
         DatatypeDiscriminatedUnion2
       >;
     }
     if (value.$type === "dateTime") {
-      return $dateTimeFromJsonObject(value, {
-        ...options,
-        schema: DatatypeDiscriminatedUnion2.schema.members["dateTime"].type,
-      }).map((value) => ({
-        $type: "dateTime" as const,
-        value: value,
-      })) as Either<Error, DatatypeDiscriminatedUnion2>;
+      return $DateTime
+        .fromJsonObject(value, {
+          ...options,
+          schema: DatatypeDiscriminatedUnion2.schema.members["dateTime"].type,
+        })
+        .map((value) => ({
+          $type: "dateTime" as const,
+          value: value,
+        })) as Either<Error, DatatypeDiscriminatedUnion2>;
     }
 
     throw new Error("unable to deserialize JSON");
@@ -58874,7 +58997,7 @@ export namespace DatatypeDiscriminatedUnion2 {
       let memberOutputValuesEither: Either<Error, unknown> | undefined;
       for (let memberI = 0; memberI < 2; memberI++) {
         if (memberI === 0) {
-          memberOutputValuesEither = $dateFromRdfResourceValues(
+          memberOutputValuesEither = $Date.fromRdfResourceValues(
             inputValueAsValues,
             {
               ...options,
@@ -58888,7 +59011,7 @@ export namespace DatatypeDiscriminatedUnion2 {
             break;
           }
         } else if (memberI === 1) {
-          memberOutputValuesEither = $dateTimeFromRdfResourceValues(
+          memberOutputValuesEither = $DateTime.fromRdfResourceValues(
             inputValueAsValues,
             {
               ...options,
@@ -58920,11 +59043,12 @@ export namespace DatatypeDiscriminatedUnion2 {
       switch (memberI) {
         case 0:
           collectedOutputValues = collectedOutputValues.concat(
-            ...$dateFromRdfResourceValues(memberInputValues[memberI], {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["date"].type,
-            })
+            ...$Date
+              .fromRdfResourceValues(memberInputValues[memberI], {
+                ...options,
+                ignoreRdfType: false,
+                schema: options.schema.members["date"].type,
+              })
               .map((values) =>
                 values.map(
                   (value) =>
@@ -58939,11 +59063,12 @@ export namespace DatatypeDiscriminatedUnion2 {
           break;
         case 1:
           collectedOutputValues = collectedOutputValues.concat(
-            ...$dateTimeFromRdfResourceValues(memberInputValues[memberI], {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["dateTime"].type,
-            })
+            ...$DateTime
+              .fromRdfResourceValues(memberInputValues[memberI], {
+                ...options,
+                ignoreRdfType: false,
+                schema: options.schema.members["dateTime"].type,
+              })
               .map((values) =>
                 values.map(
                   (value) =>
@@ -58966,11 +59091,11 @@ export namespace DatatypeDiscriminatedUnion2 {
     value,
   ) => {
     if (value["$type"] === "date") {
-      $hashDate(hasher, value.value);
+      $Date.hash(hasher, value.value);
       return;
     }
     if (value["$type"] === "dateTime") {
-      $hashDateTime(hasher, value.value);
+      $DateTime.hash(hasher, value.value);
       return;
     }
   };
@@ -59017,11 +59142,11 @@ export namespace DatatypeDiscriminatedUnion2 {
     DatatypeDiscriminatedUnion2.Json
   > = (value) => {
     if (value["$type"] === "date") {
-      return { ...$dateToJsonObject($xsd_date)(value.value), $type: "date" };
+      return { ...$Date.toJsonObject($xsd_date)(value.value), $type: "date" };
     }
     if (value["$type"] === "dateTime") {
       return {
-        ...$dateToJsonObject($xsd_dateTime)(value.value),
+        ...$Date.toJsonObject($xsd_dateTime)(value.value),
         $type: "dateTime",
       };
     }
@@ -59080,21 +59205,25 @@ export namespace DatatypeDiscriminatedUnion2 {
     const unionPatterns: sparqljs.GroupPattern[] = [];
 
     unionPatterns.push({
-      patterns: $dateSparqlWherePatterns({
-        ...otherParameters,
-        filter: filter?.on?.["date"],
-        ignoreRdfType: false,
-        schema: schema.members["date"].type,
-      }).concat(),
+      patterns: $Date
+        .sparqlWherePatterns({
+          ...otherParameters,
+          filter: filter?.on?.["date"],
+          ignoreRdfType: false,
+          schema: schema.members["date"].type,
+        })
+        .concat(),
       type: "group",
     });
     unionPatterns.push({
-      patterns: $dateSparqlWherePatterns({
-        ...otherParameters,
-        filter: filter?.on?.["dateTime"],
-        ignoreRdfType: false,
-        schema: schema.members["dateTime"].type,
-      }).concat(),
+      patterns: $Date
+        .sparqlWherePatterns({
+          ...otherParameters,
+          filter: filter?.on?.["dateTime"],
+          ignoreRdfType: false,
+          schema: schema.members["dateTime"].type,
+        })
+        .concat(),
       type: "group",
     });
 

@@ -24,7 +24,7 @@ export class LazyOptionType extends AbstractLazyType<
 
     return Maybe.of({
       code: code`\
-${this.reusables.snippets.convertToLazyOption}<
+${this.reusables.snippets.LazyOption_convert}<
   ${this.partialType.itemType.expression},
   ${this.resolveType.itemType.expression},
 >(

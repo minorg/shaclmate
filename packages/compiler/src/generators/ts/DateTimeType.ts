@@ -7,10 +7,10 @@ import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class DateTimeType extends AbstractDateType {
   override readonly fromJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.dateTimeFromJsonObject,
+    this.reusables.snippets.DateTime_fromJsonObject,
   );
   override readonly fromRdfResourceValuesFunction = new BuiltinCallable(
-    this.reusables.snippets.dateTimeFromRdfResourceValues,
+    this.reusables.snippets.DateTime_fromRdfResourceValues,
   );
   override readonly graphqlType = new DateTimeType.GraphqlType(
     code`${this.reusables.imports.GraphQLDateTime}`,
@@ -18,14 +18,14 @@ export class DateTimeType extends AbstractDateType {
   );
   protected override readonly jsonStringFormat = "datetime";
   override readonly hashFunction = new BuiltinCallable(
-    this.reusables.snippets.hashDateTime,
+    this.reusables.snippets.DateTime_hash,
   );
   override readonly kind = "DateTime";
   override readonly toJsonValueFunction = new BuiltinCallable(
-    this.reusables.snippets.dateTimeToJsonString,
+    this.reusables.snippets.DateTime_toJsonString,
   );
   override readonly toJsonObjectFunction = new BuiltinCallable(
-    code`${this.reusables.snippets.dateToJsonObject}(${this.rdfjsTermExpression(this.datatype)})`,
+    code`${this.reusables.snippets.Date_toJsonObject}(${this.rdfjsTermExpression(this.datatype)})`,
   );
 
   override valueExpression(literal: Date | Literal): Code {

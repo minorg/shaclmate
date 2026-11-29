@@ -494,9 +494,9 @@ class JsonStringType extends AbstractJsonPrimitiveType<string> {
               case "bigint":
                 return code`${this.reusables.snippets.BigInt_jsonSchema}`;
               case "date":
-                return code`${this.reusables.snippets.dateJsonSchema}`;
+                return code`${this.reusables.snippets.Date_jsonSchema}`;
               case "datetime":
-                return code`${this.reusables.snippets.dateTimeJsonSchema}`;
+                return code`${this.reusables.snippets.DateTime_jsonSchema}`;
               default:
                 format satisfies never;
                 throw new RangeError(format);

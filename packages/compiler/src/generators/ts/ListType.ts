@@ -68,7 +68,7 @@ export class ListType<
     );
 
     return Maybe.of({
-      code: code`${this._mutable ? this.reusables.snippets.convertToMutableList : this.reusables.snippets.convertToList}(${itemConversionFunction.code})`,
+      code: code`${this._mutable ? this.reusables.snippets.MutableList_convert : this.reusables.snippets.List_convert}(${itemConversionFunction.code})`,
       sourceTypes: [
         {
           expression: code`readonly (${joinCode(
@@ -100,14 +100,14 @@ export class ListType<
   @Memoize()
   override get fromJsonObjectFunction(): AbstractCollectionType<ItemTypeT>["fromJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.listFromJsonObject}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.List_fromJsonObject}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
     );
   }
 
   @Memoize()
   override get fromRdfResourceValuesFunction(): Callable {
     return new InlineCallable(
-      code`${this._mutable ? this.reusables.snippets.mutableListFromRdfResourceValues : this.reusables.snippets.listFromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
+      code`${this._mutable ? this.reusables.snippets.MutableList_fromRdfResourceValues : this.reusables.snippets.List_fromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
     );
   }
 
@@ -121,7 +121,7 @@ export class ListType<
   @Memoize()
   override get toJsonObjectFunction(): AbstractCollectionType<ItemTypeT>["toJsonObjectFunction"] {
     return new InlineCallable(
-      code`${this.reusables.snippets.listToJsonObject}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.List_toJsonObject}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
     );
   }
 
@@ -133,14 +133,14 @@ export class ListType<
   @Memoize()
   override get valueSparqlConstructTriplesFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.listSparqlConstructTriples}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlConstructTriplesFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.List_sparqlConstructTriples}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlConstructTriplesFunction.unannotatedUsage})`,
     );
   }
 
   @Memoize()
   override get valueSparqlWherePatternsFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.listSparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.List_sparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
     );
   }
 

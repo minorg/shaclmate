@@ -30,7 +30,7 @@ export class LazySetType extends AbstractLazyType<
 
     return Maybe.of({
       code: code`\
-${this.reusables.snippets.convertToLazySet}<
+${this.reusables.snippets.LazySet_convert}<
   ${this.partialType.itemType.expression},
   ${this.resolveType.itemType.expression}
 >(
