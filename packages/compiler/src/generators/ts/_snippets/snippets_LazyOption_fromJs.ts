@@ -1,7 +1,7 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_LazyOption_convert: SnippetFactory = ({
+export const snippets_LazyOption_fromJs: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,

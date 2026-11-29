@@ -2,7 +2,7 @@ import { rdf } from "@tpluscode/rdf-ns-builders";
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_LangString_convert: SnippetFactory = ({
+export const snippets_LangString_fromJs: SnippetFactory = ({
   imports,
   rdfjsTermExpression,
   snippets,

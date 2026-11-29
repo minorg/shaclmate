@@ -22,7 +22,7 @@ export class BigDecimalType extends AbstractTypedLiteralType<Decimal> {
   ] as const;
   override readonly fromJsFunction: Maybe<AbstractTypedLiteralType.FromJsFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.BigDecimal_convert}`,
+      code: code`${this.reusables.snippets.BigDecimal_fromJs}`,
       sourceTypes: [
         {
           expression: code`${this.reusables.imports.BigDecimal}`,

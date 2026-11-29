@@ -14,7 +14,7 @@ export class BlankNodeType extends AbstractIdentifierType<BlankNode> {
 
   override readonly fromJsFunction: Maybe<AbstractIdentifierType.FromJsFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.BlankNode_convert}`,
+      code: code`${this.reusables.snippets.BlankNode_fromJs}`,
       sourceTypes: [
         {
           expression: code`${this.reusables.imports.BlankNode}`,

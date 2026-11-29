@@ -68,7 +68,7 @@ export class ListType<
     );
 
     return Maybe.of({
-      code: code`${this._mutable ? this.reusables.snippets.MutableList_convert : this.reusables.snippets.List_convert}(${itemFromJsFunction.code})`,
+      code: code`${this._mutable ? this.reusables.snippets.MutableList_fromJs : this.reusables.snippets.List_fromJs}(${itemFromJsFunction.code})`,
       sourceTypes: [
         {
           expression: code`readonly (${joinCode(

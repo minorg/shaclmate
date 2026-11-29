@@ -22,7 +22,7 @@ export class LazyType extends AbstractLazyType<
 
     return Maybe.of({
       code: code`\
-${this.reusables.snippets.Lazy_convert}<
+${this.reusables.snippets.Lazy_fromJs}<
   ${this.partialType.expression},
   ${this.resolveType.expression}
 >(
