@@ -15,7 +15,7 @@ export class BigIntType extends AbstractNumericType<bigint> {
   );
 
   override readonly jsTypes = [{ typeof: "bigint" } as const];
-  readonly conversionFunction: Maybe<AbstractNumericType.FromJsFunction> =
+  readonly fromJsFunction: Maybe<AbstractNumericType.FromJsFunction> =
     this.in_.length > 0
       ? Maybe.empty()
       : Maybe.of({

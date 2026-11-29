@@ -35,10 +35,10 @@ export abstract class AbstractIntersectionType<
   protected valueSparqlWherePatternsFunctionExpression =
     AbstractIntersectionType_valueSparqlWherePatternsFunctionExpression;
 
-  override readonly conversionFunction: AbstractCompoundType<
+  override readonly fromJsFunction: AbstractCompoundType<
     AbstractIntersectionType.Member<MemberTypeT>,
     MemberTypeT
-  >["conversionFunction"] = Maybe.empty();
+  >["fromJsFunction"] = Maybe.empty();
   override readonly graphqlArgs: AbstractCompoundType<
     AbstractIntersectionType.Member<MemberTypeT>,
     MemberTypeT

@@ -62,8 +62,8 @@ export class ListType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
+  override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
+    const itemConversionFunction = this.itemType.fromJsFunction.orDefault(
       this.itemConversionFunctionDefault,
     );
 

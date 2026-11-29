@@ -201,7 +201,7 @@ export abstract class AbstractDiscriminatedUnionType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
+  override get fromJsFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
     if (this.conversionFunctionExpression.isNothing()) {
       return this.conversionFunctionExpression;
     }
@@ -391,9 +391,9 @@ export abstract class AbstractDiscriminatedUnionType<
       ...super.staticModuleDeclarations(name),
     };
 
-    this.conversionFunctionExpression.ifJust((conversionFunction) => {
+    this.conversionFunctionExpression.ifJust((fromJsFunction) => {
       staticModuleDeclarations["convert"] =
-        code`export const convert = ${conversionFunction.code};`;
+        code`export const convert = ${fromJsFunction.code};`;
     });
 
     return staticModuleDeclarations;

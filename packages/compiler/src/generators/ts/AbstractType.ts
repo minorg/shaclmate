@@ -45,7 +45,7 @@ export abstract class AbstractType extends AbstractConstruct {
    *
    * If unspecified, uses an identity function (i.e., function identity(value: ThisType): Either<Error, ThisType>).
    */
-  abstract readonly conversionFunction: Maybe<AbstractType.FromJsFunction>;
+  abstract readonly fromJsFunction: Maybe<AbstractType.FromJsFunction>;
 
   /**
    * A version of this type with an intrinsic discriminant property.

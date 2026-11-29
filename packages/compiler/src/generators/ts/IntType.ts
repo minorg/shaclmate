@@ -14,7 +14,7 @@ export class IntType extends AbstractNumericType<number> {
     LiteralDecoder.decodeFloatLiteral(in_).unsafeCoerce(),
   );
 
-  override readonly conversionFunction: Maybe<AbstractNumericType.FromJsFunction> =
+  override readonly fromJsFunction: Maybe<AbstractNumericType.FromJsFunction> =
     Maybe.empty();
   override readonly jsTypes = [{ typeof: "number" }] as const;
   override readonly jsonValueType: AbstractNumericType.JsonType =

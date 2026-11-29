@@ -12,7 +12,7 @@ export class BlankNodeType extends AbstractIdentifierType<BlankNode> {
   protected override readonly inlineExpression =
     code`${this.reusables.imports.BlankNode}`;
 
-  override readonly conversionFunction: Maybe<AbstractIdentifierType.FromJsFunction> =
+  override readonly fromJsFunction: Maybe<AbstractIdentifierType.FromJsFunction> =
     Maybe.of({
       code: code`${this.reusables.snippets.BlankNode_convert}`,
       sourceTypes: [

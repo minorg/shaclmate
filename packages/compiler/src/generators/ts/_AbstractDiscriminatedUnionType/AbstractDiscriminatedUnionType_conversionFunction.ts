@@ -40,7 +40,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       [AbstractType.FromJsFunction.SourceType, AbstractType.FromJsFunction]
     >();
     for (const member of this.members) {
-      const memberConversionFunction = member.type.conversionFunction.extract();
+      const memberConversionFunction = member.type.fromJsFunction.extract();
 
       const memberIdentitySourceType: AbstractType.FromJsFunction.SourceType = {
         expression: member.type.discriminatedType.unsafeCoerce().expression,

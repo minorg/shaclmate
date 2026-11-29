@@ -47,12 +47,12 @@ export class SetType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
+  override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
+    const itemConversionFunction = this.itemType.fromJsFunction.orDefault(
       this.itemConversionFunctionDefault,
     );
 
-    let conversionFunction: Snippet;
+    let fromJsFunction: Snippet;
     const sourceTypes: AbstractCollectionType.FromJsFunction["sourceTypes"] =
       [];
 
@@ -63,11 +63,11 @@ export class SetType<
           sourceType.jsType.instanceof === "Array",
       )
     ) {
-      conversionFunction = this._mutable
+      fromJsFunction = this._mutable
         ? this.reusables.snippets.convertToMutableArraySet
         : this.reusables.snippets.convertToArraySet;
     } else {
-      conversionFunction = this._mutable
+      fromJsFunction = this._mutable
         ? this.reusables.snippets.convertToMutableScalarSet
         : this.reusables.snippets.convertToScalarSet;
       // Convert from a single item
@@ -94,7 +94,7 @@ export class SetType<
     }
 
     return Maybe.of({
-      code: code`${conversionFunction}(${itemConversionFunction.code})`,
+      code: code`${fromJsFunction}(${itemConversionFunction.code})`,
       sourceTypes,
     });
   }

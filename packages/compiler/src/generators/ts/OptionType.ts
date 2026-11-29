@@ -25,8 +25,8 @@ export class OptionType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractContainerType.FromJsFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
+  override get fromJsFunction(): Maybe<AbstractContainerType.FromJsFunction> {
+    const itemConversionFunction = this.itemType.fromJsFunction.orDefault(
       this.itemConversionFunctionDefault,
     );
     return Maybe.of({
