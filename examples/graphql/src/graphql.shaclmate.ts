@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noUnusedVariables: namespace declaration merging
 import type {
   BlankNode,
   DatasetCore,
@@ -51,6 +52,45 @@ export type $_ToRdfResourceFunction<
   resourceSet: ResourceSet;
 }) => void;
 
+namespace $Array {
+  export function filter<ItemT, ItemFilterT>(
+    filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
+  ) {
+    return (
+      filter: $CollectionFilter<ItemFilterT>,
+      values: readonly ItemT[],
+    ): boolean => {
+      for (const value of values) {
+        if (!filterItem(filter, value)) {
+          return false;
+        }
+      }
+
+      if (filter.$maxCount !== undefined && values.length > filter.$maxCount) {
+        return false;
+      }
+
+      if (filter.$minCount !== undefined && values.length < filter.$minCount) {
+        return false;
+      }
+
+      return true;
+    };
+  }
+}
+
+namespace $BlankNode {
+  export function parse(identifier: string): Either<Error, BlankNode> {
+    return $Identifier
+      .parse(identifier)
+      .chain((identifier) =>
+        identifier.termType === "BlankNode"
+          ? Right(identifier)
+          : Left(new Error("expected identifier to be BlankNode")),
+      ) as Either<Error, BlankNode>;
+  }
+}
+
 type $CollectionFilter<ItemFilterT> = ItemFilterT & {
   readonly $maxCount?: number;
   readonly $minCount?: number;
@@ -79,26 +119,16 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
   );
 }
 
-type $ConversionFunction<
-  SourceT,
-  TargetT,
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-> = (
-  source: SourceT,
-  options: { defaultNamespace: DefaultNamespaceT | undefined },
-) => Either<Error, TargetT>;
-
 function $convertToIdentifierProperty<
   DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
 >(
   identifier:
-    | (() => BlankNode | NamedNode)
-    | BlankNode
-    | NamedNode
+    | (() => $Identifier)
+    | $Identifier
     | (keyof DefaultNamespaceT & string)
     | undefined,
   { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, () => BlankNode | NamedNode> {
+): Either<Error, () => $Identifier> {
   switch (typeof identifier) {
     case "function":
       return Either.of(identifier);
@@ -143,90 +173,13 @@ function $convertToIriIdentifierProperty<
   }
 }
 
-function $convertToLazyOption<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
-  $LazyOption<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (value instanceof $LazyOption) {
-      return Either.of(value);
-    }
-
-    let extractedValue: PartialT | ResolvedT | undefined;
-    if (typeof value === "undefined") {
-      extractedValue = value;
-    } else if (Maybe.isMaybe(value)) {
-      extractedValue = value.extract();
-    } else {
-      extractedValue = value;
-    }
-
-    if (typeof extractedValue === "undefined") {
-      return Either.of(
-        new $LazyOption<PartialT, ResolvedT>({
-          partial: Maybe.empty(),
-          resolver: async () => {
-            throw new Error("should never be called");
-          },
-        }),
-      );
-    }
-
-    const resolved = extractedValue as ResolvedT;
-    return Either.of(
-      new $LazyOption({
-        partial: Maybe.of(resolvedToPartial(resolved)),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
-function $convertToLazySet<PartialT, ResolvedT>(
-  resolvedToPartial: (resolved: ResolvedT) => PartialT,
-): $ConversionFunction<
-  $LazySet<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined,
-  $LazySet<PartialT, ResolvedT>
-> {
-  return (value) => {
-    if (typeof value === "undefined") {
-      return Either.of(
-        new $LazySet<PartialT, ResolvedT>({
-          partials: [],
-          resolver: async () => Right([]),
-        }),
-      );
-    }
-
-    if (value instanceof $LazySet) {
-      return Either.of(value);
-    }
-
-    const resolved = (
-      Array.isArray(value) ? value : [value]
-    ) as readonly ResolvedT[];
-    return Either.of(
-      new $LazySet<PartialT, ResolvedT>({
-        partials: resolved.map(resolvedToPartial),
-        resolver: async () => Right(resolved),
-      }),
-    );
-  };
-}
-
 function $convertToMaybe<
   DefaultNamespaceT extends NamespaceBuilder,
   ItemSourceT,
   ItemTargetT,
 >(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
+  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+): $FromJsFunction<
   ItemSourceT | Maybe<ItemTargetT> | undefined,
   Maybe<ItemTargetT>,
   DefaultNamespaceT
@@ -271,53 +224,10 @@ function $ensureRdfResourceType(
     });
 }
 
-function $filterArray<ItemT, ItemFilterT>(
-  filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
-) {
-  return (
-    filter: $CollectionFilter<ItemFilterT>,
-    values: readonly ItemT[],
-  ): boolean => {
-    for (const value of values) {
-      if (!filterItem(filter, value)) {
-        return false;
-      }
-    }
-
-    if (filter.$maxCount !== undefined && values.length > filter.$maxCount) {
-      return false;
-    }
-
-    if (filter.$minCount !== undefined && values.length < filter.$minCount) {
-      return false;
-    }
-
-    return true;
-  };
-}
-
 export type $FilterFunction<FilterT, ValueT> = (
   filter: FilterT,
   value: ValueT,
 ) => boolean;
-
-const $filterIdentifier: $FilterFunction<
-  $IdentifierFilter,
-  BlankNode | NamedNode
-> = (filter, value) => {
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inValue) => inValue.equals(value))
-  ) {
-    return false;
-  }
-
-  if (filter.type !== undefined && value.termType !== filter.type) {
-    return false;
-  }
-
-  return true;
-};
 
 const $filterIri: $FilterFunction<$IriFilter, NamedNode> = (filter, value) => {
   if (
@@ -419,6 +329,15 @@ function $floatFromRdfResourceValues<FloatT extends number>(
   );
 }
 
+type $FromJsFunction<
+  SourceT,
+  TargetT,
+  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+> = (
+  source: SourceT,
+  options: { defaultNamespace: DefaultNamespaceT | undefined },
+) => Either<Error, TargetT>;
+
 export type $FromRdfResourceFunction<T> = (
   resource: Resource,
   options?: {
@@ -444,29 +363,61 @@ export type $FromRdfResourceValuesFunction<ValueT, ValueSchemaT> = (
   },
 ) => Either<Error, Resource.Values<ValueT>>;
 
-interface $IdentifierFilter {
-  readonly in?: readonly (BlankNode | NamedNode)[];
-  readonly type?: "BlankNode" | "NamedNode";
+type $Identifier = BlankNode | NamedNode;
+
+namespace $Identifier {
+  export const filter: $FilterFunction<$Identifier.Filter, $Identifier> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inValue) => inValue.equals(value))
+    ) {
+      return false;
+    }
+
+    if (filter.type !== undefined && value.termType !== filter.type) {
+      return false;
+    }
+
+    return true;
+  };
 }
 
-const $identifierFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  BlankNode | NamedNode,
-  $IdentifierSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) => value.toIdentifier()),
-  );
+namespace $Identifier {
+  export interface Filter {
+    readonly in?: readonly $Identifier[];
+    readonly type?: "BlankNode" | "NamedNode";
+  }
+}
 
-interface $IdentifierSchema {
-  readonly hasValues?: readonly NamedNode[];
-  readonly kind: "Identifier";
+namespace $Identifier {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    $Identifier,
+    $Identifier.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) => value.toIdentifier()),
+    );
+}
+
+namespace $Identifier {
+  export const parse = NTriplesIdentifier.parser(dataFactory);
+}
+
+namespace $Identifier {
+  export interface Schema {
+    readonly hasValues?: readonly NamedNode[];
+    readonly kind: "Identifier";
+  }
 }
 
 class $IdentifierSet {
   private readonly blankNodeValues = new Set<string>();
   private readonly namedNodeValues = new Set<string>();
 
-  add(identifier: BlankNode | NamedNode): this {
+  add(identifier: $Identifier): this {
     switch (identifier.termType) {
       case "BlankNode":
         this.blankNodeValues.add(identifier.value);
@@ -477,7 +428,7 @@ class $IdentifierSet {
     }
   }
 
-  has(identifier: BlankNode | NamedNode): boolean {
+  has(identifier: $Identifier): boolean {
     switch (identifier.termType) {
       case "BlankNode":
         return this.blankNodeValues.has(identifier.value);
@@ -487,7 +438,7 @@ class $IdentifierSet {
   }
 }
 
-function $identityConversionFunction<T>(
+function $identityFromJsFunction<T>(
   value: T,
   _options: { defaultNamespace: NamespaceBuilder | undefined },
 ): Either<Error, T> {
@@ -580,6 +531,49 @@ export class $LazyOption<PartialT, ResolvedT> {
   }
 }
 
+export namespace $LazyOption {
+  export function fromJs<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $FromJsFunction<
+    $LazyOption<PartialT, ResolvedT> | Maybe<ResolvedT> | ResolvedT | undefined,
+    $LazyOption<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (value instanceof $LazyOption) {
+        return Either.of(value);
+      }
+
+      let extractedValue: PartialT | ResolvedT | undefined;
+      if (typeof value === "undefined") {
+        extractedValue = value;
+      } else if (Maybe.isMaybe(value)) {
+        extractedValue = value.extract();
+      } else {
+        extractedValue = value;
+      }
+
+      if (typeof extractedValue === "undefined") {
+        return Either.of(
+          new $LazyOption<PartialT, ResolvedT>({
+            partial: Maybe.empty(),
+            resolver: async () => {
+              throw new Error("should never be called");
+            },
+          }),
+        );
+      }
+
+      const resolved = extractedValue as ResolvedT;
+      return Either.of(
+        new $LazyOption({
+          partial: Maybe.of(resolvedToPartial(resolved)),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
+  }
+}
+
 interface $LazySchema<PartialSchemaT> {
   readonly kind: "Lazy" | "LazyOption" | "LazySet";
   readonly partialType: PartialSchemaT;
@@ -644,6 +638,43 @@ export class $LazySet<PartialT, ResolvedT> {
     return await this.resolver(this.partials.slice(offset, offset + limit), {
       preferredLanguages: options?.preferredLanguages,
     });
+  }
+}
+
+export namespace $LazySet {
+  export function fromJs<PartialT, ResolvedT>(
+    resolvedToPartial: (resolved: ResolvedT) => PartialT,
+  ): $FromJsFunction<
+    | $LazySet<PartialT, ResolvedT>
+    | readonly ResolvedT[]
+    | ResolvedT
+    | undefined,
+    $LazySet<PartialT, ResolvedT>
+  > {
+    return (value) => {
+      if (typeof value === "undefined") {
+        return Either.of(
+          new $LazySet<PartialT, ResolvedT>({
+            partials: [],
+            resolver: async () => Right([]),
+          }),
+        );
+      }
+
+      if (value instanceof $LazySet) {
+        return Either.of(value);
+      }
+
+      const resolved = (
+        Array.isArray(value) ? value : [value]
+      ) as readonly ResolvedT[];
+      return Either.of(
+        new $LazySet<PartialT, ResolvedT>({
+          partials: resolved.map(resolvedToPartial),
+          resolver: async () => Right(resolved),
+        }),
+      );
+    };
   }
 }
 
@@ -728,22 +759,14 @@ export type $ObjectTypeGuardFunction<ObjectT extends $Object> = (
   object: $Object,
 ) => object is ObjectT;
 
-export function $parseBlankNode(identifier: string): Either<Error, BlankNode> {
-  return $parseIdentifier(identifier).chain((identifier) =>
-    identifier.termType === "BlankNode"
-      ? Right(identifier)
-      : Left(new Error("expected identifier to be BlankNode")),
-  ) as Either<Error, BlankNode>;
-}
-
-const $parseIdentifier = NTriplesIdentifier.parser(dataFactory);
-
 export function $parseIri(identifier: string): Either<Error, NamedNode> {
-  return $parseIdentifier(identifier).chain((identifier) =>
-    identifier.termType === "NamedNode"
-      ? Right(identifier)
-      : Left(new Error("expected identifier to be NamedNode")),
-  ) as Either<Error, NamedNode>;
+  return $Identifier
+    .parse(identifier)
+    .chain((identifier) =>
+      identifier.termType === "NamedNode"
+        ? Right(identifier)
+        : Left(new Error("expected identifier to be NamedNode")),
+    ) as Either<Error, NamedNode>;
 }
 
 export type $PropertyPath = RdfxResourcePropertyPath;
@@ -1105,371 +1128,37 @@ const $xsd_string = dataFactory.namedNode(
   "http://www.w3.org/2001/XMLSchema#string",
 );
 
-export type $DefaultPartial = {
-  readonly $identifier: () => $DefaultPartial.Identifier;
-};
-
-export namespace $DefaultPartial {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    $DefaultPartial.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      $identifier: $identifierFromRdfResourceValues(
-        $rdfResourceIdentifierValues(resource),
-        {
-          ...options,
-          focusResource: resource,
-          propertyPath: $rdf_subject,
-          schema: $DefaultPartial.schema.properties.$identifier.type,
-        },
-      ).chain((values) => values.head()),
-    }).chain((properties) => $DefaultPartial.create(properties));
-
-  export const _toRdfResource: $_ToRdfResourceFunction<
-    $DefaultPartial.Identifier,
-    $DefaultPartial
-  > = (parameters) => {
-    return parameters.resource;
-  };
-
-  export const $toString: $ToStringFunction<$DefaultPartial> = (
-    _defaultPartial,
-  ) =>
-    `$DefaultPartial(${JSON.stringify($DefaultPartial.toStringRecord(_defaultPartial))})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: $DefaultPartial.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, $DefaultPartial.Discriminated> = (parameters = {}) =>
-    $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      $type: Right("DefaultPartial" as const),
-    }).map((object) =>
-      $monkeyPatchObject(object, { $toString: $DefaultPartial.$toString }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly $identifier?:
-      | (() => $DefaultPartial.Identifier)
-      | BlankNode
-      | NamedNode
-      | (keyof $DefaultNamespaceT & string);
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: $DefaultPartial.CreateParameters<$DefaultNamespaceT>,
-  ) => $DefaultPartial.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = $DefaultPartial & {
-    readonly $type: "DefaultPartial";
-  };
-
-  export const filter: $FilterFunction<
-    $DefaultPartial.Filter,
-    $DefaultPartial
-  > = (filter, value) => {
-    if (
-      filter.$identifier !== undefined &&
-      !$filterIdentifier(filter.$identifier, value.$identifier())
-    ) {
-      return false;
-    }
-    return true;
-  };
-
-  export type Filter = { readonly $identifier?: $IdentifierFilter };
-
-  export const fromRdfResource: $FromRdfResourceFunction<$DefaultPartial.Discriminated> =
-    $wrap_FromRdfResourceFunction($DefaultPartial._fromRdfResource);
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    $DefaultPartial.Discriminated,
-    $DefaultPartial.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) =>
-          $DefaultPartial.fromRdfResource(resource, options),
-        ),
-    );
-
-  export type Identifier = BlankNode | NamedNode;
-  export namespace Identifier {
-    export const parse = $parseIdentifier;
-  }
-
-  export const is$DefaultPartial: $ObjectTypeGuardFunction<
-    $DefaultPartial.Discriminated
-  > = (object): object is $DefaultPartial.Discriminated =>
-    object.$type === "DefaultPartial";
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      $identifier: {
-        kind: "Identifier",
-        type: { kind: "Identifier" } as const,
-      } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toRdfResource: $ToRdfResourceFunction<
-    $DefaultPartial.Identifier,
-    $DefaultPartial
-  > = $wrap_ToRdfResourceFunction<$DefaultPartial.Identifier, $DefaultPartial>(
-    $DefaultPartial._toRdfResource,
-  );
-
-  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    $DefaultPartial,
-    BlankNode | NamedNode
-  > = (value, options) => [
-    $DefaultPartial.toRdfResource(value, {
-      graph: options.graph,
-      resourceSet: options.resourceSet,
-    }).identifier,
-  ];
-
-  export const toStringRecord: $ToStringRecordFunction<$DefaultPartial> = (
-    _defaultPartial,
-  ) =>
-    $compactRecord({ $identifier: _defaultPartial.$identifier().toString() });
-}
-
-export type AnonymousObject = {
-  /**
-   * Required string property
-   */
-  readonly requiredStringProperty: string;
-};
-
-export namespace AnonymousObject {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    AnonymousObject.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      requiredStringProperty: $shaclPropertyFromRdf<
-        string,
-        $StringSchema<string>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          AnonymousObject.schema.properties.requiredStringProperty,
-        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
-      }),
-    }).chain((properties) => AnonymousObject.create(properties));
-
-  export const _toRdfResource: $_ToRdfResourceFunction<
-    AnonymousObject.Identifier,
-    AnonymousObject
-  > = (parameters) => {
-    parameters.resource.add(
-      AnonymousObject.schema.properties.requiredStringProperty.path,
-      [$literalFactory.string(parameters.object.requiredStringProperty)],
-      parameters.graph,
-    );
-    return parameters.resource;
-  };
-
-  export const $toString: $ToStringFunction<object> = (_anonymousObject) =>
-    `AnonymousObject(${JSON.stringify(AnonymousObject.toStringRecord(_anonymousObject))})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters: AnonymousObject.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, AnonymousObject.Discriminated> = (parameters) =>
-    $sequenceRecord({
-      $type: Right("AnonymousObject" as const),
-      requiredStringProperty: Either.of(parameters.requiredStringProperty),
-    }).map((object) =>
-      $monkeyPatchObject(object, { $toString: AnonymousObject.$toString }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly requiredStringProperty: string;
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters: AnonymousObject.CreateParameters<$DefaultNamespaceT>,
-  ) => AnonymousObject.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = AnonymousObject & {
-    readonly $type: "AnonymousObject";
-  };
-
-  export const filter: $FilterFunction<
-    AnonymousObject.Filter,
-    AnonymousObject
-  > = (filter, value) => {
-    if (
-      filter.requiredStringProperty !== undefined &&
-      !$filterString(
-        filter.requiredStringProperty,
-        value.requiredStringProperty,
-      )
-    ) {
-      return false;
-    }
-    return true;
-  };
-
-  export type Filter = { readonly requiredStringProperty?: $StringFilter };
-
-  export const fromRdfResource: $FromRdfResourceFunction<AnonymousObject.Discriminated> =
-    $wrap_FromRdfResourceFunction(AnonymousObject._fromRdfResource);
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    AnonymousObject.Discriminated,
-    AnonymousObject.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) =>
-          AnonymousObject.fromRdfResource(resource, options),
-        ),
-    );
-
-  export const GraphQL = new GraphQLObjectType<
-    AnonymousObject,
-    { objectSet: $ObjectSet }
-  >({
-    description: undefined,
-    fields: () => ({
-      requiredStringProperty: {
-        args: undefined,
-        description: '"Required string property"',
-        name: "requiredStringProperty",
-        resolve: (source, _args) => source.requiredStringProperty,
-        type: new GraphQLNonNull(GraphQLString),
-      },
-    }),
-    name: "AnonymousObject",
-  });
-
-  export type Identifier = BlankNode;
-  export namespace Identifier {
-    export const parse = $parseBlankNode;
-  }
-
-  export const isAnonymousObject: $ObjectTypeGuardFunction<
-    AnonymousObject.Discriminated
-  > = (object): object is AnonymousObject.Discriminated =>
-    object.$type === "AnonymousObject";
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      requiredStringProperty: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://example.com/requiredStringProperty",
-        ),
-        type: { datatype: $xsd_string, kind: "String" } as const,
-      } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toRdfResource: $ToRdfResourceFunction<
-    AnonymousObject.Identifier,
-    AnonymousObject
-  > = $wrap_ToRdfResourceFunction<AnonymousObject.Identifier, AnonymousObject>(
-    AnonymousObject._toRdfResource,
-  );
-
-  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    AnonymousObject,
-    BlankNode
-  > = (value, options) => [
-    AnonymousObject.toRdfResource(value, {
-      graph: options.graph,
-      resourceSet: options.resourceSet,
-    }).identifier,
-  ];
-
-  export const toStringRecord: $ToStringRecordFunction<object> = (
-    _anonymousObject,
-  ) => $compactRecord({});
-}
-
-export type LazyObject = {
-  readonly $identifier: () => LazyObject.Identifier;
-
-  /**
-   * Optional number property
-   */
-  readonly optionalNumberProperty: Maybe<number>;
+export type UnionMember2 = {
+  readonly $identifier: () => UnionMember2.Identifier;
 
   /**
    * Optional string property
    */
   readonly optionalStringProperty: Maybe<string>;
-
-  /**
-   * Required string property
-   */
-  readonly requiredStringProperty: string;
 };
 
-export namespace LazyObject {
+export namespace UnionMember2 {
   export const _fromRdfResource: $_FromRdfResourceFunction<
-    LazyObject.Discriminated
+    UnionMember2.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
-      $identifier: $identifierFromRdfResourceValues(
-        $rdfResourceIdentifierValues(resource),
-        {
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
           ...options,
           focusResource: resource,
           propertyPath: $rdf_subject,
-          schema: LazyObject.schema.properties.$identifier.type,
-        },
-      ).chain((values) => values.head()),
+          schema: UnionMember2.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
       $rdfType: !options.ignoreRdfType
         ? $ensureRdfResourceType(
             resource,
-            [LazyObject.schema.properties.$rdfType.fromRdfType],
+            [UnionMember2.schema.properties.$rdfType.fromRdfType],
             {
               graph: options.graph,
             },
           )
         : Right(true as const),
-      optionalNumberProperty: $shaclPropertyFromRdf<
-        Maybe<number>,
-        $MaybeSchema<$NumericSchema<number>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: LazyObject.schema.properties.optionalNumberProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
-          number,
-          $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
-      }),
       optionalStringProperty: $shaclPropertyFromRdf<
         Maybe<string>,
         $MaybeSchema<$StringSchema<string>>
@@ -1477,97 +1166,63 @@ export namespace LazyObject {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: LazyObject.schema.properties.optionalStringProperty,
+        propertySchema: UnionMember2.schema.properties.optionalStringProperty,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           string,
           $StringSchema<string>
         >($stringFromRdfResourceValues<string>),
       }),
-      requiredStringProperty: $shaclPropertyFromRdf<
-        string,
-        $StringSchema<string>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          AnonymousObject.schema.properties.requiredStringProperty,
-        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
-      }),
-    }).chain((properties) => LazyObject.create(properties));
+    }).chain((properties) => UnionMember2.create(properties));
 
   export const _toRdfResource: $_ToRdfResourceFunction<
-    LazyObject.Identifier,
-    LazyObject
+    UnionMember2.Identifier,
+    UnionMember2
   > = (parameters) => {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        LazyObject.schema.properties.$rdfType.toRdfTypes,
+        UnionMember2.schema.properties.$rdfType.toRdfTypes,
         parameters.graph,
       );
     }
     parameters.resource.add(
-      LazyObject.schema.properties.optionalNumberProperty.path,
-      parameters.object.optionalNumberProperty
-        .toList()
-        .flatMap((value) => [$literalFactory.number(value, $xsd_double)]),
-      parameters.graph,
-    );
-    parameters.resource.add(
-      LazyObject.schema.properties.optionalStringProperty.path,
+      UnionMember2.schema.properties.optionalStringProperty.path,
       parameters.object.optionalStringProperty
         .toList()
         .flatMap((value) => [$literalFactory.string(value)]),
       parameters.graph,
     );
-    parameters.resource.add(
-      AnonymousObject.schema.properties.requiredStringProperty.path,
-      [$literalFactory.string(parameters.object.requiredStringProperty)],
-      parameters.graph,
-    );
     return parameters.resource;
   };
 
-  export const $toString: $ToStringFunction<Pick<LazyObject, "$identifier">> = (
-    _lazyObject,
-  ) => `LazyObject(${JSON.stringify(LazyObject.toStringRecord(_lazyObject))})`;
+  export const $toString: $ToStringFunction<
+    Pick<UnionMember2, "$identifier">
+  > = (_unionMember2) =>
+    `UnionMember2(${JSON.stringify(UnionMember2.toStringRecord(_unionMember2))})`;
 
   export const create: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters: LazyObject.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, LazyObject.Discriminated> = (parameters) =>
+    parameters?: UnionMember2.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, UnionMember2.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
       $identifier: $convertToIdentifierProperty(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      $type: Right("LazyObject" as const),
-      optionalNumberProperty: $convertToMaybe($identityConversionFunction)(
-        parameters.optionalNumberProperty,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          LazyObject.schema.properties.optionalNumberProperty.type,
-          value,
-        ),
-      ),
-      optionalStringProperty: $convertToMaybe($identityConversionFunction)(
+      $type: Right("UnionMember2" as const),
+      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
         parameters.optionalStringProperty,
         {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ).chain((value) =>
         $validateMaybe($identityValidationFunction)(
-          LazyObject.schema.properties.optionalStringProperty.type,
+          UnionMember2.schema.properties.optionalStringProperty.type,
           value,
         ),
       ),
-      requiredStringProperty: Either.of(parameters.requiredStringProperty),
     }).map((object) =>
-      $monkeyPatchObject(object, { $toString: LazyObject.$toString }),
+      $monkeyPatchObject(object, { $toString: UnionMember2.$toString }),
     );
 
   export type CreateParameters<
@@ -1575,40 +1230,29 @@ export namespace LazyObject {
   > = {
     readonly $defaultNamespace?: $DefaultNamespaceT;
     readonly $identifier?:
-      | (() => LazyObject.Identifier)
+      | (() => UnionMember2.Identifier)
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
-    readonly optionalNumberProperty?: number | Maybe<number>;
     readonly optionalStringProperty?: string | Maybe<string>;
-    readonly requiredStringProperty: string;
   };
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters: LazyObject.CreateParameters<$DefaultNamespaceT>,
-  ) => LazyObject.Discriminated = (parameters) =>
+    parameters?: UnionMember2.CreateParameters<$DefaultNamespaceT>,
+  ) => UnionMember2.Discriminated = (parameters) =>
     create(parameters).unsafeCoerce();
 
-  export type Discriminated = LazyObject & { readonly $type: "LazyObject" };
+  export type Discriminated = UnionMember2 & { readonly $type: "UnionMember2" };
 
-  export const filter: $FilterFunction<LazyObject.Filter, LazyObject> = (
+  export const filter: $FilterFunction<UnionMember2.Filter, UnionMember2> = (
     filter,
     value,
   ) => {
     if (
       filter.$identifier !== undefined &&
-      !$filterIdentifier(filter.$identifier, value.$identifier())
-    ) {
-      return false;
-    }
-    if (
-      filter.optionalNumberProperty !== undefined &&
-      !$filterMaybe<number, $NumericFilter<number>>($filterNumeric<number>)(
-        filter.optionalNumberProperty,
-        value.optionalNumberProperty,
-      )
+      !$Identifier.filter(filter.$identifier, value.$identifier())
     ) {
       return false;
     }
@@ -1621,11 +1265,245 @@ export namespace LazyObject {
     ) {
       return false;
     }
+    return true;
+  };
+
+  export type Filter = {
+    readonly $identifier?: $Identifier.Filter;
+    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
+  };
+
+  export const fromRdfResource: $FromRdfResourceFunction<UnionMember2.Discriminated> =
+    $wrap_FromRdfResourceFunction(UnionMember2._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    UnionMember2.Discriminated,
+    UnionMember2.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) => UnionMember2.fromRdfResource(resource, options)),
+    );
+
+  export const GraphQL = new GraphQLObjectType<
+    UnionMember2,
+    { objectSet: $ObjectSet }
+  >({
+    description: undefined,
+    fields: () => ({
+      _identifier: {
+        args: undefined,
+        description: undefined,
+        name: "_identifier",
+        resolve: (source) => NTriplesIdentifier.stringify(source.$identifier()),
+        type: new GraphQLNonNull(GraphQLString),
+      },
+      optionalStringProperty: {
+        args: undefined,
+        description: '"Optional string property"',
+        name: "optionalStringProperty",
+        resolve: (source, _args) =>
+          source.optionalStringProperty.extractNullable(),
+        type: new GraphQLNonNull(GraphQLString),
+      },
+    }),
+    name: "UnionMember2",
+  });
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const isUnionMember2: $ObjectTypeGuardFunction<
+    UnionMember2.Discriminated
+  > = (object): object is UnionMember2.Discriminated =>
+    object.$type === "UnionMember2";
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      $rdfType: {
+        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember2"),
+        kind: "RdfType",
+        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember2")],
+      } as const,
+      optionalStringProperty: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://example.com/optionalStringProperty",
+        ),
+        type: {
+          itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Option",
+        } as const,
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    UnionMember2.Identifier,
+    UnionMember2
+  > = $wrap_ToRdfResourceFunction<UnionMember2.Identifier, UnionMember2>(
+    UnionMember2._toRdfResource,
+  );
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    UnionMember2,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    UnionMember2.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<UnionMember2, "$identifier">
+  > = (_unionMember2) =>
+    $compactRecord({ $identifier: _unionMember2.$identifier().toString() });
+}
+
+export type UnionMember1 = {
+  readonly $identifier: () => UnionMember1.Identifier;
+
+  /**
+   * Optional number property
+   */
+  readonly optionalNumberProperty: Maybe<number>;
+};
+
+export namespace UnionMember1 {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    UnionMember1.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: UnionMember1.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      $rdfType: !options.ignoreRdfType
+        ? $ensureRdfResourceType(
+            resource,
+            [UnionMember1.schema.properties.$rdfType.fromRdfType],
+            {
+              graph: options.graph,
+            },
+          )
+        : Right(true as const),
+      optionalNumberProperty: $shaclPropertyFromRdf<
+        Maybe<number>,
+        $MaybeSchema<$NumericSchema<number>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: UnionMember1.schema.properties.optionalNumberProperty,
+        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+          number,
+          $NumericSchema<number>
+        >($floatFromRdfResourceValues<number>),
+      }),
+    }).chain((properties) => UnionMember1.create(properties));
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    UnionMember1.Identifier,
+    UnionMember1
+  > = (parameters) => {
+    if (!parameters.ignoreRdfType) {
+      parameters.resource.add(
+        $rdf_type,
+        UnionMember1.schema.properties.$rdfType.toRdfTypes,
+        parameters.graph,
+      );
+    }
+    parameters.resource.add(
+      UnionMember1.schema.properties.optionalNumberProperty.path,
+      parameters.object.optionalNumberProperty
+        .toList()
+        .flatMap((value) => [$literalFactory.number(value, $xsd_double)]),
+      parameters.graph,
+    );
+    return parameters.resource;
+  };
+
+  export const $toString: $ToStringFunction<
+    Pick<UnionMember1, "$identifier">
+  > = (_unionMember1) =>
+    `UnionMember1(${JSON.stringify(UnionMember1.toStringRecord(_unionMember1))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: UnionMember1.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, UnionMember1.Discriminated> = (parameters = {}) =>
+    $sequenceRecord({
+      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("UnionMember1" as const),
+      optionalNumberProperty: $convertToMaybe($identityFromJsFunction)(
+        parameters.optionalNumberProperty,
+        {
+          defaultNamespace: parameters.$defaultNamespace,
+        },
+      ).chain((value) =>
+        $validateMaybe($identityValidationFunction)(
+          UnionMember1.schema.properties.optionalNumberProperty.type,
+          value,
+        ),
+      ),
+    }).map((object) =>
+      $monkeyPatchObject(object, { $toString: UnionMember1.$toString }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => UnionMember1.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly optionalNumberProperty?: number | Maybe<number>;
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: UnionMember1.CreateParameters<$DefaultNamespaceT>,
+  ) => UnionMember1.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = UnionMember1 & { readonly $type: "UnionMember1" };
+
+  export const filter: $FilterFunction<UnionMember1.Filter, UnionMember1> = (
+    filter,
+    value,
+  ) => {
     if (
-      filter.requiredStringProperty !== undefined &&
-      !$filterString(
-        filter.requiredStringProperty,
-        value.requiredStringProperty,
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    if (
+      filter.optionalNumberProperty !== undefined &&
+      !$filterMaybe<number, $NumericFilter<number>>($filterNumeric<number>)(
+        filter.optionalNumberProperty,
+        value.optionalNumberProperty,
       )
     ) {
       return false;
@@ -1634,27 +1512,25 @@ export namespace LazyObject {
   };
 
   export type Filter = {
-    readonly $identifier?: $IdentifierFilter;
+    readonly $identifier?: $Identifier.Filter;
     readonly optionalNumberProperty?: $MaybeFilter<$NumericFilter<number>>;
-    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
-    readonly requiredStringProperty?: $StringFilter;
   };
 
-  export const fromRdfResource: $FromRdfResourceFunction<LazyObject.Discriminated> =
-    $wrap_FromRdfResourceFunction(LazyObject._fromRdfResource);
+  export const fromRdfResource: $FromRdfResourceFunction<UnionMember1.Discriminated> =
+    $wrap_FromRdfResourceFunction(UnionMember1._fromRdfResource);
 
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    LazyObject.Discriminated,
-    LazyObject.Schema
+    UnionMember1.Discriminated,
+    UnionMember1.Schema
   > = (values, options) =>
     values.chainMap((value) =>
       value
         .toResource()
-        .chain((resource) => LazyObject.fromRdfResource(resource, options)),
+        .chain((resource) => UnionMember1.fromRdfResource(resource, options)),
     );
 
   export const GraphQL = new GraphQLObjectType<
-    LazyObject,
+    UnionMember1,
     { objectSet: $ObjectSet }
   >({
     description: undefined,
@@ -1674,34 +1550,19 @@ export namespace LazyObject {
           source.optionalNumberProperty.extractNullable(),
         type: new GraphQLNonNull(GraphQLFloat),
       },
-      optionalStringProperty: {
-        args: undefined,
-        description: '"Optional string property"',
-        name: "optionalStringProperty",
-        resolve: (source, _args) =>
-          source.optionalStringProperty.extractNullable(),
-        type: new GraphQLNonNull(GraphQLString),
-      },
-      requiredStringProperty: {
-        args: undefined,
-        description: '"Required string property"',
-        name: "requiredStringProperty",
-        resolve: (source, _args) => source.requiredStringProperty,
-        type: new GraphQLNonNull(GraphQLString),
-      },
     }),
-    name: "LazyObject",
+    name: "UnionMember1",
   });
 
-  export type Identifier = BlankNode | NamedNode;
+  export type Identifier = $Identifier;
   export namespace Identifier {
-    export const parse = $parseIdentifier;
+    export const parse = $Identifier.parse;
   }
 
-  export const isLazyObject: $ObjectTypeGuardFunction<
-    LazyObject.Discriminated
-  > = (object): object is LazyObject.Discriminated =>
-    object.$type === "LazyObject";
+  export const isUnionMember1: $ObjectTypeGuardFunction<
+    UnionMember1.Discriminated
+  > = (object): object is UnionMember1.Discriminated =>
+    object.$type === "UnionMember1";
 
   export const schema = {
     kind: "Object",
@@ -1711,9 +1572,9 @@ export namespace LazyObject {
         type: { kind: "Identifier" } as const,
       } as const,
       $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/LazyObject"),
+        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember1"),
         kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/LazyObject")],
+        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember1")],
       } as const,
       optionalNumberProperty: {
         kind: "Shacl",
@@ -1725,49 +1586,254 @@ export namespace LazyObject {
           kind: "Option",
         } as const,
       } as const,
-      optionalStringProperty: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://example.com/optionalStringProperty",
-        ),
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
-      } as const,
-      requiredStringProperty: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://example.com/requiredStringProperty",
-        ),
-        type: { datatype: $xsd_string, kind: "String" } as const,
-      } as const,
     },
   } as const;
 
   export type Schema = typeof schema;
 
   export const toRdfResource: $ToRdfResourceFunction<
-    LazyObject.Identifier,
-    LazyObject
-  > = $wrap_ToRdfResourceFunction<LazyObject.Identifier, LazyObject>(
-    LazyObject._toRdfResource,
+    UnionMember1.Identifier,
+    UnionMember1
+  > = $wrap_ToRdfResourceFunction<UnionMember1.Identifier, UnionMember1>(
+    UnionMember1._toRdfResource,
   );
 
   export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    LazyObject,
+    UnionMember1,
     BlankNode | NamedNode
   > = (value, options) => [
-    LazyObject.toRdfResource(value, {
+    UnionMember1.toRdfResource(value, {
       graph: options.graph,
       resourceSet: options.resourceSet,
     }).identifier,
   ];
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<LazyObject, "$identifier">
-  > = (_lazyObject) =>
-    $compactRecord({ $identifier: _lazyObject.$identifier().toString() });
+    Pick<UnionMember1, "$identifier">
+  > = (_unionMember1) =>
+    $compactRecord({ $identifier: _unionMember1.$identifier().toString() });
+}
+
+export type Union = UnionMember1.Discriminated | UnionMember2.Discriminated;
+
+export namespace Union {
+  export const $toString: $ToStringFunction<Union> = (value) => {
+    if (value["$type"] === "UnionMember1") {
+      return UnionMember1.$toString(value);
+    }
+    if (value["$type"] === "UnionMember2") {
+      return UnionMember2.$toString(value);
+    }
+
+    throw new Error("unable to serialize to string");
+  };
+
+  export const filter: $FilterFunction<Union.Filter, Union> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    if (
+      filter.on?.["UnionMember1"] !== undefined &&
+      value["$type"] === "UnionMember1"
+    ) {
+      if (!UnionMember1.filter(filter.on["UnionMember1"], value)) {
+        return false;
+      }
+    }
+    if (
+      filter.on?.["UnionMember2"] !== undefined &&
+      value["$type"] === "UnionMember2"
+    ) {
+      if (!UnionMember2.filter(filter.on["UnionMember2"], value)) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  export type Filter = {
+    readonly $identifier?: $Identifier.Filter;
+    readonly on?: {
+      readonly UnionMember1?: UnionMember1.Filter;
+      readonly UnionMember2?: UnionMember2.Filter;
+    };
+  };
+
+  export const fromRdfResource: $FromRdfResourceFunction<Union> = (
+    resource,
+    options,
+  ) =>
+    (
+      UnionMember1.fromRdfResource(resource, {
+        ...options,
+        ignoreRdfType: false,
+      }) as Either<Error, Union>
+    ).altLazy(
+      () =>
+        UnionMember2.fromRdfResource(resource, {
+          ...options,
+          ignoreRdfType: false,
+        }) as Either<Error, Union>,
+    );
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Union,
+    Union.Schema
+  > = (inputValues, options) => {
+    const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
+      () =>
+        Resource.Values.empty({
+          focusResource: inputValues.focusResource,
+          propertyPath: inputValues.propertyPath,
+        }),
+    );
+    for (const inputValue of inputValues) {
+      const inputValueAsValues = inputValue.toValues();
+      let memberOutputValuesEither: Either<Error, unknown> | undefined;
+      for (let memberI = 0; memberI < 2; memberI++) {
+        if (memberI === 0) {
+          memberOutputValuesEither = UnionMember1.fromRdfResourceValues(
+            inputValueAsValues,
+            {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["UnionMember1"].type,
+            },
+          );
+          if (memberOutputValuesEither.isRight()) {
+            memberInputValues[memberI] =
+              memberInputValues[memberI].concat(inputValue);
+            break;
+          }
+        } else if (memberI === 1) {
+          memberOutputValuesEither = UnionMember2.fromRdfResourceValues(
+            inputValueAsValues,
+            {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["UnionMember2"].type,
+            },
+          );
+          if (memberOutputValuesEither.isRight()) {
+            memberInputValues[memberI] =
+              memberInputValues[memberI].concat(inputValue);
+            break;
+          }
+        }
+      }
+      if (memberOutputValuesEither!.isLeft()) {
+        return memberOutputValuesEither;
+      }
+    }
+
+    let collectedOutputValues: Resource.Values<Union> = Resource.Values.empty({
+      focusResource: inputValues.focusResource,
+      propertyPath: inputValues.propertyPath,
+    });
+    for (let memberI = 0; memberI < 2; memberI++) {
+      if (memberInputValues[memberI].length === 0) {
+        continue;
+      }
+      switch (memberI) {
+        case 0:
+          collectedOutputValues = collectedOutputValues.concat(
+            ...UnionMember1.fromRdfResourceValues(memberInputValues[memberI], {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["UnionMember1"].type,
+            }).unsafeCoerce(),
+          );
+          break;
+        case 1:
+          collectedOutputValues = collectedOutputValues.concat(
+            ...UnionMember2.fromRdfResourceValues(memberInputValues[memberI], {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["UnionMember2"].type,
+            }).unsafeCoerce(),
+          );
+          break;
+      }
+    }
+    return Right(collectedOutputValues);
+  };
+
+  export const GraphQL = new GraphQLUnionType({
+    description: undefined,
+    name: "Union",
+    resolveType: (value: Union) => value.$type,
+    types: [UnionMember1.GraphQL, UnionMember2.GraphQL],
+  });
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const isUnion: $ObjectTypeGuardFunction<Union> = (
+    object,
+  ): object is Union =>
+    UnionMember1.isUnionMember1(object) || UnionMember2.isUnionMember2(object);
+
+  export const schema = {
+    kind: "ObjectDiscriminatedUnion",
+    members: {
+      UnionMember1: {
+        discriminantValues: ["UnionMember1"],
+        type: UnionMember1.schema,
+      },
+      UnionMember2: {
+        discriminantValues: ["UnionMember2"],
+        type: UnionMember2.schema,
+      },
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    Union.Identifier,
+    Union
+  > = (object, options) => {
+    if (UnionMember1.isUnionMember1(object)) {
+      return UnionMember1.toRdfResource(object, options);
+    }
+    if (UnionMember2.isUnionMember2(object)) {
+      return UnionMember2.toRdfResource(object, options);
+    }
+    throw new Error("unrecognized type");
+  };
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    Union,
+    BlankNode | NamedNode
+  > = (value, _options): (BlankNode | NamedNode)[] => {
+    if (value["$type"] === "UnionMember1") {
+      return UnionMember1.toRdfResourceValues(value, {
+        graph: _options.graph,
+        propertyPath: _options.propertyPath,
+        resource: _options.resource,
+        resourceSet: _options.resourceSet,
+      });
+    }
+    if (value["$type"] === "UnionMember2") {
+      return UnionMember2.toRdfResourceValues(value, {
+        graph: _options.graph,
+        propertyPath: _options.propertyPath,
+        resource: _options.resource,
+        resourceSet: _options.resourceSet,
+      });
+    }
+
+    throw new Error("unable to serialize to RDF");
+  };
 }
 
 export type RootObject = {
@@ -1910,7 +1976,7 @@ export namespace RootObject {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: LazyObject.schema.properties.optionalStringProperty,
+        propertySchema: UnionMember2.schema.properties.optionalStringProperty,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           string,
           $StringSchema<string>
@@ -1923,8 +1989,7 @@ export namespace RootObject {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          AnonymousObject.schema.properties.requiredStringProperty,
+        propertySchema: RootObject.schema.properties.requiredStringProperty,
         typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
       }),
     }).chain((properties) => RootObject.create(properties));
@@ -1981,14 +2046,14 @@ export namespace RootObject {
       parameters.graph,
     );
     parameters.resource.add(
-      LazyObject.schema.properties.optionalStringProperty.path,
+      UnionMember2.schema.properties.optionalStringProperty.path,
       parameters.object.optionalStringProperty
         .toList()
         .flatMap((value) => [$literalFactory.string(value)]),
       parameters.graph,
     );
     parameters.resource.add(
-      AnonymousObject.schema.properties.requiredStringProperty.path,
+      RootObject.schema.properties.requiredStringProperty.path,
       [$literalFactory.string(parameters.object.requiredStringProperty)],
       parameters.graph,
     );
@@ -2009,17 +2074,17 @@ export namespace RootObject {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("RootObject" as const),
-      lazyObjectSetProperty: $convertToLazySet<$DefaultPartial, LazyObject>(
+      lazyObjectSetProperty: $LazySet.fromJs<$DefaultPartial, LazyObject>(
         $DefaultPartial.createUnsafe,
       )(parameters.lazyObjectSetProperty, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      optionalLazyProperty: $convertToLazyOption<$DefaultPartial, LazyObject>(
+      optionalLazyProperty: $LazyOption.fromJs<$DefaultPartial, LazyObject>(
         $DefaultPartial.createUnsafe,
       )(parameters.optionalLazyProperty, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      optionalObjectProperty: $convertToMaybe($identityConversionFunction)(
+      optionalObjectProperty: $convertToMaybe($identityFromJsFunction)(
         parameters.optionalObjectProperty,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2030,14 +2095,14 @@ export namespace RootObject {
           value,
         ),
       ),
-      optionalStringProperty: $convertToMaybe($identityConversionFunction)(
+      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
         parameters.optionalStringProperty,
         {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ).chain((value) =>
         $validateMaybe($identityValidationFunction)(
-          LazyObject.schema.properties.optionalStringProperty.type,
+          UnionMember2.schema.properties.optionalStringProperty.type,
           value,
         ),
       ),
@@ -2089,7 +2154,7 @@ export namespace RootObject {
     if (
       filter.lazyObjectSetProperty !== undefined &&
       !((filter, value) =>
-        $filterArray<$DefaultPartial, $DefaultPartial.Filter>(
+        $Array.filter<$DefaultPartial, $DefaultPartial.Filter>(
           $DefaultPartial.filter,
         )(filter, value.partials))(
         filter.lazyObjectSetProperty,
@@ -2338,33 +2403,42 @@ export namespace RootObject {
     $compactRecord({ $identifier: _rootObject.$identifier().toString() });
 }
 
-export type UnionMember1 = {
-  readonly $identifier: () => UnionMember1.Identifier;
+export type LazyObject = {
+  readonly $identifier: () => LazyObject.Identifier;
 
   /**
    * Optional number property
    */
   readonly optionalNumberProperty: Maybe<number>;
+
+  /**
+   * Optional string property
+   */
+  readonly optionalStringProperty: Maybe<string>;
+
+  /**
+   * Required string property
+   */
+  readonly requiredStringProperty: string;
 };
 
-export namespace UnionMember1 {
+export namespace LazyObject {
   export const _fromRdfResource: $_FromRdfResourceFunction<
-    UnionMember1.Discriminated
+    LazyObject.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
-      $identifier: $identifierFromRdfResourceValues(
-        $rdfResourceIdentifierValues(resource),
-        {
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
           ...options,
           focusResource: resource,
           propertyPath: $rdf_subject,
-          schema: UnionMember1.schema.properties.$identifier.type,
-        },
-      ).chain((values) => values.head()),
+          schema: LazyObject.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
       $rdfType: !options.ignoreRdfType
         ? $ensureRdfResourceType(
             resource,
-            [UnionMember1.schema.properties.$rdfType.fromRdfType],
+            [LazyObject.schema.properties.$rdfType.fromRdfType],
             {
               graph: options.graph,
             },
@@ -2377,63 +2451,109 @@ export namespace UnionMember1 {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: LazyObject.schema.properties.optionalNumberProperty,
+        propertySchema: UnionMember1.schema.properties.optionalNumberProperty,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
         >($floatFromRdfResourceValues<number>),
       }),
-    }).chain((properties) => UnionMember1.create(properties));
+      optionalStringProperty: $shaclPropertyFromRdf<
+        Maybe<string>,
+        $MaybeSchema<$StringSchema<string>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: UnionMember2.schema.properties.optionalStringProperty,
+        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+          string,
+          $StringSchema<string>
+        >($stringFromRdfResourceValues<string>),
+      }),
+      requiredStringProperty: $shaclPropertyFromRdf<
+        string,
+        $StringSchema<string>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: RootObject.schema.properties.requiredStringProperty,
+        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
+      }),
+    }).chain((properties) => LazyObject.create(properties));
 
   export const _toRdfResource: $_ToRdfResourceFunction<
-    UnionMember1.Identifier,
-    UnionMember1
+    LazyObject.Identifier,
+    LazyObject
   > = (parameters) => {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        UnionMember1.schema.properties.$rdfType.toRdfTypes,
+        LazyObject.schema.properties.$rdfType.toRdfTypes,
         parameters.graph,
       );
     }
     parameters.resource.add(
-      LazyObject.schema.properties.optionalNumberProperty.path,
+      UnionMember1.schema.properties.optionalNumberProperty.path,
       parameters.object.optionalNumberProperty
         .toList()
         .flatMap((value) => [$literalFactory.number(value, $xsd_double)]),
       parameters.graph,
     );
+    parameters.resource.add(
+      UnionMember2.schema.properties.optionalStringProperty.path,
+      parameters.object.optionalStringProperty
+        .toList()
+        .flatMap((value) => [$literalFactory.string(value)]),
+      parameters.graph,
+    );
+    parameters.resource.add(
+      RootObject.schema.properties.requiredStringProperty.path,
+      [$literalFactory.string(parameters.object.requiredStringProperty)],
+      parameters.graph,
+    );
     return parameters.resource;
   };
 
-  export const $toString: $ToStringFunction<
-    Pick<UnionMember1, "$identifier">
-  > = (_unionMember1) =>
-    `UnionMember1(${JSON.stringify(UnionMember1.toStringRecord(_unionMember1))})`;
+  export const $toString: $ToStringFunction<Pick<LazyObject, "$identifier">> = (
+    _lazyObject,
+  ) => `LazyObject(${JSON.stringify(LazyObject.toStringRecord(_lazyObject))})`;
 
   export const create: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters?: UnionMember1.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, UnionMember1.Discriminated> = (parameters = {}) =>
+    parameters: LazyObject.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, LazyObject.Discriminated> = (parameters) =>
     $sequenceRecord({
       $identifier: $convertToIdentifierProperty(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      $type: Right("UnionMember1" as const),
-      optionalNumberProperty: $convertToMaybe($identityConversionFunction)(
+      $type: Right("LazyObject" as const),
+      optionalNumberProperty: $convertToMaybe($identityFromJsFunction)(
         parameters.optionalNumberProperty,
         {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ).chain((value) =>
         $validateMaybe($identityValidationFunction)(
-          LazyObject.schema.properties.optionalNumberProperty.type,
+          UnionMember1.schema.properties.optionalNumberProperty.type,
           value,
         ),
       ),
+      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
+        parameters.optionalStringProperty,
+        {
+          defaultNamespace: parameters.$defaultNamespace,
+        },
+      ).chain((value) =>
+        $validateMaybe($identityValidationFunction)(
+          UnionMember2.schema.properties.optionalStringProperty.type,
+          value,
+        ),
+      ),
+      requiredStringProperty: Either.of(parameters.requiredStringProperty),
     }).map((object) =>
-      $monkeyPatchObject(object, { $toString: UnionMember1.$toString }),
+      $monkeyPatchObject(object, { $toString: LazyObject.$toString }),
     );
 
   export type CreateParameters<
@@ -2441,29 +2561,31 @@ export namespace UnionMember1 {
   > = {
     readonly $defaultNamespace?: $DefaultNamespaceT;
     readonly $identifier?:
-      | (() => UnionMember1.Identifier)
+      | (() => LazyObject.Identifier)
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
     readonly optionalNumberProperty?: number | Maybe<number>;
+    readonly optionalStringProperty?: string | Maybe<string>;
+    readonly requiredStringProperty: string;
   };
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters?: UnionMember1.CreateParameters<$DefaultNamespaceT>,
-  ) => UnionMember1.Discriminated = (parameters) =>
+    parameters: LazyObject.CreateParameters<$DefaultNamespaceT>,
+  ) => LazyObject.Discriminated = (parameters) =>
     create(parameters).unsafeCoerce();
 
-  export type Discriminated = UnionMember1 & { readonly $type: "UnionMember1" };
+  export type Discriminated = LazyObject & { readonly $type: "LazyObject" };
 
-  export const filter: $FilterFunction<UnionMember1.Filter, UnionMember1> = (
+  export const filter: $FilterFunction<LazyObject.Filter, LazyObject> = (
     filter,
     value,
   ) => {
     if (
       filter.$identifier !== undefined &&
-      !$filterIdentifier(filter.$identifier, value.$identifier())
+      !$Identifier.filter(filter.$identifier, value.$identifier())
     ) {
       return false;
     }
@@ -2476,29 +2598,49 @@ export namespace UnionMember1 {
     ) {
       return false;
     }
+    if (
+      filter.optionalStringProperty !== undefined &&
+      !$filterMaybe<string, $StringFilter>($filterString)(
+        filter.optionalStringProperty,
+        value.optionalStringProperty,
+      )
+    ) {
+      return false;
+    }
+    if (
+      filter.requiredStringProperty !== undefined &&
+      !$filterString(
+        filter.requiredStringProperty,
+        value.requiredStringProperty,
+      )
+    ) {
+      return false;
+    }
     return true;
   };
 
   export type Filter = {
-    readonly $identifier?: $IdentifierFilter;
+    readonly $identifier?: $Identifier.Filter;
     readonly optionalNumberProperty?: $MaybeFilter<$NumericFilter<number>>;
+    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
+    readonly requiredStringProperty?: $StringFilter;
   };
 
-  export const fromRdfResource: $FromRdfResourceFunction<UnionMember1.Discriminated> =
-    $wrap_FromRdfResourceFunction(UnionMember1._fromRdfResource);
+  export const fromRdfResource: $FromRdfResourceFunction<LazyObject.Discriminated> =
+    $wrap_FromRdfResourceFunction(LazyObject._fromRdfResource);
 
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    UnionMember1.Discriminated,
-    UnionMember1.Schema
+    LazyObject.Discriminated,
+    LazyObject.Schema
   > = (values, options) =>
     values.chainMap((value) =>
       value
         .toResource()
-        .chain((resource) => UnionMember1.fromRdfResource(resource, options)),
+        .chain((resource) => LazyObject.fromRdfResource(resource, options)),
     );
 
   export const GraphQL = new GraphQLObjectType<
-    UnionMember1,
+    LazyObject,
     { objectSet: $ObjectSet }
   >({
     description: undefined,
@@ -2518,19 +2660,34 @@ export namespace UnionMember1 {
           source.optionalNumberProperty.extractNullable(),
         type: new GraphQLNonNull(GraphQLFloat),
       },
+      optionalStringProperty: {
+        args: undefined,
+        description: '"Optional string property"',
+        name: "optionalStringProperty",
+        resolve: (source, _args) =>
+          source.optionalStringProperty.extractNullable(),
+        type: new GraphQLNonNull(GraphQLString),
+      },
+      requiredStringProperty: {
+        args: undefined,
+        description: '"Required string property"',
+        name: "requiredStringProperty",
+        resolve: (source, _args) => source.requiredStringProperty,
+        type: new GraphQLNonNull(GraphQLString),
+      },
     }),
-    name: "UnionMember1",
+    name: "LazyObject",
   });
 
-  export type Identifier = BlankNode | NamedNode;
+  export type Identifier = $Identifier;
   export namespace Identifier {
-    export const parse = $parseIdentifier;
+    export const parse = $Identifier.parse;
   }
 
-  export const isUnionMember1: $ObjectTypeGuardFunction<
-    UnionMember1.Discriminated
-  > = (object): object is UnionMember1.Discriminated =>
-    object.$type === "UnionMember1";
+  export const isLazyObject: $ObjectTypeGuardFunction<
+    LazyObject.Discriminated
+  > = (object): object is LazyObject.Discriminated =>
+    object.$type === "LazyObject";
 
   export const schema = {
     kind: "Object",
@@ -2540,9 +2697,9 @@ export namespace UnionMember1 {
         type: { kind: "Identifier" } as const,
       } as const,
       $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember1"),
+        fromRdfType: dataFactory.namedNode("http://example.com/LazyObject"),
         kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember1")],
+        toRdfTypes: [dataFactory.namedNode("http://example.com/LazyObject")],
       } as const,
       optionalNumberProperty: {
         kind: "Shacl",
@@ -2554,240 +2711,6 @@ export namespace UnionMember1 {
           kind: "Option",
         } as const,
       } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toRdfResource: $ToRdfResourceFunction<
-    UnionMember1.Identifier,
-    UnionMember1
-  > = $wrap_ToRdfResourceFunction<UnionMember1.Identifier, UnionMember1>(
-    UnionMember1._toRdfResource,
-  );
-
-  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    UnionMember1,
-    BlankNode | NamedNode
-  > = (value, options) => [
-    UnionMember1.toRdfResource(value, {
-      graph: options.graph,
-      resourceSet: options.resourceSet,
-    }).identifier,
-  ];
-
-  export const toStringRecord: $ToStringRecordFunction<
-    Pick<UnionMember1, "$identifier">
-  > = (_unionMember1) =>
-    $compactRecord({ $identifier: _unionMember1.$identifier().toString() });
-}
-
-export type UnionMember2 = {
-  readonly $identifier: () => UnionMember2.Identifier;
-
-  /**
-   * Optional string property
-   */
-  readonly optionalStringProperty: Maybe<string>;
-};
-
-export namespace UnionMember2 {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    UnionMember2.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      $identifier: $identifierFromRdfResourceValues(
-        $rdfResourceIdentifierValues(resource),
-        {
-          ...options,
-          focusResource: resource,
-          propertyPath: $rdf_subject,
-          schema: UnionMember2.schema.properties.$identifier.type,
-        },
-      ).chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [UnionMember2.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      optionalStringProperty: $shaclPropertyFromRdf<
-        Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: LazyObject.schema.properties.optionalStringProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
-          string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
-      }),
-    }).chain((properties) => UnionMember2.create(properties));
-
-  export const _toRdfResource: $_ToRdfResourceFunction<
-    UnionMember2.Identifier,
-    UnionMember2
-  > = (parameters) => {
-    if (!parameters.ignoreRdfType) {
-      parameters.resource.add(
-        $rdf_type,
-        UnionMember2.schema.properties.$rdfType.toRdfTypes,
-        parameters.graph,
-      );
-    }
-    parameters.resource.add(
-      LazyObject.schema.properties.optionalStringProperty.path,
-      parameters.object.optionalStringProperty
-        .toList()
-        .flatMap((value) => [$literalFactory.string(value)]),
-      parameters.graph,
-    );
-    return parameters.resource;
-  };
-
-  export const $toString: $ToStringFunction<
-    Pick<UnionMember2, "$identifier">
-  > = (_unionMember2) =>
-    `UnionMember2(${JSON.stringify(UnionMember2.toStringRecord(_unionMember2))})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: UnionMember2.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, UnionMember2.Discriminated> = (parameters = {}) =>
-    $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      $type: Right("UnionMember2" as const),
-      optionalStringProperty: $convertToMaybe($identityConversionFunction)(
-        parameters.optionalStringProperty,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          LazyObject.schema.properties.optionalStringProperty.type,
-          value,
-        ),
-      ),
-    }).map((object) =>
-      $monkeyPatchObject(object, { $toString: UnionMember2.$toString }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly $identifier?:
-      | (() => UnionMember2.Identifier)
-      | BlankNode
-      | NamedNode
-      | (keyof $DefaultNamespaceT & string);
-    readonly optionalStringProperty?: string | Maybe<string>;
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: UnionMember2.CreateParameters<$DefaultNamespaceT>,
-  ) => UnionMember2.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = UnionMember2 & { readonly $type: "UnionMember2" };
-
-  export const filter: $FilterFunction<UnionMember2.Filter, UnionMember2> = (
-    filter,
-    value,
-  ) => {
-    if (
-      filter.$identifier !== undefined &&
-      !$filterIdentifier(filter.$identifier, value.$identifier())
-    ) {
-      return false;
-    }
-    if (
-      filter.optionalStringProperty !== undefined &&
-      !$filterMaybe<string, $StringFilter>($filterString)(
-        filter.optionalStringProperty,
-        value.optionalStringProperty,
-      )
-    ) {
-      return false;
-    }
-    return true;
-  };
-
-  export type Filter = {
-    readonly $identifier?: $IdentifierFilter;
-    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
-  };
-
-  export const fromRdfResource: $FromRdfResourceFunction<UnionMember2.Discriminated> =
-    $wrap_FromRdfResourceFunction(UnionMember2._fromRdfResource);
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    UnionMember2.Discriminated,
-    UnionMember2.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) => UnionMember2.fromRdfResource(resource, options)),
-    );
-
-  export const GraphQL = new GraphQLObjectType<
-    UnionMember2,
-    { objectSet: $ObjectSet }
-  >({
-    description: undefined,
-    fields: () => ({
-      _identifier: {
-        args: undefined,
-        description: undefined,
-        name: "_identifier",
-        resolve: (source) => NTriplesIdentifier.stringify(source.$identifier()),
-        type: new GraphQLNonNull(GraphQLString),
-      },
-      optionalStringProperty: {
-        args: undefined,
-        description: '"Optional string property"',
-        name: "optionalStringProperty",
-        resolve: (source, _args) =>
-          source.optionalStringProperty.extractNullable(),
-        type: new GraphQLNonNull(GraphQLString),
-      },
-    }),
-    name: "UnionMember2",
-  });
-
-  export type Identifier = BlankNode | NamedNode;
-  export namespace Identifier {
-    export const parse = $parseIdentifier;
-  }
-
-  export const isUnionMember2: $ObjectTypeGuardFunction<
-    UnionMember2.Discriminated
-  > = (object): object is UnionMember2.Discriminated =>
-    object.$type === "UnionMember2";
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      $identifier: {
-        kind: "Identifier",
-        type: { kind: "Identifier" } as const,
-      } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember2"),
-        kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember2")],
-      } as const,
       optionalStringProperty: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -2798,254 +2721,347 @@ export namespace UnionMember2 {
           kind: "Option",
         } as const,
       } as const,
+      requiredStringProperty: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://example.com/requiredStringProperty",
+        ),
+        type: { datatype: $xsd_string, kind: "String" } as const,
+      } as const,
     },
   } as const;
 
   export type Schema = typeof schema;
 
   export const toRdfResource: $ToRdfResourceFunction<
-    UnionMember2.Identifier,
-    UnionMember2
-  > = $wrap_ToRdfResourceFunction<UnionMember2.Identifier, UnionMember2>(
-    UnionMember2._toRdfResource,
+    LazyObject.Identifier,
+    LazyObject
+  > = $wrap_ToRdfResourceFunction<LazyObject.Identifier, LazyObject>(
+    LazyObject._toRdfResource,
   );
 
   export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    UnionMember2,
+    LazyObject,
     BlankNode | NamedNode
   > = (value, options) => [
-    UnionMember2.toRdfResource(value, {
+    LazyObject.toRdfResource(value, {
       graph: options.graph,
       resourceSet: options.resourceSet,
     }).identifier,
   ];
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<UnionMember2, "$identifier">
-  > = (_unionMember2) =>
-    $compactRecord({ $identifier: _unionMember2.$identifier().toString() });
+    Pick<LazyObject, "$identifier">
+  > = (_lazyObject) =>
+    $compactRecord({ $identifier: _lazyObject.$identifier().toString() });
 }
 
-export type Union = UnionMember1.Discriminated | UnionMember2.Discriminated;
+export type AnonymousObject = {
+  /**
+   * Required string property
+   */
+  readonly requiredStringProperty: string;
+};
 
-export namespace Union {
-  export const $toString: $ToStringFunction<Union> = (value) => {
-    if (value["$type"] === "UnionMember1") {
-      return UnionMember1.$toString(value);
-    }
-    if (value["$type"] === "UnionMember2") {
-      return UnionMember2.$toString(value);
-    }
+export namespace AnonymousObject {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    AnonymousObject.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      requiredStringProperty: $shaclPropertyFromRdf<
+        string,
+        $StringSchema<string>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: RootObject.schema.properties.requiredStringProperty,
+        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
+      }),
+    }).chain((properties) => AnonymousObject.create(properties));
 
-    throw new Error("unable to serialize to string");
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    AnonymousObject.Identifier,
+    AnonymousObject
+  > = (parameters) => {
+    parameters.resource.add(
+      RootObject.schema.properties.requiredStringProperty.path,
+      [$literalFactory.string(parameters.object.requiredStringProperty)],
+      parameters.graph,
+    );
+    return parameters.resource;
   };
 
-  export const filter: $FilterFunction<Union.Filter, Union> = (
-    filter,
-    value,
-  ) => {
+  export const $toString: $ToStringFunction<object> = (_anonymousObject) =>
+    `AnonymousObject(${JSON.stringify(AnonymousObject.toStringRecord(_anonymousObject))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters: AnonymousObject.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, AnonymousObject.Discriminated> = (parameters) =>
+    $sequenceRecord({
+      $type: Right("AnonymousObject" as const),
+      requiredStringProperty: Either.of(parameters.requiredStringProperty),
+    }).map((object) =>
+      $monkeyPatchObject(object, { $toString: AnonymousObject.$toString }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly requiredStringProperty: string;
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters: AnonymousObject.CreateParameters<$DefaultNamespaceT>,
+  ) => AnonymousObject.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = AnonymousObject & {
+    readonly $type: "AnonymousObject";
+  };
+
+  export const filter: $FilterFunction<
+    AnonymousObject.Filter,
+    AnonymousObject
+  > = (filter, value) => {
     if (
-      filter.$identifier !== undefined &&
-      !$filterIdentifier(filter.$identifier, value.$identifier())
+      filter.requiredStringProperty !== undefined &&
+      !$filterString(
+        filter.requiredStringProperty,
+        value.requiredStringProperty,
+      )
     ) {
       return false;
     }
-    if (
-      filter.on?.["UnionMember1"] !== undefined &&
-      value["$type"] === "UnionMember1"
-    ) {
-      if (!UnionMember1.filter(filter.on["UnionMember1"], value)) {
-        return false;
-      }
-    }
-    if (
-      filter.on?.["UnionMember2"] !== undefined &&
-      value["$type"] === "UnionMember2"
-    ) {
-      if (!UnionMember2.filter(filter.on["UnionMember2"], value)) {
-        return false;
-      }
-    }
-
     return true;
   };
 
-  export type Filter = {
-    readonly $identifier?: $IdentifierFilter;
-    readonly on?: {
-      readonly UnionMember1?: UnionMember1.Filter;
-      readonly UnionMember2?: UnionMember2.Filter;
-    };
-  };
+  export type Filter = { readonly requiredStringProperty?: $StringFilter };
 
-  export const fromRdfResource: $FromRdfResourceFunction<Union> = (
-    resource,
-    options,
-  ) =>
-    (
-      UnionMember1.fromRdfResource(resource, {
-        ...options,
-        ignoreRdfType: false,
-      }) as Either<Error, Union>
-    ).altLazy(
-      () =>
-        UnionMember2.fromRdfResource(resource, {
-          ...options,
-          ignoreRdfType: false,
-        }) as Either<Error, Union>,
-    );
+  export const fromRdfResource: $FromRdfResourceFunction<AnonymousObject.Discriminated> =
+    $wrap_FromRdfResourceFunction(AnonymousObject._fromRdfResource);
 
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    Union,
-    Union.Schema
-  > = (inputValues, options) => {
-    const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
-      () =>
-        Resource.Values.empty({
-          focusResource: inputValues.focusResource,
-          propertyPath: inputValues.propertyPath,
-        }),
+    AnonymousObject.Discriminated,
+    AnonymousObject.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          AnonymousObject.fromRdfResource(resource, options),
+        ),
     );
-    for (const inputValue of inputValues) {
-      const inputValueAsValues = inputValue.toValues();
-      let memberOutputValuesEither: Either<Error, unknown> | undefined;
-      for (let memberI = 0; memberI < 2; memberI++) {
-        if (memberI === 0) {
-          memberOutputValuesEither = UnionMember1.fromRdfResourceValues(
-            inputValueAsValues,
-            {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["UnionMember1"].type,
-            },
-          );
-          if (memberOutputValuesEither.isRight()) {
-            memberInputValues[memberI] =
-              memberInputValues[memberI].concat(inputValue);
-            break;
-          }
-        } else if (memberI === 1) {
-          memberOutputValuesEither = UnionMember2.fromRdfResourceValues(
-            inputValueAsValues,
-            {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["UnionMember2"].type,
-            },
-          );
-          if (memberOutputValuesEither.isRight()) {
-            memberInputValues[memberI] =
-              memberInputValues[memberI].concat(inputValue);
-            break;
-          }
-        }
-      }
-      if (memberOutputValuesEither!.isLeft()) {
-        return memberOutputValuesEither;
-      }
-    }
 
-    let collectedOutputValues: Resource.Values<Union> = Resource.Values.empty({
-      focusResource: inputValues.focusResource,
-      propertyPath: inputValues.propertyPath,
-    });
-    for (let memberI = 0; memberI < 2; memberI++) {
-      if (memberInputValues[memberI].length === 0) {
-        continue;
-      }
-      switch (memberI) {
-        case 0:
-          collectedOutputValues = collectedOutputValues.concat(
-            ...UnionMember1.fromRdfResourceValues(memberInputValues[memberI], {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["UnionMember1"].type,
-            }).unsafeCoerce(),
-          );
-          break;
-        case 1:
-          collectedOutputValues = collectedOutputValues.concat(
-            ...UnionMember2.fromRdfResourceValues(memberInputValues[memberI], {
-              ...options,
-              ignoreRdfType: false,
-              schema: options.schema.members["UnionMember2"].type,
-            }).unsafeCoerce(),
-          );
-          break;
-      }
-    }
-    return Right(collectedOutputValues);
-  };
-
-  export const GraphQL = new GraphQLUnionType({
+  export const GraphQL = new GraphQLObjectType<
+    AnonymousObject,
+    { objectSet: $ObjectSet }
+  >({
     description: undefined,
-    name: "Union",
-    resolveType: (value: Union) => value.$type,
-    types: [UnionMember1.GraphQL, UnionMember2.GraphQL],
+    fields: () => ({
+      requiredStringProperty: {
+        args: undefined,
+        description: '"Required string property"',
+        name: "requiredStringProperty",
+        resolve: (source, _args) => source.requiredStringProperty,
+        type: new GraphQLNonNull(GraphQLString),
+      },
+    }),
+    name: "AnonymousObject",
   });
 
-  export type Identifier = BlankNode | NamedNode;
+  export type Identifier = BlankNode;
   export namespace Identifier {
-    export const parse = $parseIdentifier;
+    export const parse = $BlankNode.parse;
   }
 
-  export const isUnion: $ObjectTypeGuardFunction<Union> = (
-    object,
-  ): object is Union =>
-    UnionMember1.isUnionMember1(object) || UnionMember2.isUnionMember2(object);
+  export const isAnonymousObject: $ObjectTypeGuardFunction<
+    AnonymousObject.Discriminated
+  > = (object): object is AnonymousObject.Discriminated =>
+    object.$type === "AnonymousObject";
 
   export const schema = {
-    kind: "ObjectDiscriminatedUnion",
-    members: {
-      UnionMember1: {
-        discriminantValues: ["UnionMember1"],
-        type: UnionMember1.schema,
-      },
-      UnionMember2: {
-        discriminantValues: ["UnionMember2"],
-        type: UnionMember2.schema,
-      },
+    kind: "Object",
+    properties: {
+      requiredStringProperty: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://example.com/requiredStringProperty",
+        ),
+        type: { datatype: $xsd_string, kind: "String" } as const,
+      } as const,
     },
   } as const;
 
   export type Schema = typeof schema;
 
   export const toRdfResource: $ToRdfResourceFunction<
-    Union.Identifier,
-    Union
-  > = (object, options) => {
-    if (UnionMember1.isUnionMember1(object)) {
-      return UnionMember1.toRdfResource(object, options);
-    }
-    if (UnionMember2.isUnionMember2(object)) {
-      return UnionMember2.toRdfResource(object, options);
-    }
-    throw new Error("unrecognized type");
-  };
+    AnonymousObject.Identifier,
+    AnonymousObject
+  > = $wrap_ToRdfResourceFunction<AnonymousObject.Identifier, AnonymousObject>(
+    AnonymousObject._toRdfResource,
+  );
 
   export const toRdfResourceValues: $ToRdfResourceValuesFunction<
-    Union,
-    BlankNode | NamedNode
-  > = (value, _options): (BlankNode | NamedNode)[] => {
-    if (value["$type"] === "UnionMember1") {
-      return UnionMember1.toRdfResourceValues(value, {
-        graph: _options.graph,
-        propertyPath: _options.propertyPath,
-        resource: _options.resource,
-        resourceSet: _options.resourceSet,
-      });
-    }
-    if (value["$type"] === "UnionMember2") {
-      return UnionMember2.toRdfResourceValues(value, {
-        graph: _options.graph,
-        propertyPath: _options.propertyPath,
-        resource: _options.resource,
-        resourceSet: _options.resourceSet,
-      });
-    }
+    AnonymousObject,
+    BlankNode
+  > = (value, options) => [
+    AnonymousObject.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
 
-    throw new Error("unable to serialize to RDF");
+  export const toStringRecord: $ToStringRecordFunction<object> = (
+    _anonymousObject,
+  ) => $compactRecord({});
+}
+
+export type $DefaultPartial = {
+  readonly $identifier: () => $DefaultPartial.Identifier;
+};
+
+export namespace $DefaultPartial {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    $DefaultPartial.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: $DefaultPartial.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+    }).chain((properties) => $DefaultPartial.create(properties));
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    $DefaultPartial.Identifier,
+    $DefaultPartial
+  > = (parameters) => {
+    return parameters.resource;
   };
+
+  export const $toString: $ToStringFunction<$DefaultPartial> = (
+    _defaultPartial,
+  ) =>
+    `$DefaultPartial(${JSON.stringify($DefaultPartial.toStringRecord(_defaultPartial))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: $DefaultPartial.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, $DefaultPartial.Discriminated> = (parameters = {}) =>
+    $sequenceRecord({
+      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("DefaultPartial" as const),
+    }).map((object) =>
+      $monkeyPatchObject(object, { $toString: $DefaultPartial.$toString }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => $DefaultPartial.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: $DefaultPartial.CreateParameters<$DefaultNamespaceT>,
+  ) => $DefaultPartial.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = $DefaultPartial & {
+    readonly $type: "DefaultPartial";
+  };
+
+  export const filter: $FilterFunction<
+    $DefaultPartial.Filter,
+    $DefaultPartial
+  > = (filter, value) => {
+    if (
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  export type Filter = { readonly $identifier?: $Identifier.Filter };
+
+  export const fromRdfResource: $FromRdfResourceFunction<$DefaultPartial.Discriminated> =
+    $wrap_FromRdfResourceFunction($DefaultPartial._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    $DefaultPartial.Discriminated,
+    $DefaultPartial.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          $DefaultPartial.fromRdfResource(resource, options),
+        ),
+    );
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is$DefaultPartial: $ObjectTypeGuardFunction<
+    $DefaultPartial.Discriminated
+  > = (object): object is $DefaultPartial.Discriminated =>
+    object.$type === "DefaultPartial";
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    $DefaultPartial.Identifier,
+    $DefaultPartial
+  > = $wrap_ToRdfResourceFunction<$DefaultPartial.Identifier, $DefaultPartial>(
+    $DefaultPartial._toRdfResource,
+  );
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    $DefaultPartial,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    $DefaultPartial.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const toStringRecord: $ToStringRecordFunction<$DefaultPartial> = (
+    _defaultPartial,
+  ) =>
+    $compactRecord({ $identifier: _defaultPartial.$identifier().toString() });
 }
 
 export type $Object =
@@ -3201,10 +3217,7 @@ export interface $ObjectSet {
 }
 
 export namespace $ObjectSet {
-  export interface Query<
-    ObjectFilterT,
-    ObjectIdentifierT extends BlankNode | NamedNode,
-  > {
+  export interface Query<ObjectFilterT, ObjectIdentifierT extends $Identifier> {
     readonly filter?: ObjectFilterT;
     readonly graph?: Exclude<Quad_Graph, Variable>;
     readonly identifiers?: readonly ObjectIdentifierT[];
@@ -3607,7 +3620,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       $type: string;
     },
     ObjectFilterT,
-    ObjectIdentifierT extends BlankNode | NamedNode,
+    ObjectIdentifierT extends $Identifier,
   >(
     namedObjectType: {
       filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
@@ -3732,7 +3745,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       $type: string;
     },
     ObjectFilterT,
-    ObjectIdentifierT extends BlankNode | NamedNode,
+    ObjectIdentifierT extends $Identifier,
   >(
     namedObjectTypes: readonly {
       filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
