@@ -98,6 +98,9 @@ import { snippets_Identifier_parse } from "./_snippets/snippets_Identifier_parse
 import { snippets_Identifier_sparqlWherePatterns } from "./_snippets/snippets_Identifier_sparqlWherePatterns.js";
 import { snippets_Identifier_toJsonObject } from "./_snippets/snippets_Identifier_toJsonObject.js";
 import { snippets_Identifier_toJsonString } from "./_snippets/snippets_Identifier_toJsonString.js";
+import { snippets_Int_fromJsonNumber } from "./_snippets/snippets_Int_fromJsonNumber.js";
+import { snippets_Int_fromJsonObject } from "./_snippets/snippets_Int_fromJsonObject.js";
+import { snippets_Int_fromRdfResourceValues } from "./_snippets/snippets_Int_fromRdfResourceValues.js";
 import { snippets_IriFilter } from "./_snippets/snippets_IriFilter.js";
 import { snippets_IriSchema } from "./_snippets/snippets_IriSchema.js";
 import { snippets_LangString_JsonObject } from "./_snippets/snippets_LangString_JsonObject.js";
@@ -193,9 +196,6 @@ import { snippets_hashString } from "./_snippets/snippets_hashString.js";
 import { snippets_hashTerm } from "./_snippets/snippets_hashTerm.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
-import { snippets_intFromJsonNumber } from "./_snippets/snippets_intFromJsonNumber.js";
-import { snippets_intFromJsonObject } from "./_snippets/snippets_intFromJsonObject.js";
-import { snippets_intFromRdfResourceValues } from "./_snippets/snippets_intFromRdfResourceValues.js";
 import { snippets_iriFromJsonObject } from "./_snippets/snippets_iriFromJsonObject.js";
 import { snippets_iriFromJsonString } from "./_snippets/snippets_iriFromJsonString.js";
 import { snippets_iriFromRdfResourceValues } from "./_snippets/snippets_iriFromRdfResourceValues.js";
@@ -756,6 +756,21 @@ export class Snippets {
   }
 
   @Memoize()
+  get Int_fromJsonNumber(): Snippet {
+    return this.snippet(snippets_Int_fromJsonNumber);
+  }
+
+  @Memoize()
+  get Int_fromJsonObject(): Snippet {
+    return this.snippet(snippets_Int_fromJsonObject);
+  }
+
+  @Memoize()
+  get Int_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_Int_fromRdfResourceValues);
+  }
+
+  @Memoize()
   get IriFilter(): Snippet {
     return this.snippet(snippets_IriFilter);
   }
@@ -1228,21 +1243,6 @@ export class Snippets {
   @Memoize()
   get identityValidationFunction(): Snippet {
     return this.snippet(snippets_identityValidationFunction);
-  }
-
-  @Memoize()
-  get intFromJsonNumber(): Snippet {
-    return this.snippet(snippets_intFromJsonNumber);
-  }
-
-  @Memoize()
-  get intFromJsonObject(): Snippet {
-    return this.snippet(snippets_intFromJsonObject);
-  }
-
-  @Memoize()
-  get intFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_intFromRdfResourceValues);
   }
 
   @Memoize()

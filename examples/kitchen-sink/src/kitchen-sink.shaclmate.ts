@@ -1939,26 +1939,32 @@ function $identityValidationFunction<T>(
   return Either.of(value);
 }
 
-function $intFromJsonNumber<IntT extends number>(
-  jsonNumber: IntT,
-  _options: Parameters<$FromJsonFunction<IntT, IntT, $NumericSchema<IntT>>>[1],
-): Either<Error, IntT> {
-  return Either.of(jsonNumber);
+namespace $Int {
+  export function fromJsonNumber<IntT extends number>(
+    jsonNumber: IntT,
+    _options: Parameters<
+      $FromJsonFunction<IntT, IntT, $NumericSchema<IntT>>
+    >[1],
+  ): Either<Error, IntT> {
+    return Either.of(jsonNumber);
+  }
 }
 
-function $intFromRdfResourceValues<IntT extends number>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<IntT, $NumericSchema<IntT>>
-  >[1],
-): Either<Error, Resource.Values<IntT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toInt(options.schema.in)
-        : (value.toInt() as Either<Error, IntT>),
-    ),
-  );
+namespace $Int {
+  export function fromRdfResourceValues<IntT extends number>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<IntT, $NumericSchema<IntT>>
+    >[1],
+  ): Either<Error, Resource.Values<IntT>> {
+    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toInt(options.schema.in)
+          : (value.toInt() as Either<Error, IntT>),
+      ),
+    );
+  }
 }
 
 interface $IriFilter {
@@ -26744,7 +26750,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
       decimalNumeric: $shaclPropertyFromRdf<
         Maybe<BigDecimal>,
@@ -26809,7 +26815,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
       longNumeric: $shaclPropertyFromRdf<
         Maybe<bigint>,
@@ -26889,7 +26895,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
       unsignedByteNumeric: $shaclPropertyFromRdf<
         Maybe<number>,
@@ -26902,7 +26908,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
       unsignedIntNumeric: $shaclPropertyFromRdf<
         Maybe<number>,
@@ -26915,7 +26921,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
       unsignedLongNumeric: $shaclPropertyFromRdf<
         Maybe<bigint>,
@@ -26941,7 +26947,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($intFromRdfResourceValues<number>),
+        >($Int.fromRdfResourceValues<number>),
       }),
     }).chain((properties) => NumericsStruct.create(properties));
 
@@ -28254,7 +28260,7 @@ export namespace NumericsStruct {
         ...options,
         schema: NumericsStruct.schema.properties.$identifier.type,
       }),
-      byteNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      byteNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["byteNumeric"],
         {
           ...options,
@@ -28288,7 +28294,7 @@ export namespace NumericsStruct {
         ...options,
         schema: NumericsStruct.schema.properties.integerNumeric.type,
       }),
-      intNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      intNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["intNumeric"],
         {
           ...options,
@@ -28326,21 +28332,21 @@ export namespace NumericsStruct {
         ...options,
         schema: NumericsStruct.schema.properties.positiveIntegerNumeric.type,
       }),
-      shortNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      shortNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["shortNumeric"],
         {
           ...options,
           schema: NumericsStruct.schema.properties.shortNumeric.type,
         },
       ),
-      unsignedByteNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      unsignedByteNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["unsignedByteNumeric"],
         {
           ...options,
           schema: NumericsStruct.schema.properties.unsignedByteNumeric.type,
         },
       ),
-      unsignedIntNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      unsignedIntNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["unsignedIntNumeric"],
         {
           ...options,
@@ -28353,7 +28359,7 @@ export namespace NumericsStruct {
         ...options,
         schema: NumericsStruct.schema.properties.unsignedLongNumeric.type,
       }),
-      unsignedShortNumeric: $maybeFromJsonValue($intFromJsonNumber<number>)(
+      unsignedShortNumeric: $maybeFromJsonValue($Int.fromJsonNumber<number>)(
         jsonObject["unsignedShortNumeric"],
         {
           ...options,
