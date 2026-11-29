@@ -933,22 +933,6 @@ function $convertToIriLiteralIdentifierProperty<InIriT extends string>(
   }
 }
 
-const $convertToLangString: $ConversionFunction<Literal, Literal> = (value) => {
-  if (!value.datatype.equals($rdf_langString)) {
-    return Left(
-      new Error(
-        `expected Literal to have rdf:langString datatype, not ${value.datatype.value}`,
-      ),
-    );
-  }
-
-  if (value.language.length === 0) {
-    return Left(new Error("expected Literal to have non-empty language"));
-  }
-
-  return Either.of(value);
-};
-
 function $convertToList<
   DefaultNamespaceT extends NamespaceBuilder,
   ItemSourceT,
@@ -2110,55 +2094,85 @@ function $iriToJsonString<IriT extends string = string>(
   return iri.value;
 }
 
-const $langStringFromJsonObject: $FromJsonFunction<
-  $LangStringJsonObject,
-  Literal,
-  $LangStringSchema
-> = (jsonObject) =>
-  Either.of<Error, Literal>(
-    dataFactory.literal(jsonObject["@value"], jsonObject["@language"]),
-  );
+namespace $LangString {
+  export const $convert: $ConversionFunction<Literal, Literal> = (value) => {
+    if (!value.datatype.equals($rdf_langString)) {
+      return Left(
+        new Error(
+          `expected Literal to have rdf:langString datatype, not ${value.datatype.value}`,
+        ),
+      );
+    }
 
-const $langStringFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Literal,
-  $LangStringSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) => value.toLangString(options.schema.in)),
-  );
+    if (value.language.length === 0) {
+      return Left(new Error("expected Literal to have non-empty language"));
+    }
 
-interface $LangStringJsonObject {
-  "@language": string;
-  "@value": string;
+    return Either.of(value);
+  };
 }
 
-namespace $LangStringJsonObject {
-  export const schema = z.object({
-    "@language": z.string().min(1),
-    "@value": z.string().min(1),
-  });
+namespace $LangString {
+  export const fromJsonObject: $FromJsonFunction<
+    $LangString.JsonObject,
+    Literal,
+    $LangString.Schema
+  > = (jsonObject) =>
+    Either.of<Error, Literal>(
+      dataFactory.literal(jsonObject["@value"], jsonObject["@language"]),
+    );
 }
 
-type $LangStringSchema = Omit<$LiteralSchema, "kind"> & {
-  readonly kind: "LangString";
-};
+namespace $LangString {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Literal,
+    $LangString.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) => value.toLangString(options.schema.in)),
+    );
+}
 
-const $langStringSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-  $LiteralFilter,
-  $LangStringSchema
-> = (parameters) =>
-  $literalSchemaSparqlPatterns({
-    filterPatterns: $termFilterSparqlPatterns(parameters),
-    ...parameters,
+namespace $LangString {
+  export interface JsonObject {
+    "@language": string;
+    "@value": string;
+  }
+
+  export namespace JsonObject {
+    export const schema = z.object({
+      "@language": z.string().min(1),
+      "@value": z.string().min(1),
+    });
+  }
+}
+
+namespace $LangString {
+  export type Schema = Omit<$LiteralSchema, "kind"> & {
+    readonly kind: "LangString";
+  };
+}
+
+namespace $LangString {
+  export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    $LiteralFilter,
+    $LangString.Schema
+  > = (parameters) =>
+    $literalSchemaSparqlPatterns({
+      filterPatterns: $termFilterSparqlPatterns(parameters),
+      ...parameters,
+    });
+}
+
+namespace $LangString {
+  export const toJsonObject: $ToJsonFunction<
+    Literal,
+    $LangString.JsonObject
+  > = (literal) => ({
+    "@language": literal.language,
+    "@value": literal.value,
   });
-
-const $langStringToJsonObject: $ToJsonFunction<
-  Literal,
-  $LangStringJsonObject
-> = (literal) => ({
-  "@language": literal.language,
-  "@value": literal.value,
-});
+}
 
 /**
  * Type of lazy properties that return a single required value. This is a class instead of an interface so it can be instanceof'd elsewhere.
@@ -11745,7 +11759,7 @@ export namespace TermsStruct {
       }),
       langStringTerm: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LangStringSchema>
+        $MaybeSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -11753,8 +11767,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
       literalTerm: $shaclPropertyFromRdf<
         Maybe<Literal>,
@@ -11965,7 +11979,7 @@ export namespace TermsStruct {
           value,
         ),
       ),
-      langStringTerm: $convertToMaybe($convertToLangString)(
+      langStringTerm: $convertToMaybe($LangString.convert)(
         parameters.langStringTerm,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -12445,7 +12459,7 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12672,8 +12686,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12781,7 +12795,7 @@ export namespace TermsStruct {
         ...options,
         schema: TermsStruct.schema.properties.iriTerm.type,
       }),
-      langStringTerm: $maybeFromJsonValue($langStringFromJsonObject)(
+      langStringTerm: $maybeFromJsonValue($LangString.fromJsonObject)(
         jsonObject["langStringTerm"],
         {
           ...options,
@@ -12864,7 +12878,7 @@ export namespace TermsStruct {
     doubleTerm?: number;
     identifierTerm?: string;
     iriTerm?: string;
-    langStringTerm?: $LangStringJsonObject;
+    langStringTerm?: $LangString.JsonObject;
     literalTerm?: $LiteralJsonObject;
     stringTerm?: string;
     term?: $TermJsonObject;
@@ -12901,7 +12915,7 @@ export namespace TermsStruct {
           .default(() => `_:${dataFactory.blankNode().value}`)
           .optional(),
         iriTerm: z.string().min(1).optional(),
-        langStringTerm: $LangStringJsonObject.schema.optional(),
+        langStringTerm: $LangString.JsonObject.schema.optional(),
         literalTerm: $literalJsonValueSchema.optional(),
         stringTerm: z.string().optional(),
         term: $termJsonValueSchema.optional(),
@@ -13145,7 +13159,7 @@ export namespace TermsStruct {
         iriTerm: $maybeToJsonValue($iriToJsonString<string>)(
           _termsStruct.iriTerm,
         ),
-        langStringTerm: $maybeToJsonValue($langStringToJsonObject)(
+        langStringTerm: $maybeToJsonValue($LangString.toJsonObject)(
           _termsStruct.langStringTerm,
         ),
         literalTerm: $maybeToJsonValue($literalToJsonObject)(
@@ -41785,7 +41799,7 @@ export namespace LanguageInStruct {
         .chain((values) => values.head()),
       languageIn: $shaclPropertyFromRdf<
         readonly Literal[],
-        $CollectionSchema<$LangStringSchema>
+        $CollectionSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -41793,8 +41807,8 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
     }).chain((properties) => LanguageInStruct.create(properties));
 
@@ -41825,7 +41839,7 @@ export namespace LanguageInStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LanguageInStruct" as const),
-      languageIn: $convertToScalarSet($convertToLangString)(
+      languageIn: $convertToScalarSet($LangString.convert)(
         parameters.languageIn,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -41923,7 +41937,7 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -41958,8 +41972,8 @@ export namespace LanguageInStruct {
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -41976,7 +41990,7 @@ export namespace LanguageInStruct {
         ...options,
         schema: LanguageInStruct.schema.properties.$identifier.type,
       }),
-      languageIn: $Array.fromJson($langStringFromJsonObject)(
+      languageIn: $Array.fromJson($LangString.fromJsonObject)(
         jsonObject["languageIn"],
         {
           ...options,
@@ -42021,7 +42035,7 @@ export namespace LanguageInStruct {
   > = (object): object is LanguageInStruct.Discriminated =>
     object.$type === "LanguageInStruct";
 
-  export type Json = { "@id": string; languageIn: $LangStringJsonObject[] };
+  export type Json = { "@id": string; languageIn: $LangString.JsonObject[] };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -42040,7 +42054,7 @@ export namespace LanguageInStruct {
           .default(() => `_:${dataFactory.blankNode().value}`),
         languageIn: z.preprocess(
           (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-          z.array($LangStringJsonObject.schema).min(1),
+          z.array($LangString.JsonObject.schema).min(1),
         ),
       }) satisfies z.ZodType<Json>;
     }
@@ -42142,7 +42156,7 @@ export namespace LanguageInStruct {
           _languageInStruct.$identifier().termType === "BlankNode"
             ? `_:${_languageInStruct.$identifier().value}`
             : _languageInStruct.$identifier().value,
-        languageIn: $Array.toJson($langStringToJsonObject)(
+        languageIn: $Array.toJson($LangString.toJsonObject)(
           _languageInStruct.languageIn,
         ),
       }),
@@ -42251,7 +42265,7 @@ export namespace LangStringStruct {
         : Right(true as const),
       langString: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LangStringSchema>
+        $MaybeSchema<$LangString.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -42259,8 +42273,8 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LangStringSchema
-        >($langStringFromRdfResourceValues),
+          $LangString.Schema
+        >($LangString.fromRdfResourceValues),
       }),
       langStringOrString: $shaclPropertyFromRdf<
         Maybe<Literal | string>,
@@ -42269,7 +42283,7 @@ export namespace LangStringStruct {
           members: {
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
             readonly string: {
               discriminantValues: readonly (number | string)[];
@@ -42289,7 +42303,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -42311,7 +42325,7 @@ export namespace LangStringStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -42357,14 +42371,13 @@ export namespace LangStringStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -42395,7 +42408,7 @@ export namespace LangStringStruct {
             };
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
           };
         }>
@@ -42415,7 +42428,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -42447,7 +42460,7 @@ export namespace LangStringStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -42491,14 +42504,13 @@ export namespace LangStringStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -42588,7 +42600,7 @@ export namespace LangStringStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LangStringStruct" as const),
-      langString: $convertToMaybe($convertToLangString)(parameters.langString, {
+      langString: $convertToMaybe($LangString.convert)(parameters.langString, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -42856,7 +42868,7 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
           $LiteralFilter,
-          $LangStringSchema
+          $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -42880,7 +42892,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -42936,7 +42948,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -43040,8 +43052,8 @@ export namespace LangStringStruct {
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
           $LiteralFilter,
-          $LangStringSchema
-        >($langStringSparqlWherePatterns),
+          $LangString.Schema
+        >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -43065,7 +43077,7 @@ export namespace LangStringStruct {
             members: {
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
               readonly string: {
                 discriminantValues: readonly (number | string)[];
@@ -43077,12 +43089,14 @@ export namespace LangStringStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -43124,7 +43138,7 @@ export namespace LangStringStruct {
               };
               readonly object: {
                 discriminantValues: readonly (number | string)[];
-                type: $LangStringSchema;
+                type: $LangString.Schema;
               };
             };
           }
@@ -43141,12 +43155,14 @@ export namespace LangStringStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -43168,7 +43184,7 @@ export namespace LangStringStruct {
         ...options,
         schema: LangStringStruct.schema.properties.$identifier.type,
       }),
-      langString: $maybeFromJsonValue($langStringFromJsonObject)(
+      langString: $maybeFromJsonValue($LangString.fromJsonObject)(
         jsonObject["langString"],
         {
           ...options,
@@ -43177,7 +43193,7 @@ export namespace LangStringStruct {
       ),
       langStringOrString: $maybeFromJsonValue(((value, options) => {
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, Literal | string>;
@@ -43191,7 +43207,7 @@ export namespace LangStringStruct {
 
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
-        | ($LangStringJsonObject & { $type: "object" })
+        | ($LangString.JsonObject & { $type: "object" })
         | ($TypedLiteralJsonObject & { $type: "string" }),
         Literal | string,
         undefined
@@ -43207,7 +43223,7 @@ export namespace LangStringStruct {
           }) as Either<Error, string | Literal>;
         }
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, string | Literal>;
@@ -43216,7 +43232,7 @@ export namespace LangStringStruct {
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
         | ($TypedLiteralJsonObject & { $type: "string" })
-        | ($LangStringJsonObject & { $type: "object" }),
+        | ($LangString.JsonObject & { $type: "object" }),
         string | Literal,
         undefined
       >)(jsonObject["stringOrLangString"], {
@@ -43290,13 +43306,13 @@ export namespace LangStringStruct {
   export type Json = {
     "@id": string;
     "@type": string;
-    langString?: $LangStringJsonObject;
+    langString?: $LangString.JsonObject;
     langStringOrString?:
-      | ($LangStringJsonObject & { $type: "object" })
+      | ($LangString.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     stringOrLangString?:
       | ($TypedLiteralJsonObject & { $type: "string" })
-      | ($LangStringJsonObject & { $type: "object" });
+      | ($LangString.JsonObject & { $type: "object" });
   };
 
   export namespace Json {
@@ -43315,10 +43331,12 @@ export namespace LangStringStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/LangStringStruct"),
-        langString: $LangStringJsonObject.schema.optional(),
+        langString: $LangString.JsonObject.schema.optional(),
         langStringOrString: z
           .discriminatedUnion("$type", [
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
@@ -43329,7 +43347,9 @@ export namespace LangStringStruct {
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
           ])
           .optional(),
       }) satisfies z.ZodType<Json>;
@@ -43488,12 +43508,12 @@ export namespace LangStringStruct {
             ? `_:${_langStringStruct.$identifier().value}`
             : _langStringStruct.$identifier().value,
         "@type": "http://example.com/LangStringStruct",
-        langString: $maybeToJsonValue($langStringToJsonObject)(
+        langString: $maybeToJsonValue($LangString.toJsonObject)(
           _langStringStruct.langString,
         ),
         langStringOrString: $maybeToJsonValue(((value) => {
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
           if (typeof value === "string") {
             return {
@@ -43505,7 +43525,7 @@ export namespace LangStringStruct {
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           Literal | string,
-          | ($LangStringJsonObject & { $type: "object" })
+          | ($LangString.JsonObject & { $type: "object" })
           | ($TypedLiteralJsonObject & { $type: "string" })
         >)(_langStringStruct.langStringOrString),
         stringOrLangString: $maybeToJsonValue(((value) => {
@@ -43516,14 +43536,14 @@ export namespace LangStringStruct {
             };
           }
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
 
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           string | Literal,
           | ($TypedLiteralJsonObject & { $type: "string" })
-          | ($LangStringJsonObject & { $type: "object" })
+          | ($LangString.JsonObject & { $type: "object" })
         >)(_langStringStruct.stringOrLangString),
       }),
     );
@@ -54741,7 +54761,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           members: {
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
             readonly string: {
               discriminantValues: readonly (number | string)[];
@@ -54770,7 +54790,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54816,14 +54836,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -55199,7 +55218,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
             readonly object: {
               discriminantValues: readonly (number | string)[];
-              type: $LangStringSchema;
+              type: $LangString.Schema;
             };
           };
         }
@@ -55238,7 +55257,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $langStringFromRdfResourceValues(
+                memberOutputValuesEither = $LangString.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -55282,14 +55301,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$langStringFromRdfResourceValues(
-                    memberInputValues[memberI],
-                    {
+                  ...$LangString
+                    .fromRdfResourceValues(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["object"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -57220,12 +57238,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -57408,12 +57428,14 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $langStringSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $LangString
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -57606,7 +57628,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
       langStringOrString: ((value, options) => {
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, Literal | string>;
@@ -57713,7 +57735,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }) as Either<Error, string | Literal>;
         }
         if (value.$type === "object") {
-          return $langStringFromJsonObject(value, {
+          return $LangString.fromJsonObject(value, {
             ...options,
             schema: { kind: "LangString" } as const,
           }) as Either<Error, string | Literal>;
@@ -57941,7 +57963,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       | ($TypedLiteralJsonObject & { $type: "bigint" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     langStringOrString:
-      | ($LangStringJsonObject & { $type: "object" })
+      | ($LangString.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" });
     namedDatatypeDiscriminatedUnion1: DatatypeDiscriminatedUnion1.Json;
     namedDatatypeDiscriminatedUnion2: DatatypeDiscriminatedUnion2.Json;
@@ -57956,7 +57978,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       | ($TypedLiteralJsonObject & { $type: "bigint" });
     stringOrLangString:
       | ($TypedLiteralJsonObject & { $type: "string" })
-      | ($LangStringJsonObject & { $type: "object" });
+      | ($LangString.JsonObject & { $type: "object" });
   };
 
   export namespace Json {
@@ -58059,7 +58081,9 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }),
         langStringOrString: z
           .discriminatedUnion("$type", [
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
@@ -58120,7 +58144,9 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             $TypedLiteralJsonObject.schema.extend({
               $type: z.literal("string"),
             }),
-            $LangStringJsonObject.schema.extend({ $type: z.literal("object") }),
+            $LangString.JsonObject.schema.extend({
+              $type: z.literal("object"),
+            }),
           ])
           .meta({
             description:
@@ -58600,7 +58626,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         })(_datatypeDiscriminatedUnionsStruct.jsPrimitive),
         langStringOrString: ((value) => {
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
           if (typeof value === "string") {
             return {
@@ -58670,7 +58696,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             };
           }
           if (typeof value === "object") {
-            return { ...$langStringToJsonObject(value), $type: "object" };
+            return { ...$LangString.toJsonObject(value), $type: "object" };
           }
 
           throw new Error("unable to serialize to JSON");
