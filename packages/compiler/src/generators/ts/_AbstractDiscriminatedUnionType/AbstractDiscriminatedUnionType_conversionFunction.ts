@@ -10,7 +10,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
   MemberTypeT extends Type,
 >(
   this: AbstractDiscriminatedUnionType<MemberTypeT>,
-): Maybe<AbstractType.ConversionFunction> {
+): Maybe<AbstractType.FromJsFunction> {
   if (this.discriminant.kind === "Typeof") {
     // If the members are discriminated by typeof, they can all be used as source types.
     // Don't consider the member types' conversion functions, since the source types might overlap.
@@ -33,26 +33,22 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
     // "termType" so the two members share it. These properties should accept (keyof DefaultNamespaceT & string) | NamedNode | SomeObjectType source types --
     // the "string" typeof for IRI and then "object" identity typeofs for the IRI and SomeObjectType, respectively.
 
-    const memberIdentitySourceTypes: AbstractType.ConversionFunction.SourceType[] =
+    const memberIdentitySourceTypes: AbstractType.FromJsFunction.SourceType[] =
       [];
     const otherMemberConversionsByTypeof = new Map<
       Typeof,
-      [
-        AbstractType.ConversionFunction.SourceType,
-        AbstractType.ConversionFunction,
-      ]
+      [AbstractType.FromJsFunction.SourceType, AbstractType.FromJsFunction]
     >();
     for (const member of this.members) {
       const memberConversionFunction = member.type.conversionFunction.extract();
 
-      const memberIdentitySourceType: AbstractType.ConversionFunction.SourceType =
-        {
-          expression: member.type.discriminatedType.unsafeCoerce().expression,
-          jsType: {
-            instanceof: "Object",
-            typeof: "object",
-          },
-        };
+      const memberIdentitySourceType: AbstractType.FromJsFunction.SourceType = {
+        expression: member.type.discriminatedType.unsafeCoerce().expression,
+        jsType: {
+          instanceof: "Object",
+          typeof: "object",
+        },
+      };
       memberIdentitySourceTypes.push(memberIdentitySourceType);
 
       if (!memberConversionFunction) {
@@ -68,7 +64,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       let haveMemberIdentitySourceType = false;
       for (const memberSourceType of memberSourceTypes) {
         if (
-          AbstractType.ConversionFunction.SourceType.equals(
+          AbstractType.FromJsFunction.SourceType.equals(
             memberSourceType,
             memberIdentitySourceType,
           )

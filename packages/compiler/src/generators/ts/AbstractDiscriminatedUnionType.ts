@@ -201,7 +201,7 @@ export abstract class AbstractDiscriminatedUnionType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCompoundType.ConversionFunction> {
+  override get conversionFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
     if (this.conversionFunctionExpression.isNothing()) {
       return this.conversionFunctionExpression;
     }
@@ -378,7 +378,7 @@ export abstract class AbstractDiscriminatedUnionType<
   }
 
   @Memoize()
-  private get conversionFunctionExpression(): Maybe<AbstractCompoundType.ConversionFunction> {
+  private get conversionFunctionExpression(): Maybe<AbstractCompoundType.FromJsFunction> {
     return AbstractDiscriminatedUnionType_conversionFunctionExpression.call(
       this,
     );

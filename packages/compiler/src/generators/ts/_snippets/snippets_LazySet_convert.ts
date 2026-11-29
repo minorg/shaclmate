@@ -12,7 +12,7 @@ export const snippets_LazySet_convert: SnippetFactory = ({
 export namespace ${syntheticNamePrefix}LazySet {
   export function convert<PartialT, ResolvedT>(
     resolvedToPartial: (resolved: ResolvedT) => PartialT
-  ): ${snippets.ConversionFunction}<${snippets.LazySet}<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined, ${snippets.LazySet}<PartialT, ResolvedT>>  {
+  ): ${snippets.FromJsFunction}<${snippets.LazySet}<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined, ${snippets.LazySet}<PartialT, ResolvedT>>  {
     return (value) => {
       if (typeof value === "undefined") {
         return ${imports.Either}.of(new ${snippets.LazySet}<PartialT, ResolvedT>({

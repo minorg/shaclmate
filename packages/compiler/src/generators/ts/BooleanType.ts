@@ -15,7 +15,7 @@ export class BooleanType extends AbstractPrimitiveType<boolean> {
     LiteralDecoder.decodeBooleanLiteral(in_).unsafeCoerce(),
   );
 
-  override readonly conversionFunction: Maybe<AbstractPrimitiveType.ConversionFunction> =
+  override readonly conversionFunction: Maybe<AbstractPrimitiveType.FromJsFunction> =
     Maybe.empty();
   override readonly filterFunction = new BuiltinCallable(
     this.reusables.snippets.Boolean_filter_,

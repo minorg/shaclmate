@@ -57,6 +57,6 @@ export abstract class AbstractNumericType<
 }
 
 export namespace AbstractNumericType {
-  export type ConversionFunction = AbstractPrimitiveType.ConversionFunction;
+  export type FromJsFunction = AbstractPrimitiveType.FromJsFunction;
   export type JsonType = AbstractPrimitiveType.JsonType;
 }

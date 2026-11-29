@@ -14,7 +14,7 @@ export class FloatType extends AbstractNumericType<number> {
     LiteralDecoder.decodeFloatLiteral(in_).unsafeCoerce(),
   );
 
-  override readonly conversionFunction: Maybe<AbstractNumericType.ConversionFunction> =
+  override readonly conversionFunction: Maybe<AbstractNumericType.FromJsFunction> =
     Maybe.empty();
   override readonly graphqlType = new AbstractNumericType.GraphqlType(
     code`${this.reusables.imports.GraphQLFloat}`,

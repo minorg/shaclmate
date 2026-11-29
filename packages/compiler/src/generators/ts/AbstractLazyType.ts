@@ -323,7 +323,7 @@ export namespace AbstractLazyType {
     | SetType<ItemTypeConstraint>;
   export type ResolveTypeConstraint = PartialTypeConstraint;
 
-  export type ConversionFunction = AbstractBuiltinType.ConversionFunction;
+  export type FromJsFunction = AbstractBuiltinType.FromJsFunction;
   export type DiscriminatedType = AbstractBuiltinType.DiscriminatedType;
   export const GraphqlType = AbstractBuiltinType.GraphqlType;
   export type GraphqlType = AbstractBuiltinType.GraphqlType;

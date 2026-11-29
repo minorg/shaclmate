@@ -10,7 +10,7 @@ export const snippets_BigInt_convert: SnippetFactory = ({
     `${syntheticNamePrefix}BigInt.convert`,
     code`\
 namespace ${syntheticNamePrefix}BigInt {
-  export const convert: ${snippets.ConversionFunction}<bigint | number | string, bigint> = (value) =>
+  export const convert: ${snippets.FromJsFunction}<bigint | number | string, bigint> = (value) =>
     ${imports.Either}.encase(() => BigInt(value));
 }`,
   );

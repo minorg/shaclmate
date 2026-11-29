@@ -57,7 +57,7 @@ export abstract class AbstractPrimitiveType<
 }
 
 export namespace AbstractPrimitiveType {
-  export type ConversionFunction = AbstractLiteralType.ConversionFunction;
+  export type FromJsFunction = AbstractLiteralType.FromJsFunction;
   export type DiscriminatedType = AbstractLiteralType.DiscriminatedType;
   export type JsType = AbstractLiteralType.JsType;
   export const GraphqlType = AbstractLiteralType.GraphqlType;

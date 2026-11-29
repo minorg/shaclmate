@@ -9,7 +9,7 @@ export const snippets_convertToMutableScalarSet: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}convertToMutableScalarSet`,
     code`\
-function ${syntheticNamePrefix}convertToMutableScalarSet<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.ConversionFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.ConversionFunction}<ItemSourceT | readonly ItemSourceT[] | undefined, ItemTargetT[], DefaultNamespaceT> {
+function ${syntheticNamePrefix}convertToMutableScalarSet<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<ItemSourceT | readonly ItemSourceT[] | undefined, ItemTargetT[], DefaultNamespaceT> {
   return (value, options) => {
     if (typeof value === "undefined") {
       return ${imports.Either}.of<Error, ItemTargetT[]>([] as unknown as ItemTargetT[]);

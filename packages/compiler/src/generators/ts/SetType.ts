@@ -47,13 +47,13 @@ export class SetType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCollectionType.ConversionFunction> {
+  override get conversionFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
     const itemConversionFunction = this.itemType.conversionFunction.orDefault(
       this.itemConversionFunctionDefault,
     );
 
     let conversionFunction: Snippet;
-    const sourceTypes: AbstractCollectionType.ConversionFunction["sourceTypes"] =
+    const sourceTypes: AbstractCollectionType.FromJsFunction["sourceTypes"] =
       [];
 
     if (

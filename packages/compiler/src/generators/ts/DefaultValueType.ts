@@ -57,7 +57,7 @@ export class DefaultValueType<
   }
 
   @Memoize()
-  get conversionFunction(): Maybe<AbstractContainerType.ConversionFunction> {
+  get conversionFunction(): Maybe<AbstractContainerType.FromJsFunction> {
     const itemConversionFunction = this.itemType.conversionFunction.orDefault(
       this.itemConversionFunctionDefault,
     );

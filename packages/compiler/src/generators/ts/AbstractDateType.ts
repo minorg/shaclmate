@@ -13,7 +13,7 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
   /**
    * Date has no conversion function to avoid source type overlap with other types (e.g., string).
    */
-  override readonly conversionFunction: Maybe<AbstractTypedLiteralType.ConversionFunction> =
+  override readonly conversionFunction: Maybe<AbstractTypedLiteralType.FromJsFunction> =
     Maybe.empty();
   override readonly equalsFunction = new BuiltinCallable(
     this.reusables.snippets.Date_equals,
@@ -69,5 +69,5 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
 }
 
 export namespace AbstractDateType {
-  export type ConversionFunction = AbstractTypedLiteralType.ConversionFunction;
+  export type FromJsFunction = AbstractTypedLiteralType.FromJsFunction;
 }

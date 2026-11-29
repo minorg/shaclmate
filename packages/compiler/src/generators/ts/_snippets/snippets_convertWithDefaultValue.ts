@@ -8,7 +8,7 @@ export const snippets_convertWithDefaultValue: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}convertWithDefaultValue`,
     code`\
-function ${syntheticNamePrefix}convertWithDefaultValue<ItemSourceT, ItemTargetT>(convertToItem: ${snippets.ConversionFunction}<ItemSourceT, ItemTargetT>, defaultValue: ItemSourceT): ${snippets.ConversionFunction}<ItemSourceT | undefined, ItemTargetT> {
+function ${syntheticNamePrefix}convertWithDefaultValue<ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT>, defaultValue: ItemSourceT): ${snippets.FromJsFunction}<ItemSourceT | undefined, ItemTargetT> {
   return (value, options) => {
     if (typeof value === "undefined") {
       return convertToItem(defaultValue, options);

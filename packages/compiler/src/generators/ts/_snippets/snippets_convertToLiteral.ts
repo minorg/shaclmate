@@ -9,7 +9,7 @@ export const snippets_convertToLiteral: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}convertToLiteral`,
     code`\
-const ${syntheticNamePrefix}convertToLiteral: ${snippets.ConversionFunction}<bigint | boolean | Date | number | string | ${imports.Literal}, ${imports.Literal}> = (value) => {
+const ${syntheticNamePrefix}convertToLiteral: ${snippets.FromJsFunction}<bigint | boolean | Date | number | string | ${imports.Literal}, ${imports.Literal}> = (value) => {
   if (typeof value === "object") {
     if (value instanceof Date) {
       return ${imports.Either}.of(${snippets.literalFactory}.date(value));

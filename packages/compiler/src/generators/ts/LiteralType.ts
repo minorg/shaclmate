@@ -15,7 +15,7 @@ export class LiteralType extends AbstractLiteralType {
   protected override readonly inlineExpression =
     code`${this.reusables.imports.Literal}`;
 
-  override readonly conversionFunction: Maybe<AbstractLiteralType.ConversionFunction> =
+  override readonly conversionFunction: Maybe<AbstractLiteralType.FromJsFunction> =
     Maybe.of({
       code: code`${this.reusables.snippets.convertToLiteral}`,
       sourceTypes: [

@@ -185,7 +185,7 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractUserDefinedType.ConversionFunction> {
+  override get conversionFunction(): Maybe<AbstractUserDefinedType.FromJsFunction> {
     return ObjectType_conversionFunction.call(this);
   }
 

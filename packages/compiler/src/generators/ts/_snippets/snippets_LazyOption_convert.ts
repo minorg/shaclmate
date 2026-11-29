@@ -12,7 +12,7 @@ export const snippets_LazyOption_convert: SnippetFactory = ({
 export namespace ${syntheticNamePrefix}LazyOption {
   export function convert<PartialT, ResolvedT>(
     resolvedToPartial: (resolved: ResolvedT) => PartialT
-  ): ${snippets.ConversionFunction}<${snippets.LazyOption}<PartialT, ResolvedT> | ${imports.Maybe}<ResolvedT> | ResolvedT | undefined, ${snippets.LazyOption}<PartialT, ResolvedT>> {
+  ): ${snippets.FromJsFunction}<${snippets.LazyOption}<PartialT, ResolvedT> | ${imports.Maybe}<ResolvedT> | ResolvedT | undefined, ${snippets.LazyOption}<PartialT, ResolvedT>> {
     return (value) => {
       if (value instanceof ${snippets.LazyOption}) {
         return ${imports.Either}.of(value);

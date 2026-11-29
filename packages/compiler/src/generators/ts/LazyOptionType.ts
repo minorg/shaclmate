@@ -17,7 +17,7 @@ export class LazyOptionType extends AbstractLazyType<
   override readonly kind = "LazyOption";
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractLazyType.ConversionFunction> {
+  override get conversionFunction(): Maybe<AbstractLazyType.FromJsFunction> {
     invariant(this.jsTypes.length === 1);
     invariant(this.resolveType.jsTypes.length === 1);
     invariant(this.resolveType.itemType.jsTypes.length === 1);
