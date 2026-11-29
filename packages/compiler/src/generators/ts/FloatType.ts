@@ -28,21 +28,21 @@ export class FloatType extends AbstractNumericType<number> {
   @Memoize()
   get fromJsonObjectFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.floatFromJsonObject}<${this.expression}>`,
+      code`${this.reusables.snippets.Float_fromJsonObject}<${this.expression}>`,
     );
   }
 
   @Memoize()
   override get fromJsonValueFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.floatFromJsonNumber}<${this.expression}>`,
+      code`${this.reusables.snippets.Float_fromJsonNumber}<${this.expression}>`,
     );
   }
 
   @Memoize()
   get fromRdfResourceValuesFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.floatFromRdfResourceValues}<${this.expression}>`,
+      code`${this.reusables.snippets.Float_fromRdfResourceValues}<${this.expression}>`,
     );
   }
 

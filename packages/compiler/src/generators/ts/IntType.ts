@@ -24,21 +24,21 @@ export class IntType extends AbstractNumericType<number> {
   @Memoize()
   get fromJsonObjectFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.intFromJsonObject}<${this.expression}>`,
+      code`${this.reusables.snippets.Int_fromJsonObject}<${this.expression}>`,
     );
   }
 
   @Memoize()
   override get fromJsonValueFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.intFromJsonNumber}<${this.expression}>`,
+      code`${this.reusables.snippets.Int_fromJsonNumber}<${this.expression}>`,
     );
   }
 
   @Memoize()
   get fromRdfResourceValuesFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.intFromRdfResourceValues}<${this.expression}>`,
+      code`${this.reusables.snippets.Int_fromRdfResourceValues}<${this.expression}>`,
     );
   }
 
