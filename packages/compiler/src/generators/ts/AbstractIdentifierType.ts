@@ -73,6 +73,6 @@ export abstract class AbstractIdentifierType<
 }
 
 export namespace AbstractIdentifierType {
-  export type ConversionFunction = AbstractTermType.ConversionFunction;
+  export type FromJsFunction = AbstractTermType.FromJsFunction;
   export type JsonType = AbstractTermType.JsonType;
 }

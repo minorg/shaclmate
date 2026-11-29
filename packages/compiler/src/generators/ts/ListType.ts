@@ -62,17 +62,17 @@ export class ListType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCollectionType.ConversionFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
-      this.itemConversionFunctionDefault,
+  override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
 
     return Maybe.of({
-      code: code`${this._mutable ? this.reusables.snippets.MutableList_convert : this.reusables.snippets.List_convert}(${itemConversionFunction.code})`,
+      code: code`${this._mutable ? this.reusables.snippets.MutableList_fromJs : this.reusables.snippets.List_fromJs}(${itemFromJsFunction.code})`,
       sourceTypes: [
         {
           expression: code`readonly (${joinCode(
-            itemConversionFunction.sourceTypes.map(
+            itemFromJsFunction.sourceTypes.map(
               (itemSourceType) => code`${itemSourceType.expression}`,
             ),
             { on: " | " },

@@ -80,9 +80,9 @@ export abstract class AbstractContainerType<
   }
 
   @Memoize()
-  protected get itemConversionFunctionDefault(): AbstractBuiltinType.ConversionFunction {
+  protected get itemFromJsFunctionDefault(): AbstractBuiltinType.FromJsFunction {
     return {
-      code: code`${this.reusables.snippets.identityConversionFunction}`,
+      code: code`${this.reusables.snippets.identityFromJsFunction}`,
       sourceTypes: [
         {
           expression: this.itemType.expression,
@@ -101,7 +101,7 @@ export abstract class AbstractContainerType<
 }
 
 export namespace AbstractContainerType {
-  export type ConversionFunction = AbstractBuiltinType.ConversionFunction;
+  export type FromJsFunction = AbstractBuiltinType.FromJsFunction;
   export type DiscriminatedType = AbstractBuiltinType.DiscriminatedType;
   export const GraphqlType = AbstractBuiltinType.GraphqlType;
   export type GraphqlType = AbstractBuiltinType.GraphqlType;

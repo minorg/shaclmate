@@ -1,16 +1,16 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_BigInt_convert: SnippetFactory = ({
+export const snippets_BigInt_fromJs: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}BigInt.convert`,
+    `${syntheticNamePrefix}BigInt.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}BigInt {
-  export const convert: ${snippets.ConversionFunction}<bigint | number | string, bigint> = (value) =>
+  export const fromJs: ${snippets.FromJsFunction}<bigint | number | string, bigint> = (value) =>
     ${imports.Either}.encase(() => BigInt(value));
 }`,
   );

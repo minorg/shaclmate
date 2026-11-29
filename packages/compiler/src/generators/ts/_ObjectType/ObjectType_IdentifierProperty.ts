@@ -35,8 +35,7 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
   }> {
     let hasQuestionToken: boolean = false;
     const typeExpressions: Code[] = [code`(() => ${this.typeExpression})`];
-    for (const type of this.type.conversionFunction.unsafeCoerce()
-      .sourceTypes) {
+    for (const type of this.type.fromJsFunction.unsafeCoerce().sourceTypes) {
       if (type.jsType.typeof === "undefined") {
         hasQuestionToken = true;
       } else {
@@ -143,25 +142,25 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
   >[0]): Maybe<Code> {
     const nodeKinds = this.type.nodeKinds as ReadonlySet<IdentifierNodeKind>;
 
-    let conversionFunction: Code;
+    let fromJsFunction: Code;
     if (nodeKinds.size === 2) {
-      conversionFunction = code`${this.reusables.snippets.convertToIdentifierProperty}`;
+      fromJsFunction = code`${this.reusables.snippets.convertToIdentifierProperty}`;
     } else {
       invariant(nodeKinds.size === 1);
       if (nodeKinds.has("BlankNode")) {
-        conversionFunction = code`${this.reusables.snippets.convertToBlankNodeIdentifierProperty}`;
+        fromJsFunction = code`${this.reusables.snippets.convertToBlankNodeIdentifierProperty}`;
       } else if (this.type.in_.length > 0) {
-        conversionFunction = code`${this.reusables.snippets.convertToIriLiteralIdentifierProperty}<${joinCode(
+        fromJsFunction = code`${this.reusables.snippets.convertToIriLiteralIdentifierProperty}<${joinCode(
           this.type.in_.map((in_) => code`${literalOf(in_.value)}`),
           { on: " | " },
         )}>`;
       } else {
-        conversionFunction = code`${this.reusables.snippets.convertToIriIdentifierProperty}`;
+        fromJsFunction = code`${this.reusables.snippets.convertToIriIdentifierProperty}`;
       }
     }
 
     return Maybe.of(
-      code`${this.name}: ${conversionFunction}(${variables.parameters}.${this.name}, { defaultNamespace: ${variables.parameters}.${this.configuration.syntheticNamePrefix}defaultNamespace })`,
+      code`${this.name}: ${fromJsFunction}(${variables.parameters}.${this.name}, { defaultNamespace: ${variables.parameters}.${this.configuration.syntheticNamePrefix}defaultNamespace })`,
     );
   }
 

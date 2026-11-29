@@ -1,11 +1,11 @@
 import { Maybe } from "purify-ts";
-import type { AbstractType_ConversionFunction } from "../_AbstractType/AbstractType_ConversionFunction.js";
+import type { AbstractType_FromJsFunction } from "../_AbstractType/AbstractType_FromJsFunction.js";
 import type { ObjectType } from "../ObjectType.js";
 import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
 
-export function ObjectType_conversionFunction(
+export function ObjectType_fromJsFunction(
   this: ObjectType,
-): Maybe<AbstractType_ConversionFunction> {
+): Maybe<AbstractType_FromJsFunction> {
   if (this.name.isJust()) {
     return Maybe.empty();
   }

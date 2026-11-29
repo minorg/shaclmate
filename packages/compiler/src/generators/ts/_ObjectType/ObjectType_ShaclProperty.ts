@@ -63,9 +63,9 @@ export class ObjectType_ShaclProperty<
     hasQuestionToken: boolean;
     signature: Code;
   }> {
-    const conversionFunction = this.type.conversionFunction.extract();
+    const fromJsFunction = this.type.fromJsFunction.extract();
 
-    if (!conversionFunction) {
+    if (!fromJsFunction) {
       return Maybe.of({
         hasQuestionToken: false,
         signature: code`readonly ${this.name}: ${this.type.expression};`,
@@ -75,7 +75,7 @@ export class ObjectType_ShaclProperty<
     let hasQuestionToken = false;
 
     const typeExpressions: Code[] = [];
-    for (const type of conversionFunction.sourceTypes) {
+    for (const type of fromJsFunction.sourceTypes) {
       if (type.jsType.typeof === "undefined") {
         hasQuestionToken = true;
       } else {
@@ -219,14 +219,14 @@ export class ObjectType_ShaclProperty<
     const parameterVariable = code`${variables.parameters}.${this.name}`;
     const defaultNamespaceVariable = code`${variables.parameters}.${this.configuration.syntheticNamePrefix}defaultNamespace`;
 
-    const conversionFunction = this.type.conversionFunction.extract()?.code;
+    const fromJsFunction = this.type.fromJsFunction.extract()?.code;
     const validationFunction =
       this.type.validationFunction.extract()?.unannotatedUsage;
     let rhs: Code;
-    if (conversionFunction && validationFunction) {
-      rhs = code`${conversionFunction}(${parameterVariable}, { defaultNamespace: ${defaultNamespaceVariable} }).chain(value => ${validationFunction}(${this.typeSchemaVariable}, value))`;
-    } else if (conversionFunction) {
-      rhs = code`${conversionFunction}(${parameterVariable}, { defaultNamespace: ${defaultNamespaceVariable} })`;
+    if (fromJsFunction && validationFunction) {
+      rhs = code`${fromJsFunction}(${parameterVariable}, { defaultNamespace: ${defaultNamespaceVariable} }).chain(value => ${validationFunction}(${this.typeSchemaVariable}, value))`;
+    } else if (fromJsFunction) {
+      rhs = code`${fromJsFunction}(${parameterVariable}, { defaultNamespace: ${defaultNamespaceVariable} })`;
     } else if (validationFunction) {
       rhs = code`${validationFunction}(${this.typeSchemaVariable}, ${parameterVariable})`;
     } else {

@@ -5,7 +5,7 @@ import { Maybe } from "purify-ts";
 import { describe, it } from "vitest";
 import * as kitchenSink from "../src/index.js";
 
-describe("convert", () => {
+describe("fromJs", () => {
   describe("to array", () => {
     it("from array", ({ expect }) => {
       const instance = kitchenSink.PropertyCardinalitiesStruct.createUnsafe({

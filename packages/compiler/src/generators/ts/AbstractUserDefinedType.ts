@@ -353,7 +353,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 }
 
 export namespace AbstractUserDefinedType {
-  export type ConversionFunction = AbstractType.ConversionFunction;
+  export type FromJsFunction = AbstractType.FromJsFunction;
   export type DiscriminatedType = AbstractType.DiscriminatedType;
   export type GraphqlType = AbstractType.GraphqlType;
   export type JsonType = AbstractType.JsonType;

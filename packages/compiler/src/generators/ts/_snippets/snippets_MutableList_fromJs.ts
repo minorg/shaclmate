@@ -1,0 +1,17 @@
+import type { SnippetFactory } from "../SnippetFactory.js";
+import { code, conditionalOutput } from "../ts-poet-wrapper.js";
+
+export const snippets_MutableList_fromJs: SnippetFactory = ({
+  imports,
+  snippets,
+  syntheticNamePrefix,
+}) =>
+  conditionalOutput(
+    `${syntheticNamePrefix}MutableList.fromJs`,
+    code`\
+namespace ${syntheticNamePrefix}MutableList {
+  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(itemFromJs: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<readonly ItemSourceT[], ItemTargetT[], DefaultNamespaceT> {
+    return (value, options) => ${imports.Either}.sequence(value.map(value => itemFromJs(value, options))) as ${imports.Either}<Error, ItemTargetT[]>;
+  }
+}`,
+  );

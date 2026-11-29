@@ -1,18 +1,18 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_LazySet_convert: SnippetFactory = ({
+export const snippets_LazySet_fromJs: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}LazySet.convert`,
+    `${syntheticNamePrefix}LazySet.fromJs`,
     code`\
 export namespace ${syntheticNamePrefix}LazySet {
-  export function convert<PartialT, ResolvedT>(
+  export function fromJs<PartialT, ResolvedT>(
     resolvedToPartial: (resolved: ResolvedT) => PartialT
-  ): ${snippets.ConversionFunction}<${snippets.LazySet}<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined, ${snippets.LazySet}<PartialT, ResolvedT>>  {
+  ): ${snippets.FromJsFunction}<${snippets.LazySet}<PartialT, ResolvedT> | readonly ResolvedT[] | ResolvedT | undefined, ${snippets.LazySet}<PartialT, ResolvedT>>  {
     return (value) => {
       if (typeof value === "undefined") {
         return ${imports.Either}.of(new ${snippets.LazySet}<PartialT, ResolvedT>({

@@ -2,8 +2,8 @@ import type { BlankNode, NamedNode } from "@rdfjs/types";
 
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
-import { AbstractType_ConversionFunction } from "./_AbstractType/AbstractType_ConversionFunction.js";
 import type { AbstractType_DiscriminatedType } from "./_AbstractType/AbstractType_DiscriminatedType.js";
+import { AbstractType_FromJsFunction } from "./_AbstractType/AbstractType_FromJsFunction.js";
 import { AbstractType_GraphqlType } from "./_AbstractType/AbstractType_GraphqlType.js";
 import type {
   AbstractType_JsonType,
@@ -37,7 +37,7 @@ export abstract class AbstractType extends AbstractConstruct {
   protected readonly jsonTypeFactory: AbstractType.JsonTypeFactory;
 
   /**
-   * Function that takes a value of one or more source types to this type and returns Either<Error, ThisType>.
+   * Function that converts a value of one or more source JavaScript types to this type and returns Either<Error, ThisType>.
    *
    * The source types should include this type.
    *
@@ -45,7 +45,7 @@ export abstract class AbstractType extends AbstractConstruct {
    *
    * If unspecified, uses an identity function (i.e., function identity(value: ThisType): Either<Error, ThisType>).
    */
-  abstract readonly conversionFunction: Maybe<AbstractType.ConversionFunction>;
+  abstract readonly fromJsFunction: Maybe<AbstractType.FromJsFunction>;
 
   /**
    * A version of this type with an intrinsic discriminant property.
@@ -362,10 +362,10 @@ ${joinCode(
 }
 
 export namespace AbstractType {
-  export type ConversionFunction = AbstractType_ConversionFunction;
-  export namespace ConversionFunction {
-    export const SourceType = AbstractType_ConversionFunction.SourceType;
-    export type SourceType = AbstractType_ConversionFunction.SourceType;
+  export type FromJsFunction = AbstractType_FromJsFunction;
+  export namespace FromJsFunction {
+    export const SourceType = AbstractType_FromJsFunction.SourceType;
+    export type SourceType = AbstractType_FromJsFunction.SourceType;
   }
   export type DiscriminatedType = AbstractType_DiscriminatedType;
   export const GraphqlType = AbstractType_GraphqlType;

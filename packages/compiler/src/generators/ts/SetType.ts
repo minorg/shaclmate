@@ -47,37 +47,37 @@ export class SetType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractCollectionType.ConversionFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
-      this.itemConversionFunctionDefault,
+  override get fromJsFunction(): Maybe<AbstractCollectionType.FromJsFunction> {
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
 
-    let conversionFunction: Snippet;
-    const sourceTypes: AbstractCollectionType.ConversionFunction["sourceTypes"] =
+    let fromJsFunction: Snippet;
+    const sourceTypes: AbstractCollectionType.FromJsFunction["sourceTypes"] =
       [];
 
     if (
-      itemConversionFunction.sourceTypes.some(
+      itemFromJsFunction.sourceTypes.some(
         (sourceType) =>
           sourceType.jsType.typeof === "object" &&
           sourceType.jsType.instanceof === "Array",
       )
     ) {
-      conversionFunction = this._mutable
+      fromJsFunction = this._mutable
         ? this.reusables.snippets.convertToMutableArraySet
         : this.reusables.snippets.convertToArraySet;
     } else {
-      conversionFunction = this._mutable
+      fromJsFunction = this._mutable
         ? this.reusables.snippets.convertToMutableScalarSet
         : this.reusables.snippets.convertToScalarSet;
       // Convert from a single item
-      sourceTypes.push(...itemConversionFunction.sourceTypes);
+      sourceTypes.push(...itemFromJsFunction.sourceTypes);
     }
 
     // Convert from an array of items
     sourceTypes.push({
       expression: code`readonly (${joinCode(
-        itemConversionFunction.sourceTypes.map(
+        itemFromJsFunction.sourceTypes.map(
           (itemSourceType) => code`${itemSourceType.expression}`,
         ),
         { on: " | " },
@@ -94,7 +94,7 @@ export class SetType<
     }
 
     return Maybe.of({
-      code: code`${conversionFunction}(${itemConversionFunction.code})`,
+      code: code`${fromJsFunction}(${itemFromJsFunction.code})`,
       sourceTypes,
     });
   }

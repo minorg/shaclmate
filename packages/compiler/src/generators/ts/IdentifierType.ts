@@ -14,9 +14,9 @@ export class IdentifierType extends AbstractIdentifierType<
   protected override readonly inlineExpression =
     code`${this.reusables.snippets.Identifier}`;
 
-  override readonly conversionFunction: Maybe<AbstractIdentifierType.ConversionFunction> =
+  override readonly fromJsFunction: Maybe<AbstractIdentifierType.FromJsFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.Identifier_convert}`,
+      code: code`${this.reusables.snippets.Identifier_fromJs}`,
       sourceTypes: [
         {
           expression: code`${this.reusables.imports.BlankNode}`,

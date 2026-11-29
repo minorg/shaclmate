@@ -18,7 +18,7 @@ type AstTermType =
   | ast.TermType;
 
 /**
- * Try to convert a shape to an AST TermType using some heuristics.
+ * Try to transform a shape to an AST TermType using some heuristics.
  */
 export function transformShapeToAstTermType(
   this: ShapesGraphToAstTransformer,

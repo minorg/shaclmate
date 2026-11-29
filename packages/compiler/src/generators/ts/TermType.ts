@@ -37,7 +37,7 @@ export class TermType<
     },
   };
 
-  override readonly conversionFunction: Maybe<AbstractTermType.ConversionFunction> =
+  override readonly fromJsFunction: Maybe<AbstractTermType.FromJsFunction> =
     Maybe.empty();
   override readonly filterFunction = new BuiltinCallable(
     this.reusables.snippets.filterTerm,

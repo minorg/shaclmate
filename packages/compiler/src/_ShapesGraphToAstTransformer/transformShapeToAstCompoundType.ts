@@ -10,7 +10,7 @@ import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
 /**
- * Try to convert a shape to a compound type (intersection or union) using some heuristics.
+ * Try to transform a shape to a compound type (intersection or union) using some heuristics.
  */
 export function transformShapeToAstCompoundType(
   this: ShapesGraphToAstTransformer,

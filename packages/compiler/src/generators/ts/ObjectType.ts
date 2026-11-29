@@ -6,7 +6,6 @@ import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { ObjectType__fromRdfResourceFunction } from "./_ObjectType/ObjectType__fromRdfResourceFunction.js";
 import { ObjectType__toRdfResourceFunction } from "./_ObjectType/ObjectType__toRdfResourceFunction.js";
-import { ObjectType_conversionFunction } from "./_ObjectType/ObjectType_conversionFunction.js";
 import { ObjectType_createFunction } from "./_ObjectType/ObjectType_createFunction.js";
 import { ObjectType_createFunctionParameters } from "./_ObjectType/ObjectType_createFunctionParameters.js";
 import { ObjectType_createUnsafeFunction } from "./_ObjectType/ObjectType_createUnsafeFunction.js";
@@ -22,6 +21,7 @@ import {
 import { ObjectType_filterTypeExpression } from "./_ObjectType/ObjectType_filterTypeExpression.js";
 import { ObjectType_focusSparqlConstructTriplesFunction } from "./_ObjectType/ObjectType_focusSparqlConstructTriplesFunction.js";
 import { ObjectType_focusSparqlWherePatternsFunction } from "./_ObjectType/ObjectType_focusSparqlWherePatternsFunction.js";
+import { ObjectType_fromJsFunction } from "./_ObjectType/ObjectType_fromJsFunction.js";
 import {
   ObjectType_fromJsonObjectFunctionExpression,
   ObjectType_fromJsonObjectFunctionType,
@@ -185,8 +185,8 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractUserDefinedType.ConversionFunction> {
-    return ObjectType_conversionFunction.call(this);
+  override get fromJsFunction(): Maybe<AbstractUserDefinedType.FromJsFunction> {
+    return ObjectType_fromJsFunction.call(this);
   }
 
   @Memoize()

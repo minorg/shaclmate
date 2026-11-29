@@ -17,14 +17,14 @@ export class LazyOptionType extends AbstractLazyType<
   override readonly kind = "LazyOption";
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractLazyType.ConversionFunction> {
+  override get fromJsFunction(): Maybe<AbstractLazyType.FromJsFunction> {
     invariant(this.jsTypes.length === 1);
     invariant(this.resolveType.jsTypes.length === 1);
     invariant(this.resolveType.itemType.jsTypes.length === 1);
 
     return Maybe.of({
       code: code`\
-${this.reusables.snippets.LazyOption_convert}<
+${this.reusables.snippets.LazyOption_fromJs}<
   ${this.partialType.itemType.expression},
   ${this.resolveType.itemType.expression},
 >(

@@ -57,13 +57,13 @@ export class DefaultValueType<
   }
 
   @Memoize()
-  get conversionFunction(): Maybe<AbstractContainerType.ConversionFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
-      this.itemConversionFunctionDefault,
+  get fromJsFunction(): Maybe<AbstractContainerType.FromJsFunction> {
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
     return Maybe.of({
-      code: code`${this.reusables.snippets.convertWithDefaultValue}(${itemConversionFunction.code}, ${this.defaultValueExpression})`,
-      sourceTypes: itemConversionFunction.sourceTypes
+      code: code`${this.reusables.snippets.convertWithDefaultValue}(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
+      sourceTypes: itemFromJsFunction.sourceTypes
         .filter((sourceType) => sourceType.jsType.typeof !== "undefined")
         .concat({
           expression: code`undefined`,

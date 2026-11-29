@@ -13,8 +13,8 @@ import { snippets_Array_hash } from "./_snippets/snippets_Array_hash.js";
 import { snippets_Array_intersection } from "./_snippets/snippets_Array_intersection.js";
 import { snippets_Array_toJson } from "./_snippets/snippets_Array_toJson.js";
 import { snippets_Array_validate } from "./_snippets/snippets_Array_validate.js";
-import { snippets_BigDecimal_convert } from "./_snippets/snippets_BigDecimal_convert.js";
 import { snippets_BigDecimal_filter } from "./_snippets/snippets_BigDecimal_filter.js";
+import { snippets_BigDecimal_fromJs } from "./_snippets/snippets_BigDecimal_fromJs.js";
 import { snippets_BigDecimal_fromJsonObject } from "./_snippets/snippets_BigDecimal_fromJsonObject.js";
 import { snippets_BigDecimal_fromJsonString } from "./_snippets/snippets_BigDecimal_fromJsonString.js";
 import { snippets_BigDecimal_fromRdfResourceValues } from "./_snippets/snippets_BigDecimal_fromRdfResourceValues.js";
@@ -23,7 +23,7 @@ import { snippets_BigDecimal_jsonSchema } from "./_snippets/snippets_BigDecimal_
 import { snippets_BigDecimal_sparqlWherePatterns } from "./_snippets/snippets_BigDecimal_sparqlWherePatterns.js";
 import { snippets_BigDecimal_toJsonObject } from "./_snippets/snippets_BigDecimal_toJsonObject.js";
 import { snippets_BigDecimal_toJsonString } from "./_snippets/snippets_BigDecimal_toJsonString.js";
-import { snippets_BigInt_convert } from "./_snippets/snippets_BigInt_convert.js";
+import { snippets_BigInt_fromJs } from "./_snippets/snippets_BigInt_fromJs.js";
 import { snippets_BigInt_fromJsonObject } from "./_snippets/snippets_BigInt_fromJsonObject.js";
 import { snippets_BigInt_fromJsonString } from "./_snippets/snippets_BigInt_fromJsonString.js";
 import { snippets_BigInt_fromRdfResourceValues } from "./_snippets/snippets_BigInt_fromRdfResourceValues.js";
@@ -32,8 +32,8 @@ import { snippets_BigInt_toJsonObject } from "./_snippets/snippets_BigInt_toJson
 import { snippets_BigInt_toJsonString } from "./_snippets/snippets_BigInt_toJsonString.js";
 import { snippets_BlankNode_Filter } from "./_snippets/snippets_BlankNode_Filter.js";
 import { snippets_BlankNode_Schema } from "./_snippets/snippets_BlankNode_Schema.js";
-import { snippets_BlankNode_convert } from "./_snippets/snippets_BlankNode_convert.js";
 import { snippets_BlankNode_filter_ } from "./_snippets/snippets_BlankNode_filter_.js";
+import { snippets_BlankNode_fromJs } from "./_snippets/snippets_BlankNode_fromJs.js";
 import { snippets_BlankNode_fromJsonObject } from "./_snippets/snippets_BlankNode_fromJsonObject.js";
 import { snippets_BlankNode_fromJsonString } from "./_snippets/snippets_BlankNode_fromJsonString.js";
 import { snippets_BlankNode_fromRdfResourceValues } from "./_snippets/snippets_BlankNode_fromRdfResourceValues.js";
@@ -51,7 +51,6 @@ import { snippets_Boolean_hash } from "./_snippets/snippets_Boolean_hash.js";
 import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boolean_sparqlWherePatterns.js";
 import { snippets_CollectionFilter } from "./_snippets/snippets_CollectionFilter.js";
 import { snippets_CollectionSchema } from "./_snippets/snippets_CollectionSchema.js";
-import { snippets_ConversionFunction } from "./_snippets/snippets_ConversionFunction.js";
 import { snippets_DateTime_fromJsonObject } from "./_snippets/snippets_DateTime_fromJsonObject.js";
 import { snippets_DateTime_fromRdfResourceValues } from "./_snippets/snippets_DateTime_fromRdfResourceValues.js";
 import { snippets_DateTime_hash } from "./_snippets/snippets_DateTime_hash.js";
@@ -76,6 +75,7 @@ import { snippets_EqualsResult } from "./_snippets/snippets_EqualsResult.js";
 import { snippets_FilterFunction } from "./_snippets/snippets_FilterFunction.js";
 import { snippets_FocusSparqlConstructTriplesFunction } from "./_snippets/snippets_FocusSparqlConstructTriplesFunction.js";
 import { snippets_FocusSparqlWherePatternsFunction } from "./_snippets/snippets_FocusSparqlWherePatternsFunction.js";
+import { snippets_FromJsFunction } from "./_snippets/snippets_FromJsFunction.js";
 import { snippets_FromJsonFunction } from "./_snippets/snippets_FromJsonFunction.js";
 import { snippets_FromRdfResourceFunction } from "./_snippets/snippets_FromRdfResourceFunction.js";
 import { snippets_FromRdfResourceValuesFunction } from "./_snippets/snippets_FromRdfResourceValuesFunction.js";
@@ -86,8 +86,8 @@ import { snippets_IdentifierSet } from "./_snippets/snippets_IdentifierSet.js";
 import { snippets_Identifier_Filter } from "./_snippets/snippets_Identifier_Filter.js";
 import { snippets_Identifier_JsonObject } from "./_snippets/snippets_Identifier_JsonObject.js";
 import { snippets_Identifier_Schema } from "./_snippets/snippets_Identifier_Schema.js";
-import { snippets_Identifier_convert } from "./_snippets/snippets_Identifier_convert.js";
 import { snippets_Identifier_filter_ } from "./_snippets/snippets_Identifier_filter_.js";
+import { snippets_Identifier_fromJs } from "./_snippets/snippets_Identifier_fromJs.js";
 import { snippets_Identifier_fromJsonObject } from "./_snippets/snippets_Identifier_fromJsonObject.js";
 import { snippets_Identifier_fromJsonString } from "./_snippets/snippets_Identifier_fromJsonString.js";
 import { snippets_Identifier_fromRdfResourceValues } from "./_snippets/snippets_Identifier_fromRdfResourceValues.js";
@@ -99,19 +99,19 @@ import { snippets_IriFilter } from "./_snippets/snippets_IriFilter.js";
 import { snippets_IriSchema } from "./_snippets/snippets_IriSchema.js";
 import { snippets_LangString_JsonObject } from "./_snippets/snippets_LangString_JsonObject.js";
 import { snippets_LangString_Schema } from "./_snippets/snippets_LangString_Schema.js";
-import { snippets_LangString_convert } from "./_snippets/snippets_LangString_convert.js";
+import { snippets_LangString_fromJs } from "./_snippets/snippets_LangString_fromJs.js";
 import { snippets_LangString_fromJsonObject } from "./_snippets/snippets_LangString_fromJsonObject.js";
 import { snippets_LangString_fromRdfResourceValues } from "./_snippets/snippets_LangString_fromRdfResourceValues.js";
 import { snippets_LangString_sparqlWherePatterns } from "./_snippets/snippets_LangString_sparqlWherePatterns.js";
 import { snippets_LangString_toJsonObject } from "./_snippets/snippets_LangString_toJsonObject.js";
 import { snippets_Lazy } from "./_snippets/snippets_Lazy.js";
 import { snippets_LazyOption } from "./_snippets/snippets_LazyOption.js";
-import { snippets_LazyOption_convert } from "./_snippets/snippets_LazyOption_convert.js";
+import { snippets_LazyOption_fromJs } from "./_snippets/snippets_LazyOption_fromJs.js";
 import { snippets_LazySchema } from "./_snippets/snippets_LazySchema.js";
 import { snippets_LazySet } from "./_snippets/snippets_LazySet.js";
-import { snippets_LazySet_convert } from "./_snippets/snippets_LazySet_convert.js";
-import { snippets_Lazy_convert } from "./_snippets/snippets_Lazy_convert.js";
-import { snippets_List_convert } from "./_snippets/snippets_List_convert.js";
+import { snippets_LazySet_fromJs } from "./_snippets/snippets_LazySet_fromJs.js";
+import { snippets_Lazy_fromJs } from "./_snippets/snippets_Lazy_fromJs.js";
+import { snippets_List_fromJs } from "./_snippets/snippets_List_fromJs.js";
 import { snippets_List_fromJsonObject } from "./_snippets/snippets_List_fromJsonObject.js";
 import { snippets_List_fromRdfResourceValues } from "./_snippets/snippets_List_fromRdfResourceValues.js";
 import { snippets_List_sparqlConstructTriples } from "./_snippets/snippets_List_sparqlConstructTriples.js";
@@ -122,7 +122,7 @@ import { snippets_LiteralJsonObject } from "./_snippets/snippets_LiteralJsonObje
 import { snippets_LiteralSchema } from "./_snippets/snippets_LiteralSchema.js";
 import { snippets_MaybeFilter } from "./_snippets/snippets_MaybeFilter.js";
 import { snippets_MaybeSchema } from "./_snippets/snippets_MaybeSchema.js";
-import { snippets_MutableList_convert } from "./_snippets/snippets_MutableList_convert.js";
+import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fromJs.js";
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
 import { snippets_NumericFilter } from "./_snippets/snippets_NumericFilter.js";
 import { snippets_NumericSchema } from "./_snippets/snippets_NumericSchema.js";
@@ -191,7 +191,7 @@ import { snippets_hashMaybe } from "./_snippets/snippets_hashMaybe.js";
 import { snippets_hashNumeric } from "./_snippets/snippets_hashNumeric.js";
 import { snippets_hashString } from "./_snippets/snippets_hashString.js";
 import { snippets_hashTerm } from "./_snippets/snippets_hashTerm.js";
-import { snippets_identityConversionFunction } from "./_snippets/snippets_identityConversionFunction.js";
+import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
 import { snippets_intFromJsonNumber } from "./_snippets/snippets_intFromJsonNumber.js";
 import { snippets_intFromJsonObject } from "./_snippets/snippets_intFromJsonObject.js";
@@ -331,13 +331,13 @@ export class Snippets {
   }
 
   @Memoize()
-  get BigDecimal_convert(): Snippet {
-    return this.snippet(snippets_BigDecimal_convert);
+  get BigDecimal_filter(): Snippet {
+    return this.snippet(snippets_BigDecimal_filter);
   }
 
   @Memoize()
-  get BigDecimal_filter(): Snippet {
-    return this.snippet(snippets_BigDecimal_filter);
+  get BigDecimal_fromJs(): Snippet {
+    return this.snippet(snippets_BigDecimal_fromJs);
   }
 
   @Memoize()
@@ -381,8 +381,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get BigInt_convert(): Snippet {
-    return this.snippet(snippets_BigInt_convert);
+  get BigInt_fromJs(): Snippet {
+    return this.snippet(snippets_BigInt_fromJs);
   }
 
   @Memoize()
@@ -426,13 +426,13 @@ export class Snippets {
   }
 
   @Memoize()
-  get BlankNode_convert(): Snippet {
-    return this.snippet(snippets_BlankNode_convert);
+  get BlankNode_filter_(): Snippet {
+    return this.snippet(snippets_BlankNode_filter_);
   }
 
   @Memoize()
-  get BlankNode_filter_(): Snippet {
-    return this.snippet(snippets_BlankNode_filter_);
+  get BlankNode_fromJs(): Snippet {
+    return this.snippet(snippets_BlankNode_fromJs);
   }
 
   @Memoize()
@@ -518,11 +518,6 @@ export class Snippets {
   @Memoize()
   get CollectionSchema(): Snippet {
     return this.snippet(snippets_CollectionSchema);
-  }
-
-  @Memoize()
-  get ConversionFunction(): Snippet {
-    return this.snippet(snippets_ConversionFunction);
   }
 
   @Memoize()
@@ -646,6 +641,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get FromJsFunction(): Snippet {
+    return this.snippet(snippets_FromJsFunction);
+  }
+
+  @Memoize()
   get FromJsonFunction(): Snippet {
     return this.snippet(snippets_FromJsonFunction);
   }
@@ -696,13 +696,13 @@ export class Snippets {
   }
 
   @Memoize()
-  get Identifier_convert(): Snippet {
-    return this.snippet(snippets_Identifier_convert);
+  get Identifier_filter_(): Snippet {
+    return this.snippet(snippets_Identifier_filter_);
   }
 
   @Memoize()
-  get Identifier_filter_(): Snippet {
-    return this.snippet(snippets_Identifier_filter_);
+  get Identifier_fromJs(): Snippet {
+    return this.snippet(snippets_Identifier_fromJs);
   }
 
   @Memoize()
@@ -761,8 +761,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get LangString_convert(): Snippet {
-    return this.snippet(snippets_LangString_convert);
+  get LangString_fromJs(): Snippet {
+    return this.snippet(snippets_LangString_fromJs);
   }
 
   @Memoize()
@@ -796,8 +796,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get LazyOption_convert(): Snippet {
-    return this.snippet(snippets_LazyOption_convert);
+  get LazyOption_fromJs(): Snippet {
+    return this.snippet(snippets_LazyOption_fromJs);
   }
 
   @Memoize()
@@ -811,18 +811,18 @@ export class Snippets {
   }
 
   @Memoize()
-  get LazySet_convert(): Snippet {
-    return this.snippet(snippets_LazySet_convert);
+  get LazySet_fromJs(): Snippet {
+    return this.snippet(snippets_LazySet_fromJs);
   }
 
   @Memoize()
-  get Lazy_convert(): Snippet {
-    return this.snippet(snippets_Lazy_convert);
+  get Lazy_fromJs(): Snippet {
+    return this.snippet(snippets_Lazy_fromJs);
   }
 
   @Memoize()
-  get List_convert(): Snippet {
-    return this.snippet(snippets_List_convert);
+  get List_fromJs(): Snippet {
+    return this.snippet(snippets_List_fromJs);
   }
 
   @Memoize()
@@ -876,8 +876,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get MutableList_convert(): Snippet {
-    return this.snippet(snippets_MutableList_convert);
+  get MutableList_fromJs(): Snippet {
+    return this.snippet(snippets_MutableList_fromJs);
   }
 
   @Memoize()
@@ -1221,8 +1221,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get identityConversionFunction(): Snippet {
-    return this.snippet(snippets_identityConversionFunction);
+  get identityFromJsFunction(): Snippet {
+    return this.snippet(snippets_identityFromJsFunction);
   }
 
   @Memoize()

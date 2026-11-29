@@ -1,18 +1,18 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_LazyOption_convert: SnippetFactory = ({
+export const snippets_LazyOption_fromJs: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}LazyOption.convert`,
+    `${syntheticNamePrefix}LazyOption.fromJs`,
     code`\
 export namespace ${syntheticNamePrefix}LazyOption {
-  export function convert<PartialT, ResolvedT>(
+  export function fromJs<PartialT, ResolvedT>(
     resolvedToPartial: (resolved: ResolvedT) => PartialT
-  ): ${snippets.ConversionFunction}<${snippets.LazyOption}<PartialT, ResolvedT> | ${imports.Maybe}<ResolvedT> | ResolvedT | undefined, ${snippets.LazyOption}<PartialT, ResolvedT>> {
+  ): ${snippets.FromJsFunction}<${snippets.LazyOption}<PartialT, ResolvedT> | ${imports.Maybe}<ResolvedT> | ResolvedT | undefined, ${snippets.LazyOption}<PartialT, ResolvedT>> {
     return (value) => {
       if (value instanceof ${snippets.LazyOption}) {
         return ${imports.Either}.of(value);

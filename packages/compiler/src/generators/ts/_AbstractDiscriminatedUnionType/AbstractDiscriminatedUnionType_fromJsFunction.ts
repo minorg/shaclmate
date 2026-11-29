@@ -6,17 +6,17 @@ import type { Type } from "../Type.js";
 import type { Typeof } from "../Typeof.js";
 import { code, joinCode } from "../ts-poet-wrapper.js";
 
-export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
+export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
   MemberTypeT extends Type,
 >(
   this: AbstractDiscriminatedUnionType<MemberTypeT>,
-): Maybe<AbstractType.ConversionFunction> {
+): Maybe<AbstractType.FromJsFunction> {
   if (this.discriminant.kind === "Typeof") {
     // If the members are discriminated by typeof, they can all be used as source types.
-    // Don't consider the member types' conversion functions, since the source types might overlap.
+    // Don't consider the member types' fromJsFunctions, since the source types might overlap.
     // Only consider the member types' declared type(s) (e.g., type.jsTypes).
     return Maybe.of({
-      code: code`${this.reusables.snippets.identityConversionFunction}`,
+      code: code`${this.reusables.snippets.identityFromJsFunction}`,
       sourceTypes: this.members.flatMap(({ type }) =>
         type.jsTypes.map((jsType) => ({
           expression: type.expression,
@@ -33,34 +33,30 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
     // "termType" so the two members share it. These properties should accept (keyof DefaultNamespaceT & string) | NamedNode | SomeObjectType source types --
     // the "string" typeof for IRI and then "object" identity typeofs for the IRI and SomeObjectType, respectively.
 
-    const memberIdentitySourceTypes: AbstractType.ConversionFunction.SourceType[] =
+    const memberIdentitySourceTypes: AbstractType.FromJsFunction.SourceType[] =
       [];
-    const otherMemberConversionsByTypeof = new Map<
+    const otherMemberFromJsFunctionsByTypeof = new Map<
       Typeof,
-      [
-        AbstractType.ConversionFunction.SourceType,
-        AbstractType.ConversionFunction,
-      ]
+      [AbstractType.FromJsFunction.SourceType, AbstractType.FromJsFunction]
     >();
     for (const member of this.members) {
-      const memberConversionFunction = member.type.conversionFunction.extract();
+      const memberFromJsFunction = member.type.fromJsFunction.extract();
 
-      const memberIdentitySourceType: AbstractType.ConversionFunction.SourceType =
-        {
-          expression: member.type.discriminatedType.unsafeCoerce().expression,
-          jsType: {
-            instanceof: "Object",
-            typeof: "object",
-          },
-        };
+      const memberIdentitySourceType: AbstractType.FromJsFunction.SourceType = {
+        expression: member.type.discriminatedType.unsafeCoerce().expression,
+        jsType: {
+          instanceof: "Object",
+          typeof: "object",
+        },
+      };
       memberIdentitySourceTypes.push(memberIdentitySourceType);
 
-      if (!memberConversionFunction) {
-        // Identity conversion
+      if (!memberFromJsFunction) {
+        // Identity
         continue;
       }
 
-      const memberSourceTypes = memberConversionFunction.sourceTypes;
+      const memberSourceTypes = memberFromJsFunction.sourceTypes;
       invariant(
         memberSourceTypes.length > 1,
         "member type should return Maybe.empty() instead of returning an identity conversion alone",
@@ -68,7 +64,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       let haveMemberIdentitySourceType = false;
       for (const memberSourceType of memberSourceTypes) {
         if (
-          AbstractType.ConversionFunction.SourceType.equals(
+          AbstractType.FromJsFunction.SourceType.equals(
             memberSourceType,
             memberIdentitySourceType,
           )
@@ -87,7 +83,7 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
         }
 
         if (
-          otherMemberConversionsByTypeof.has(memberSourceType.jsType.typeof)
+          otherMemberFromJsFunctionsByTypeof.has(memberSourceType.jsType.typeof)
         ) {
           this.logger.debug(
             "%s: member type %s conversion function has a source type with the same non-object typeof as another member type",
@@ -96,9 +92,9 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
           );
           return Maybe.empty();
         }
-        otherMemberConversionsByTypeof.set(memberSourceType.jsType.typeof, [
+        otherMemberFromJsFunctionsByTypeof.set(memberSourceType.jsType.typeof, [
           memberSourceType,
-          memberConversionFunction,
+          memberFromJsFunction,
         ]);
       }
       invariant(
@@ -107,12 +103,14 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
       );
     }
     invariant(memberIdentitySourceTypes.length === this.members.length);
-    if (otherMemberConversionsByTypeof.size === 0) {
+    if (otherMemberFromJsFunctionsByTypeof.size === 0) {
       return Maybe.empty();
     }
-    const otherMemberConversions = [...otherMemberConversionsByTypeof.values()];
+    const otherMemberFromJsFunctions = [
+      ...otherMemberFromJsFunctionsByTypeof.values(),
+    ];
     const sourceTypes = memberIdentitySourceTypes.concat([
-      ...otherMemberConversions.map((_) => _[0]),
+      ...otherMemberFromJsFunctions.map((_) => _[0]),
     ]);
     const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
     return Maybe.of({
@@ -124,9 +122,9 @@ export function AbstractDiscriminatedUnionType_conversionFunctionExpression<
   switch (typeof value) {
     case "object": return ${this.reusables.imports.Either}.of(value);
     ${joinCode(
-      otherMemberConversions.map(
-        ([otherMemberSourceType, otherMemberConversionFunction]) =>
-          code`case "${otherMemberSourceType.jsType.typeof}": return ${otherMemberConversionFunction.code}(value, options);`,
+      otherMemberFromJsFunctions.map(
+        ([otherMemberSourceType, otherMemberFromJsFunction]) =>
+          code`case "${otherMemberSourceType.jsType.typeof}": return ${otherMemberFromJsFunction.code}(value, options);`,
       ),
       { on: "\n" },
     )}

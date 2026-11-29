@@ -122,7 +122,7 @@ export abstract class AbstractTermType<
 }
 
 export namespace AbstractTermType {
-  export type ConversionFunction = AbstractBuiltinType.ConversionFunction;
+  export type FromJsFunction = AbstractBuiltinType.FromJsFunction;
   export type DiscriminatedType = AbstractBuiltinType.DiscriminatedType;
   export const GraphqlType = AbstractBuiltinType.GraphqlType;
   export type GraphqlType = AbstractBuiltinType.GraphqlType;

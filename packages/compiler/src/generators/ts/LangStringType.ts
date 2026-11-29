@@ -14,9 +14,9 @@ export class LangStringType extends AbstractLiteralType {
   protected override readonly inlineExpression =
     code`${this.reusables.imports.Literal}`;
 
-  override readonly conversionFunction: Maybe<AbstractLiteralType.ConversionFunction> =
+  override readonly fromJsFunction: Maybe<AbstractLiteralType.FromJsFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.LangString_convert}`,
+      code: code`${this.reusables.snippets.LangString_fromJs}`,
       sourceTypes: [
         {
           expression: code`${this.reusables.imports.Literal}`,

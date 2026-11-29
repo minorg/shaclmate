@@ -15,11 +15,11 @@ export class BigIntType extends AbstractNumericType<bigint> {
   );
 
   override readonly jsTypes = [{ typeof: "bigint" } as const];
-  readonly conversionFunction: Maybe<AbstractNumericType.ConversionFunction> =
+  readonly fromJsFunction: Maybe<AbstractNumericType.FromJsFunction> =
     this.in_.length > 0
       ? Maybe.empty()
       : Maybe.of({
-          code: code`${this.reusables.snippets.BigInt_convert}`,
+          code: code`${this.reusables.snippets.BigInt_fromJs}`,
           sourceTypes: [
             {
               expression: code`bigint`,

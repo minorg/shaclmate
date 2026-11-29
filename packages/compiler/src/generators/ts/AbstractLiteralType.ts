@@ -42,7 +42,7 @@ export abstract class AbstractLiteralType extends AbstractTermType<
 }
 
 export namespace AbstractLiteralType {
-  export type ConversionFunction = AbstractTermType.ConversionFunction;
+  export type FromJsFunction = AbstractTermType.FromJsFunction;
   export type DiscriminatedType = AbstractTermType.DiscriminatedType;
   export const GraphqlType = AbstractTermType.GraphqlType;
   export type GraphqlType = AbstractTermType.GraphqlType;

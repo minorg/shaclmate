@@ -9,7 +9,7 @@ export const snippets_convertToBlankNodeIdentifierProperty: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}convertToBlankNodeIdentifierProperty`,
     code`\
-const ${syntheticNamePrefix}convertToBlankNodeIdentifierProperty: ${snippets.ConversionFunction}<(() => ${imports.BlankNode}) | ${imports.BlankNode} | undefined, () => ${imports.BlankNode}> = (identifier) => {
+const ${syntheticNamePrefix}convertToBlankNodeIdentifierProperty: ${snippets.FromJsFunction}<(() => ${imports.BlankNode}) | ${imports.BlankNode} | undefined, () => ${imports.BlankNode}> = (identifier) => {
   switch (typeof identifier) {
     case "function":
       return ${imports.Either}.of(identifier);

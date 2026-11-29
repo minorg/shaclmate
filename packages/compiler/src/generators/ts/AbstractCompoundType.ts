@@ -36,7 +36,7 @@ export abstract class AbstractCompoundType<
 }
 
 export namespace AbstractCompoundType {
-  export type ConversionFunction = AbstractUserDefinedType.ConversionFunction;
+  export type FromJsFunction = AbstractUserDefinedType.FromJsFunction;
   export type DiscriminatedType = AbstractUserDefinedType.DiscriminatedType;
   export type GraphqlType = AbstractUserDefinedType.GraphqlType;
   export type JsonType = AbstractUserDefinedType.JsonType;

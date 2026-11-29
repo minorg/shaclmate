@@ -13,10 +13,10 @@ export abstract class AbstractBuiltinType extends AbstractType {
 }
 
 export namespace AbstractBuiltinType {
-  export type ConversionFunction = AbstractType.ConversionFunction;
-  export namespace ConversionFunction {
-    export const SourceType = AbstractType.ConversionFunction.SourceType;
-    export type SourceType = AbstractType.ConversionFunction.SourceType;
+  export type FromJsFunction = AbstractType.FromJsFunction;
+  export namespace FromJsFunction {
+    export const SourceType = AbstractType.FromJsFunction.SourceType;
+    export type SourceType = AbstractType.FromJsFunction.SourceType;
   }
   export type DiscriminatedType = AbstractType.DiscriminatedType;
   export const GraphqlType = AbstractType.GraphqlType;

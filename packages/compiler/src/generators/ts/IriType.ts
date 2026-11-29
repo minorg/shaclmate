@@ -85,7 +85,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractIdentifierType.ConversionFunction> {
+  override get fromJsFunction(): Maybe<AbstractIdentifierType.FromJsFunction> {
     invariant(this.jsTypes.length === 1);
     return Maybe.of({
       code:

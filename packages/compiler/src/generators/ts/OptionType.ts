@@ -25,14 +25,14 @@ export class OptionType<
   }
 
   @Memoize()
-  override get conversionFunction(): Maybe<AbstractContainerType.ConversionFunction> {
-    const itemConversionFunction = this.itemType.conversionFunction.orDefault(
-      this.itemConversionFunctionDefault,
+  override get fromJsFunction(): Maybe<AbstractContainerType.FromJsFunction> {
+    const itemFromJsFunction = this.itemType.fromJsFunction.orDefault(
+      this.itemFromJsFunctionDefault,
     );
     return Maybe.of({
-      code: code`${this.reusables.snippets.convertToMaybe}(${itemConversionFunction.code})`,
+      code: code`${this.reusables.snippets.convertToMaybe}(${itemFromJsFunction.code})`,
       sourceTypes: (
-        itemConversionFunction.sourceTypes as AbstractContainerType.ConversionFunction["sourceTypes"]
+        itemFromJsFunction.sourceTypes as AbstractContainerType.FromJsFunction["sourceTypes"]
       ).concat(
         {
           expression: this.expression,

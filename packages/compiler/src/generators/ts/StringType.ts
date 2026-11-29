@@ -18,7 +18,7 @@ export class StringType extends AbstractPrimitiveType<string> {
     LiteralDecoder.decodeStringLiteral(in_).unsafeCoerce(),
   );
 
-  override readonly conversionFunction: Maybe<AbstractPrimitiveType.ConversionFunction> =
+  override readonly fromJsFunction: Maybe<AbstractPrimitiveType.FromJsFunction> =
     Maybe.empty();
   override readonly filterFunction = new BuiltinCallable(
     this.reusables.snippets.filterString,
