@@ -933,27 +933,6 @@ function $convertToIriLiteralIdentifierProperty<InIriT extends string>(
   }
 }
 
-function $convertToList<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  readonly ItemSourceT[],
-  readonly ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) =>
-    Either.sequence(
-      value.map((value) => convertToItem(value, options)),
-    ) as Either<Error, readonly ItemTargetT[]>;
-}
-
 const $convertToLiteral: $ConversionFunction<
   bigint | boolean | Date | number | string | Literal,
   Literal
@@ -997,27 +976,6 @@ function $convertToMaybe<
 
     return convertToItem(value, options).map(Maybe.of);
   };
-}
-
-function $convertToMutableList<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  readonly ItemSourceT[],
-  ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) =>
-    Either.sequence(
-      value.map((value) => convertToItem(value, options)),
-    ) as Either<Error, ItemTargetT[]>;
 }
 
 function $convertToMutableScalarSet<
@@ -2095,7 +2053,7 @@ function $iriToJsonString<IriT extends string = string>(
 }
 
 namespace $LangString {
-  export const $convert: $ConversionFunction<Literal, Literal> = (value) => {
+  export const convert: $ConversionFunction<Literal, Literal> = (value) => {
     if (!value.datatype.equals($rdf_langString)) {
       return Left(
         new Error(
@@ -2450,257 +2408,295 @@ function $liftSparqlPatterns(
   return [unliftedPatterns, liftedPatterns];
 }
 
-function $listFromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(
-  itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
-): $FromJsonFunction<
-  { "@list": ItemJsonValueT[] },
-  ItemT[],
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (jsonObject, options) => {
-    const { schema, ...otherOptions } = options;
-    const itemFromJsonValueOptions = {
-      schema: schema.itemType,
-      ...otherOptions,
-    };
-    return Either.sequence(
-      jsonObject["@list"].map((itemJsonValue) =>
-        itemFromJsonValue(itemJsonValue, itemFromJsonValueOptions),
-      ),
-    );
-  };
+namespace $List {
+  export function convert<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    convertToItem: $ConversionFunction<
+      ItemSourceT,
+      ItemTargetT,
+      DefaultNamespaceT
+    >,
+  ): $ConversionFunction<
+    readonly ItemSourceT[],
+    readonly ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) =>
+      Either.sequence(
+        value.map((value) => convertToItem(value, options)),
+      ) as Either<Error, readonly ItemTargetT[]>;
+  }
 }
 
-function $listFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (values, options) =>
-    values
-      .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
-      .chain((valueLists) =>
-        valueLists.chainMap((valueList) =>
-          itemFromRdfResourceValues(
-            Resource.Values.fromArray({
-              focusResource: options.focusResource,
-              propertyPath: options.propertyPath,
-              values: valueList.toArray(),
-            }),
-            { ...options, schema: options.schema.itemType },
-          ),
+namespace $List {
+  export function fromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(
+    itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
+  ): $FromJsonFunction<
+    { "@list": ItemJsonValueT[] },
+    ItemT[],
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (jsonObject, options) => {
+      const { schema, ...otherOptions } = options;
+      const itemFromJsonValueOptions = {
+        schema: schema.itemType,
+        ...otherOptions,
+      };
+      return Either.sequence(
+        jsonObject["@list"].map((itemJsonValue) =>
+          itemFromJsonValue(itemJsonValue, itemFromJsonValueOptions),
         ),
-      ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
-      .map((valueLists) => valueLists.map((valueList) => valueList.toArray())); // Convert inner Resource.Values to arrays
+      );
+    };
+  }
 }
 
-function $listSparqlConstructTriples<ItemFilterT, ItemSchemaT>(
-  itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlConstructTriplesFunction<
-  $CollectionFilter<ItemFilterT>,
-  $CollectionSchema<ItemSchemaT>
-> {
-  return ({
-    filter,
-    schema,
-    valueVariable: listVariable,
-    variablePrefix: variablePrefixPrefix,
-  }) => {
-    let triples: sparqljs.Triple[] = [];
-    const variable = (suffix: string) =>
-      dataFactory.variable!(`${variablePrefixPrefix}${suffix}`);
-    const variablePrefix = (suffix: string) =>
-      `${variablePrefixPrefix}${suffix}`;
+namespace $List {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      values
+        .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
+        .chain((valueLists) =>
+          valueLists.chainMap((valueList) =>
+            itemFromRdfResourceValues(
+              Resource.Values.fromArray({
+                focusResource: options.focusResource,
+                propertyPath: options.propertyPath,
+                values: valueList.toArray(),
+              }),
+              { ...options, schema: options.schema.itemType },
+            ),
+          ),
+        ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
+        .map((valueLists) =>
+          valueLists.map((valueList) => valueList.toArray()),
+        ); // Convert inner Resource.Values to arrays
+  }
+}
 
-    {
-      // ?list rdf:first ?item0
-      const item0Variable = variable("Item0");
+namespace $List {
+  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(
+    itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlConstructTriplesFunction<
+    $CollectionFilter<ItemFilterT>,
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return ({
+      filter,
+      schema,
+      valueVariable: listVariable,
+      variablePrefix: variablePrefixPrefix,
+    }) => {
+      let triples: sparqljs.Triple[] = [];
+      const variable = (suffix: string) =>
+        dataFactory.variable!(`${variablePrefixPrefix}${suffix}`);
+      const variablePrefix = (suffix: string) =>
+        `${variablePrefixPrefix}${suffix}`;
+
+      {
+        // ?list rdf:first ?item0
+        const item0Variable = variable("Item0");
+        triples.push({
+          subject: listVariable,
+          predicate: $rdf_first,
+          object: item0Variable,
+        });
+        triples = triples.concat(
+          itemSparqlConstructTriplesFunction({
+            filter,
+            ignoreRdfType: false,
+            schema: schema.itemType,
+            valueVariable: item0Variable,
+            variablePrefix: variablePrefix("Item0"),
+          }),
+        );
+      }
+      // ?list rdf:rest ?rest0
       triples.push({
         subject: listVariable,
-        predicate: $rdf_first,
-        object: item0Variable,
+        predicate: $rdf_rest,
+        object: variable("Rest0"),
       });
-      triples = triples.concat(
-        itemSparqlConstructTriplesFunction({
-          filter,
-          ignoreRdfType: false,
-          schema: schema.itemType,
-          valueVariable: item0Variable,
-          variablePrefix: variablePrefix("Item0"),
-        }),
-      );
-    }
-    // ?list rdf:rest ?rest0
-    triples.push({
-      subject: listVariable,
-      predicate: $rdf_rest,
-      object: variable("Rest0"),
-    });
 
-    // Don't do ?list rdf:rest+ ?restN in CONSTRUCT
-    const restNVariable = variable("RestN");
+      // Don't do ?list rdf:rest+ ?restN in CONSTRUCT
+      const restNVariable = variable("RestN");
 
-    {
-      // ?rest rdf:first ?itemN
-      const itemNVariable = variable("ItemN");
+      {
+        // ?rest rdf:first ?itemN
+        const itemNVariable = variable("ItemN");
+        triples.push({
+          subject: restNVariable,
+          predicate: $rdf_first,
+          object: itemNVariable,
+        });
+        triples = triples.concat(
+          itemSparqlConstructTriplesFunction({
+            filter,
+            ignoreRdfType: false,
+            schema: schema.itemType,
+            valueVariable: itemNVariable,
+            variablePrefix: variablePrefix("ItemN"),
+          }),
+        );
+      }
+
+      // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
       triples.push({
         subject: restNVariable,
-        predicate: $rdf_first,
-        object: itemNVariable,
+        predicate: $rdf_rest,
+        object: variable("RestNBasic"),
       });
-      triples = triples.concat(
-        itemSparqlConstructTriplesFunction({
-          filter,
-          ignoreRdfType: false,
-          schema: schema.itemType,
-          valueVariable: itemNVariable,
-          variablePrefix: variablePrefix("ItemN"),
-        }),
-      );
-    }
 
-    // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
-    triples.push({
-      subject: restNVariable,
-      predicate: $rdf_rest,
-      object: variable("RestNBasic"),
-    });
-
-    return triples;
-  };
+      return triples;
+    };
+  }
 }
 
-function $listSparqlWherePatterns<ItemFilterT, ItemSchemaT>(
-  itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlWherePatternsFunction<
-  $CollectionFilter<ItemFilterT>,
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (parameters) => {
-    // Need to handle two cases:
-    // (1) (?s, ?p, ?list) where ?list binds to rdf:nil
-    // (2) (?s, ?p, ?list) (?list, rdf:first, "element") (?list, rdf:rest, rdf:nil) etc. where list binds to the head of a list
-    // Case (2) is case (1) with OPTIONAL graph patterns to handle actual list elements.
+namespace $List {
+  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(
+    itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlWherePatternsFunction<
+    $CollectionFilter<ItemFilterT>,
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (parameters) => {
+      // Need to handle two cases:
+      // (1) (?s, ?p, ?list) where ?list binds to rdf:nil
+      // (2) (?s, ?p, ?list) (?list, rdf:first, "element") (?list, rdf:rest, rdf:nil) etc. where list binds to the head of a list
+      // Case (2) is case (1) with OPTIONAL graph patterns to handle actual list elements.
 
-    const listVariable = parameters.valueVariable;
-    const patterns: $SparqlPattern[] = [];
-    const variable = (suffix: string) =>
-      dataFactory.variable!(`${parameters.variablePrefix}${suffix}`);
-    const variablePrefix = (suffix: string) =>
-      `${parameters.variablePrefix}${suffix}`;
+      const listVariable = parameters.valueVariable;
+      const patterns: $SparqlPattern[] = [];
+      const variable = (suffix: string) =>
+        dataFactory.variable!(`${parameters.variablePrefix}${suffix}`);
+      const variablePrefix = (suffix: string) =>
+        `${parameters.variablePrefix}${suffix}`;
 
-    {
-      // ?list rdf:first ?item0
-      const item0Variable = variable("Item0");
-      patterns.push(
-        {
+      {
+        // ?list rdf:first ?item0
+        const item0Variable = variable("Item0");
+        patterns.push(
+          {
+            triples: [
+              {
+                subject: listVariable,
+                predicate: $rdf_first,
+                object: item0Variable,
+              },
+            ],
+            type: "bgp",
+          },
+          ...itemSparqlWherePatternsFunction({
+            filter: parameters.filter,
+            ignoreRdfType: parameters.ignoreRdfType,
+            preferredLanguages: parameters.preferredLanguages,
+            propertyPatterns: [],
+            schema: parameters.schema.itemType,
+            valueVariable: item0Variable,
+            variablePrefix: variablePrefix("Item0"),
+          }),
+        );
+      }
+
+      {
+        // ?list rdf:rest ?rest0
+        const rest0Variable = variable("Rest0");
+        patterns.push({
           triples: [
             {
               subject: listVariable,
-              predicate: $rdf_first,
-              object: item0Variable,
+              predicate: $rdf_rest,
+              object: rest0Variable,
             },
           ],
           type: "bgp",
-        },
-        ...itemSparqlWherePatternsFunction({
-          filter: parameters.filter,
-          ignoreRdfType: parameters.ignoreRdfType,
-          preferredLanguages: parameters.preferredLanguages,
-          propertyPatterns: [],
-          schema: parameters.schema.itemType,
-          valueVariable: item0Variable,
-          variablePrefix: variablePrefix("Item0"),
-        }),
-      );
-    }
+        });
+      }
 
-    {
-      // ?list rdf:rest ?rest0
-      const rest0Variable = variable("Rest0");
-      patterns.push({
+      const optionalPatterns: $SparqlPattern[] = [];
+
+      const restNVariable = variable("RestN");
+      // ?list rdf:rest+ ?restN
+      optionalPatterns.push({
+        type: "bgp",
         triples: [
           {
             subject: listVariable,
+            predicate: { type: "path", pathType: "*", items: [$rdf_rest] },
+            object: restNVariable,
+          },
+        ],
+      });
+
+      {
+        // ?rest rdf:first ?itemN
+        const itemNVariable = variable("ItemN");
+        optionalPatterns.push(
+          {
+            triples: [
+              {
+                subject: restNVariable,
+                predicate: $rdf_first,
+                object: itemNVariable,
+              },
+            ],
+            type: "bgp",
+          },
+          ...itemSparqlWherePatternsFunction({
+            filter: parameters.filter,
+            ignoreRdfType: parameters.ignoreRdfType,
+            preferredLanguages: parameters.preferredLanguages,
+            propertyPatterns: [],
+            schema: parameters.schema.itemType,
+            valueVariable: itemNVariable,
+            variablePrefix: variablePrefix("ItemN"),
+          }),
+        );
+      }
+
+      // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
+      optionalPatterns.push({
+        triples: [
+          {
+            subject: restNVariable,
             predicate: $rdf_rest,
-            object: rest0Variable,
+            object: variable("RestNBasic"),
           },
         ],
         type: "bgp",
       });
-    }
 
-    const optionalPatterns: $SparqlPattern[] = [];
+      patterns.push({ type: "optional", patterns: optionalPatterns });
 
-    const restNVariable = variable("RestN");
-    // ?list rdf:rest+ ?restN
-    optionalPatterns.push({
-      type: "bgp",
-      triples: [
-        {
-          subject: listVariable,
-          predicate: { type: "path", pathType: "*", items: [$rdf_rest] },
-          object: restNVariable,
-        },
-      ],
-    });
-
-    {
-      // ?rest rdf:first ?itemN
-      const itemNVariable = variable("ItemN");
-      optionalPatterns.push(
-        {
-          triples: [
-            {
-              subject: restNVariable,
-              predicate: $rdf_first,
-              object: itemNVariable,
-            },
-          ],
-          type: "bgp",
-        },
-        ...itemSparqlWherePatternsFunction({
-          filter: parameters.filter,
-          ignoreRdfType: parameters.ignoreRdfType,
-          preferredLanguages: parameters.preferredLanguages,
-          propertyPatterns: [],
-          schema: parameters.schema.itemType,
-          valueVariable: itemNVariable,
-          variablePrefix: variablePrefix("ItemN"),
-        }),
-      );
-    }
-
-    // ?restN rdf:rest ?restNBasic to get the rdf:rest statement in the CONSTRUCT
-    optionalPatterns.push({
-      triples: [
-        {
-          subject: restNVariable,
-          predicate: $rdf_rest,
-          object: variable("RestNBasic"),
-        },
-      ],
-      type: "bgp",
-    });
-
-    patterns.push({ type: "optional", patterns: optionalPatterns });
-
-    // Having an optional around everything handles the rdf:nil case
-    return [...parameters.propertyPatterns, { patterns, type: "optional" }];
-  };
+      // Having an optional around everything handles the rdf:nil case
+      return [...parameters.propertyPatterns, { patterns, type: "optional" }];
+    };
+  }
 }
 
-function $listToJsonObject<ItemT, ItemJsonValueT>(
-  itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
-): $ToJsonFunction<readonly ItemT[], { "@list": ItemJsonValueT[] }> {
-  return (values) => ({ "@list": values.map(itemToJsonValue) });
+namespace $List {
+  export function toJsonObject<ItemT, ItemJsonValueT>(
+    itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
+  ): $ToJsonFunction<readonly ItemT[], { "@list": ItemJsonValueT[] }> {
+    return (values) => ({ "@list": values.map(itemToJsonValue) });
+  }
 }
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
@@ -3021,16 +3017,44 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-function $mutableListFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<ItemT[], $CollectionSchema<ItemSchemaT>> {
-  const immutableListFromRdfResourceValues = $listFromRdfResourceValues(
-    itemFromRdfResourceValues,
-  );
-  return (values, options) =>
-    immutableListFromRdfResourceValues(values, options).map((values) =>
-      values.map((value) => value.concat()),
+namespace $MutableList {
+  export function convert<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    convertToItem: $ConversionFunction<
+      ItemSourceT,
+      ItemTargetT,
+      DefaultNamespaceT
+    >,
+  ): $ConversionFunction<
+    readonly ItemSourceT[],
+    ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) =>
+      Either.sequence(
+        value.map((value) => convertToItem(value, options)),
+      ) as Either<Error, ItemTargetT[]>;
+  }
+}
+
+namespace $MutableList {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<ItemT[], $CollectionSchema<ItemSchemaT>> {
+    const immutableListFromRdfResourceValues = $List.fromRdfResourceValues(
+      itemFromRdfResourceValues,
     );
+    return (values, options) =>
+      immutableListFromRdfResourceValues(values, options).map((values) =>
+        values.map((value) => value.concat()),
+      );
+  }
 }
 
 function $mutableSetFromRdfResourceValues<ItemT, ItemSchemaT>(
@@ -33041,7 +33065,7 @@ export namespace MutablePropertiesStruct {
           string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $mutableListFromRdfResourceValues<string, $StringSchema<string>>(
+          $MutableList.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -33175,7 +33199,7 @@ export namespace MutablePropertiesStruct {
       }),
       $type: Right("MutablePropertiesStruct" as const),
       mutableList: $convertToMaybe(
-        $convertToMutableList($identityConversionFunction),
+        $MutableList.convert($identityConversionFunction),
       )(parameters.mutableList, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -33369,7 +33393,7 @@ export namespace MutablePropertiesStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -33482,7 +33506,7 @@ export namespace MutablePropertiesStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -33915,7 +33939,7 @@ export namespace ListsStruct {
           readonly NamedNode[],
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listFromRdfResourceValues<NamedNode, $IriSchema<string>>(
+          $List.fromRdfResourceValues<NamedNode, $IriSchema<string>>(
             $iriFromRdfResourceValues<string>,
           ),
         ),
@@ -33932,7 +33956,7 @@ export namespace ListsStruct {
           readonly string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listFromRdfResourceValues<string, $StringSchema<string>>(
+          $List.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -33951,11 +33975,11 @@ export namespace ListsStruct {
           readonly (readonly string[])[],
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listFromRdfResourceValues<
+          $List.fromRdfResourceValues<
             readonly string[],
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listFromRdfResourceValues<string, $StringSchema<string>>(
+            $List.fromRdfResourceValues<string, $StringSchema<string>>(
               $stringFromRdfResourceValues<string>,
             ),
           ),
@@ -33973,7 +33997,7 @@ export namespace ListsStruct {
           readonly NonClassStruct[],
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listFromRdfResourceValues<NonClassStruct, NonClassStruct.Schema>(
+          $List.fromRdfResourceValues<NonClassStruct, NonClassStruct.Schema>(
             NonClassStruct.fromRdfResourceValues,
           ),
         ),
@@ -34285,7 +34309,7 @@ export namespace ListsStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("ListsStruct" as const),
-      iriList: $convertToMaybe($convertToList($convertToIri))(
+      iriList: $convertToMaybe($List.convert($convertToIri))(
         parameters.iriList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34296,7 +34320,7 @@ export namespace ListsStruct {
           value,
         ),
       ),
-      stringList: $convertToMaybe($convertToList($identityConversionFunction))(
+      stringList: $convertToMaybe($List.convert($identityConversionFunction))(
         parameters.stringList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34308,7 +34332,7 @@ export namespace ListsStruct {
         ),
       ),
       stringListList: $convertToMaybe(
-        $convertToList($convertToList($identityConversionFunction)),
+        $List.convert($List.convert($identityConversionFunction)),
       )(parameters.stringListList, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -34316,7 +34340,7 @@ export namespace ListsStruct {
           $Array.validate($Array.validate($identityValidationFunction)),
         )(ListsStruct.schema.properties.stringListList.type, value),
       ),
-      structList: $convertToMaybe($convertToList($identityConversionFunction))(
+      structList: $convertToMaybe($List.convert($identityConversionFunction))(
         parameters.structList,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -34537,7 +34561,7 @@ export namespace ListsStruct {
           $CollectionFilter<$IriFilter>,
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listSparqlConstructTriples<$IriFilter, $IriSchema<string>>(
+          $List.sparqlConstructTriples<$IriFilter, $IriSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -34555,7 +34579,7 @@ export namespace ListsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -34573,11 +34597,11 @@ export namespace ListsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             ),
           ),
@@ -34596,7 +34620,7 @@ export namespace ListsStruct {
           $CollectionFilter<NonClassStruct.Filter>,
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             NonClassStruct.Filter,
             NonClassStruct.Schema
           >(NonClassStruct.valueSparqlConstructTriples),
@@ -34681,7 +34705,7 @@ export namespace ListsStruct {
           $CollectionFilter<$IriFilter>,
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listSparqlWherePatterns<$IriFilter, $IriSchema<string>>(
+          $List.sparqlWherePatterns<$IriFilter, $IriSchema<string>>(
             $iriSparqlWherePatterns,
           ),
         ),
@@ -34700,7 +34724,7 @@ export namespace ListsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -34719,11 +34743,11 @@ export namespace ListsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+            $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
               $stringSparqlWherePatterns,
             ),
           ),
@@ -34743,7 +34767,7 @@ export namespace ListsStruct {
           $CollectionFilter<NonClassStruct.Filter>,
           $CollectionSchema<NonClassStruct.Schema>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             NonClassStruct.Filter,
             NonClassStruct.Schema
           >(NonClassStruct.valueSparqlWherePatterns),
@@ -35228,7 +35252,7 @@ export namespace ListSetsStruct {
             let memberOutputValuesEither: Either<Error, unknown> | undefined;
             for (let memberI = 0; memberI < 2; memberI++) {
               if (memberI === 0) {
-                memberOutputValuesEither = $listFromRdfResourceValues<
+                memberOutputValuesEither = $List.fromRdfResourceValues<
                   string,
                   $StringSchema<string>
                 >($stringFromRdfResourceValues<string>)(inputValueAsValues, {
@@ -35275,13 +35299,15 @@ export namespace ListSetsStruct {
             switch (memberI) {
               case 0:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$listFromRdfResourceValues<string, $StringSchema<string>>(
-                    $stringFromRdfResourceValues<string>,
-                  )(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["object"].type,
-                  }).unsafeCoerce(),
+                  ...$List
+                    .fromRdfResourceValues<string, $StringSchema<string>>(
+                      $stringFromRdfResourceValues<string>,
+                    )(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["object"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 1:
@@ -35315,11 +35341,11 @@ export namespace ListSetsStruct {
           readonly (readonly string[])[],
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listFromRdfResourceValues<
+          $List.fromRdfResourceValues<
             readonly string[],
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listFromRdfResourceValues<string, $StringSchema<string>>(
+            $List.fromRdfResourceValues<string, $StringSchema<string>>(
               $stringFromRdfResourceValues<string>,
             ),
           ),
@@ -35337,7 +35363,7 @@ export namespace ListSetsStruct {
           readonly string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listFromRdfResourceValues<string, $StringSchema<string>>(
+          $List.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -35619,7 +35645,7 @@ export namespace ListSetsStruct {
         ),
       ),
       listListSet: $convertToArraySet(
-        $convertToList($convertToList($identityConversionFunction)),
+        $List.convert($List.convert($identityConversionFunction)),
       )(parameters.listListSet, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
@@ -35627,7 +35653,7 @@ export namespace ListSetsStruct {
           $Array.validate($Array.validate($identityValidationFunction)),
         )(ListSetsStruct.schema.properties.listListSet.type, value),
       ),
-      listSet: $convertToArraySet($convertToList($identityConversionFunction))(
+      listSet: $convertToArraySet($List.convert($identityConversionFunction))(
         parameters.listSet,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -35883,7 +35909,7 @@ export namespace ListSetsStruct {
           let triples: sparqljs.Triple[] = [];
 
           triples = triples.concat(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             )({
               ...otherParameters,
@@ -35917,11 +35943,11 @@ export namespace ListSetsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlConstructTriples<
+          $List.sparqlConstructTriples<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+            $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
               (_: object) => [],
             ),
           ),
@@ -35940,7 +35966,7 @@ export namespace ListSetsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlConstructTriples<$StringFilter, $StringSchema<string>>(
+          $List.sparqlConstructTriples<$StringFilter, $StringSchema<string>>(
             (_: object) => [],
           ),
         ),
@@ -36045,15 +36071,16 @@ export namespace ListSetsStruct {
           const unionPatterns: sparqljs.GroupPattern[] = [];
 
           unionPatterns.push({
-            patterns: $listSparqlWherePatterns<
-              $StringFilter,
-              $StringSchema<string>
-            >($stringSparqlWherePatterns)({
-              ...otherParameters,
-              filter: filter?.on?.["object"],
-              ignoreRdfType: false,
-              schema: schema.members["object"].type,
-            }).concat(),
+            patterns: $List
+              .sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+                $stringSparqlWherePatterns,
+              )({
+                ...otherParameters,
+                filter: filter?.on?.["object"],
+                ignoreRdfType: false,
+                schema: schema.members["object"].type,
+              })
+              .concat(),
             type: "group",
           });
           unionPatterns.push({
@@ -36083,11 +36110,11 @@ export namespace ListSetsStruct {
           $CollectionFilter<$CollectionFilter<$StringFilter>>,
           $CollectionSchema<$CollectionSchema<$StringSchema<string>>>
         >(
-          $listSparqlWherePatterns<
+          $List.sparqlWherePatterns<
             $CollectionFilter<$StringFilter>,
             $CollectionSchema<$StringSchema<string>>
           >(
-            $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+            $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
               $stringSparqlWherePatterns,
             ),
           ),
@@ -36107,7 +36134,7 @@ export namespace ListSetsStruct {
           $CollectionFilter<$StringFilter>,
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listSparqlWherePatterns<$StringFilter, $StringSchema<string>>(
+          $List.sparqlWherePatterns<$StringFilter, $StringSchema<string>>(
             $stringSparqlWherePatterns,
           ),
         ),
@@ -36129,7 +36156,7 @@ export namespace ListSetsStruct {
       }),
       listDiscriminatedUnionSet: $Array.fromJson(((value, options) => {
         if (value.$type === "object") {
-          return $listFromJsonObject($stringFromJsonString<string>)(value, {
+          return $List.fromJsonObject($stringFromJsonString<string>)(value, {
             ...options,
             schema: {
               itemType: { datatype: $xsd_string, kind: "String" } as const,
@@ -36456,7 +36483,7 @@ export namespace ListSetsStruct {
         listDiscriminatedUnionSet: $Array.toJson(((value) => {
           if (typeof value === "object") {
             return {
-              ...$listToJsonObject($primitiveToJsonValue<string>)(value),
+              ...$List.toJsonObject($primitiveToJsonValue<string>)(value),
               $type: "object",
             };
           }
