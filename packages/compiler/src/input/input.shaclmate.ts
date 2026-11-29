@@ -54,10 +54,9 @@ namespace $Array {
 }
 
 namespace $BigInt {
-  export const convert: $ConversionFunction<
-    bigint | number | string,
-    bigint
-  > = (value) => Either.encase(() => BigInt(value));
+  export const fromJs: $FromJsFunction<bigint | number | string, bigint> = (
+    value,
+  ) => Either.encase(() => BigInt(value));
 }
 
 namespace $BigInt {
@@ -126,15 +125,6 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
   );
 }
 
-type $ConversionFunction<
-  SourceT,
-  TargetT,
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-> = (
-  source: SourceT,
-  options: { defaultNamespace: DefaultNamespaceT | undefined },
-) => Either<Error, TargetT>;
-
 function $convertToIdentifierProperty<
   DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
 >(
@@ -190,28 +180,7 @@ function $convertToIriLiteral<IriT extends string>(
   }
 }
 
-function $convertToList<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  readonly ItemSourceT[],
-  readonly ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) =>
-    Either.sequence(
-      value.map((value) => convertToItem(value, options)),
-    ) as Either<Error, readonly ItemTargetT[]>;
-}
-
-const $convertToLiteral: $ConversionFunction<
+const $convertToLiteral: $FromJsFunction<
   bigint | boolean | Date | number | string | Literal,
   Literal
 > = (value) => {
@@ -230,12 +199,8 @@ function $convertToMaybe<
   ItemSourceT,
   ItemTargetT,
 >(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
+  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+): $FromJsFunction<
   ItemSourceT | Maybe<ItemTargetT> | undefined,
   Maybe<ItemTargetT>,
   DefaultNamespaceT
@@ -261,12 +226,8 @@ function $convertToScalarSet<
   ItemSourceT,
   ItemTargetT,
 >(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
+  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+): $FromJsFunction<
   ItemSourceT | readonly ItemSourceT[] | undefined,
   readonly ItemTargetT[],
   DefaultNamespaceT
@@ -289,9 +250,9 @@ function $convertToScalarSet<
 }
 
 function $convertWithDefaultValue<ItemSourceT, ItemTargetT>(
-  convertToItem: $ConversionFunction<ItemSourceT, ItemTargetT>,
+  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT>,
   defaultValue: ItemSourceT,
-): $ConversionFunction<ItemSourceT | undefined, ItemTargetT> {
+): $FromJsFunction<ItemSourceT | undefined, ItemTargetT> {
   return (value, options) => {
     if (typeof value === "undefined") {
       return convertToItem(defaultValue, options);
@@ -362,6 +323,15 @@ function $floatFromRdfResourceValues<FloatT extends number>(
   );
 }
 
+type $FromJsFunction<
+  SourceT,
+  TargetT,
+  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+> = (
+  source: SourceT,
+  options: { defaultNamespace: DefaultNamespaceT | undefined },
+) => Either<Error, TargetT>;
+
 export type $FromRdfResourceFunction<T> = (
   resource: Resource,
   options?: {
@@ -390,7 +360,7 @@ export type $FromRdfResourceValuesFunction<ValueT, ValueSchemaT> = (
 type $Identifier = BlankNode | NamedNode;
 
 namespace $Identifier {
-  export function convert<
+  export function fromJs<
     DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
     value: $Identifier | (keyof DefaultNamespaceT & string) | undefined,
@@ -428,7 +398,7 @@ namespace $Identifier {
   }
 }
 
-function $identityConversionFunction<T>(
+function $identityFromJsFunction<T>(
   value: T,
   _options: { defaultNamespace: NamespaceBuilder | undefined },
 ): Either<Error, T> {
@@ -478,28 +448,54 @@ interface $IriSchema<IriT extends string = string> {
   readonly kind: "Iri";
 }
 
-function $listFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $CollectionSchema<ItemSchemaT>
-> {
-  return (values, options) =>
-    values
-      .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
-      .chain((valueLists) =>
-        valueLists.chainMap((valueList) =>
-          itemFromRdfResourceValues(
-            Resource.Values.fromArray({
-              focusResource: options.focusResource,
-              propertyPath: options.propertyPath,
-              values: valueList.toArray(),
-            }),
-            { ...options, schema: options.schema.itemType },
+namespace $List {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    readonly ItemSourceT[],
+    readonly ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) =>
+      Either.sequence(
+        value.map((value) => convertToItem(value, options)),
+      ) as Either<Error, readonly ItemTargetT[]>;
+  }
+}
+
+namespace $List {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $CollectionSchema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      values
+        .chainMap((value) => value.toList({ graph: options.graph })) // Resource.Values<Resource.Value> to Resource.Values<Resource.Values>;
+        .chain((valueLists) =>
+          valueLists.chainMap((valueList) =>
+            itemFromRdfResourceValues(
+              Resource.Values.fromArray({
+                focusResource: options.focusResource,
+                propertyPath: options.propertyPath,
+                values: valueList.toArray(),
+              }),
+              { ...options, schema: options.schema.itemType },
+            ),
           ),
-        ),
-      ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
-      .map((valueLists) => valueLists.map((valueList) => valueList.toArray())); // Convert inner Resource.Values to arrays
+        ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
+        .map((valueLists) =>
+          valueLists.map((valueList) => valueList.toArray()),
+        ); // Convert inner Resource.Values to arrays
+  }
 }
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
@@ -1072,7 +1068,7 @@ export namespace ValidationResult {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("ValidationResult" as const),
-      details: $convertToScalarSet($identityConversionFunction)(
+      details: $convertToScalarSet($identityFromJsFunction)(
         parameters.details,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1084,18 +1080,15 @@ export namespace ValidationResult {
         ),
       ),
       focusNode: Either.of(parameters.focusNode),
-      message: $convertToMaybe($identityConversionFunction)(
-        parameters.message,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      message: $convertToMaybe($identityFromJsFunction)(parameters.message, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           ValidationResult.schema.properties.message.type,
           value,
         ),
       ),
-      path: $convertToMaybe($identityConversionFunction)(parameters.path, {
+      path: $convertToMaybe($identityFromJsFunction)(parameters.path, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1112,18 +1105,15 @@ export namespace ValidationResult {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      sourceShape: $convertToMaybe($Identifier.convert)(
-        parameters.sourceShape,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      sourceShape: $convertToMaybe($Identifier.fromJs)(parameters.sourceShape, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           ValidationResult.schema.properties.sourceShape.type,
           value,
         ),
       ),
-      value: $convertToMaybe($identityConversionFunction)(parameters.value, {
+      value: $convertToMaybe($identityFromJsFunction)(parameters.value, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1385,7 +1375,7 @@ export namespace ValidationReport {
       }),
       $type: Right("ValidationReport" as const),
       conforms: Either.of(parameters.conforms),
-      results: $convertToScalarSet($identityConversionFunction)(
+      results: $convertToScalarSet($identityFromJsFunction)(
         parameters.results,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1396,7 +1386,7 @@ export namespace ValidationReport {
           value,
         ),
       ),
-      shapesGraphWellFormed: $convertToMaybe($identityConversionFunction)(
+      shapesGraphWellFormed: $convertToMaybe($identityFromJsFunction)(
         parameters.shapesGraphWellFormed,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1857,7 +1847,7 @@ export namespace PropertyShapeSpecificProperties {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("PropertyShapeSpecificProperties" as const),
-      defaultValue: $convertToMaybe($identityConversionFunction)(
+      defaultValue: $convertToMaybe($identityFromJsFunction)(
         parameters.defaultValue,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1868,7 +1858,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      description: $convertToMaybe($identityConversionFunction)(
+      description: $convertToMaybe($identityFromJsFunction)(
         parameters.description,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1887,7 +1877,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      display: $convertWithDefaultValue($identityConversionFunction, false)(
+      display: $convertWithDefaultValue($identityFromJsFunction, false)(
         parameters.display,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1901,7 +1891,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      groups: $convertToScalarSet($Identifier.convert)(parameters.groups, {
+      groups: $convertToScalarSet($Identifier.fromJs)(parameters.groups, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $Array.validate($identityValidationFunction)(
@@ -1929,7 +1919,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      maxCount: $convertToMaybe($BigInt.convert)(parameters.maxCount, {
+      maxCount: $convertToMaybe($BigInt.fromJs)(parameters.maxCount, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1937,7 +1927,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      minCount: $convertToMaybe($BigInt.convert)(parameters.minCount, {
+      minCount: $convertToMaybe($BigInt.fromJs)(parameters.minCount, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1945,7 +1935,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      name: $convertToMaybe($identityConversionFunction)(parameters.name, {
+      name: $convertToMaybe($identityFromJsFunction)(parameters.name, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1953,7 +1943,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      order: $convertToMaybe($identityConversionFunction)(parameters.order, {
+      order: $convertToMaybe($identityFromJsFunction)(parameters.order, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -1962,7 +1952,7 @@ export namespace PropertyShapeSpecificProperties {
         ),
       ),
       path: Either.of(parameters.path),
-      qualifiedMaxCount: $convertToMaybe($BigInt.convert)(
+      qualifiedMaxCount: $convertToMaybe($BigInt.fromJs)(
         parameters.qualifiedMaxCount,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1974,7 +1964,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      qualifiedMinCount: $convertToMaybe($BigInt.convert)(
+      qualifiedMinCount: $convertToMaybe($BigInt.fromJs)(
         parameters.qualifiedMinCount,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1986,7 +1976,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      qualifiedValueShape: $convertToMaybe($Identifier.convert)(
+      qualifiedValueShape: $convertToMaybe($Identifier.fromJs)(
         parameters.qualifiedValueShape,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -1998,18 +1988,19 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      qualifiedValueShapesDisjoint: $convertToMaybe(
-        $identityConversionFunction,
-      )(parameters.qualifiedValueShapesDisjoint, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
+      qualifiedValueShapesDisjoint: $convertToMaybe($identityFromJsFunction)(
+        parameters.qualifiedValueShapesDisjoint,
+        {
+          defaultNamespace: parameters.$defaultNamespace,
+        },
+      ).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           PropertyShapeSpecificProperties.schema.properties
             .qualifiedValueShapesDisjoint.type,
           value,
         ),
       ),
-      resolve: $convertToMaybe($Identifier.convert)(parameters.resolve, {
+      resolve: $convertToMaybe($Identifier.fromJs)(parameters.resolve, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -2017,7 +2008,7 @@ export namespace PropertyShapeSpecificProperties {
           value,
         ),
       ),
-      uniqueLang: $convertToMaybe($identityConversionFunction)(
+      uniqueLang: $convertToMaybe($identityFromJsFunction)(
         parameters.uniqueLang,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2422,7 +2413,7 @@ export namespace BaseShape {
           readonly $Identifier[],
           $CollectionSchema<$Identifier.Schema>
         >(
-          $listFromRdfResourceValues<$Identifier, $Identifier.Schema>(
+          $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
           ),
         ),
@@ -2530,7 +2521,7 @@ export namespace BaseShape {
           readonly (NamedNode | Literal)[],
           $CollectionSchema<$TermSchema<NamedNode | Literal>>
         >(
-          $listFromRdfResourceValues<
+          $List.fromRdfResourceValues<
             NamedNode | Literal,
             $TermSchema<NamedNode | Literal>
           >($termFromRdfResourceValues<NamedNode | Literal>),
@@ -2574,7 +2565,7 @@ export namespace BaseShape {
           readonly string[],
           $CollectionSchema<$StringSchema<string>>
         >(
-          $listFromRdfResourceValues<string, $StringSchema<string>>(
+          $List.fromRdfResourceValues<string, $StringSchema<string>>(
             $stringFromRdfResourceValues<string>,
           ),
         ),
@@ -2775,7 +2766,7 @@ export namespace BaseShape {
           readonly $Identifier[],
           $CollectionSchema<$Identifier.Schema>
         >(
-          $listFromRdfResourceValues<$Identifier, $Identifier.Schema>(
+          $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
           ),
         ),
@@ -2896,7 +2887,7 @@ export namespace BaseShape {
           readonly $Identifier[],
           $CollectionSchema<$Identifier.Schema>
         >(
-          $listFromRdfResourceValues<$Identifier, $Identifier.Schema>(
+          $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
           ),
         ),
@@ -2918,12 +2909,9 @@ export namespace BaseShape {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("BaseShape" as const),
-      and: $convertToMaybe($convertToList($Identifier.convert))(
-        parameters.and,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      and: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.and, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($Array.validate($identityValidationFunction))(
           BaseShape.schema.properties.and.type,
           value,
@@ -2937,12 +2925,9 @@ export namespace BaseShape {
           value,
         ),
       ),
-      comment: $convertToMaybe($identityConversionFunction)(
-        parameters.comment,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.comment.type,
           value,
@@ -2956,7 +2941,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      deactivated: $convertToMaybe($identityConversionFunction)(
+      deactivated: $convertToMaybe($identityFromJsFunction)(
         parameters.deactivated,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2967,7 +2952,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      flags: $convertToMaybe($identityConversionFunction)(parameters.flags, {
+      flags: $convertToMaybe($identityFromJsFunction)(parameters.flags, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -2975,7 +2960,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      hasValues: $convertToScalarSet($identityConversionFunction)(
+      hasValues: $convertToScalarSet($identityFromJsFunction)(
         parameters.hasValues,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2986,13 +2971,13 @@ export namespace BaseShape {
           value,
         ),
       ),
-      ignore: $convertWithDefaultValue($identityConversionFunction, false)(
+      ignore: $convertWithDefaultValue($identityFromJsFunction, false)(
         parameters.ignore,
         {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      in_: $convertToMaybe($convertToList($identityConversionFunction))(
+      in_: $convertToMaybe($List.fromJs($identityFromJsFunction))(
         parameters.in_,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3003,18 +2988,15 @@ export namespace BaseShape {
           value,
         ),
       ),
-      isDefinedBy: $convertToMaybe($Identifier.convert)(
-        parameters.isDefinedBy,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      isDefinedBy: $convertToMaybe($Identifier.fromJs)(parameters.isDefinedBy, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.isDefinedBy.type,
           value,
         ),
       ),
-      label: $convertToMaybe($identityConversionFunction)(parameters.label, {
+      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -3022,7 +3004,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      languageIn: $convertToMaybe($convertToList($identityConversionFunction))(
+      languageIn: $convertToMaybe($List.fromJs($identityFromJsFunction))(
         parameters.languageIn,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3055,7 +3037,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      maxLength: $convertToMaybe($BigInt.convert)(parameters.maxLength, {
+      maxLength: $convertToMaybe($BigInt.fromJs)(parameters.maxLength, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -3063,12 +3045,9 @@ export namespace BaseShape {
           value,
         ),
       ),
-      message: $convertToMaybe($identityConversionFunction)(
-        parameters.message,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      message: $convertToMaybe($identityFromJsFunction)(parameters.message, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.message.type,
           value,
@@ -3096,7 +3075,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      minLength: $convertToMaybe($BigInt.convert)(parameters.minLength, {
+      minLength: $convertToMaybe($BigInt.fromJs)(parameters.minLength, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -3104,18 +3083,15 @@ export namespace BaseShape {
           value,
         ),
       ),
-      mutable: $convertToMaybe($identityConversionFunction)(
-        parameters.mutable,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      mutable: $convertToMaybe($identityFromJsFunction)(parameters.mutable, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.mutable.type,
           value,
         ),
       ),
-      node: $convertToMaybe($Identifier.convert)(parameters.node, {
+      node: $convertToMaybe($Identifier.fromJs)(parameters.node, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -3140,7 +3116,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      not: $convertToScalarSet($Identifier.convert)(parameters.not, {
+      not: $convertToScalarSet($Identifier.fromJs)(parameters.not, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $Array.validate($identityValidationFunction)(
@@ -3148,7 +3124,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      or: $convertToMaybe($convertToList($Identifier.convert))(parameters.or, {
+      or: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.or, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($Array.validate($identityValidationFunction))(
@@ -3156,12 +3132,9 @@ export namespace BaseShape {
           value,
         ),
       ),
-      pattern: $convertToMaybe($identityConversionFunction)(
-        parameters.pattern,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      pattern: $convertToMaybe($identityFromJsFunction)(parameters.pattern, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.pattern.type,
           value,
@@ -3178,7 +3151,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      shaclmateName: $convertToMaybe($identityConversionFunction)(
+      shaclmateName: $convertToMaybe($identityFromJsFunction)(
         parameters.shaclmateName,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3200,7 +3173,7 @@ export namespace BaseShape {
           value,
         ),
       ),
-      targetNodes: $convertToScalarSet($identityConversionFunction)(
+      targetNodes: $convertToScalarSet($identityFromJsFunction)(
         parameters.targetNodes,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3241,12 +3214,9 @@ export namespace BaseShape {
           value,
         ),
       ),
-      xone: $convertToMaybe($convertToList($Identifier.convert))(
-        parameters.xone,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      xone: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.xone, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($Array.validate($identityValidationFunction))(
           BaseShape.schema.properties.xone.type,
           value,
@@ -3980,7 +3950,7 @@ export namespace NodeShapeSpecificProperties {
           readonly NamedNode[],
           $CollectionSchema<$IriSchema<string>>
         >(
-          $listFromRdfResourceValues<NamedNode, $IriSchema<string>>(
+          $List.fromRdfResourceValues<NamedNode, $IriSchema<string>>(
             $iriFromRdfResourceValues<string>,
           ),
         ),
@@ -4074,7 +4044,7 @@ export namespace NodeShapeSpecificProperties {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("NodeShapeSpecificProperties" as const),
-      closed: $convertToMaybe($identityConversionFunction)(parameters.closed, {
+      closed: $convertToMaybe($identityFromJsFunction)(parameters.closed, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -4082,7 +4052,7 @@ export namespace NodeShapeSpecificProperties {
           value,
         ),
       ),
-      discriminantValue: $convertToMaybe($identityConversionFunction)(
+      discriminantValue: $convertToMaybe($identityFromJsFunction)(
         parameters.discriminantValue,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4093,7 +4063,7 @@ export namespace NodeShapeSpecificProperties {
           value,
         ),
       ),
-      extern: $convertToMaybe($identityConversionFunction)(parameters.extern, {
+      extern: $convertToMaybe($identityFromJsFunction)(parameters.extern, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -4109,7 +4079,7 @@ export namespace NodeShapeSpecificProperties {
           value,
         ),
       ),
-      ignoredProperties: $convertToMaybe($convertToList($convertToIri))(
+      ignoredProperties: $convertToMaybe($List.fromJs($convertToIri))(
         parameters.ignoredProperties,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4120,7 +4090,7 @@ export namespace NodeShapeSpecificProperties {
           value,
         ),
       ),
-      properties: $convertToScalarSet($Identifier.convert)(
+      properties: $convertToScalarSet($Identifier.fromJs)(
         parameters.properties,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4155,7 +4125,7 @@ export namespace NodeShapeSpecificProperties {
           value,
         ),
       ),
-      tsImports: $convertToScalarSet($identityConversionFunction)(
+      tsImports: $convertToScalarSet($identityFromJsFunction)(
         parameters.tsImports,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4706,18 +4676,15 @@ export namespace Service {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Service" as const),
-      comment: $convertToMaybe($identityConversionFunction)(
-        parameters.comment,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.comment.type,
           value,
         ),
       ),
-      label: $convertToMaybe($identityConversionFunction)(parameters.label, {
+      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -4725,7 +4692,7 @@ export namespace Service {
           value,
         ),
       ),
-      name: $convertToMaybe($identityConversionFunction)(parameters.name, {
+      name: $convertToMaybe($identityFromJsFunction)(parameters.name, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -4733,7 +4700,7 @@ export namespace Service {
           value,
         ),
       ),
-      operations: $convertToScalarSet($identityConversionFunction)(
+      operations: $convertToScalarSet($identityFromJsFunction)(
         parameters.operations,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4927,18 +4894,15 @@ export namespace PropertyGroup {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("PropertyGroup" as const),
-      comment: $convertToMaybe($identityConversionFunction)(
-        parameters.comment,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.comment.type,
           value,
         ),
       ),
-      label: $convertToMaybe($identityConversionFunction)(parameters.label, {
+      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -5097,7 +5061,7 @@ export namespace OperationOutputSpecificProperties {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationOutputSpecificProperties" as const),
-      httpBinding: $convertToMaybe($identityConversionFunction)(
+      httpBinding: $convertToMaybe($identityFromJsFunction)(
         parameters.httpBinding,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -5273,7 +5237,7 @@ export namespace OperationOutputHttpBinding {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationOutputHttpBinding" as const),
-      contentType: $convertToMaybe($identityConversionFunction)(
+      contentType: $convertToMaybe($identityFromJsFunction)(
         parameters.contentType,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -5528,7 +5492,7 @@ export namespace OperationInputSpecificProperties {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationInputSpecificProperties" as const),
-      httpBinding: $convertToMaybe($identityConversionFunction)(
+      httpBinding: $convertToMaybe($identityFromJsFunction)(
         parameters.httpBinding,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -5703,7 +5667,7 @@ export namespace OperationInputHttpBinding {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationInputHttpBinding" as const),
-      contentType: $convertToMaybe($identityConversionFunction)(
+      contentType: $convertToMaybe($identityFromJsFunction)(
         parameters.contentType,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -5979,7 +5943,7 @@ export namespace OperationHttpBinding {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationHttpBinding" as const),
-      method: $convertToMaybe($identityConversionFunction)(parameters.method, {
+      method: $convertToMaybe($identityFromJsFunction)(parameters.method, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -5987,7 +5951,7 @@ export namespace OperationHttpBinding {
           value,
         ),
       ),
-      statusCode: $convertToMaybe($identityConversionFunction)(
+      statusCode: $convertToMaybe($identityFromJsFunction)(
         parameters.statusCode,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -6166,7 +6130,7 @@ export namespace OperationErrorSpecificProperties {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("OperationErrorSpecificProperties" as const),
-      httpBinding: $convertToMaybe($identityConversionFunction)(
+      httpBinding: $convertToMaybe($identityFromJsFunction)(
         parameters.httpBinding,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -6657,29 +6621,23 @@ export namespace Operation {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Operation" as const),
-      comment: $convertToMaybe($identityConversionFunction)(
-        parameters.comment,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.comment.type,
           value,
         ),
       ),
-      errors: $convertToScalarSet($identityConversionFunction)(
-        parameters.errors,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      errors: $convertToScalarSet($identityFromJsFunction)(parameters.errors, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $Array.validate($identityValidationFunction)(
           Operation.schema.properties.errors.type,
           value,
         ),
       ),
-      httpBinding: $convertToMaybe($identityConversionFunction)(
+      httpBinding: $convertToMaybe($identityFromJsFunction)(
         parameters.httpBinding,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -6690,7 +6648,7 @@ export namespace Operation {
           value,
         ),
       ),
-      input: $convertToMaybe($identityConversionFunction)(parameters.input, {
+      input: $convertToMaybe($identityFromJsFunction)(parameters.input, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -6698,7 +6656,7 @@ export namespace Operation {
           value,
         ),
       ),
-      label: $convertToMaybe($identityConversionFunction)(parameters.label, {
+      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -6706,7 +6664,7 @@ export namespace Operation {
           value,
         ),
       ),
-      name: $convertToMaybe($identityConversionFunction)(parameters.name, {
+      name: $convertToMaybe($identityFromJsFunction)(parameters.name, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -6714,7 +6672,7 @@ export namespace Operation {
           value,
         ),
       ),
-      output: $convertToMaybe($identityConversionFunction)(parameters.output, {
+      output: $convertToMaybe($identityFromJsFunction)(parameters.output, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -6937,18 +6895,15 @@ export namespace Ontology {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Ontology" as const),
-      comment: $convertToMaybe($identityConversionFunction)(
-        parameters.comment,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.comment.type,
           value,
         ),
       ),
-      label: $convertToMaybe($identityConversionFunction)(parameters.label, {
+      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
