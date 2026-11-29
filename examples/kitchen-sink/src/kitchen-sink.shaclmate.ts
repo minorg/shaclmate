@@ -3001,11 +3001,11 @@ namespace $MutableList {
     ItemSourceT,
     ItemTargetT,
   >(
-    convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
   ): $FromJsFunction<readonly ItemSourceT[], ItemTargetT[], DefaultNamespaceT> {
     return (value, options) =>
       Either.sequence(
-        value.map((value) => convertToItem(value, options)),
+        value.map((value) => itemFromJs(value, options)),
       ) as Either<Error, ItemTargetT[]>;
   }
 }
