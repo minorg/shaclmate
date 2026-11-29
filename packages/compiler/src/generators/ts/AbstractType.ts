@@ -37,7 +37,7 @@ export abstract class AbstractType extends AbstractConstruct {
   protected readonly jsonTypeFactory: AbstractType.JsonTypeFactory;
 
   /**
-   * Function that takes a value of one or more source types to this type and returns Either<Error, ThisType>.
+   * Function that converts a value of one or more source JavaScript types to this type and returns Either<Error, ThisType>.
    *
    * The source types should include this type.
    *

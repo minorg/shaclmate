@@ -13,7 +13,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
 ): Maybe<AbstractType.FromJsFunction> {
   if (this.discriminant.kind === "Typeof") {
     // If the members are discriminated by typeof, they can all be used as source types.
-    // Don't consider the member types' conversion functions, since the source types might overlap.
+    // Don't consider the member types' fromJsFunctions, since the source types might overlap.
     // Only consider the member types' declared type(s) (e.g., type.jsTypes).
     return Maybe.of({
       code: code`${this.reusables.snippets.identityFromJsFunction}`,
@@ -35,7 +35,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
 
     const memberIdentitySourceTypes: AbstractType.FromJsFunction.SourceType[] =
       [];
-    const otherMemberConversionsByTypeof = new Map<
+    const otherMemberFromJsFunctionsByTypeof = new Map<
       Typeof,
       [AbstractType.FromJsFunction.SourceType, AbstractType.FromJsFunction]
     >();
@@ -52,7 +52,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
       memberIdentitySourceTypes.push(memberIdentitySourceType);
 
       if (!memberFromJsFunction) {
-        // Identity conversion
+        // Identity
         continue;
       }
 
@@ -83,7 +83,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
         }
 
         if (
-          otherMemberConversionsByTypeof.has(memberSourceType.jsType.typeof)
+          otherMemberFromJsFunctionsByTypeof.has(memberSourceType.jsType.typeof)
         ) {
           this.logger.debug(
             "%s: member type %s conversion function has a source type with the same non-object typeof as another member type",
@@ -92,7 +92,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
           );
           return Maybe.empty();
         }
-        otherMemberConversionsByTypeof.set(memberSourceType.jsType.typeof, [
+        otherMemberFromJsFunctionsByTypeof.set(memberSourceType.jsType.typeof, [
           memberSourceType,
           memberFromJsFunction,
         ]);
@@ -103,12 +103,14 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
       );
     }
     invariant(memberIdentitySourceTypes.length === this.members.length);
-    if (otherMemberConversionsByTypeof.size === 0) {
+    if (otherMemberFromJsFunctionsByTypeof.size === 0) {
       return Maybe.empty();
     }
-    const otherMemberConversions = [...otherMemberConversionsByTypeof.values()];
+    const otherMemberFromJsFunctions = [
+      ...otherMemberFromJsFunctionsByTypeof.values(),
+    ];
     const sourceTypes = memberIdentitySourceTypes.concat([
-      ...otherMemberConversions.map((_) => _[0]),
+      ...otherMemberFromJsFunctions.map((_) => _[0]),
     ]);
     const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
     return Maybe.of({
@@ -120,7 +122,7 @@ export function AbstractDiscriminatedUnionType_fromJsFunctionExpression<
   switch (typeof value) {
     case "object": return ${this.reusables.imports.Either}.of(value);
     ${joinCode(
-      otherMemberConversions.map(
+      otherMemberFromJsFunctions.map(
         ([otherMemberSourceType, otherMemberFromJsFunction]) =>
           code`case "${otherMemberSourceType.jsType.typeof}": return ${otherMemberFromJsFunction.code}(value, options);`,
       ),
