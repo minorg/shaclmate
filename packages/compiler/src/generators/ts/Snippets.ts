@@ -73,6 +73,9 @@ import { snippets_DefaultValueSchema } from "./_snippets/snippets_DefaultValueSc
 import { snippets_EqualsFunction } from "./_snippets/snippets_EqualsFunction.js";
 import { snippets_EqualsResult } from "./_snippets/snippets_EqualsResult.js";
 import { snippets_FilterFunction } from "./_snippets/snippets_FilterFunction.js";
+import { snippets_Float_fromJsonNumber } from "./_snippets/snippets_Float_fromJsonNumber.js";
+import { snippets_Float_fromJsonObject } from "./_snippets/snippets_Float_fromJsonObject.js";
+import { snippets_Float_fromRdfResourceValues } from "./_snippets/snippets_Float_fromRdfResourceValues.js";
 import { snippets_FocusSparqlConstructTriplesFunction } from "./_snippets/snippets_FocusSparqlConstructTriplesFunction.js";
 import { snippets_FocusSparqlWherePatternsFunction } from "./_snippets/snippets_FocusSparqlWherePatternsFunction.js";
 import { snippets_FromJsFunction } from "./_snippets/snippets_FromJsFunction.js";
@@ -184,9 +187,6 @@ import { snippets_filterMaybe } from "./_snippets/snippets_filterMaybe.js";
 import { snippets_filterNumeric } from "./_snippets/snippets_filterNumeric.js";
 import { snippets_filterString } from "./_snippets/snippets_filterString.js";
 import { snippets_filterTerm } from "./_snippets/snippets_filterTerm.js";
-import { snippets_floatFromJsonNumber } from "./_snippets/snippets_floatFromJsonNumber.js";
-import { snippets_floatFromJsonObject } from "./_snippets/snippets_floatFromJsonObject.js";
-import { snippets_floatFromRdfResourceValues } from "./_snippets/snippets_floatFromRdfResourceValues.js";
 import { snippets_hashMaybe } from "./_snippets/snippets_hashMaybe.js";
 import { snippets_hashNumeric } from "./_snippets/snippets_hashNumeric.js";
 import { snippets_hashString } from "./_snippets/snippets_hashString.js";
@@ -628,6 +628,21 @@ export class Snippets {
   @Memoize()
   get FilterFunction(): Snippet {
     return this.snippet(snippets_FilterFunction);
+  }
+
+  @Memoize()
+  get Float_fromJsonNumber(): Snippet {
+    return this.snippet(snippets_Float_fromJsonNumber);
+  }
+
+  @Memoize()
+  get Float_fromJsonObject(): Snippet {
+    return this.snippet(snippets_Float_fromJsonObject);
+  }
+
+  @Memoize()
+  get Float_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_Float_fromRdfResourceValues);
   }
 
   @Memoize()
@@ -1183,21 +1198,6 @@ export class Snippets {
   @Memoize()
   get filterTerm(): Snippet {
     return this.snippet(snippets_filterTerm);
-  }
-
-  @Memoize()
-  get floatFromJsonNumber(): Snippet {
-    return this.snippet(snippets_floatFromJsonNumber);
-  }
-
-  @Memoize()
-  get floatFromJsonObject(): Snippet {
-    return this.snippet(snippets_floatFromJsonObject);
-  }
-
-  @Memoize()
-  get floatFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_floatFromRdfResourceValues);
   }
 
   @Memoize()

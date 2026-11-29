@@ -1591,42 +1591,48 @@ function $filterTerm<TermT extends BlankNode | Literal | NamedNode>(
   return true;
 }
 
-function $floatFromJsonNumber<FloatT extends number>(
-  jsonNumber: FloatT,
-  _options: Parameters<
-    $FromJsonFunction<FloatT, FloatT, $NumericSchema<FloatT>>
-  >[1],
-): Either<Error, FloatT> {
-  return Either.of(jsonNumber);
+namespace $Float {
+  export function fromJsonNumber<FloatT extends number>(
+    jsonNumber: FloatT,
+    _options: Parameters<
+      $FromJsonFunction<FloatT, FloatT, $NumericSchema<FloatT>>
+    >[1],
+  ): Either<Error, FloatT> {
+    return Either.of(jsonNumber);
+  }
 }
 
-function $floatFromJsonObject<FloatT extends number>(
-  jsonObject: $TypedLiteralJsonObject,
-  options: Parameters<
-    $FromJsonFunction<$TypedLiteralJsonObject, FloatT, $NumericSchema<FloatT>>
-  >[1],
-): Either<Error, FloatT> {
-  const { schema } = options;
-  return $literalFromJsonObject(jsonObject)
-    .chain(LiteralDecoder.decodeFloatLiteral)
-    .chain((value) =>
-      $constrainPrimitive<FloatT, number>(value, schema.in),
-    ) as Either<Error, FloatT>;
+namespace $Float {
+  export function fromJsonObject<FloatT extends number>(
+    jsonObject: $TypedLiteralJsonObject,
+    options: Parameters<
+      $FromJsonFunction<$TypedLiteralJsonObject, FloatT, $NumericSchema<FloatT>>
+    >[1],
+  ): Either<Error, FloatT> {
+    const { schema } = options;
+    return $literalFromJsonObject(jsonObject)
+      .chain(LiteralDecoder.decodeFloatLiteral)
+      .chain((value) =>
+        $constrainPrimitive<FloatT, number>(value, schema.in),
+      ) as Either<Error, FloatT>;
+  }
 }
 
-function $floatFromRdfResourceValues<FloatT extends number>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
-  >[1],
-): Either<Error, Resource.Values<FloatT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toFloat(options.schema.in)
-        : (value.toFloat() as Either<Error, FloatT>),
-    ),
-  );
+namespace $Float {
+  export function fromRdfResourceValues<FloatT extends number>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
+    >[1],
+  ): Either<Error, Resource.Values<FloatT>> {
+    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toFloat(options.schema.in)
+          : (value.toFloat() as Either<Error, FloatT>),
+      ),
+    );
+  }
 }
 
 type $FocusSparqlConstructTriplesFunction<FilterT> = (parameters: {
@@ -2396,7 +2402,7 @@ namespace $List {
     ItemSourceT,
     ItemTargetT,
   >(
-    convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
   ): $FromJsFunction<
     readonly ItemSourceT[],
     readonly ItemTargetT[],
@@ -2404,7 +2410,7 @@ namespace $List {
   > {
     return (value, options) =>
       Either.sequence(
-        value.map((value) => convertToItem(value, options)),
+        value.map((value) => itemFromJs(value, options)),
       ) as Either<Error, readonly ItemTargetT[]>;
   }
 }
@@ -11723,7 +11729,7 @@ export namespace TermsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       identifierTerm: $shaclPropertyFromRdf<
         Maybe<$Identifier>,
@@ -12768,7 +12774,7 @@ export namespace TermsStruct {
           schema: TermsStruct.schema.properties.dateTimeTerm.type,
         },
       ),
-      doubleTerm: $maybeFromJsonValue($floatFromJsonNumber<number>)(
+      doubleTerm: $maybeFromJsonValue($Float.fromJsonNumber<number>)(
         jsonObject["doubleTerm"],
         {
           ...options,
@@ -26764,7 +26770,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       floatNumeric: $shaclPropertyFromRdf<
         Maybe<number>,
@@ -26777,7 +26783,7 @@ export namespace NumericsStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       integerNumeric: $shaclPropertyFromRdf<
         Maybe<bigint>,
@@ -28262,14 +28268,14 @@ export namespace NumericsStruct {
           schema: NumericsStruct.schema.properties.decimalNumeric.type,
         },
       ),
-      doubleNumeric: $maybeFromJsonValue($floatFromJsonNumber<number>)(
+      doubleNumeric: $maybeFromJsonValue($Float.fromJsonNumber<number>)(
         jsonObject["doubleNumeric"],
         {
           ...options,
           schema: NumericsStruct.schema.properties.doubleNumeric.type,
         },
       ),
-      floatNumeric: $maybeFromJsonValue($floatFromJsonNumber<number>)(
+      floatNumeric: $maybeFromJsonValue($Float.fromJsonNumber<number>)(
         jsonObject["floatNumeric"],
         {
           ...options,
@@ -45861,7 +45867,7 @@ export namespace InPropertiesStruct {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           1 | 2,
           $NumericSchema<1 | 2>
-        >($floatFromRdfResourceValues<1 | 2>),
+        >($Float.fromRdfResourceValues<1 | 2>),
       }),
       inIntegers: $shaclPropertyFromRdf<
         Maybe<1n | 2n>,
@@ -46531,7 +46537,7 @@ export namespace InPropertiesStruct {
           schema: InPropertiesStruct.schema.properties.inDateTimes.type,
         },
       ),
-      inDoubles: $maybeFromJsonValue($floatFromJsonNumber<1 | 2>)(
+      inDoubles: $maybeFromJsonValue($Float.fromJsonNumber<1 | 2>)(
         jsonObject["inDoubles"],
         {
           ...options,
@@ -52173,7 +52179,7 @@ export namespace DefaultValuesStruct {
         typeFromRdfResourceValues: $defaultValueFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       stringDefaultValue: $shaclPropertyFromRdf<
         string,
@@ -52788,7 +52794,7 @@ export namespace DefaultValuesStruct {
           DefaultValuesStruct.schema.properties.falseBooleanDefaultValue.type,
       }),
       numberDefaultValue: $defaultValueFromJsonValue(
-        $floatFromJsonNumber<number>,
+        $Float.fromJsonNumber<number>,
       )(jsonObject["numberDefaultValue"], {
         ...options,
         schema: DefaultValuesStruct.schema.properties.numberDefaultValue.type,
@@ -54632,7 +54638,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $floatFromRdfResourceValues<number>(
+                memberOutputValuesEither = $Float.fromRdfResourceValues<number>(
                   inputValueAsValues,
                   {
                     ...options,
@@ -54705,14 +54711,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$floatFromRdfResourceValues<number>(
-                    memberInputValues[memberI],
-                    {
+                  ...$Float
+                    .fromRdfResourceValues<number>(memberInputValues[memberI], {
                       ...options,
                       ignoreRdfType: false,
                       schema: options.schema.members["number"].type,
-                    },
-                  ).unsafeCoerce(),
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
               case 2:
@@ -57591,7 +57596,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }) as Either<Error, boolean | number | bigint | string>;
         }
         if (value.$type === "number") {
-          return $floatFromJsonObject<number>(value, {
+          return $Float.fromJsonObject<number>(value, {
             ...options,
             schema: { datatype: $xsd_double, kind: "Float" } as const,
           }) as Either<Error, boolean | number | bigint | string>;
