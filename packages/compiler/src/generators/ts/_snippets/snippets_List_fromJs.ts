@@ -10,8 +10,8 @@ export const snippets_List_fromJs: SnippetFactory = ({
     `${syntheticNamePrefix}List.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}List {
-  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<readonly ItemSourceT[], readonly ItemTargetT[], DefaultNamespaceT> {
-    return (value, options) => ${imports.Either}.sequence(value.map(value => convertToItem(value, options))) as ${imports.Either}<Error, readonly ItemTargetT[]>;
+  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(itemFromJs: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<readonly ItemSourceT[], readonly ItemTargetT[], DefaultNamespaceT> {
+    return (value, options) => ${imports.Either}.sequence(value.map(value => itemFromJs(value, options))) as ${imports.Either}<Error, readonly ItemTargetT[]>;
   }
 }`,
   );

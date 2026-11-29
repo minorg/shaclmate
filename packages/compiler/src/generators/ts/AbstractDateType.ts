@@ -11,7 +11,7 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
   protected abstract readonly jsonStringFormat: "date" | "datetime";
 
   /**
-   * Date has no conversion function to avoid source type overlap with other types (e.g., string).
+   * Date has no fromJsFunction to avoid source type overlap with other types (e.g., string).
    */
   override readonly fromJsFunction: Maybe<AbstractTypedLiteralType.FromJsFunction> =
     Maybe.empty();
