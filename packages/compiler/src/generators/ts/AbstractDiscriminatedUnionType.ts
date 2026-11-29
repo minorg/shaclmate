@@ -209,7 +209,7 @@ export abstract class AbstractDiscriminatedUnionType<
     return this.name
       .map((name) =>
         Maybe.of({
-          code: code`${name}.convert`,
+          code: code`${name}.fromJs`,
           sourceTypes: this.conversionFunctionExpression.extract()!.sourceTypes,
         }),
       )
@@ -392,8 +392,8 @@ export abstract class AbstractDiscriminatedUnionType<
     };
 
     this.conversionFunctionExpression.ifJust((fromJsFunction) => {
-      staticModuleDeclarations["convert"] =
-        code`export const convert = ${fromJsFunction.code};`;
+      staticModuleDeclarations["fromJs"] =
+        code`export const fromJs = ${fromJsFunction.code};`;
     });
 
     return staticModuleDeclarations;

@@ -7,10 +7,10 @@ export const snippets_MutableList_convert: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}MutableList.convert`,
+    `${syntheticNamePrefix}MutableList.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}MutableList {
-  export function convert<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<readonly ItemSourceT[], ItemTargetT[], DefaultNamespaceT> {
+  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<readonly ItemSourceT[], ItemTargetT[], DefaultNamespaceT> {
     return (value, options) => ${imports.Either}.sequence(value.map(value => convertToItem(value, options))) as ${imports.Either}<Error, ItemTargetT[]>;
   }
 }`,

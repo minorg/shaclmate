@@ -7,10 +7,10 @@ export const snippets_BlankNode_convert: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}BlankNode.convert`,
+    `${syntheticNamePrefix}BlankNode.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}BlankNode {
-  export const convert: ${snippets.FromJsFunction}<${imports.BlankNode} | undefined, ${imports.BlankNode}> = (value) => {
+  export const fromJs: ${snippets.FromJsFunction}<${imports.BlankNode} | undefined, ${imports.BlankNode}> = (value) => {
     switch (typeof value) {
       case "object":
         return ${imports.Either}.of(value);

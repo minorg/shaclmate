@@ -7,10 +7,10 @@ export const snippets_Identifier_convert: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}Identifier.convert`,
+    `${syntheticNamePrefix}Identifier.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}Identifier {
-  export function convert<DefaultNamespaceT extends ${imports.NamespaceBuilder} = ${imports.NamespaceBuilder}>(value: ${snippets.Identifier} | (keyof DefaultNamespaceT & string) | undefined, { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined }): ${imports.Either}<Error, ${snippets.Identifier}> {
+  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder} = ${imports.NamespaceBuilder}>(value: ${snippets.Identifier} | (keyof DefaultNamespaceT & string) | undefined, { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined }): ${imports.Either}<Error, ${snippets.Identifier}> {
     switch (typeof value) {
       case "object":
         return ${imports.Either}.of(value);

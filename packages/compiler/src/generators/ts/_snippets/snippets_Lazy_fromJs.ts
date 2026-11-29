@@ -7,10 +7,10 @@ export const snippets_Lazy_convert: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}Lazy.convert`,
+    `${syntheticNamePrefix}Lazy.fromJs`,
     code`\
 export namespace ${syntheticNamePrefix}Lazy {
-  export function convert<PartialT, ResolvedT>(
+  export function fromJs<PartialT, ResolvedT>(
     resolvedToPartial: (resolved: ResolvedT) => PartialT
   ): ${snippets.FromJsFunction}<${snippets.Lazy}<PartialT, ResolvedT> | ResolvedT, ${snippets.Lazy}<PartialT, ResolvedT>> {
     return (value) => {
