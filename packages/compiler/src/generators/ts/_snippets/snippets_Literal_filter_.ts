@@ -10,6 +10,7 @@ export const snippets_Literal_filter_: SnippetFactory = ({
     `${syntheticNamePrefix}Literal.filter`,
     code`\
 namespace ${syntheticNamePrefix}Literal {
-  export const filter: ${snippets.FilterFunction}<${snippets.Literal_Filter}, ${imports.Literal}> = ${snippets.Term_filter_};
+  export const filter: ${snippets.FilterFunction}<${snippets.Literal_Filter}, ${imports.Literal}> = (filter, value) => 
+    ${snippets.Term_filter_}(filter, value);
 }`,
   );

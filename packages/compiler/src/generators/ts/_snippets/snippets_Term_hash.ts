@@ -6,7 +6,7 @@ export const snippets_Term_hash: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}Term_hash`,
+    `${syntheticNamePrefix}Term.hash`,
     code`\
 namespace ${syntheticNamePrefix}Term {    
   export const hash: ${snippets.HashFunction}<${snippets.Term}> = (hasher, value) => {

@@ -317,9 +317,11 @@ namespace $BigDecimal {
     BigDecimal,
     $NumericSchema<BigDecimal>
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toBigDecimal(options.schema.in)),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) => value.toBigDecimal(options.schema.in)),
+      );
 }
 
 namespace $BigDecimal {
@@ -521,13 +523,15 @@ namespace $BigInt {
       $FromRdfResourceValuesFunction<BigIntT, $NumericSchema<BigIntT>>
     >[1],
   ): Either<Error, Resource.Values<BigIntT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toBigInt(options.schema.in)
-          : (value.toBigInt() as Either<Error, BigIntT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toBigInt(options.schema.in)
+            : (value.toBigInt() as Either<Error, BigIntT>),
+        ),
+      );
   }
 }
 
@@ -696,13 +700,15 @@ namespace $Boolean {
       $FromRdfResourceValuesFunction<BooleanT, $Boolean.Schema<BooleanT>>
     >[1],
   ): Either<Error, Resource.Values<BooleanT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toBoolean(options.schema.in)
-          : (value.toBoolean() as Either<Error, BooleanT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toBoolean(options.schema.in)
+            : (value.toBoolean() as Either<Error, BooleanT>),
+        ),
+      );
   }
 }
 
@@ -740,7 +746,7 @@ namespace $Boolean {
       }
     }
 
-    return $termSchemaSparqlPatterns({
+    return $Term.Schema.sparqlPatterns({
       ...otherParameters,
       filterPatterns,
       valueVariable,
@@ -1096,11 +1102,13 @@ namespace $Date {
     Date,
     $Date.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in ? value.toDate(options.schema.in) : value.toDate(),
-      ),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in ? value.toDate(options.schema.in) : value.toDate(),
+        ),
+      );
 }
 
 namespace $Date {
@@ -1225,7 +1233,7 @@ namespace $Date {
       }
     }
 
-    return $termSchemaSparqlPatterns({
+    return $Term.Schema.sparqlPatterns({
       ...otherParameters,
       filterPatterns,
       schema,
@@ -1270,13 +1278,15 @@ namespace $DateTime {
     Date,
     $Date.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toDateTime(options.schema.in)
-          : value.toDateTime(),
-      ),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toDateTime(options.schema.in)
+            : value.toDateTime(),
+        ),
+      );
 }
 
 namespace $DateTime {
@@ -1538,45 +1548,6 @@ const $filterString: $FilterFunction<$StringFilter, string> = (
   return true;
 };
 
-function $filterTerm<TermT extends BlankNode | Literal | NamedNode>(
-  filter: $TermFilter<TermT>,
-  value: BlankNode | Literal | NamedNode,
-): boolean {
-  if (
-    filter.datatypeIn !== undefined &&
-    (value.termType !== "Literal" ||
-      !filter.datatypeIn.some((inDatatype) =>
-        inDatatype.equals(value.datatype),
-      ))
-  ) {
-    return false;
-  }
-
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inTerm) => inTerm.equals(value))
-  ) {
-    return false;
-  }
-
-  if (
-    filter.languageIn !== undefined &&
-    (value.termType !== "Literal" ||
-      !filter.languageIn.some((inLanguage) => inLanguage === value.language))
-  ) {
-    return false;
-  }
-
-  if (
-    filter.typeIn !== undefined &&
-    !filter.typeIn.some((inType) => inType === value.termType)
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
 namespace $Float {
   export function fromJsonNumber<FloatT extends number>(
     jsonNumber: FloatT,
@@ -1612,13 +1583,15 @@ namespace $Float {
       $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
     >[1],
   ): Either<Error, Resource.Values<FloatT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toFloat(options.schema.in)
-          : (value.toFloat() as Either<Error, FloatT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toFloat(options.schema.in)
+            : (value.toFloat() as Either<Error, FloatT>),
+        ),
+      );
   }
 }
 
@@ -1719,18 +1692,6 @@ const $hashString: $HashFunction<string> = (hasher, value) => {
   hasher.update(value);
 };
 
-const $hashTerm: $HashFunction<BlankNode | Literal | NamedNode> = (
-  hasher,
-  value,
-) => {
-  hasher.update(value.termType);
-  hasher.update(value.value);
-  if (value.termType === "Literal") {
-    hasher.update(value.datatype.value);
-    hasher.update(value.language);
-  }
-};
-
 type $Identifier = BlankNode | NamedNode;
 
 namespace $Identifier {
@@ -1806,9 +1767,9 @@ namespace $Identifier {
     $Identifier,
     $Identifier.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toIdentifier()),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) => values.chainMap((value) => value.toIdentifier()));
 }
 
 namespace $Identifier {
@@ -1944,13 +1905,15 @@ namespace $Int {
       $FromRdfResourceValuesFunction<IntT, $NumericSchema<IntT>>
     >[1],
   ): Either<Error, Resource.Values<IntT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toInt(options.schema.in)
-          : (value.toInt() as Either<Error, IntT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toInt(options.schema.in)
+            : (value.toInt() as Either<Error, IntT>),
+        ),
+      );
   }
 }
 
@@ -1980,13 +1943,15 @@ function $iriFromRdfResourceValues<IriT extends string = string>(
     $FromRdfResourceValuesFunction<NamedNode<IriT>, $IriSchema<IriT>>
   >[1],
 ): Either<Error, Resource.Values<NamedNode<IriT>>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toIri(options.schema.in)
-        : (value.toIri() as Either<Error, NamedNode<IriT>>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toIri(options.schema.in)
+          : (value.toIri() as Either<Error, NamedNode<IriT>>),
+      ),
+    );
 }
 
 function $iriLiteralFromJsonString<IriT extends string>(
@@ -2014,7 +1979,7 @@ const $iriSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
     );
   }
 
-  return $termSchemaSparqlPatterns({
+  return $Term.Schema.sparqlPatterns({
     ...otherParameters,
     filterPatterns,
     valueVariable,
@@ -2067,9 +2032,11 @@ namespace $LangString {
     Literal,
     $LangString.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toLangString(options.schema.in)),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) => value.toLangString(options.schema.in)),
+      );
 }
 
 namespace $LangString {
@@ -2098,7 +2065,7 @@ namespace $LangString {
     $LangString.Schema
   > = (parameters) =>
     $Literal.Schema.sparqlPatterns({
-      filterPatterns: $termFilterSparqlPatterns(parameters),
+      filterPatterns: $Term.Filter.sparqlPatterns(parameters),
       ...parameters,
     });
 }
@@ -2677,11 +2644,14 @@ namespace $List {
 }
 
 namespace $Literal {
-  export const filter: $FilterFunction<$Literal.Filter, Literal> = $filterTerm;
+  export const filter: $FilterFunction<$Literal.Filter, Literal> = (
+    filter,
+    value,
+  ) => $Term.filter(filter, value);
 }
 
 namespace $Literal {
-  export type Filter = Omit<$TermFilter<Literal>, "typeIn">;
+  export type Filter = Omit<$Term.Filter<Literal>, "typeIn">;
 }
 
 namespace $Literal {
@@ -2723,9 +2693,11 @@ namespace $Literal {
     Literal,
     $Literal.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toLiteral(options.schema.in)),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) => value.toLiteral(options.schema.in)),
+      );
 }
 
 namespace $Literal {
@@ -2834,7 +2806,7 @@ namespace $Literal {
     $Literal.Schema
   > = (parameters) =>
     $Literal.Schema.sparqlPatterns({
-      filterPatterns: $termFilterSparqlPatterns(parameters),
+      filterPatterns: $Term.Filter.sparqlPatterns(parameters),
       ...parameters,
     });
 }
@@ -3287,7 +3259,7 @@ function $numericSparqlWherePatterns<NumericT extends bigint | number>({
     }
   }
 
-  return $termSchemaSparqlPatterns({
+  return $Term.Schema.sparqlPatterns({
     ...otherParameters,
     filterPatterns,
     valueVariable,
@@ -4093,13 +4065,15 @@ function $stringFromRdfResourceValues<StringT extends string>(
     $FromRdfResourceValuesFunction<StringT, $StringSchema<StringT>>
   >[1],
 ): Either<Error, Resource.Values<StringT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toString(options.schema.in)
-        : (value.toString() as Either<Error, StringT>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toString(options.schema.in)
+          : (value.toString() as Either<Error, StringT>),
+      ),
+    );
 }
 
 interface $StringSchema<StringT extends string> {
@@ -4165,365 +4139,457 @@ const $stringSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
   });
 };
 
-interface $TermFilter<TermT extends BlankNode | Literal | NamedNode> {
-  readonly datatypeIn?: readonly NamedNode[];
-  readonly in?: readonly Exclude<TermT, BlankNode>[];
-  readonly languageIn?: readonly string[];
-  readonly typeIn?: readonly TermT["termType"][];
+type $Term = BlankNode | Literal | NamedNode;
+
+namespace $Term {
+  export function filter<TermT extends $Term>(
+    filter: $Term.Filter<TermT>,
+    value: $Term,
+  ): boolean {
+    if (
+      filter.datatypeIn !== undefined &&
+      (value.termType !== "Literal" ||
+        !filter.datatypeIn.some((inDatatype) =>
+          inDatatype.equals(value.datatype),
+        ))
+    ) {
+      return false;
+    }
+
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inTerm) => inTerm.equals(value))
+    ) {
+      return false;
+    }
+
+    if (
+      filter.languageIn !== undefined &&
+      (value.termType !== "Literal" ||
+        !filter.languageIn.some((inLanguage) => inLanguage === value.language))
+    ) {
+      return false;
+    }
+
+    if (
+      filter.typeIn !== undefined &&
+      !filter.typeIn.some((inType) => inType === value.termType)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
 }
 
-function $termFilterSparqlPatterns({
-  filter,
-  valueVariable,
-}: {
-  filter?: $TermFilter<BlankNode | Literal | NamedNode>;
-  valueVariable: Variable;
-}): readonly $SparqlFilterPattern[] {
-  if (!filter) {
-    return [];
+namespace $Term {
+  export interface Filter<TermT extends $Term> {
+    readonly datatypeIn?: readonly NamedNode[];
+    readonly in?: readonly Exclude<TermT, BlankNode>[];
+    readonly languageIn?: readonly string[];
+    readonly typeIn?: readonly TermT["termType"][];
   }
+}
 
-  const filterPatterns: $SparqlFilterPattern[] = [];
+namespace $Term {
+  export namespace Filter {
+    export function sparqlPatterns({
+      filter,
+      valueVariable,
+    }: {
+      filter?: $Term.Filter<$Term>;
+      valueVariable: Variable;
+    }): readonly $SparqlFilterPattern[] {
+      if (!filter) {
+        return [];
+      }
 
-  if (filter.datatypeIn !== undefined && filter.datatypeIn.length > 0) {
-    filterPatterns.push({
-      expression: {
-        type: "operation",
-        operator: "in",
-        args: [
-          { args: [valueVariable], operator: "datatype", type: "operation" },
-          filter.datatypeIn.concat(),
-        ],
-      },
-      lift: true,
-      type: "filter",
-    });
-  }
+      const filterPatterns: $SparqlFilterPattern[] = [];
 
-  if (filter.in !== undefined && filter.in.length > 0) {
-    filterPatterns.push(
-      $sparqlValueInPattern({ lift: true, valueVariable, valueIn: filter.in }),
-    );
-  }
-
-  if (filter.languageIn !== undefined && filter.languageIn.length > 0) {
-    filterPatterns.push({
-      expression: {
-        type: "operation",
-        operator: "in",
-        args: [
-          { args: [valueVariable], operator: "lang", type: "operation" },
-          filter.languageIn.map((value) => dataFactory.literal(value)),
-        ],
-      },
-      lift: true,
-      type: "filter",
-    });
-  }
-
-  if (filter.typeIn !== undefined) {
-    const typeInExpressions = filter.typeIn
-      .map((inType) => {
-        switch (inType) {
-          case "BlankNode":
-            return "isBlank";
-          case "Literal":
-            return "isLiteral";
-          case "NamedNode":
-            return "isIRI";
-          default:
-            inType satisfies never;
-            throw new RangeError(inType);
-        }
-      })
-      .map((operator) => ({
-        type: "operation" as const,
-        operator,
-        args: [valueVariable],
-      }));
-
-    switch (typeInExpressions.length) {
-      case 0:
-        break;
-      case 1:
-        filterPatterns.push({
-          expression: typeInExpressions[0],
-          lift: true,
-          type: "filter",
-        });
-        break;
-      default:
+      if (filter.datatypeIn !== undefined && filter.datatypeIn.length > 0) {
         filterPatterns.push({
           expression: {
             type: "operation",
-            operator: "||",
-            args: typeInExpressions,
+            operator: "in",
+            args: [
+              {
+                args: [valueVariable],
+                operator: "datatype",
+                type: "operation",
+              },
+              filter.datatypeIn.concat(),
+            ],
           },
           lift: true,
           type: "filter",
         });
+      }
+
+      if (filter.in !== undefined && filter.in.length > 0) {
+        filterPatterns.push(
+          $sparqlValueInPattern({
+            lift: true,
+            valueVariable,
+            valueIn: filter.in,
+          }),
+        );
+      }
+
+      if (filter.languageIn !== undefined && filter.languageIn.length > 0) {
+        filterPatterns.push({
+          expression: {
+            type: "operation",
+            operator: "in",
+            args: [
+              { args: [valueVariable], operator: "lang", type: "operation" },
+              filter.languageIn.map((value) => dataFactory.literal(value)),
+            ],
+          },
+          lift: true,
+          type: "filter",
+        });
+      }
+
+      if (filter.typeIn !== undefined) {
+        const typeInExpressions = filter.typeIn
+          .map((inType) => {
+            switch (inType) {
+              case "BlankNode":
+                return "isBlank";
+              case "Literal":
+                return "isLiteral";
+              case "NamedNode":
+                return "isIRI";
+              default:
+                inType satisfies never;
+                throw new RangeError(inType);
+            }
+          })
+          .map((operator) => ({
+            type: "operation" as const,
+            operator,
+            args: [valueVariable],
+          }));
+
+        switch (typeInExpressions.length) {
+          case 0:
+            break;
+          case 1:
+            filterPatterns.push({
+              expression: typeInExpressions[0],
+              lift: true,
+              type: "filter",
+            });
+            break;
+          default:
+            filterPatterns.push({
+              expression: {
+                type: "operation",
+                operator: "||",
+                args: typeInExpressions,
+              },
+              lift: true,
+              type: "filter",
+            });
+        }
+      }
+
+      return filterPatterns;
     }
   }
-
-  return filterPatterns;
 }
 
-function $termFromJsonObject<TermT extends BlankNode | Literal | NamedNode>(
-  jsonObject: $TermJsonObject,
-  options: Parameters<
-    $FromJsonFunction<$TermJsonObject, TermT, $TermSchema<TermT>>
-  >[1],
-): Either<Error, TermT> {
-  const { schema } = options;
+namespace $Term {
+  export function fromJsonObject<TermT extends $Term>(
+    jsonObject: $Term.JsonObject,
+    options: Parameters<
+      $FromJsonFunction<$Term.JsonObject, TermT, $Term.Schema<TermT>>
+    >[1],
+  ): Either<Error, TermT> {
+    const { schema } = options;
 
-  for (const termType of schema.types) {
-    switch (termType) {
-      case "BlankNode": {
-        if ("@id" in jsonObject && jsonObject["@id"].startsWith("_:")) {
-          return $BlankNode.fromJsonObject(jsonObject) as Either<Error, TermT>;
+    for (const termType of schema.types) {
+      switch (termType) {
+        case "BlankNode": {
+          if ("@id" in jsonObject && jsonObject["@id"].startsWith("_:")) {
+            return $BlankNode.fromJsonObject(jsonObject) as Either<
+              Error,
+              TermT
+            >;
+          }
+          break;
         }
-        break;
-      }
-      case "Literal": {
-        if ("@value" in jsonObject) {
-          return $Literal.fromJsonObject(jsonObject) as Either<Error, TermT>;
+        case "Literal": {
+          if ("@value" in jsonObject) {
+            return $Literal.fromJsonObject(jsonObject) as Either<Error, TermT>;
+          }
+          break;
         }
-        break;
-      }
-      case "NamedNode": {
-        if ("@id" in jsonObject && !jsonObject["@id"].startsWith("_:")) {
-          return $iriFromJsonObject(jsonObject, {
-            ...options,
-            schema: { kind: "Iri" },
-          }) as Either<Error, TermT>;
+        case "NamedNode": {
+          if ("@id" in jsonObject && !jsonObject["@id"].startsWith("_:")) {
+            return $iriFromJsonObject(jsonObject, {
+              ...options,
+              schema: { kind: "Iri" },
+            }) as Either<Error, TermT>;
+          }
+          break;
         }
-        break;
       }
     }
-  }
 
-  return Left(new Error("unable to deserialize term from JSON"));
+    return Left(new Error("unable to deserialize term from JSON"));
+  }
 }
 
-function $termFromRdfResourceValues<
-  TermT extends BlankNode | Literal | NamedNode,
->(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<TermT, $TermSchema<TermT>>
-  >[1],
-): Either<Error, Resource.Values<TermT>> {
-  const { focusResource, propertyPath, schema } = options;
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      value.toTerm().chain((term) => {
-        if (
-          schema.in &&
-          schema.in.length > 0 &&
-          !schema.in.some((in_) => in_.equals(term))
-        ) {
-          return Left(
-            new Resource.MistypedValueError({
-              actualValue: term,
-              expectedValueType: "Term in",
-              focusResource,
-              propertyPath,
-            }),
-          );
-        }
-
-        if (!schema.types.some((type) => term.termType === type)) {
-          return Left(
-            new Resource.MistypedValueError({
-              actualValue: term,
-              expectedValueType: "BlankNode | Literal | NamedNode",
-              focusResource,
-              propertyPath,
-            }),
-          );
-        }
-
-        return Right(term as TermT);
-      }),
-    ),
-  );
-}
-
-type $TermJsonObject = $Identifier.JsonObject | $Literal.JsonObject;
-
-namespace $TermJsonObject {
-  export const schema = z.union([
-    $Identifier.JsonObject.schema,
-    $Literal.JsonObject.schema,
-  ]);
-}
-
-const $termJsonValueSchema = z
-  .union([z.boolean(), z.number(), $TermJsonObject.schema, z.string()])
-  .transform((v): $TermJsonObject => {
-    if (typeof v === "object") {
-      return v;
-    }
-
-    switch (typeof v) {
-      case "boolean":
-      case "number": {
-        const literal = $literalFactory.primitive(v);
-        return { "@type": literal.datatype.value, "@value": literal.value };
-      }
-      case "string": {
-        if (validateAbsoluteIri(v).isRight()) {
-          return { "@id": v };
-        }
-        // Otherwise assume the string is a literal
-        return { "@value": v };
-      }
-      default:
-        v satisfies never;
-        throw new Error("should never reach this point");
-    }
-  }) as unknown as z.ZodType<
-  $TermJsonObject,
-  boolean | number | $TermJsonObject | string
->;
-
-const $termLikeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Resource.Value,
-  {
-    readonly hasValues?: readonly (Literal | NamedNode)[];
-    readonly languageIn?: readonly string[];
-  }
-> = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
-  let chain = Either.of<Error, Resource.Values>(values);
-
-  if (hasValues && hasValues.length > 0) {
-    chain = chain.chain((values) =>
-      Either.sequence(
-        hasValues.map((hasValue) =>
-          values.find((value) => value.term.equals(hasValue)),
-        ),
-      ).map(() => values),
-    );
-  }
-
-  if (languageIn && languageIn.length > 0) {
-    chain = chain.chain((values) =>
+namespace $Term {
+  export function fromRdfResourceValues<TermT extends $Term>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<TermT, $Term.Schema<TermT>>
+    >[1],
+  ): Either<Error, Resource.Values<TermT>> {
+    const { focusResource, propertyPath, schema } = options;
+    return $TermLike.fromRdfResourceValues(values, options).chain((values) =>
       values.chainMap((value) =>
-        value.toLiteral().chain((literal) =>
-          languageIn.includes(literal.language)
-            ? Right(value)
-            : Left(
-                new Resource.MistypedValueError({
-                  actualValue: literal,
-                  expectedValueType: "Literal",
-                  focusResource: value.focusResource,
-                  propertyPath: value.propertyPath,
-                }),
-              ),
-        ),
+        value.toTerm().chain((term) => {
+          if (
+            schema.in &&
+            schema.in.length > 0 &&
+            !schema.in.some((in_) => in_.equals(term))
+          ) {
+            return Left(
+              new Resource.MistypedValueError({
+                actualValue: term,
+                expectedValueType: "Term in",
+                focusResource,
+                propertyPath,
+              }),
+            );
+          }
+
+          if (!schema.types.some((type) => term.termType === type)) {
+            return Left(
+              new Resource.MistypedValueError({
+                actualValue: term,
+                expectedValueType: "BlankNode | Literal | NamedNode",
+                focusResource,
+                propertyPath,
+              }),
+            );
+          }
+
+          return Right(term as TermT);
+        }),
       ),
     );
   }
+}
 
-  if (preferredLanguages && preferredLanguages.length > 0) {
-    chain = chain.chain((values) => {
-      const literals: Literal[] = [];
-      const literalValues: Resource.Value[] = [];
-      const nonLiteralValues: Resource.Value[] = [];
+namespace $Term {
+  export const hash: $HashFunction<$Term> = (hasher, value) => {
+    hasher.update(value.termType);
+    hasher.update(value.value);
+    if (value.termType === "Literal") {
+      hasher.update(value.datatype.value);
+      hasher.update(value.language);
+    }
+  };
+}
 
-      for (const value of values) {
-        const term = value.toTerm().unsafeCoerce();
-        if (term.termType === "Literal") {
-          literals.push(term);
-          literalValues.push(value);
-        } else {
-          nonLiteralValues.push(value);
+namespace $Term {
+  export type JsonObject = $Identifier.JsonObject | $Literal.JsonObject;
+
+  export namespace JsonObject {
+    export const schema = z.union([
+      $Identifier.JsonObject.schema,
+      $Literal.JsonObject.schema,
+    ]);
+  }
+}
+
+namespace $Term {
+  export namespace JsonValue {
+    export const schema = z
+      .union([z.boolean(), z.number(), $Term.JsonObject.schema, z.string()])
+      .transform((v): $Term.JsonObject => {
+        if (typeof v === "object") {
+          return v;
         }
+
+        switch (typeof v) {
+          case "boolean":
+          case "number": {
+            const literal = $literalFactory.primitive(v);
+            return { "@type": literal.datatype.value, "@value": literal.value };
+          }
+          case "string": {
+            if (validateAbsoluteIri(v).isRight()) {
+              return { "@id": v };
+            }
+            // Otherwise assume the string is a literal
+            return { "@value": v };
+          }
+          default:
+            v satisfies never;
+            throw new Error("should never reach this point");
+        }
+      }) as unknown as z.ZodType<
+      $Term.JsonObject,
+      boolean | number | $Term.JsonObject | string
+    >;
+  }
+}
+
+namespace $Term {
+  export interface Schema<TermT extends $Term> {
+    readonly hasValues?: readonly Exclude<TermT, BlankNode>[];
+    readonly in?: readonly Exclude<TermT, BlankNode>[];
+    readonly kind: "Term";
+    readonly types: readonly TermT["termType"][];
+  }
+}
+
+namespace $Term {
+  export namespace Schema {
+    export function sparqlPatterns({
+      filterPatterns,
+      propertyPatterns,
+      schema,
+      valueVariable,
+    }: {
+      filterPatterns: readonly $SparqlFilterPattern[];
+      propertyPatterns: readonly $SparqlPattern[];
+      schema: Readonly<{
+        in?: readonly (
+          | bigint
+          | boolean
+          | Date
+          | string
+          | number
+          | Literal
+          | NamedNode
+        )[];
+      }>;
+      valueVariable: Variable;
+    }): readonly $SparqlPattern[] {
+      const patterns: $SparqlPattern[] = propertyPatterns.concat();
+
+      if (schema.in && schema.in.length > 0) {
+        patterns.push(
+          $sparqlValueInPattern({ valueVariable, valueIn: schema.in }),
+        );
       }
 
-      // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
-      // Within a preferredLanguage the literals may be in any order.
-      const preferredLanguageLiteralValues: Resource.Value[] = [];
-      for (const preferredLanguage of preferredLanguages) {
-        for (let literalI = 0; literalI < literals.length; literalI++) {
-          if (literals[literalI].language === preferredLanguage) {
-            preferredLanguageLiteralValues.push(literalValues[literalI]);
+      return patterns.concat(filterPatterns);
+    }
+  }
+}
+
+namespace $Term {
+  export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    $Term.Filter<$Term>,
+    $Term.Schema<$Term>
+  > = (parameters) =>
+    $Term.Schema.sparqlPatterns({
+      filterPatterns: $Term.Filter.sparqlPatterns(parameters),
+      ...parameters,
+    });
+}
+
+namespace $Term {
+  export const toJsonObject: $ToJsonFunction<$Term, $Term.JsonObject> = (
+    term,
+  ) => {
+    switch (term.termType) {
+      case "BlankNode":
+        return $BlankNode.toJsonObject(term);
+      case "NamedNode":
+        return $iriToJsonObject(term);
+      case "Literal":
+        return $Literal.toJsonObject(term);
+    }
+  };
+}
+
+namespace $TermLike {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Resource.Value,
+    {
+      readonly hasValues?: readonly (Literal | NamedNode)[];
+      readonly languageIn?: readonly string[];
+    }
+  > = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+    let chain = Either.of<Error, Resource.Values>(values);
+
+    if (hasValues && hasValues.length > 0) {
+      chain = chain.chain((values) =>
+        Either.sequence(
+          hasValues.map((hasValue) =>
+            values.find((value) => value.term.equals(hasValue)),
+          ),
+        ).map(() => values),
+      );
+    }
+
+    if (languageIn && languageIn.length > 0) {
+      chain = chain.chain((values) =>
+        values.chainMap((value) =>
+          value.toLiteral().chain((literal) =>
+            languageIn.includes(literal.language)
+              ? Right(value)
+              : Left(
+                  new Resource.MistypedValueError({
+                    actualValue: literal,
+                    expectedValueType: "Literal",
+                    focusResource: value.focusResource,
+                    propertyPath: value.propertyPath,
+                  }),
+                ),
+          ),
+        ),
+      );
+    }
+
+    if (preferredLanguages && preferredLanguages.length > 0) {
+      chain = chain.chain((values) => {
+        const literals: Literal[] = [];
+        const literalValues: Resource.Value[] = [];
+        const nonLiteralValues: Resource.Value[] = [];
+
+        for (const value of values) {
+          const term = value.toTerm().unsafeCoerce();
+          if (term.termType === "Literal") {
+            literals.push(term);
+            literalValues.push(value);
+          } else {
+            nonLiteralValues.push(value);
           }
         }
-      }
 
-      return Right(
-        Resource.Values.fromArray({
-          focusResource: values.focusResource,
-          propertyPath: values.propertyPath,
-          values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-        }),
-      );
-    });
-  }
+        // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
+        // Within a preferredLanguage the literals may be in any order.
+        const preferredLanguageLiteralValues: Resource.Value[] = [];
+        for (const preferredLanguage of preferredLanguages) {
+          for (let literalI = 0; literalI < literals.length; literalI++) {
+            if (literals[literalI].language === preferredLanguage) {
+              preferredLanguageLiteralValues.push(literalValues[literalI]);
+            }
+          }
+        }
 
-  return chain;
-};
+        return Right(
+          Resource.Values.fromArray({
+            focusResource: values.focusResource,
+            propertyPath: values.propertyPath,
+            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
+          }),
+        );
+      });
+    }
 
-interface $TermSchema<TermT extends BlankNode | Literal | NamedNode> {
-  readonly hasValues?: readonly Exclude<TermT, BlankNode>[];
-  readonly in?: readonly Exclude<TermT, BlankNode>[];
-  readonly kind: "Term";
-  readonly types: readonly TermT["termType"][];
+    return chain;
+  };
 }
-
-function $termSchemaSparqlPatterns({
-  filterPatterns,
-  propertyPatterns,
-  schema,
-  valueVariable,
-}: {
-  filterPatterns: readonly $SparqlFilterPattern[];
-  propertyPatterns: readonly $SparqlPattern[];
-  schema: Readonly<{
-    in?: readonly (
-      | bigint
-      | boolean
-      | Date
-      | string
-      | number
-      | Literal
-      | NamedNode
-    )[];
-  }>;
-  valueVariable: Variable;
-}): readonly $SparqlPattern[] {
-  const patterns: $SparqlPattern[] = propertyPatterns.concat();
-
-  if (schema.in && schema.in.length > 0) {
-    patterns.push($sparqlValueInPattern({ valueVariable, valueIn: schema.in }));
-  }
-
-  return patterns.concat(filterPatterns);
-}
-
-const $termSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-  $TermFilter<BlankNode | Literal | NamedNode>,
-  $TermSchema<BlankNode | Literal | NamedNode>
-> = (parameters) =>
-  $termSchemaSparqlPatterns({
-    filterPatterns: $termFilterSparqlPatterns(parameters),
-    ...parameters,
-  });
-
-const $termToJsonObject: $ToJsonFunction<
-  BlankNode | Literal | NamedNode,
-  $TermJsonObject
-> = (term) => {
-  switch (term.termType) {
-    case "BlankNode":
-      return $BlankNode.toJsonObject(term);
-    case "NamedNode":
-      return $iriToJsonObject(term);
-    case "Literal":
-      return $Literal.toJsonObject(term);
-  }
-};
 
 export type $ToJsonFunction<T, JsonT> = (value: T) => JsonT;
 
@@ -4543,10 +4609,7 @@ export type $ToRdfResourceFunction<
 
 export type $ToRdfResourceValuesFunction<
   ValueT,
-  ReturnT extends BlankNode | Literal | NamedNode =
-    | BlankNode
-    | Literal
-    | NamedNode,
+  ReturnT extends $Term = $Term,
 > = (
   value: ValueT,
   options: {
@@ -10284,7 +10347,7 @@ export namespace UnionDiscriminantsStruct {
     }
     $hashMaybe(((hasher, value) => {
       if (typeof value === "object") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
       if (typeof value === "string") {
@@ -10301,7 +10364,7 @@ export namespace UnionDiscriminantsStruct {
         return;
       }
       if (value["termType"] === "Literal") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
     }) satisfies $HashFunction<
@@ -10340,11 +10403,11 @@ export namespace UnionDiscriminantsStruct {
         value["termType"] === "BlankNode" ||
         value["termType"] === "NamedNode"
       ) {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
       if (value["termType"] === "Literal") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
     }) satisfies $HashFunction<$Identifier | Literal>)(
@@ -10354,7 +10417,7 @@ export namespace UnionDiscriminantsStruct {
     (
       ((hasher, value) => {
         if (typeof value === "object") {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
         if (typeof value === "string") {
@@ -10370,7 +10433,7 @@ export namespace UnionDiscriminantsStruct {
           return;
         }
         if (value["termType"] === "Literal") {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
       }) satisfies $HashFunction<
@@ -10413,18 +10476,18 @@ export namespace UnionDiscriminantsStruct {
           value["termType"] === "BlankNode" ||
           value["termType"] === "NamedNode"
         ) {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
         if (value["termType"] === "Literal") {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
       }) satisfies $HashFunction<$Identifier | Literal>
     )(hasher, _unionDiscriminantsStruct.requiredTerm);
     $Array.hash(((hasher, value) => {
       if (typeof value === "object") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
       if (typeof value === "string") {
@@ -10441,7 +10504,7 @@ export namespace UnionDiscriminantsStruct {
         return;
       }
       if (value["termType"] === "Literal") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
     }) satisfies $HashFunction<
@@ -10480,11 +10543,11 @@ export namespace UnionDiscriminantsStruct {
         value["termType"] === "BlankNode" ||
         value["termType"] === "NamedNode"
       ) {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
       if (value["termType"] === "Literal") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
     }) satisfies $HashFunction<$Identifier | Literal>)(
@@ -11860,7 +11923,7 @@ export namespace TermsStruct {
       }),
       term: $shaclPropertyFromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
-        $MaybeSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $MaybeSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -11868,8 +11931,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.term,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
     }).chain((properties) => TermsStruct.create(properties));
 
@@ -12362,8 +12425,8 @@ export namespace TermsStruct {
       filter.term !== undefined &&
       !$filterMaybe<
         BlankNode | NamedNode | Literal,
-        $TermFilter<BlankNode | NamedNode | Literal>
-      >($filterTerm)(filter.term, value.term)
+        $Term.Filter<BlankNode | NamedNode | Literal>
+      >($Term.filter)(filter.term, value.term)
     ) {
       return false;
     }
@@ -12382,7 +12445,7 @@ export namespace TermsStruct {
     readonly langStringTerm?: $MaybeFilter<$Literal.Filter>;
     readonly literalTerm?: $MaybeFilter<$Literal.Filter>;
     readonly stringTerm?: $MaybeFilter<$StringFilter>;
-    readonly term?: $MaybeFilter<$TermFilter<BlankNode | NamedNode | Literal>>;
+    readonly term?: $MaybeFilter<$Term.Filter<BlankNode | NamedNode | Literal>>;
   };
 
   export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
@@ -12559,8 +12622,8 @@ export namespace TermsStruct {
         propertyName: "term",
         propertySchema: TermsStruct.schema.properties.term,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12789,9 +12852,9 @@ export namespace TermsStruct {
         propertyName: "term",
         propertySchema: TermsStruct.schema.properties.term,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termSparqlWherePatterns),
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12876,7 +12939,7 @@ export namespace TermsStruct {
         },
       ),
       term: $maybeFromJsonValue(
-        $termFromJsonObject<BlankNode | NamedNode | Literal>,
+        $Term.fromJsonObject<BlankNode | NamedNode | Literal>,
       )(jsonObject["term"], {
         ...options,
         schema: TermsStruct.schema.properties.term.type,
@@ -12904,17 +12967,17 @@ export namespace TermsStruct {
     if (_termsStruct.$identifier) {
       hasher.update(_termsStruct.$identifier().value);
     }
-    $hashMaybe($hashTerm)(hasher, _termsStruct.blankNodeTerm);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.blankNodeTerm);
     $hashMaybe($Boolean.hash)(hasher, _termsStruct.booleanTerm);
     $hashMaybe($Date.hash)(hasher, _termsStruct.dateTerm);
     $hashMaybe($DateTime.hash)(hasher, _termsStruct.dateTimeTerm);
     $hashMaybe($hashNumeric)(hasher, _termsStruct.doubleTerm);
-    $hashMaybe($hashTerm)(hasher, _termsStruct.identifierTerm);
-    $hashMaybe($hashTerm)(hasher, _termsStruct.iriTerm);
-    $hashMaybe($hashTerm)(hasher, _termsStruct.langStringTerm);
-    $hashMaybe($hashTerm)(hasher, _termsStruct.literalTerm);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.identifierTerm);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.iriTerm);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.langStringTerm);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.literalTerm);
     $hashMaybe($hashString)(hasher, _termsStruct.stringTerm);
-    $hashMaybe($hashTerm)(hasher, _termsStruct.term);
+    $hashMaybe($Term.hash)(hasher, _termsStruct.term);
   };
 
   export type Identifier = $Identifier;
@@ -12940,7 +13003,7 @@ export namespace TermsStruct {
     langStringTerm?: $LangString.JsonObject;
     literalTerm?: $Literal.JsonObject;
     stringTerm?: string;
-    term?: $TermJsonObject;
+    term?: $Term.JsonObject;
   };
 
   export namespace Json {
@@ -12977,7 +13040,7 @@ export namespace TermsStruct {
         langStringTerm: $LangString.JsonObject.schema.optional(),
         literalTerm: $Literal.JsonValue.schema.optional(),
         stringTerm: z.string().optional(),
-        term: $termJsonValueSchema.optional(),
+        term: $Term.JsonValue.schema.optional(),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -13227,7 +13290,7 @@ export namespace TermsStruct {
         stringTerm: $maybeToJsonValue($primitiveToJsonValue<string>)(
           _termsStruct.stringTerm,
         ),
-        term: $maybeToJsonValue($termToJsonObject)(_termsStruct.term),
+        term: $maybeToJsonValue($Term.toJsonObject)(_termsStruct.term),
       }),
     );
 
@@ -13260,7 +13323,7 @@ export namespace TermsStruct {
         }))
         .extract(),
       stringTerm: _termsStruct.stringTerm.map((item) => item).extract(),
-      term: _termsStruct.term.map((item) => $termToJsonObject(item)).extract(),
+      term: _termsStruct.term.map((item) => $Term.toJsonObject(item)).extract(),
     });
 
   export const toRdfResource: $ToRdfResourceFunction<
@@ -22259,7 +22322,7 @@ export namespace PropertyPathsStruct {
     if (_propertyPathsStruct.$identifier) {
       hasher.update(_propertyPathsStruct.$identifier().value);
     }
-    $hashMaybe($hashTerm)(hasher, _propertyPathsStruct.inversePath);
+    $hashMaybe($Term.hash)(hasher, _propertyPathsStruct.inversePath);
     $hashMaybe($hashString)(hasher, _propertyPathsStruct.predicatePath);
   };
 
@@ -29448,14 +29511,14 @@ export namespace NodeKindsStruct {
       }),
       blankNodeOrLiteralNodeKind: $shaclPropertyFromRdf<
         BlankNode | Literal,
-        $TermSchema<BlankNode | Literal>
+        $Term.Schema<BlankNode | Literal>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           NodeKindsStruct.schema.properties.blankNodeOrLiteralNodeKind,
-        typeFromRdfResourceValues: $termFromRdfResourceValues<
+        typeFromRdfResourceValues: $Term.fromRdfResourceValues<
           BlankNode | Literal
         >,
       }),
@@ -29468,13 +29531,13 @@ export namespace NodeKindsStruct {
       }),
       iriOrLiteralNodeKind: $shaclPropertyFromRdf<
         NamedNode | Literal,
-        $TermSchema<NamedNode | Literal>
+        $Term.Schema<NamedNode | Literal>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: NodeKindsStruct.schema.properties.iriOrLiteralNodeKind,
-        typeFromRdfResourceValues: $termFromRdfResourceValues<
+        typeFromRdfResourceValues: $Term.fromRdfResourceValues<
           NamedNode | Literal
         >,
       }),
@@ -29688,7 +29751,7 @@ export namespace NodeKindsStruct {
     }
     if (
       filter.blankNodeOrLiteralNodeKind !== undefined &&
-      !$filterTerm(
+      !$Term.filter(
         filter.blankNodeOrLiteralNodeKind,
         value.blankNodeOrLiteralNodeKind,
       )
@@ -29703,7 +29766,7 @@ export namespace NodeKindsStruct {
     }
     if (
       filter.iriOrLiteralNodeKind !== undefined &&
-      !$filterTerm(filter.iriOrLiteralNodeKind, value.iriOrLiteralNodeKind)
+      !$Term.filter(filter.iriOrLiteralNodeKind, value.iriOrLiteralNodeKind)
     ) {
       return false;
     }
@@ -29720,9 +29783,9 @@ export namespace NodeKindsStruct {
     readonly $identifier?: $Identifier.Filter;
     readonly blankNodeKind?: $BlankNode.Filter;
     readonly blankNodeOrIriNodeKind?: $Identifier.Filter;
-    readonly blankNodeOrLiteralNodeKind?: $TermFilter<BlankNode | Literal>;
+    readonly blankNodeOrLiteralNodeKind?: $Term.Filter<BlankNode | Literal>;
     readonly iriNodeKind?: $IriFilter;
-    readonly iriOrLiteralNodeKind?: $TermFilter<NamedNode | Literal>;
+    readonly iriOrLiteralNodeKind?: $Term.Filter<NamedNode | Literal>;
     readonly literalNodeKind?: $Literal.Filter;
   };
 
@@ -29919,7 +29982,7 @@ export namespace NodeKindsStruct {
         propertyName: "blankNodeOrLiteralNodeKind",
         propertySchema:
           NodeKindsStruct.schema.properties.blankNodeOrLiteralNodeKind,
-        typeSparqlWherePatterns: $termSparqlWherePatterns,
+        typeSparqlWherePatterns: $Term.sparqlWherePatterns,
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -29943,7 +30006,7 @@ export namespace NodeKindsStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "iriOrLiteralNodeKind",
         propertySchema: NodeKindsStruct.schema.properties.iriOrLiteralNodeKind,
-        typeSparqlWherePatterns: $termSparqlWherePatterns,
+        typeSparqlWherePatterns: $Term.sparqlWherePatterns,
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -29983,7 +30046,7 @@ export namespace NodeKindsStruct {
           schema: NodeKindsStruct.schema.properties.blankNodeOrIriNodeKind.type,
         },
       ),
-      blankNodeOrLiteralNodeKind: $termFromJsonObject<BlankNode | Literal>(
+      blankNodeOrLiteralNodeKind: $Term.fromJsonObject<BlankNode | Literal>(
         jsonObject["blankNodeOrLiteralNodeKind"],
         {
           ...options,
@@ -29995,7 +30058,7 @@ export namespace NodeKindsStruct {
         ...options,
         schema: NodeKindsStruct.schema.properties.iriNodeKind.type,
       }),
-      iriOrLiteralNodeKind: $termFromJsonObject<NamedNode | Literal>(
+      iriOrLiteralNodeKind: $Term.fromJsonObject<NamedNode | Literal>(
         jsonObject["iriOrLiteralNodeKind"],
         {
           ...options,
@@ -30031,12 +30094,12 @@ export namespace NodeKindsStruct {
     if (_nodeKindsStruct.$identifier) {
       hasher.update(_nodeKindsStruct.$identifier().value);
     }
-    $hashTerm(hasher, _nodeKindsStruct.blankNodeKind);
-    $hashTerm(hasher, _nodeKindsStruct.blankNodeOrIriNodeKind);
-    $hashTerm(hasher, _nodeKindsStruct.blankNodeOrLiteralNodeKind);
-    $hashTerm(hasher, _nodeKindsStruct.iriNodeKind);
-    $hashTerm(hasher, _nodeKindsStruct.iriOrLiteralNodeKind);
-    $hashTerm(hasher, _nodeKindsStruct.literalNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.blankNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.blankNodeOrIriNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.blankNodeOrLiteralNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.iriNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.iriOrLiteralNodeKind);
+    $Term.hash(hasher, _nodeKindsStruct.literalNodeKind);
   };
 
   export type Identifier = $Identifier;
@@ -30054,9 +30117,9 @@ export namespace NodeKindsStruct {
     "@type": string;
     blankNodeKind: string;
     blankNodeOrIriNodeKind: string;
-    blankNodeOrLiteralNodeKind: $TermJsonObject;
+    blankNodeOrLiteralNodeKind: $Term.JsonObject;
     iriNodeKind: string;
-    iriOrLiteralNodeKind: $TermJsonObject;
+    iriOrLiteralNodeKind: $Term.JsonObject;
     literalNodeKind: $Literal.JsonObject;
   };
 
@@ -30084,9 +30147,9 @@ export namespace NodeKindsStruct {
           .string()
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
-        blankNodeOrLiteralNodeKind: $termJsonValueSchema,
+        blankNodeOrLiteralNodeKind: $Term.JsonValue.schema,
         iriNodeKind: z.string().min(1),
-        iriOrLiteralNodeKind: $termJsonValueSchema,
+        iriOrLiteralNodeKind: $Term.JsonValue.schema,
         literalNodeKind: $Literal.JsonValue.schema,
       }) satisfies z.ZodType<Json>;
     }
@@ -30244,11 +30307,11 @@ export namespace NodeKindsStruct {
         blankNodeOrIriNodeKind: $Identifier.toJsonString(
           _nodeKindsStruct.blankNodeOrIriNodeKind,
         ),
-        blankNodeOrLiteralNodeKind: $termToJsonObject(
+        blankNodeOrLiteralNodeKind: $Term.toJsonObject(
           _nodeKindsStruct.blankNodeOrLiteralNodeKind,
         ),
         iriNodeKind: $iriToJsonString<string>(_nodeKindsStruct.iriNodeKind),
-        iriOrLiteralNodeKind: $termToJsonObject(
+        iriOrLiteralNodeKind: $Term.toJsonObject(
           _nodeKindsStruct.iriOrLiteralNodeKind,
         ),
         literalNodeKind: $Literal.toJsonObject(
@@ -30264,11 +30327,11 @@ export namespace NodeKindsStruct {
       $identifier: _nodeKindsStruct.$identifier().value,
       blankNodeKind: _nodeKindsStruct.blankNodeKind.value,
       blankNodeOrIriNodeKind: _nodeKindsStruct.blankNodeOrIriNodeKind.value,
-      blankNodeOrLiteralNodeKind: $termToJsonObject(
+      blankNodeOrLiteralNodeKind: $Term.toJsonObject(
         _nodeKindsStruct.blankNodeOrLiteralNodeKind,
       ),
       iriNodeKind: _nodeKindsStruct.iriNodeKind.value,
-      iriOrLiteralNodeKind: $termToJsonObject(
+      iriOrLiteralNodeKind: $Term.toJsonObject(
         _nodeKindsStruct.iriOrLiteralNodeKind,
       ),
       literalNodeKind: {
@@ -32787,7 +32850,7 @@ export namespace NamedTypesStruct {
     if (_namedTypesStruct.$identifier) {
       hasher.update(_namedTypesStruct.$identifier().value);
     }
-    $hashTerm(hasher, _namedTypesStruct.inIri);
+    $Term.hash(hasher, _namedTypesStruct.inIri);
     $hashString(hasher, _namedTypesStruct.inLiteral);
     $hashString(hasher, _namedTypesStruct.namedDatatype);
   };
@@ -34871,7 +34934,7 @@ export namespace ListsStruct {
     if (_listsStruct.$identifier) {
       hasher.update(_listsStruct.$identifier().value);
     }
-    $hashMaybe($Array.hash($hashTerm))(hasher, _listsStruct.iriList);
+    $hashMaybe($Array.hash($Term.hash))(hasher, _listsStruct.iriList);
     $hashMaybe($Array.hash($hashString))(hasher, _listsStruct.stringList);
     $hashMaybe($Array.hash($Array.hash($hashString)))(
       hasher,
@@ -42084,7 +42147,7 @@ export namespace LanguageInStruct {
     if (_languageInStruct.$identifier) {
       hasher.update(_languageInStruct.$identifier().value);
     }
-    $Array.hash($hashTerm)(hasher, _languageInStruct.languageIn);
+    $Array.hash($Term.hash)(hasher, _languageInStruct.languageIn);
   };
 
   export type Identifier = $Identifier;
@@ -43326,10 +43389,10 @@ export namespace LangStringStruct {
     if (_langStringStruct.$identifier) {
       hasher.update(_langStringStruct.$identifier().value);
     }
-    $hashMaybe($hashTerm)(hasher, _langStringStruct.langString);
+    $hashMaybe($Term.hash)(hasher, _langStringStruct.langString);
     $hashMaybe(((hasher, value) => {
       if (typeof value === "object") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
       if (typeof value === "string") {
@@ -43346,7 +43409,7 @@ export namespace LangStringStruct {
         return;
       }
       if (typeof value === "object") {
-        $hashTerm(hasher, value);
+        $Term.hash(hasher, value);
         return;
       }
     }) satisfies $HashFunction<string | Literal>)(
@@ -46658,7 +46721,7 @@ export namespace InPropertiesStruct {
     $hashMaybe($DateTime.hash)(hasher, _inPropertiesStruct.inDateTimes);
     $hashMaybe($hashNumeric)(hasher, _inPropertiesStruct.inDoubles);
     $hashMaybe($hashNumeric)(hasher, _inPropertiesStruct.inIntegers);
-    $hashMaybe($hashTerm)(hasher, _inPropertiesStruct.inIris);
+    $hashMaybe($Term.hash)(hasher, _inPropertiesStruct.inIris);
     $hashMaybe($hashString)(hasher, _inPropertiesStruct.inStrings);
   };
 
@@ -48553,7 +48616,7 @@ export namespace HasValuesStruct {
     if (_hasValuesStruct.$identifier) {
       hasher.update(_hasValuesStruct.$identifier().value);
     }
-    $hashTerm(hasher, _hasValuesStruct.hasIriValue);
+    $Term.hash(hasher, _hasValuesStruct.hasIriValue);
     $hashString(hasher, _hasValuesStruct.hasLiteralValue);
   };
 
@@ -57920,7 +57983,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     (
       ((hasher, value) => {
         if (typeof value === "object") {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
         if (typeof value === "string") {
@@ -57980,7 +58043,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return;
         }
         if (typeof value === "object") {
-          $hashTerm(hasher, value);
+          $Term.hash(hasher, value);
           return;
         }
       }) satisfies $HashFunction<string | Literal>
@@ -59444,7 +59507,7 @@ export namespace DatatypeDiscriminatedUnion1 {
     value,
   ) => {
     if (typeof value === "object") {
-      $hashTerm(hasher, value);
+      $Term.hash(hasher, value);
       return;
     }
     if (typeof value === "string") {
@@ -59748,20 +59811,20 @@ export namespace ConvertibleTypesStruct {
       }),
       convertibleTerm: $shaclPropertyFromRdf<
         BlankNode | NamedNode | Literal,
-        $TermSchema<BlankNode | NamedNode | Literal>
+        $Term.Schema<BlankNode | NamedNode | Literal>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTerm,
-        typeFromRdfResourceValues: $termFromRdfResourceValues<
+        typeFromRdfResourceValues: $Term.fromRdfResourceValues<
           BlankNode | NamedNode | Literal
         >,
       }),
       convertibleTermNonEmptySet: $shaclPropertyFromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
-        $CollectionSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $CollectionSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -59770,12 +59833,12 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
       convertibleTermOption: $shaclPropertyFromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
-        $MaybeSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $MaybeSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -59784,12 +59847,12 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleTermOption,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
       convertibleTermSet: $shaclPropertyFromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
-        $CollectionSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $CollectionSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -59798,8 +59861,8 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
     }).chain((properties) => ConvertibleTypesStruct.create(properties));
 
@@ -60294,7 +60357,7 @@ export namespace ConvertibleTypesStruct {
     }
     if (
       filter.convertibleTerm !== undefined &&
-      !$filterTerm(filter.convertibleTerm, value.convertibleTerm)
+      !$Term.filter(filter.convertibleTerm, value.convertibleTerm)
     ) {
       return false;
     }
@@ -60302,8 +60365,8 @@ export namespace ConvertibleTypesStruct {
       filter.convertibleTermNonEmptySet !== undefined &&
       !$Array.filter<
         BlankNode | NamedNode | Literal,
-        $TermFilter<BlankNode | NamedNode | Literal>
-      >($filterTerm)(
+        $Term.Filter<BlankNode | NamedNode | Literal>
+      >($Term.filter)(
         filter.convertibleTermNonEmptySet,
         value.convertibleTermNonEmptySet,
       )
@@ -60314,8 +60377,8 @@ export namespace ConvertibleTypesStruct {
       filter.convertibleTermOption !== undefined &&
       !$filterMaybe<
         BlankNode | NamedNode | Literal,
-        $TermFilter<BlankNode | NamedNode | Literal>
-      >($filterTerm)(filter.convertibleTermOption, value.convertibleTermOption)
+        $Term.Filter<BlankNode | NamedNode | Literal>
+      >($Term.filter)(filter.convertibleTermOption, value.convertibleTermOption)
     ) {
       return false;
     }
@@ -60323,8 +60386,8 @@ export namespace ConvertibleTypesStruct {
       filter.convertibleTermSet !== undefined &&
       !$Array.filter<
         BlankNode | NamedNode | Literal,
-        $TermFilter<BlankNode | NamedNode | Literal>
-      >($filterTerm)(filter.convertibleTermSet, value.convertibleTermSet)
+        $Term.Filter<BlankNode | NamedNode | Literal>
+      >($Term.filter)(filter.convertibleTermSet, value.convertibleTermSet)
     ) {
       return false;
     }
@@ -60341,15 +60404,15 @@ export namespace ConvertibleTypesStruct {
     readonly convertibleLiteralNonEmptySet?: $CollectionFilter<$Literal.Filter>;
     readonly convertibleLiteralOption?: $MaybeFilter<$Literal.Filter>;
     readonly convertibleLiteralSet?: $CollectionFilter<$Literal.Filter>;
-    readonly convertibleTerm?: $TermFilter<BlankNode | NamedNode | Literal>;
+    readonly convertibleTerm?: $Term.Filter<BlankNode | NamedNode | Literal>;
     readonly convertibleTermNonEmptySet?: $CollectionFilter<
-      $TermFilter<BlankNode | NamedNode | Literal>
+      $Term.Filter<BlankNode | NamedNode | Literal>
     >;
     readonly convertibleTermOption?: $MaybeFilter<
-      $TermFilter<BlankNode | NamedNode | Literal>
+      $Term.Filter<BlankNode | NamedNode | Literal>
     >;
     readonly convertibleTermSet?: $CollectionFilter<
-      $TermFilter<BlankNode | NamedNode | Literal>
+      $Term.Filter<BlankNode | NamedNode | Literal>
     >;
   };
 
@@ -60514,8 +60577,8 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60529,8 +60592,8 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermOption,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60544,8 +60607,8 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60747,7 +60810,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTerm",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTerm,
-        typeSparqlWherePatterns: $termSparqlWherePatterns,
+        typeSparqlWherePatterns: $Term.sparqlWherePatterns,
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60761,9 +60824,9 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termSparqlWherePatterns),
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60777,9 +60840,9 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermOption,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termSparqlWherePatterns),
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60793,9 +60856,9 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
-          $TermFilter<BlankNode | NamedNode | Literal>,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termSparqlWherePatterns),
+          $Term.Filter<BlankNode | NamedNode | Literal>,
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60875,7 +60938,7 @@ export namespace ConvertibleTypesStruct {
             ConvertibleTypesStruct.schema.properties.convertibleLiteralSet.type,
         },
       ),
-      convertibleTerm: $termFromJsonObject<BlankNode | NamedNode | Literal>(
+      convertibleTerm: $Term.fromJsonObject<BlankNode | NamedNode | Literal>(
         jsonObject["convertibleTerm"],
         {
           ...options,
@@ -60883,7 +60946,7 @@ export namespace ConvertibleTypesStruct {
         },
       ),
       convertibleTermNonEmptySet: $Array.fromJson(
-        $termFromJsonObject<BlankNode | NamedNode | Literal>,
+        $Term.fromJsonObject<BlankNode | NamedNode | Literal>,
       )(jsonObject["convertibleTermNonEmptySet"], {
         ...options,
         schema:
@@ -60891,14 +60954,14 @@ export namespace ConvertibleTypesStruct {
             .type,
       }),
       convertibleTermOption: $maybeFromJsonValue(
-        $termFromJsonObject<BlankNode | NamedNode | Literal>,
+        $Term.fromJsonObject<BlankNode | NamedNode | Literal>,
       )(jsonObject["convertibleTermOption"], {
         ...options,
         schema:
           ConvertibleTypesStruct.schema.properties.convertibleTermOption.type,
       }),
       convertibleTermSet: $Array.fromJson(
-        $termFromJsonObject<BlankNode | NamedNode | Literal>,
+        $Term.fromJsonObject<BlankNode | NamedNode | Literal>,
       )(jsonObject["convertibleTermSet"], {
         ...options,
         schema:
@@ -60929,36 +60992,39 @@ export namespace ConvertibleTypesStruct {
     if (_convertibleTypesStruct.$identifier) {
       hasher.update(_convertibleTypesStruct.$identifier().value);
     }
-    $hashTerm(hasher, _convertibleTypesStruct.convertibleIri);
-    $Array.hash($hashTerm)(
+    $Term.hash(hasher, _convertibleTypesStruct.convertibleIri);
+    $Array.hash($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleIriNonEmptySet,
     );
-    $hashMaybe($hashTerm)(hasher, _convertibleTypesStruct.convertibleIriOption);
-    $Array.hash($hashTerm)(hasher, _convertibleTypesStruct.convertibleIriSet);
-    $hashTerm(hasher, _convertibleTypesStruct.convertibleLiteral);
-    $Array.hash($hashTerm)(
+    $hashMaybe($Term.hash)(
+      hasher,
+      _convertibleTypesStruct.convertibleIriOption,
+    );
+    $Array.hash($Term.hash)(hasher, _convertibleTypesStruct.convertibleIriSet);
+    $Term.hash(hasher, _convertibleTypesStruct.convertibleLiteral);
+    $Array.hash($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleLiteralNonEmptySet,
     );
-    $hashMaybe($hashTerm)(
+    $hashMaybe($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleLiteralOption,
     );
-    $Array.hash($hashTerm)(
+    $Array.hash($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleLiteralSet,
     );
-    $hashTerm(hasher, _convertibleTypesStruct.convertibleTerm);
-    $Array.hash($hashTerm)(
+    $Term.hash(hasher, _convertibleTypesStruct.convertibleTerm);
+    $Array.hash($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleTermNonEmptySet,
     );
-    $hashMaybe($hashTerm)(
+    $hashMaybe($Term.hash)(
       hasher,
       _convertibleTypesStruct.convertibleTermOption,
     );
-    $Array.hash($hashTerm)(hasher, _convertibleTypesStruct.convertibleTermSet);
+    $Array.hash($Term.hash)(hasher, _convertibleTypesStruct.convertibleTermSet);
   };
 
   export type Identifier = $Identifier;
@@ -60982,10 +61048,10 @@ export namespace ConvertibleTypesStruct {
     convertibleLiteralNonEmptySet: $Literal.JsonObject[];
     convertibleLiteralOption?: $Literal.JsonObject;
     convertibleLiteralSet?: $Literal.JsonObject[];
-    convertibleTerm: $TermJsonObject;
-    convertibleTermNonEmptySet: $TermJsonObject[];
-    convertibleTermOption?: $TermJsonObject;
-    convertibleTermSet?: $TermJsonObject[];
+    convertibleTerm: $Term.JsonObject;
+    convertibleTermNonEmptySet: $Term.JsonObject[];
+    convertibleTermOption?: $Term.JsonObject;
+    convertibleTermSet?: $Term.JsonObject[];
   };
 
   export namespace Json {
@@ -61030,16 +61096,16 @@ export namespace ConvertibleTypesStruct {
             z.array($Literal.JsonValue.schema),
           )
           .optional(),
-        convertibleTerm: $termJsonValueSchema,
+        convertibleTerm: $Term.JsonValue.schema,
         convertibleTermNonEmptySet: z.preprocess(
           (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-          z.array($termJsonValueSchema).min(1),
+          z.array($Term.JsonValue.schema).min(1),
         ),
-        convertibleTermOption: $termJsonValueSchema.optional(),
+        convertibleTermOption: $Term.JsonValue.schema.optional(),
         convertibleTermSet: z
           .preprocess(
             (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-            z.array($termJsonValueSchema),
+            z.array($Term.JsonValue.schema),
           )
           .optional(),
       }) satisfies z.ZodType<Json>;
@@ -61310,16 +61376,16 @@ export namespace ConvertibleTypesStruct {
         convertibleLiteralSet: $Array.toJson($Literal.toJsonObject)(
           _convertibleTypesStruct.convertibleLiteralSet,
         ),
-        convertibleTerm: $termToJsonObject(
+        convertibleTerm: $Term.toJsonObject(
           _convertibleTypesStruct.convertibleTerm,
         ),
-        convertibleTermNonEmptySet: $Array.toJson($termToJsonObject)(
+        convertibleTermNonEmptySet: $Array.toJson($Term.toJsonObject)(
           _convertibleTypesStruct.convertibleTermNonEmptySet,
         ),
-        convertibleTermOption: $maybeToJsonValue($termToJsonObject)(
+        convertibleTermOption: $maybeToJsonValue($Term.toJsonObject)(
           _convertibleTypesStruct.convertibleTermOption,
         ),
-        convertibleTermSet: $Array.toJson($termToJsonObject)(
+        convertibleTermSet: $Array.toJson($Term.toJsonObject)(
           _convertibleTypesStruct.convertibleTermSet,
         ),
       }),
@@ -61369,18 +61435,18 @@ export namespace ConvertibleTypesStruct {
           value: item.value,
         }),
       ),
-      convertibleTerm: $termToJsonObject(
+      convertibleTerm: $Term.toJsonObject(
         _convertibleTypesStruct.convertibleTerm,
       ),
       convertibleTermNonEmptySet:
         _convertibleTypesStruct.convertibleTermNonEmptySet.map((item) =>
-          $termToJsonObject(item),
+          $Term.toJsonObject(item),
         ),
       convertibleTermOption: _convertibleTypesStruct.convertibleTermOption
-        .map((item) => $termToJsonObject(item))
+        .map((item) => $Term.toJsonObject(item))
         .extract(),
       convertibleTermSet: _convertibleTypesStruct.convertibleTermSet.map(
-        (item) => $termToJsonObject(item),
+        (item) => $Term.toJsonObject(item),
       ),
     });
 
@@ -62169,11 +62235,11 @@ export namespace ClassConstraintsStruct {
     if (_classConstraintsStruct.$identifier) {
       hasher.update(_classConstraintsStruct.$identifier().value);
     }
-    $hashMaybe($hashTerm)(hasher, _classConstraintsStruct.iriClass);
-    $hashMaybe($hashTerm)(hasher, _classConstraintsStruct.multiClass);
+    $hashMaybe($Term.hash)(hasher, _classConstraintsStruct.iriClass);
+    $hashMaybe($Term.hash)(hasher, _classConstraintsStruct.multiClass);
     $hashMaybe(NonClassStruct.hash)(hasher, _classConstraintsStruct.nodeClass1);
     $hashMaybe(PartialStruct.hash)(hasher, _classConstraintsStruct.nodeClass2);
-    $hashMaybe($hashTerm)(hasher, _classConstraintsStruct.singleClass);
+    $hashMaybe($Term.hash)(hasher, _classConstraintsStruct.singleClass);
   };
 
   export type Identifier = $Identifier;
@@ -74532,9 +74598,7 @@ export class $SparqlObjectSet implements $ObjectSet {
   readonly #graph?: Exclude<Quad_Graph, Variable>;
   readonly #objectVariable = dataFactory.variable!("object");
   readonly #sparqlClient: {
-    queryBindings: (
-      query: string,
-    ) => Promise<readonly Record<string, BlankNode | Literal | NamedNode>[]>;
+    queryBindings: (query: string) => Promise<readonly Record<string, $Term>[]>;
     queryQuads: (query: string) => Promise<readonly Quad[]>;
   };
   readonly #sparqlGenerator = new sparqljs.Generator();
@@ -74543,7 +74607,7 @@ export class $SparqlObjectSet implements $ObjectSet {
     sparqlClient: {
       queryBindings: (
         query: string,
-      ) => Promise<readonly Record<string, BlankNode | Literal | NamedNode>[]>;
+      ) => Promise<readonly Record<string, $Term>[]>;
       queryQuads: (query: string) => Promise<readonly Quad[]>;
     },
     options?: { graph?: Exclude<Quad_Graph, Variable> },
@@ -77925,7 +77989,7 @@ export class $SparqlObjectSet implements $ObjectSet {
   }
 
   #mapBindingsToCount(
-    bindings: readonly Record<string, BlankNode | Literal | NamedNode>[],
+    bindings: readonly Record<string, $Term>[],
     variable: string,
   ): Either<Error, number> {
     if (bindings.length === 0) {
@@ -77949,7 +78013,7 @@ export class $SparqlObjectSet implements $ObjectSet {
   }
 
   #mapBindingsToIdentifiers(
-    bindings: readonly Record<string, BlankNode | Literal | NamedNode>[],
+    bindings: readonly Record<string, $Term>[],
     variable: string,
   ): readonly NamedNode[] {
     const identifiers: NamedNode[] = [];

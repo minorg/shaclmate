@@ -11,7 +11,7 @@ export const snippets_Term_JsonValue: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Term {
   export namespace JsonValue {
-    const schema = \
+    export const schema = \
       ${imports.z}.union([
         ${imports.z}.boolean(),
         ${imports.z}.number(),
