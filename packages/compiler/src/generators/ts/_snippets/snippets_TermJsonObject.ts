@@ -9,9 +9,9 @@ export const snippets_TermJsonObject: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}TermJsonObject`,
     code`\
-type ${syntheticNamePrefix}TermJsonObject = ${snippets.Identifier_JsonObject} | ${snippets.LiteralJsonObject};
+type ${syntheticNamePrefix}TermJsonObject = ${snippets.Identifier_JsonObject} | ${snippets.Literal_JsonObject};
   
 namespace ${syntheticNamePrefix}TermJsonObject {
-  export const schema = ${imports.z}.union([${snippets.Identifier_JsonObject}.schema, ${snippets.LiteralJsonObject}.schema]);
+  export const schema = ${imports.z}.union([${snippets.Identifier_JsonObject}.schema, ${snippets.Literal_JsonObject}.schema]);
 }`,
   );

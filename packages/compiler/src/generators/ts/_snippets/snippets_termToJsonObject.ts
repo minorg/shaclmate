@@ -17,7 +17,7 @@ const ${syntheticNamePrefix}termToJsonObject: ${snippets.ToJsonFunction}<${impor
       case "NamedNode":
         return ${snippets.iriToJsonObject}(term);
       case "Literal":
-        return ${snippets.literalToJsonObject}(term);
+        return ${snippets.Literal_toJsonObject}(term);
     }
   };`,
   );

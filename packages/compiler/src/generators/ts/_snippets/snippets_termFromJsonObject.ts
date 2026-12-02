@@ -22,7 +22,7 @@ function ${syntheticNamePrefix}termFromJsonObject<TermT extends ${imports.BlankN
       }
       case "Literal": {
         if ("@value" in jsonObject) {
-          return ${snippets.literalFromJsonObject}(jsonObject) as ${imports.Either}<Error, TermT>;
+          return ${snippets.Literal_fromJsonObject}(jsonObject) as ${imports.Either}<Error, TermT>;
         }
         break;
       }

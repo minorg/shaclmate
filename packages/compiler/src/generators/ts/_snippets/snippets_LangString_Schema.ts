@@ -9,6 +9,6 @@ export const snippets_LangString_Schema: SnippetFactory = ({
     `${syntheticNamePrefix}LangString.Schema`,
     code`\
 namespace ${syntheticNamePrefix}LangString {    
-  export type Schema = Omit<${snippets.LiteralSchema}, "kind"> & { readonly kind: "LangString"; };
+  export type Schema = Omit<${snippets.Literal_Schema}, "kind"> & { readonly kind: "LangString"; };
 }`,
   );

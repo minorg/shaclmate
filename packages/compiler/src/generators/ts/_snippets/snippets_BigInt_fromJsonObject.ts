@@ -12,7 +12,7 @@ export const snippets_BigInt_fromJsonObject: SnippetFactory = ({
 namespace ${syntheticNamePrefix}BigInt {
   export function fromJsonObject<BigIntT extends bigint>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, BigIntT, ${snippets.NumericSchema}<BigIntT>>>[1]): ${imports.Either}<Error, BigIntT> {
     const { schema } = options;
-    return ${snippets.literalFromJsonObject}(jsonObject)
+    return ${snippets.Literal_fromJsonObject}(jsonObject)
       .chain(${imports.LiteralDecoder}.decodeBigIntLiteral)
       .chain(value => ${snippets.constrainPrimitive}<BigIntT, bigint>(value, schema.in)) as ${imports.Either}<Error, BigIntT>;
   }

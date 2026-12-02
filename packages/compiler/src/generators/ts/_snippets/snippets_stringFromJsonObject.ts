@@ -9,9 +9,9 @@ export const snippets_stringFromJsonObject: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}stringFromJsonObject`,
     code`\
-function ${syntheticNamePrefix}stringFromJsonObject<StringT extends string>(jsonObject: ${snippets.LiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.LiteralJsonObject}, StringT, ${snippets.StringSchema}<StringT>>>[1]): ${imports.Either}<Error, StringT> {
+function ${syntheticNamePrefix}stringFromJsonObject<StringT extends string>(jsonObject: ${snippets.Literal_JsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.Literal_JsonObject}, StringT, ${snippets.StringSchema}<StringT>>>[1]): ${imports.Either}<Error, StringT> {
   const { schema } = options;
-  return ${snippets.literalFromJsonObject}(jsonObject)
+  return ${snippets.Literal_fromJsonObject}(jsonObject)
     .chain(${imports.LiteralDecoder}.decodeStringLiteral)
     .chain(value => ${snippets.constrainPrimitive}<StringT, string>(value, schema.in)) as ${imports.Either}<Error, StringT>;
 }`,
