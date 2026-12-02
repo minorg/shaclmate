@@ -7,7 +7,7 @@ export const snippets_Literal_JsonValue: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}Literal.JsonValue.schema`,
+    `${syntheticNamePrefix}Literal.JsonValue`,
     code`\
 namespace ${syntheticNamePrefix}Literal {
   export namespace JsonValue {

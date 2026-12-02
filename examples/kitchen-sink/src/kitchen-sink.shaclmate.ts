@@ -299,9 +299,9 @@ namespace $BigDecimal {
     BigDecimal,
     $NumericSchema<BigDecimal>
   > = (jsonObject, options) =>
-    $literalFromJsonObject(jsonObject, options).chain(
-      LiteralDecoder.decodeBigDecimalLiteral,
-    );
+    $Literal
+      .fromJsonObject(jsonObject, options)
+      .chain(LiteralDecoder.decodeBigDecimalLiteral);
 }
 
 namespace $BigDecimal {
@@ -488,7 +488,8 @@ namespace $BigInt {
     >[1],
   ): Either<Error, BigIntT> {
     const { schema } = options;
-    return $literalFromJsonObject(jsonObject)
+    return $Literal
+      .fromJsonObject(jsonObject)
       .chain(LiteralDecoder.decodeBigIntLiteral)
       .chain((value) =>
         $constrainPrimitive<BigIntT, bigint>(value, schema.in),
@@ -679,7 +680,8 @@ namespace $Boolean {
     >[1],
   ): Either<Error, BooleanT> {
     const { schema } = options;
-    return $literalFromJsonObject(jsonObject)
+    return $Literal
+      .fromJsonObject(jsonObject)
       .chain(LiteralDecoder.decodeBooleanLiteral)
       .chain((value) =>
         $constrainPrimitive<BooleanT, boolean>(value, schema.in),
@@ -918,20 +920,6 @@ function $convertToIriLiteralIdentifierProperty<InIriT extends string>(
   }
 }
 
-const $convertToLiteral: $FromJsFunction<
-  bigint | boolean | Date | number | string | Literal,
-  Literal
-> = (value) => {
-  if (typeof value === "object") {
-    if (value instanceof Date) {
-      return Either.of($literalFactory.date(value));
-    }
-    return Either.of(value);
-  }
-
-  return Either.of($literalFactory.primitive(value));
-};
-
 function $convertToMaybe<
   DefaultNamespaceT extends NamespaceBuilder,
   ItemSourceT,
@@ -1094,7 +1082,7 @@ namespace $Date {
     Date,
     undefined
   > = (jsonObject) =>
-    $literalFromJsonObject(jsonObject).chain(LiteralDecoder.decodeDateLiteral);
+    $Literal.fromJsonObject(jsonObject).chain(LiteralDecoder.decodeDateLiteral);
 }
 
 namespace $Date {
@@ -1272,9 +1260,9 @@ namespace $DateTime {
     Date,
     undefined
   > = (jsonObject) =>
-    $literalFromJsonObject(jsonObject).chain(
-      LiteralDecoder.decodeDateTimeLiteral,
-    );
+    $Literal
+      .fromJsonObject(jsonObject)
+      .chain(LiteralDecoder.decodeDateTimeLiteral);
 }
 
 namespace $DateTime {
@@ -1476,8 +1464,6 @@ const $filterIri: $FilterFunction<$IriFilter, NamedNode> = (filter, value) => {
   return true;
 };
 
-const $filterLiteral: $FilterFunction<$LiteralFilter, Literal> = $filterTerm;
-
 function $filterMaybe<ItemT, ItemFilterT>(
   filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
 ) {
@@ -1610,7 +1596,8 @@ namespace $Float {
     >[1],
   ): Either<Error, FloatT> {
     const { schema } = options;
-    return $literalFromJsonObject(jsonObject)
+    return $Literal
+      .fromJsonObject(jsonObject)
       .chain(LiteralDecoder.decodeFloatLiteral)
       .chain((value) =>
         $constrainPrimitive<FloatT, number>(value, schema.in),
@@ -2100,17 +2087,17 @@ namespace $LangString {
 }
 
 namespace $LangString {
-  export type Schema = Omit<$LiteralSchema, "kind"> & {
+  export type Schema = Omit<$Literal.Schema, "kind"> & {
     readonly kind: "LangString";
   };
 }
 
 namespace $LangString {
   export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-    $LiteralFilter,
+    $Literal.Filter,
     $LangString.Schema
   > = (parameters) =>
-    $literalSchemaSparqlPatterns({
+    $Literal.Schema.sparqlPatterns({
       filterPatterns: $termFilterSparqlPatterns(parameters),
       ...parameters,
     });
@@ -2689,141 +2676,185 @@ namespace $List {
   }
 }
 
-const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
-
-type $LiteralFilter = Omit<$TermFilter<Literal>, "typeIn">;
-
-const $literalFromJsonObject: $FromJsonFunction<
-  $LiteralJsonObject,
-  Literal,
-  undefined
-> = (jsonObject) =>
-  Right(
-    dataFactory.literal(
-      jsonObject["@value"],
-      jsonObject["@language"] !== undefined
-        ? jsonObject["@language"]
-        : jsonObject["@type"] !== undefined
-          ? dataFactory.namedNode(jsonObject["@type"]!)
-          : undefined,
-    ),
-  );
-
-const $literalFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Literal,
-  $LiteralSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) => value.toLiteral(options.schema.in)),
-  );
-
-interface $LiteralJsonObject {
-  "@language"?: string;
-  "@type"?: string;
-  "@value": string;
+namespace $Literal {
+  export const filter: $FilterFunction<$Literal.Filter, Literal> = $filterTerm;
 }
 
-namespace $LiteralJsonObject {
-  export const schema = z.object({
-    "@language": z.string().min(1).optional(),
-    "@type": z.string().min(1).optional(),
-    "@value": z.string().min(1),
-  });
+namespace $Literal {
+  export type Filter = Omit<$TermFilter<Literal>, "typeIn">;
 }
 
-const $literalJsonValueSchema = z
-  .union([z.boolean(), z.number(), $LiteralJsonObject.schema, z.string()])
-  .transform((v): $LiteralJsonObject => {
-    if (typeof v === "object") {
-      return v;
+namespace $Literal {
+  export const fromJs: $FromJsFunction<
+    bigint | boolean | Date | number | string | Literal,
+    Literal
+  > = (value) => {
+    if (typeof value === "object") {
+      if (value instanceof Date) {
+        return Either.of($literalFactory.date(value));
+      }
+      return Either.of(value);
     }
 
-    const literal = $literalFactory.primitive(v);
-    return { "@type": literal.datatype.value, "@value": literal.value };
-  }) as unknown as z.ZodType<
-  $LiteralJsonObject,
-  boolean | number | $LiteralJsonObject | string
->;
-
-interface $LiteralSchema {
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly Literal[];
-  readonly kind: "Literal";
-  readonly languageIn?: readonly string[];
+    return Either.of($literalFactory.primitive(value));
+  };
 }
 
-function $literalSchemaSparqlPatterns({
-  filterPatterns,
-  preferredLanguages,
-  propertyPatterns,
-  schema,
-  valueVariable,
-}: {
-  filterPatterns: readonly $SparqlFilterPattern[];
-  preferredLanguages?: readonly string[];
-  propertyPatterns: readonly $SparqlPattern[];
-  schema: Readonly<{
-    languageIn?: readonly string[];
-    in?: readonly (
-      | bigint
-      | boolean
-      | Date
-      | string
-      | number
-      | Literal
-      | NamedNode
-    )[];
-  }>;
-  valueVariable: Variable;
-}): readonly $SparqlPattern[] {
-  const patterns: $SparqlPattern[] = propertyPatterns.concat();
+namespace $Literal {
+  export const fromJsonObject: $FromJsonFunction<
+    $Literal.JsonObject,
+    Literal,
+    undefined
+  > = (jsonObject) =>
+    Right(
+      dataFactory.literal(
+        jsonObject["@value"],
+        jsonObject["@language"] !== undefined
+          ? jsonObject["@language"]
+          : jsonObject["@type"] !== undefined
+            ? dataFactory.namedNode(jsonObject["@type"]!)
+            : undefined,
+      ),
+    );
+}
 
-  if (schema.in && schema.in.length > 0) {
-    patterns.push($sparqlValueInPattern({ valueVariable, valueIn: schema.in }));
+namespace $Literal {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Literal,
+    $Literal.Schema
+  > = (values, options) =>
+    $termLikeFromRdfResourceValues(values, options).chain((values) =>
+      values.chainMap((value) => value.toLiteral(options.schema.in)),
+    );
+}
+
+namespace $Literal {
+  export interface JsonObject {
+    "@language"?: string;
+    "@type"?: string;
+    "@value": string;
   }
 
-  const languageIn = $Array.intersection(
-    schema.languageIn ?? [],
-    preferredLanguages ?? [],
-  );
-  if (languageIn.length > 0) {
-    patterns.push({
-      expression: {
-        args: [
-          { args: [valueVariable], operator: "lang", type: "operation" },
-          languageIn.map((_) => dataFactory.literal(_)),
-        ],
-        operator: "in",
-        type: "operation",
-      },
-      type: "filter",
+  export namespace JsonObject {
+    export const schema = z.object({
+      "@language": z.string().min(1).optional(),
+      "@type": z.string().min(1).optional(),
+      "@value": z.string().min(1),
     });
   }
-
-  return patterns.concat(filterPatterns);
 }
 
-const $literalSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-  $LiteralFilter,
-  $LiteralSchema
-> = (parameters) =>
-  $literalSchemaSparqlPatterns({
-    filterPatterns: $termFilterSparqlPatterns(parameters),
-    ...parameters,
-  });
+namespace $Literal {
+  export namespace JsonValue {
+    export const schema = z
+      .union([z.boolean(), z.number(), $Literal.JsonObject.schema, z.string()])
+      .transform((v): $Literal.JsonObject => {
+        if (typeof v === "object") {
+          return v;
+        }
 
-const $literalToJsonObject: $ToJsonFunction<Literal, $LiteralJsonObject> = (
-  literal,
-) => {
-  const jsonObject: $LiteralJsonObject = { "@value": literal.value };
-  if (literal.language.length > 0) {
-    jsonObject["@language"] = literal.language;
+        const literal = $literalFactory.primitive(v);
+        return { "@type": literal.datatype.value, "@value": literal.value };
+      }) as unknown as z.ZodType<
+      $Literal.JsonObject,
+      boolean | number | $Literal.JsonObject | string
+    >;
   }
-  if (literal.datatype.value !== "http://www.w3.org/2001/XMLSchema#string") {
-    jsonObject["@type"] = literal.datatype.value;
+}
+
+namespace $Literal {
+  export interface Schema {
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly Literal[];
+    readonly kind: "Literal";
+    readonly languageIn?: readonly string[];
   }
-  return jsonObject;
-};
+}
+
+namespace $Literal {
+  export namespace Schema {
+    export function sparqlPatterns({
+      filterPatterns,
+      preferredLanguages,
+      propertyPatterns,
+      schema,
+      valueVariable,
+    }: {
+      filterPatterns: readonly $SparqlFilterPattern[];
+      preferredLanguages?: readonly string[];
+      propertyPatterns: readonly $SparqlPattern[];
+      schema: Readonly<{
+        languageIn?: readonly string[];
+        in?: readonly (
+          | bigint
+          | boolean
+          | Date
+          | string
+          | number
+          | Literal
+          | NamedNode
+        )[];
+      }>;
+      valueVariable: Variable;
+    }): readonly $SparqlPattern[] {
+      const patterns: $SparqlPattern[] = propertyPatterns.concat();
+
+      if (schema.in && schema.in.length > 0) {
+        patterns.push(
+          $sparqlValueInPattern({ valueVariable, valueIn: schema.in }),
+        );
+      }
+
+      const languageIn = $Array.intersection(
+        schema.languageIn ?? [],
+        preferredLanguages ?? [],
+      );
+      if (languageIn.length > 0) {
+        patterns.push({
+          expression: {
+            args: [
+              { args: [valueVariable], operator: "lang", type: "operation" },
+              languageIn.map((_) => dataFactory.literal(_)),
+            ],
+            operator: "in",
+            type: "operation",
+          },
+          type: "filter",
+        });
+      }
+
+      return patterns.concat(filterPatterns);
+    }
+  }
+}
+
+namespace $Literal {
+  export const sparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    $Literal.Filter,
+    $Literal.Schema
+  > = (parameters) =>
+    $Literal.Schema.sparqlPatterns({
+      filterPatterns: $termFilterSparqlPatterns(parameters),
+      ...parameters,
+    });
+}
+
+namespace $Literal {
+  export const toJsonObject: $ToJsonFunction<Literal, $Literal.JsonObject> = (
+    literal,
+  ) => {
+    const jsonObject: $Literal.JsonObject = { "@value": literal.value };
+    if (literal.language.length > 0) {
+      jsonObject["@language"] = literal.language;
+    }
+    if (literal.datatype.value !== "http://www.w3.org/2001/XMLSchema#string") {
+      jsonObject["@type"] = literal.datatype.value;
+    }
+    return jsonObject;
+  };
+}
+
+const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
 
 function $maybeEquals<T>(
   leftMaybe: Maybe<T>,
@@ -4033,13 +4064,14 @@ interface $StringFilter {
 }
 
 function $stringFromJsonObject<StringT extends string>(
-  jsonObject: $LiteralJsonObject,
+  jsonObject: $Literal.JsonObject,
   options: Parameters<
-    $FromJsonFunction<$LiteralJsonObject, StringT, $StringSchema<StringT>>
+    $FromJsonFunction<$Literal.JsonObject, StringT, $StringSchema<StringT>>
   >[1],
 ): Either<Error, StringT> {
   const { schema } = options;
-  return $literalFromJsonObject(jsonObject)
+  return $Literal
+    .fromJsonObject(jsonObject)
     .chain(LiteralDecoder.decodeStringLiteral)
     .chain((value) =>
       $constrainPrimitive<StringT, string>(value, schema.in),
@@ -4126,7 +4158,7 @@ const $stringSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
     }
   }
 
-  return $literalSchemaSparqlPatterns({
+  return $Literal.Schema.sparqlPatterns({
     ...otherParameters,
     filterPatterns,
     valueVariable,
@@ -4254,7 +4286,7 @@ function $termFromJsonObject<TermT extends BlankNode | Literal | NamedNode>(
       }
       case "Literal": {
         if ("@value" in jsonObject) {
-          return $literalFromJsonObject(jsonObject) as Either<Error, TermT>;
+          return $Literal.fromJsonObject(jsonObject) as Either<Error, TermT>;
         }
         break;
       }
@@ -4317,12 +4349,12 @@ function $termFromRdfResourceValues<
   );
 }
 
-type $TermJsonObject = $Identifier.JsonObject | $LiteralJsonObject;
+type $TermJsonObject = $Identifier.JsonObject | $Literal.JsonObject;
 
 namespace $TermJsonObject {
   export const schema = z.union([
     $Identifier.JsonObject.schema,
-    $LiteralJsonObject.schema,
+    $Literal.JsonObject.schema,
   ]);
 }
 
@@ -4489,7 +4521,7 @@ const $termToJsonObject: $ToJsonFunction<
     case "NamedNode":
       return $iriToJsonObject(term);
     case "Literal":
-      return $literalToJsonObject(term);
+      return $Literal.toJsonObject(term);
   }
 };
 
@@ -5016,7 +5048,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }>
@@ -5041,7 +5073,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -5077,7 +5109,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -5145,11 +5177,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -5423,7 +5457,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }>
@@ -5443,7 +5477,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -5475,7 +5509,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -5518,11 +5552,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -5653,7 +5689,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }
@@ -5695,7 +5731,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -5763,11 +5799,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -6012,7 +6050,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }
@@ -6049,7 +6087,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -6092,11 +6130,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -6244,7 +6284,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }>
@@ -6269,7 +6309,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -6305,7 +6345,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -6373,11 +6413,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -6651,7 +6693,7 @@ export namespace UnionDiscriminantsStruct {
             };
             readonly Literal: {
               discriminantValues: readonly (number | string)[];
-              type: $LiteralSchema;
+              type: $Literal.Schema;
             };
           };
         }>
@@ -6671,7 +6713,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -6703,7 +6745,7 @@ export namespace UnionDiscriminantsStruct {
                   break;
                 }
               } else if (memberI === 1) {
-                memberOutputValuesEither = $literalFromRdfResourceValues(
+                memberOutputValuesEither = $Literal.fromRdfResourceValues(
                   inputValueAsValues,
                   {
                     ...options,
@@ -6746,11 +6788,13 @@ export namespace UnionDiscriminantsStruct {
                 break;
               case 1:
                 collectedOutputValues = collectedOutputValues.concat(
-                  ...$literalFromRdfResourceValues(memberInputValues[memberI], {
-                    ...options,
-                    ignoreRdfType: false,
-                    schema: options.schema.members["Literal"].type,
-                  }).unsafeCoerce(),
+                  ...$Literal
+                    .fromRdfResourceValues(memberInputValues[memberI], {
+                      ...options,
+                      ignoreRdfType: false,
+                      schema: options.schema.members["Literal"].type,
+                    })
+                    .unsafeCoerce(),
                 );
                 break;
             }
@@ -7926,7 +7970,7 @@ export namespace UnionDiscriminantsStruct {
         {
           readonly on?: {
             readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-            readonly Literal?: $LiteralFilter;
+            readonly Literal?: $Literal.Filter;
           };
         }
       >((filter, value) => {
@@ -7947,7 +7991,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8024,7 +8068,7 @@ export namespace UnionDiscriminantsStruct {
         {
           readonly on?: {
             readonly BlankNode?: $Identifier.Filter;
-            readonly Literal?: $LiteralFilter;
+            readonly Literal?: $Literal.Filter;
           };
         }
       >((filter, value) => {
@@ -8041,7 +8085,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8090,7 +8134,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8159,7 +8203,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8207,7 +8251,7 @@ export namespace UnionDiscriminantsStruct {
         {
           readonly on?: {
             readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-            readonly Literal?: $LiteralFilter;
+            readonly Literal?: $Literal.Filter;
           };
         }
       >((filter, value) => {
@@ -8228,7 +8272,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8305,7 +8349,7 @@ export namespace UnionDiscriminantsStruct {
         {
           readonly on?: {
             readonly BlankNode?: $Identifier.Filter;
-            readonly Literal?: $LiteralFilter;
+            readonly Literal?: $Literal.Filter;
           };
         }
       >((filter, value) => {
@@ -8322,7 +8366,7 @@ export namespace UnionDiscriminantsStruct {
           filter.on?.["Literal"] !== undefined &&
           value["termType"] === "Literal"
         ) {
-          if (!$filterLiteral(filter.on["Literal"], value)) {
+          if (!$Literal.filter(filter.on["Literal"], value)) {
             return false;
           }
         }
@@ -8346,7 +8390,7 @@ export namespace UnionDiscriminantsStruct {
     readonly optionalNodeOrLiteral?: $MaybeFilter<{
       readonly on?: {
         readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     }>;
     readonly optionalNodeOrNodeOrString?: $MaybeFilter<{
@@ -8359,7 +8403,7 @@ export namespace UnionDiscriminantsStruct {
     readonly optionalTerm?: $MaybeFilter<{
       readonly on?: {
         readonly BlankNode?: $Identifier.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     }>;
     readonly requiredIriOrString?: {
@@ -8371,7 +8415,7 @@ export namespace UnionDiscriminantsStruct {
     readonly requiredNodeOrLiteral?: {
       readonly on?: {
         readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     };
     readonly requiredNodeOrNodeOrString?: {
@@ -8384,7 +8428,7 @@ export namespace UnionDiscriminantsStruct {
     readonly requiredTerm?: {
       readonly on?: {
         readonly BlankNode?: $Identifier.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     };
     readonly setIriOrString?: $CollectionFilter<{
@@ -8396,7 +8440,7 @@ export namespace UnionDiscriminantsStruct {
     readonly setNodeOrLiteral?: $CollectionFilter<{
       readonly on?: {
         readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     }>;
     readonly setNodeOrNodeOrString?: $CollectionFilter<{
@@ -8409,7 +8453,7 @@ export namespace UnionDiscriminantsStruct {
     readonly setTerm?: $CollectionFilter<{
       readonly on?: {
         readonly BlankNode?: $Identifier.Filter;
-        readonly Literal?: $LiteralFilter;
+        readonly Literal?: $Literal.Filter;
       };
     }>;
   };
@@ -8483,7 +8527,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -8495,7 +8539,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -8601,7 +8645,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -8613,7 +8657,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -8866,7 +8910,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -8878,7 +8922,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -8984,7 +9028,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -8996,7 +9040,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -9114,7 +9158,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -9126,7 +9170,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -9143,12 +9187,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9239,7 +9285,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -9251,7 +9297,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -9270,12 +9316,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9342,12 +9390,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9424,12 +9474,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9507,7 +9559,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -9519,7 +9571,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -9536,12 +9588,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9632,7 +9686,7 @@ export namespace UnionDiscriminantsStruct {
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
-              readonly Literal?: $LiteralFilter;
+              readonly Literal?: $Literal.Filter;
             };
           },
           {
@@ -9644,7 +9698,7 @@ export namespace UnionDiscriminantsStruct {
               };
               readonly Literal: {
                 discriminantValues: readonly (number | string)[];
-                type: $LiteralSchema;
+                type: $Literal.Schema;
               };
             };
           }
@@ -9663,12 +9717,14 @@ export namespace UnionDiscriminantsStruct {
             type: "group",
           });
           unionPatterns.push({
-            patterns: $literalSparqlWherePatterns({
-              ...otherParameters,
-              filter: filter?.on?.["Literal"],
-              ignoreRdfType: false,
-              schema: schema.members["Literal"].type,
-            }).concat(),
+            patterns: $Literal
+              .sparqlWherePatterns({
+                ...otherParameters,
+                filter: filter?.on?.["Literal"],
+                ignoreRdfType: false,
+                schema: schema.members["Literal"].type,
+              })
+              .concat(),
             type: "group",
           });
 
@@ -9733,7 +9789,7 @@ export namespace UnionDiscriminantsStruct {
           >;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<
@@ -9751,7 +9807,7 @@ export namespace UnionDiscriminantsStruct {
         | (StructDiscriminatedUnionMember1.Json & {
             $type: "StructDiscriminatedUnionMember1";
           })
-        | ($LiteralJsonObject & { $type: "Literal" }),
+        | ($Literal.JsonObject & { $type: "Literal" }),
         | {
             termType: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -9858,7 +9914,7 @@ export namespace UnionDiscriminantsStruct {
           }) as Either<Error, $Identifier | Literal>;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<Error, $Identifier | Literal>;
@@ -9867,7 +9923,7 @@ export namespace UnionDiscriminantsStruct {
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
         | ($Identifier.JsonObject & { $type: "BlankNode" })
-        | ($LiteralJsonObject & { $type: "Literal" }),
+        | ($Literal.JsonObject & { $type: "Literal" }),
         $Identifier | Literal,
         undefined
       >)(jsonObject["optionalTerm"], {
@@ -9912,7 +9968,7 @@ export namespace UnionDiscriminantsStruct {
           >;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<
@@ -10008,7 +10064,7 @@ export namespace UnionDiscriminantsStruct {
           }) as Either<Error, $Identifier | Literal>;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<Error, $Identifier | Literal>;
@@ -10061,7 +10117,7 @@ export namespace UnionDiscriminantsStruct {
           >;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<
@@ -10079,7 +10135,7 @@ export namespace UnionDiscriminantsStruct {
         | (StructDiscriminatedUnionMember1.Json & {
             $type: "StructDiscriminatedUnionMember1";
           })
-        | ($LiteralJsonObject & { $type: "Literal" }),
+        | ($Literal.JsonObject & { $type: "Literal" }),
         | {
             termType: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -10185,7 +10241,7 @@ export namespace UnionDiscriminantsStruct {
           }) as Either<Error, $Identifier | Literal>;
         }
         if (value.$type === "Literal") {
-          return $literalFromJsonObject(value, {
+          return $Literal.fromJsonObject(value, {
             ...options,
             schema: { kind: "Literal" } as const,
           }) as Either<Error, $Identifier | Literal>;
@@ -10194,7 +10250,7 @@ export namespace UnionDiscriminantsStruct {
         throw new Error("unable to deserialize JSON");
       }) satisfies $FromJsonFunction<
         | ($Identifier.JsonObject & { $type: "BlankNode" })
-        | ($LiteralJsonObject & { $type: "Literal" }),
+        | ($Literal.JsonObject & { $type: "Literal" }),
         $Identifier | Literal,
         undefined
       >)(jsonObject["setTerm"], {
@@ -10456,7 +10512,7 @@ export namespace UnionDiscriminantsStruct {
       | (StructDiscriminatedUnionMember1.Json & {
           $type: "StructDiscriminatedUnionMember1";
         })
-      | ($LiteralJsonObject & { $type: "Literal" });
+      | ($Literal.JsonObject & { $type: "Literal" });
     optionalNodeOrNodeOrString?:
       | (StructDiscriminatedUnionMember1.Json & {
           $type: "StructDiscriminatedUnionMember1";
@@ -10467,7 +10523,7 @@ export namespace UnionDiscriminantsStruct {
       | ($TypedLiteralJsonObject & { $type: "string" });
     optionalTerm?:
       | ($Identifier.JsonObject & { $type: "BlankNode" })
-      | ($LiteralJsonObject & { $type: "Literal" });
+      | ($Literal.JsonObject & { $type: "Literal" });
     requiredIriOrString:
       | ($Identifier.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" });
@@ -10475,7 +10531,7 @@ export namespace UnionDiscriminantsStruct {
       | (StructDiscriminatedUnionMember1.Json & {
           $type: "StructDiscriminatedUnionMember1";
         })
-      | ($LiteralJsonObject & { $type: "Literal" });
+      | ($Literal.JsonObject & { $type: "Literal" });
     requiredNodeOrNodeOrString:
       | (StructDiscriminatedUnionMember1.Json & {
           $type: "StructDiscriminatedUnionMember1";
@@ -10486,7 +10542,7 @@ export namespace UnionDiscriminantsStruct {
       | ($TypedLiteralJsonObject & { $type: "string" });
     requiredTerm:
       | ($Identifier.JsonObject & { $type: "BlankNode" })
-      | ($LiteralJsonObject & { $type: "Literal" });
+      | ($Literal.JsonObject & { $type: "Literal" });
     setIriOrString?: (
       | ($Identifier.JsonObject & { $type: "object" })
       | ($TypedLiteralJsonObject & { $type: "string" })
@@ -10495,7 +10551,7 @@ export namespace UnionDiscriminantsStruct {
       | (StructDiscriminatedUnionMember1.Json & {
           $type: "StructDiscriminatedUnionMember1";
         })
-      | ($LiteralJsonObject & { $type: "Literal" })
+      | ($Literal.JsonObject & { $type: "Literal" })
     )[];
     setNodeOrNodeOrString?: (
       | (StructDiscriminatedUnionMember1.Json & {
@@ -10508,7 +10564,7 @@ export namespace UnionDiscriminantsStruct {
     )[];
     setTerm?: (
       | ($Identifier.JsonObject & { $type: "BlankNode" })
-      | ($LiteralJsonObject & { $type: "Literal" })
+      | ($Literal.JsonObject & { $type: "Literal" })
     )[];
   };
 
@@ -10546,7 +10602,7 @@ export namespace UnionDiscriminantsStruct {
             StructDiscriminatedUnionMember1.Json.schema().extend({
               $type: z.literal("StructDiscriminatedUnionMember1"),
             }),
-            $LiteralJsonObject.schema.extend({ $type: z.literal("Literal") }),
+            $Literal.JsonObject.schema.extend({ $type: z.literal("Literal") }),
           ])
           .optional()
           .meta({
@@ -10575,7 +10631,7 @@ export namespace UnionDiscriminantsStruct {
             $Identifier.JsonObject.schema.extend({
               $type: z.literal("BlankNode"),
             }),
-            $LiteralJsonObject.schema.extend({ $type: z.literal("Literal") }),
+            $Literal.JsonObject.schema.extend({ $type: z.literal("Literal") }),
           ])
           .optional()
           .meta({
@@ -10600,7 +10656,7 @@ export namespace UnionDiscriminantsStruct {
             StructDiscriminatedUnionMember1.Json.schema().extend({
               $type: z.literal("StructDiscriminatedUnionMember1"),
             }),
-            $LiteralJsonObject.schema.extend({ $type: z.literal("Literal") }),
+            $Literal.JsonObject.schema.extend({ $type: z.literal("Literal") }),
           ])
           .meta({
             description:
@@ -10627,7 +10683,7 @@ export namespace UnionDiscriminantsStruct {
             $Identifier.JsonObject.schema.extend({
               $type: z.literal("BlankNode"),
             }),
-            $LiteralJsonObject.schema.extend({ $type: z.literal("Literal") }),
+            $Literal.JsonObject.schema.extend({ $type: z.literal("Literal") }),
           ])
           .meta({
             description:
@@ -10660,7 +10716,7 @@ export namespace UnionDiscriminantsStruct {
                 StructDiscriminatedUnionMember1.Json.schema().extend({
                   $type: z.literal("StructDiscriminatedUnionMember1"),
                 }),
-                $LiteralJsonObject.schema.extend({
+                $Literal.JsonObject.schema.extend({
                   $type: z.literal("Literal"),
                 }),
               ]),
@@ -10701,7 +10757,7 @@ export namespace UnionDiscriminantsStruct {
                 $Identifier.JsonObject.schema.extend({
                   $type: z.literal("BlankNode"),
                 }),
-                $LiteralJsonObject.schema.extend({
+                $Literal.JsonObject.schema.extend({
                   $type: z.literal("Literal"),
                 }),
               ]),
@@ -11138,7 +11194,7 @@ export namespace UnionDiscriminantsStruct {
             };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -11151,7 +11207,7 @@ export namespace UnionDiscriminantsStruct {
           | (StructDiscriminatedUnionMember1.Json & {
               $type: "StructDiscriminatedUnionMember1";
             })
-          | ($LiteralJsonObject & { $type: "Literal" })
+          | ($Literal.JsonObject & { $type: "Literal" })
         >)(_unionDiscriminantsStruct.optionalNodeOrLiteral),
         optionalNodeOrNodeOrString: $maybeToJsonValue(((value) => {
           if (value["$type"] === "StructDiscriminatedUnionMember1") {
@@ -11200,14 +11256,14 @@ export namespace UnionDiscriminantsStruct {
             return { ...$Identifier.toJsonObject(value), $type: "BlankNode" };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           $Identifier | Literal,
           | ($Identifier.JsonObject & { $type: "BlankNode" })
-          | ($LiteralJsonObject & { $type: "Literal" })
+          | ($Literal.JsonObject & { $type: "Literal" })
         >)(_unionDiscriminantsStruct.optionalTerm),
         requiredIriOrString: ((value) => {
           if (typeof value === "object") {
@@ -11230,7 +11286,7 @@ export namespace UnionDiscriminantsStruct {
             };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -11265,7 +11321,7 @@ export namespace UnionDiscriminantsStruct {
             return { ...$Identifier.toJsonObject(value), $type: "BlankNode" };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -11295,7 +11351,7 @@ export namespace UnionDiscriminantsStruct {
             };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
@@ -11308,7 +11364,7 @@ export namespace UnionDiscriminantsStruct {
           | (StructDiscriminatedUnionMember1.Json & {
               $type: "StructDiscriminatedUnionMember1";
             })
-          | ($LiteralJsonObject & { $type: "Literal" })
+          | ($Literal.JsonObject & { $type: "Literal" })
         >)(_unionDiscriminantsStruct.setNodeOrLiteral),
         setNodeOrNodeOrString: $Array.toJson(((value) => {
           if (value["$type"] === "StructDiscriminatedUnionMember1") {
@@ -11357,14 +11413,14 @@ export namespace UnionDiscriminantsStruct {
             return { ...$Identifier.toJsonObject(value), $type: "BlankNode" };
           }
           if (value["termType"] === "Literal") {
-            return { ...$literalToJsonObject(value), $type: "Literal" };
+            return { ...$Literal.toJsonObject(value), $type: "Literal" };
           }
 
           throw new Error("unable to serialize to JSON");
         }) satisfies $ToJsonFunction<
           $Identifier | Literal,
           | ($Identifier.JsonObject & { $type: "BlankNode" })
-          | ($LiteralJsonObject & { $type: "Literal" })
+          | ($Literal.JsonObject & { $type: "Literal" })
         >)(_unionDiscriminantsStruct.setTerm),
       }),
     );
@@ -11778,7 +11834,7 @@ export namespace TermsStruct {
       }),
       literalTerm: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -11786,8 +11842,8 @@ export namespace TermsStruct {
         propertySchema: TermsStruct.schema.properties.literalTerm,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       stringTerm: $shaclPropertyFromRdf<
         Maybe<string>,
@@ -11993,7 +12049,7 @@ export namespace TermsStruct {
           value,
         ),
       ),
-      literalTerm: $convertToMaybe($convertToLiteral)(parameters.literalTerm, {
+      literalTerm: $convertToMaybe($Literal.fromJs)(parameters.literalTerm, {
         defaultNamespace: parameters.$defaultNamespace,
       }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
@@ -12277,7 +12333,7 @@ export namespace TermsStruct {
     }
     if (
       filter.langStringTerm !== undefined &&
-      !$filterMaybe<Literal, $LiteralFilter>($filterLiteral)(
+      !$filterMaybe<Literal, $Literal.Filter>($Literal.filter)(
         filter.langStringTerm,
         value.langStringTerm,
       )
@@ -12286,7 +12342,7 @@ export namespace TermsStruct {
     }
     if (
       filter.literalTerm !== undefined &&
-      !$filterMaybe<Literal, $LiteralFilter>($filterLiteral)(
+      !$filterMaybe<Literal, $Literal.Filter>($Literal.filter)(
         filter.literalTerm,
         value.literalTerm,
       )
@@ -12323,8 +12379,8 @@ export namespace TermsStruct {
     readonly doubleTerm?: $MaybeFilter<$NumericFilter<number>>;
     readonly identifierTerm?: $MaybeFilter<$Identifier.Filter>;
     readonly iriTerm?: $MaybeFilter<$IriFilter>;
-    readonly langStringTerm?: $MaybeFilter<$LiteralFilter>;
-    readonly literalTerm?: $MaybeFilter<$LiteralFilter>;
+    readonly langStringTerm?: $MaybeFilter<$Literal.Filter>;
+    readonly literalTerm?: $MaybeFilter<$Literal.Filter>;
     readonly stringTerm?: $MaybeFilter<$StringFilter>;
     readonly term?: $MaybeFilter<$TermFilter<BlankNode | NamedNode | Literal>>;
   };
@@ -12461,7 +12517,7 @@ export namespace TermsStruct {
         propertyName: "langStringTerm",
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
@@ -12475,8 +12531,8 @@ export namespace TermsStruct {
         propertyName: "literalTerm",
         propertySchema: TermsStruct.schema.properties.literalTerm,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $LiteralFilter,
-          $LiteralSchema
+          $Literal.Filter,
+          $Literal.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -12688,7 +12744,7 @@ export namespace TermsStruct {
         propertyName: "langStringTerm",
         propertySchema: TermsStruct.schema.properties.langStringTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
@@ -12703,9 +12759,9 @@ export namespace TermsStruct {
         propertyName: "literalTerm",
         propertySchema: TermsStruct.schema.properties.literalTerm,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $LiteralFilter,
-          $LiteralSchema
-        >($literalSparqlWherePatterns),
+          $Literal.Filter,
+          $Literal.Schema
+        >($Literal.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -12805,7 +12861,7 @@ export namespace TermsStruct {
           schema: TermsStruct.schema.properties.langStringTerm.type,
         },
       ),
-      literalTerm: $maybeFromJsonValue($literalFromJsonObject)(
+      literalTerm: $maybeFromJsonValue($Literal.fromJsonObject)(
         jsonObject["literalTerm"],
         {
           ...options,
@@ -12882,7 +12938,7 @@ export namespace TermsStruct {
     identifierTerm?: string;
     iriTerm?: string;
     langStringTerm?: $LangString.JsonObject;
-    literalTerm?: $LiteralJsonObject;
+    literalTerm?: $Literal.JsonObject;
     stringTerm?: string;
     term?: $TermJsonObject;
   };
@@ -12919,7 +12975,7 @@ export namespace TermsStruct {
           .optional(),
         iriTerm: z.string().min(1).optional(),
         langStringTerm: $LangString.JsonObject.schema.optional(),
-        literalTerm: $literalJsonValueSchema.optional(),
+        literalTerm: $Literal.JsonValue.schema.optional(),
         stringTerm: z.string().optional(),
         term: $termJsonValueSchema.optional(),
       }) satisfies z.ZodType<Json>;
@@ -13165,7 +13221,7 @@ export namespace TermsStruct {
         langStringTerm: $maybeToJsonValue($LangString.toJsonObject)(
           _termsStruct.langStringTerm,
         ),
-        literalTerm: $maybeToJsonValue($literalToJsonObject)(
+        literalTerm: $maybeToJsonValue($Literal.toJsonObject)(
           _termsStruct.literalTerm,
         ),
         stringTerm: $maybeToJsonValue($primitiveToJsonValue<string>)(
@@ -29422,12 +29478,12 @@ export namespace NodeKindsStruct {
           NamedNode | Literal
         >,
       }),
-      literalNodeKind: $shaclPropertyFromRdf<Literal, $LiteralSchema>({
+      literalNodeKind: $shaclPropertyFromRdf<Literal, $Literal.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: NodeKindsStruct.schema.properties.literalNodeKind,
-        typeFromRdfResourceValues: $literalFromRdfResourceValues,
+        typeFromRdfResourceValues: $Literal.fromRdfResourceValues,
       }),
     }).chain((properties) => NodeKindsStruct.create(properties));
 
@@ -29506,7 +29562,7 @@ export namespace NodeKindsStruct {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       iriOrLiteralNodeKind: Either.of(parameters.iriOrLiteralNodeKind),
-      literalNodeKind: $convertToLiteral(parameters.literalNodeKind, {
+      literalNodeKind: $Literal.fromJs(parameters.literalNodeKind, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
     }).map((object) =>
@@ -29653,7 +29709,7 @@ export namespace NodeKindsStruct {
     }
     if (
       filter.literalNodeKind !== undefined &&
-      !$filterLiteral(filter.literalNodeKind, value.literalNodeKind)
+      !$Literal.filter(filter.literalNodeKind, value.literalNodeKind)
     ) {
       return false;
     }
@@ -29667,7 +29723,7 @@ export namespace NodeKindsStruct {
     readonly blankNodeOrLiteralNodeKind?: $TermFilter<BlankNode | Literal>;
     readonly iriNodeKind?: $IriFilter;
     readonly iriOrLiteralNodeKind?: $TermFilter<NamedNode | Literal>;
-    readonly literalNodeKind?: $LiteralFilter;
+    readonly literalNodeKind?: $Literal.Filter;
   };
 
   export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
@@ -29899,7 +29955,7 @@ export namespace NodeKindsStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "literalNodeKind",
         propertySchema: NodeKindsStruct.schema.properties.literalNodeKind,
-        typeSparqlWherePatterns: $literalSparqlWherePatterns,
+        typeSparqlWherePatterns: $Literal.sparqlWherePatterns,
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -29946,7 +30002,7 @@ export namespace NodeKindsStruct {
           schema: NodeKindsStruct.schema.properties.iriOrLiteralNodeKind.type,
         },
       ),
-      literalNodeKind: $literalFromJsonObject(jsonObject["literalNodeKind"], {
+      literalNodeKind: $Literal.fromJsonObject(jsonObject["literalNodeKind"], {
         ...options,
         schema: NodeKindsStruct.schema.properties.literalNodeKind.type,
       }),
@@ -30001,7 +30057,7 @@ export namespace NodeKindsStruct {
     blankNodeOrLiteralNodeKind: $TermJsonObject;
     iriNodeKind: string;
     iriOrLiteralNodeKind: $TermJsonObject;
-    literalNodeKind: $LiteralJsonObject;
+    literalNodeKind: $Literal.JsonObject;
   };
 
   export namespace Json {
@@ -30031,7 +30087,7 @@ export namespace NodeKindsStruct {
         blankNodeOrLiteralNodeKind: $termJsonValueSchema,
         iriNodeKind: z.string().min(1),
         iriOrLiteralNodeKind: $termJsonValueSchema,
-        literalNodeKind: $literalJsonValueSchema,
+        literalNodeKind: $Literal.JsonValue.schema,
       }) satisfies z.ZodType<Json>;
     }
 
@@ -30195,7 +30251,9 @@ export namespace NodeKindsStruct {
         iriOrLiteralNodeKind: $termToJsonObject(
           _nodeKindsStruct.iriOrLiteralNodeKind,
         ),
-        literalNodeKind: $literalToJsonObject(_nodeKindsStruct.literalNodeKind),
+        literalNodeKind: $Literal.toJsonObject(
+          _nodeKindsStruct.literalNodeKind,
+        ),
       }),
     );
 
@@ -41913,7 +41971,7 @@ export namespace LanguageInStruct {
     }
     if (
       filter.languageIn !== undefined &&
-      !$Array.filter<Literal, $LiteralFilter>($filterLiteral)(
+      !$Array.filter<Literal, $Literal.Filter>($Literal.filter)(
         filter.languageIn,
         value.languageIn,
       )
@@ -41925,7 +41983,7 @@ export namespace LanguageInStruct {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly languageIn?: $CollectionFilter<$LiteralFilter>;
+    readonly languageIn?: $CollectionFilter<$Literal.Filter>;
   };
 
   export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
@@ -41940,7 +41998,7 @@ export namespace LanguageInStruct {
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
@@ -41975,7 +42033,7 @@ export namespace LanguageInStruct {
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
@@ -42756,7 +42814,7 @@ export namespace LangStringStruct {
     }
     if (
       filter.langString !== undefined &&
-      !$filterMaybe<Literal, $LiteralFilter>($filterLiteral)(
+      !$filterMaybe<Literal, $Literal.Filter>($Literal.filter)(
         filter.langString,
         value.langString,
       )
@@ -42769,13 +42827,13 @@ export namespace LangStringStruct {
         Literal | string,
         {
           readonly on?: {
-            readonly object?: $LiteralFilter;
+            readonly object?: $Literal.Filter;
             readonly string?: $StringFilter;
           };
         }
       >((filter, value) => {
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterLiteral(filter.on["object"], value)) {
+          if (!$Literal.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -42797,7 +42855,7 @@ export namespace LangStringStruct {
         {
           readonly on?: {
             readonly string?: $StringFilter;
-            readonly object?: $LiteralFilter;
+            readonly object?: $Literal.Filter;
           };
         }
       >((filter, value) => {
@@ -42807,7 +42865,7 @@ export namespace LangStringStruct {
           }
         }
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterLiteral(filter.on["object"], value)) {
+          if (!$Literal.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -42822,17 +42880,17 @@ export namespace LangStringStruct {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly langString?: $MaybeFilter<$LiteralFilter>;
+    readonly langString?: $MaybeFilter<$Literal.Filter>;
     readonly langStringOrString?: $MaybeFilter<{
       readonly on?: {
-        readonly object?: $LiteralFilter;
+        readonly object?: $Literal.Filter;
         readonly string?: $StringFilter;
       };
     }>;
     readonly stringOrLangString?: $MaybeFilter<{
       readonly on?: {
         readonly string?: $StringFilter;
-        readonly object?: $LiteralFilter;
+        readonly object?: $Literal.Filter;
       };
     }>;
   };
@@ -42871,7 +42929,7 @@ export namespace LangStringStruct {
         propertyName: "langString",
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
@@ -42887,7 +42945,7 @@ export namespace LangStringStruct {
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
           {
             readonly on?: {
-              readonly object?: $LiteralFilter;
+              readonly object?: $Literal.Filter;
               readonly string?: $StringFilter;
             };
           },
@@ -42940,7 +42998,7 @@ export namespace LangStringStruct {
           {
             readonly on?: {
               readonly string?: $StringFilter;
-              readonly object?: $LiteralFilter;
+              readonly object?: $Literal.Filter;
             };
           },
           {
@@ -43055,7 +43113,7 @@ export namespace LangStringStruct {
         propertyName: "langString",
         propertySchema: LangStringStruct.schema.properties.langString,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $LiteralFilter,
+          $Literal.Filter,
           $LangString.Schema
         >($LangString.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
@@ -43072,7 +43130,7 @@ export namespace LangStringStruct {
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
           {
             readonly on?: {
-              readonly object?: $LiteralFilter;
+              readonly object?: $Literal.Filter;
               readonly string?: $StringFilter;
             };
           },
@@ -43130,7 +43188,7 @@ export namespace LangStringStruct {
           {
             readonly on?: {
               readonly string?: $StringFilter;
-              readonly object?: $LiteralFilter;
+              readonly object?: $Literal.Filter;
             };
           },
           {
@@ -56231,7 +56289,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       filter.langStringOrString !== undefined &&
       !((filter, value) => {
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterLiteral(filter.on["object"], value)) {
+          if (!$Literal.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -56330,7 +56388,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
         }
         if (filter.on?.["object"] !== undefined && typeof value === "object") {
-          if (!$filterLiteral(filter.on["object"], value)) {
+          if (!$Literal.filter(filter.on["object"], value)) {
             return false;
           }
         }
@@ -56385,7 +56443,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     };
     readonly langStringOrString?: {
       readonly on?: {
-        readonly object?: $LiteralFilter;
+        readonly object?: $Literal.Filter;
         readonly string?: $StringFilter;
       };
     };
@@ -56412,7 +56470,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     readonly stringOrLangString?: {
       readonly on?: {
         readonly string?: $StringFilter;
-        readonly object?: $LiteralFilter;
+        readonly object?: $Literal.Filter;
       };
     };
   };
@@ -59637,17 +59695,17 @@ export namespace ConvertibleTypesStruct {
           $IriSchema<string>
         >($iriFromRdfResourceValues<string>),
       }),
-      convertibleLiteral: $shaclPropertyFromRdf<Literal, $LiteralSchema>({
+      convertibleLiteral: $shaclPropertyFromRdf<Literal, $Literal.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteral,
-        typeFromRdfResourceValues: $literalFromRdfResourceValues,
+        typeFromRdfResourceValues: $Literal.fromRdfResourceValues,
       }),
       convertibleLiteralNonEmptySet: $shaclPropertyFromRdf<
         readonly Literal[],
-        $CollectionSchema<$LiteralSchema>
+        $CollectionSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -59657,12 +59715,12 @@ export namespace ConvertibleTypesStruct {
             .convertibleLiteralNonEmptySet,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       convertibleLiteralOption: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -59671,12 +59729,12 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleLiteralOption,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       convertibleLiteralSet: $shaclPropertyFromRdf<
         readonly Literal[],
-        $CollectionSchema<$LiteralSchema>
+        $CollectionSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -59685,8 +59743,8 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       convertibleTerm: $shaclPropertyFromRdf<
         BlankNode | NamedNode | Literal,
@@ -59872,10 +59930,10 @@ export namespace ConvertibleTypesStruct {
           value,
         ),
       ),
-      convertibleLiteral: $convertToLiteral(parameters.convertibleLiteral, {
+      convertibleLiteral: $Literal.fromJs(parameters.convertibleLiteral, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      convertibleLiteralNonEmptySet: $convertToScalarSet($convertToLiteral)(
+      convertibleLiteralNonEmptySet: $convertToScalarSet($Literal.fromJs)(
         parameters.convertibleLiteralNonEmptySet,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -59887,7 +59945,7 @@ export namespace ConvertibleTypesStruct {
           value,
         ),
       ),
-      convertibleLiteralOption: $convertToMaybe($convertToLiteral)(
+      convertibleLiteralOption: $convertToMaybe($Literal.fromJs)(
         parameters.convertibleLiteralOption,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -59899,7 +59957,7 @@ export namespace ConvertibleTypesStruct {
           value,
         ),
       ),
-      convertibleLiteralSet: $convertToScalarSet($convertToLiteral)(
+      convertibleLiteralSet: $convertToScalarSet($Literal.fromJs)(
         parameters.convertibleLiteralSet,
         {
           defaultNamespace: parameters.$defaultNamespace,
@@ -60203,13 +60261,13 @@ export namespace ConvertibleTypesStruct {
     }
     if (
       filter.convertibleLiteral !== undefined &&
-      !$filterLiteral(filter.convertibleLiteral, value.convertibleLiteral)
+      !$Literal.filter(filter.convertibleLiteral, value.convertibleLiteral)
     ) {
       return false;
     }
     if (
       filter.convertibleLiteralNonEmptySet !== undefined &&
-      !$Array.filter<Literal, $LiteralFilter>($filterLiteral)(
+      !$Array.filter<Literal, $Literal.Filter>($Literal.filter)(
         filter.convertibleLiteralNonEmptySet,
         value.convertibleLiteralNonEmptySet,
       )
@@ -60218,7 +60276,7 @@ export namespace ConvertibleTypesStruct {
     }
     if (
       filter.convertibleLiteralOption !== undefined &&
-      !$filterMaybe<Literal, $LiteralFilter>($filterLiteral)(
+      !$filterMaybe<Literal, $Literal.Filter>($Literal.filter)(
         filter.convertibleLiteralOption,
         value.convertibleLiteralOption,
       )
@@ -60227,7 +60285,7 @@ export namespace ConvertibleTypesStruct {
     }
     if (
       filter.convertibleLiteralSet !== undefined &&
-      !$Array.filter<Literal, $LiteralFilter>($filterLiteral)(
+      !$Array.filter<Literal, $Literal.Filter>($Literal.filter)(
         filter.convertibleLiteralSet,
         value.convertibleLiteralSet,
       )
@@ -60279,10 +60337,10 @@ export namespace ConvertibleTypesStruct {
     readonly convertibleIriNonEmptySet?: $CollectionFilter<$IriFilter>;
     readonly convertibleIriOption?: $MaybeFilter<$IriFilter>;
     readonly convertibleIriSet?: $CollectionFilter<$IriFilter>;
-    readonly convertibleLiteral?: $LiteralFilter;
-    readonly convertibleLiteralNonEmptySet?: $CollectionFilter<$LiteralFilter>;
-    readonly convertibleLiteralOption?: $MaybeFilter<$LiteralFilter>;
-    readonly convertibleLiteralSet?: $CollectionFilter<$LiteralFilter>;
+    readonly convertibleLiteral?: $Literal.Filter;
+    readonly convertibleLiteralNonEmptySet?: $CollectionFilter<$Literal.Filter>;
+    readonly convertibleLiteralOption?: $MaybeFilter<$Literal.Filter>;
+    readonly convertibleLiteralSet?: $CollectionFilter<$Literal.Filter>;
     readonly convertibleTerm?: $TermFilter<BlankNode | NamedNode | Literal>;
     readonly convertibleTermNonEmptySet?: $CollectionFilter<
       $TermFilter<BlankNode | NamedNode | Literal>
@@ -60399,8 +60457,8 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
-          $LiteralFilter,
-          $LiteralSchema
+          $Literal.Filter,
+          $Literal.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60414,8 +60472,8 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralOption,
         typeSparqlConstructTriples: $maybeSparqlConstructTriples<
-          $LiteralFilter,
-          $LiteralSchema
+          $Literal.Filter,
+          $Literal.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60429,8 +60487,8 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
         typeSparqlConstructTriples: $setSparqlConstructTriples<
-          $LiteralFilter,
-          $LiteralSchema
+          $Literal.Filter,
+          $Literal.Schema
         >((_: object) => []),
         variablePrefix: parameters.variablePrefix,
       }),
@@ -60627,7 +60685,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleLiteral",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteral,
-        typeSparqlWherePatterns: $literalSparqlWherePatterns,
+        typeSparqlWherePatterns: $Literal.sparqlWherePatterns,
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60642,9 +60700,9 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
-          $LiteralFilter,
-          $LiteralSchema
-        >($literalSparqlWherePatterns),
+          $Literal.Filter,
+          $Literal.Schema
+        >($Literal.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60658,9 +60716,9 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralOption,
         typeSparqlWherePatterns: $maybeSparqlWherePatterns<
-          $LiteralFilter,
-          $LiteralSchema
-        >($literalSparqlWherePatterns),
+          $Literal.Filter,
+          $Literal.Schema
+        >($Literal.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60674,9 +60732,9 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
         typeSparqlWherePatterns: $setSparqlWherePatterns<
-          $LiteralFilter,
-          $LiteralSchema
-        >($literalSparqlWherePatterns),
+          $Literal.Filter,
+          $Literal.Schema
+        >($Literal.sparqlWherePatterns),
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60783,7 +60841,7 @@ export namespace ConvertibleTypesStruct {
             ConvertibleTypesStruct.schema.properties.convertibleIriSet.type,
         },
       ),
-      convertibleLiteral: $literalFromJsonObject(
+      convertibleLiteral: $Literal.fromJsonObject(
         jsonObject["convertibleLiteral"],
         {
           ...options,
@@ -60791,7 +60849,7 @@ export namespace ConvertibleTypesStruct {
             ConvertibleTypesStruct.schema.properties.convertibleLiteral.type,
         },
       ),
-      convertibleLiteralNonEmptySet: $Array.fromJson($literalFromJsonObject)(
+      convertibleLiteralNonEmptySet: $Array.fromJson($Literal.fromJsonObject)(
         jsonObject["convertibleLiteralNonEmptySet"],
         {
           ...options,
@@ -60800,7 +60858,7 @@ export namespace ConvertibleTypesStruct {
               .convertibleLiteralNonEmptySet.type,
         },
       ),
-      convertibleLiteralOption: $maybeFromJsonValue($literalFromJsonObject)(
+      convertibleLiteralOption: $maybeFromJsonValue($Literal.fromJsonObject)(
         jsonObject["convertibleLiteralOption"],
         {
           ...options,
@@ -60809,7 +60867,7 @@ export namespace ConvertibleTypesStruct {
               .type,
         },
       ),
-      convertibleLiteralSet: $Array.fromJson($literalFromJsonObject)(
+      convertibleLiteralSet: $Array.fromJson($Literal.fromJsonObject)(
         jsonObject["convertibleLiteralSet"],
         {
           ...options,
@@ -60920,10 +60978,10 @@ export namespace ConvertibleTypesStruct {
     convertibleIriNonEmptySet: string[];
     convertibleIriOption?: string;
     convertibleIriSet?: string[];
-    convertibleLiteral: $LiteralJsonObject;
-    convertibleLiteralNonEmptySet: $LiteralJsonObject[];
-    convertibleLiteralOption?: $LiteralJsonObject;
-    convertibleLiteralSet?: $LiteralJsonObject[];
+    convertibleLiteral: $Literal.JsonObject;
+    convertibleLiteralNonEmptySet: $Literal.JsonObject[];
+    convertibleLiteralOption?: $Literal.JsonObject;
+    convertibleLiteralSet?: $Literal.JsonObject[];
     convertibleTerm: $TermJsonObject;
     convertibleTermNonEmptySet: $TermJsonObject[];
     convertibleTermOption?: $TermJsonObject;
@@ -60960,16 +61018,16 @@ export namespace ConvertibleTypesStruct {
             z.array(z.string().min(1)),
           )
           .optional(),
-        convertibleLiteral: $literalJsonValueSchema,
+        convertibleLiteral: $Literal.JsonValue.schema,
         convertibleLiteralNonEmptySet: z.preprocess(
           (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-          z.array($literalJsonValueSchema).min(1),
+          z.array($Literal.JsonValue.schema).min(1),
         ),
-        convertibleLiteralOption: $literalJsonValueSchema.optional(),
+        convertibleLiteralOption: $Literal.JsonValue.schema.optional(),
         convertibleLiteralSet: z
           .preprocess(
             (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
-            z.array($literalJsonValueSchema),
+            z.array($Literal.JsonValue.schema),
           )
           .optional(),
         convertibleTerm: $termJsonValueSchema,
@@ -61240,16 +61298,16 @@ export namespace ConvertibleTypesStruct {
         convertibleIriSet: $Array.toJson($iriToJsonString<string>)(
           _convertibleTypesStruct.convertibleIriSet,
         ),
-        convertibleLiteral: $literalToJsonObject(
+        convertibleLiteral: $Literal.toJsonObject(
           _convertibleTypesStruct.convertibleLiteral,
         ),
-        convertibleLiteralNonEmptySet: $Array.toJson($literalToJsonObject)(
+        convertibleLiteralNonEmptySet: $Array.toJson($Literal.toJsonObject)(
           _convertibleTypesStruct.convertibleLiteralNonEmptySet,
         ),
-        convertibleLiteralOption: $maybeToJsonValue($literalToJsonObject)(
+        convertibleLiteralOption: $maybeToJsonValue($Literal.toJsonObject)(
           _convertibleTypesStruct.convertibleLiteralOption,
         ),
-        convertibleLiteralSet: $Array.toJson($literalToJsonObject)(
+        convertibleLiteralSet: $Array.toJson($Literal.toJsonObject)(
           _convertibleTypesStruct.convertibleLiteralSet,
         ),
         convertibleTerm: $termToJsonObject(
