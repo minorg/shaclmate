@@ -11,6 +11,6 @@ export const snippets_LangString_fromRdfResourceValues: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}LangString {    
   export const fromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<${imports.Literal}, ${snippets.LangString_Schema}> =
-    (values, options) => ${snippets.termLikeFromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toLangString(options.schema.in)));
+    (values, options) => ${snippets.TermLike_fromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toLangString(options.schema.in)));
 }`,
   );

@@ -25,9 +25,10 @@ export class LangStringType extends AbstractLiteralType {
       ],
     });
   override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.filterLiteral,
+    this.reusables.snippets.Literal_filter_,
   );
-  override readonly filterType = code`${this.reusables.snippets.LiteralFilter}`;
+  override readonly filterType =
+    code`${this.reusables.snippets.Literal_Filter}`;
   override readonly fromJsonObjectFunction = new BuiltinCallable(
     this.reusables.snippets.LangString_fromJsonObject,
   );

@@ -15,9 +15,14 @@ export class LiteralType extends AbstractLiteralType {
   protected override readonly inlineExpression =
     code`${this.reusables.imports.Literal}`;
 
+  override readonly filterFunction = new BuiltinCallable(
+    this.reusables.snippets.Literal_filter_,
+  );
+  override readonly filterType =
+    code`${this.reusables.snippets.Literal_Filter}`;
   override readonly fromJsFunction: Maybe<AbstractLiteralType.FromJsFunction> =
     Maybe.of({
-      code: code`${this.reusables.snippets.convertToLiteral}`,
+      code: code`${this.reusables.snippets.Literal_fromJs}`,
       sourceTypes: [
         ...(
           ["bigint", "boolean", "number", "string"] satisfies readonly Typeof[]
@@ -35,16 +40,12 @@ export class LiteralType extends AbstractLiteralType {
         },
       ],
     });
-  override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.filterLiteral,
-  );
-  override readonly filterType = code`${this.reusables.snippets.LiteralFilter}`;
   override readonly fromJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.literalFromJsonObject,
+    this.reusables.snippets.Literal_fromJsonObject,
   );
   override readonly fromJsonValueFunction = this.fromJsonObjectFunction;
   override readonly fromRdfResourceValuesFunction = new BuiltinCallable(
-    this.reusables.snippets.literalFromRdfResourceValues,
+    this.reusables.snippets.Literal_fromRdfResourceValues,
   );
   override readonly jsTypes = [
     { instanceof: "Object", typeof: "object" },
@@ -52,17 +53,17 @@ export class LiteralType extends AbstractLiteralType {
   override readonly jsonValueType: AbstractLiteralType["jsonValueType"] =
     this.jsonTypeFactory.createJsonObjectType(this.jsonObjectTypeMembers, {
       snippets: {
-        expression: code`${this.reusables.snippets.LiteralJsonObject}`,
-        schema: code`${this.reusables.snippets.literalJsonValueSchema}`,
+        expression: code`${this.reusables.snippets.Literal_JsonObject}`,
+        schema: code`${this.reusables.snippets.Literal_JsonValue}.schema`,
       },
     });
   override readonly kind = "Literal";
   override readonly toJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.literalToJsonObject,
+    this.reusables.snippets.Literal_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
-    this.reusables.snippets.literalSparqlWherePatterns,
+    this.reusables.snippets.Literal_sparqlWherePatterns,
   );
 
   constructor({
@@ -101,7 +102,9 @@ export class LiteralType extends AbstractLiteralType {
               languageIn: code`languageIn: ${arrayOf(...this.languageIn)}`,
             }
           : super.schema.properties,
-      type: new SchemaObject.BuiltinType(this.reusables.snippets.LiteralSchema),
+      type: new SchemaObject.BuiltinType(
+        this.reusables.snippets.Literal_Schema,
+      ),
       variable: super.schema.variable,
     });
   }

@@ -40,7 +40,7 @@ export class TermType<
   override readonly fromJsFunction: Maybe<AbstractTermType.FromJsFunction> =
     Maybe.empty();
   override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.filterTerm,
+    this.reusables.snippets.Term_filter_,
   );
   override readonly jsTypes = [
     { instanceof: "Object", typeof: "object" },
@@ -48,25 +48,25 @@ export class TermType<
   override readonly jsonObjectType: AbstractTermType["jsonObjectType"] = // This is a z.union in the snippet but an object here so a discriminant can be added if necessary.
     this.jsonTypeFactory.createJsonObjectType(this.jsonObjectTypeMembers, {
       snippets: {
-        expression: code`${this.reusables.snippets.TermJsonObject}`,
-        schema: code`${this.reusables.snippets.TermJsonObject}.schema`,
+        expression: code`${this.reusables.snippets.Term_JsonObject}`,
+        schema: code`${this.reusables.snippets.Term_JsonObject}.schema`,
       },
     });
   override readonly jsonValueType: AbstractTermType["jsonValueType"] =
     this.jsonTypeFactory.createJsonObjectType(this.jsonObjectTypeMembers, {
       snippets: {
-        expression: code`${this.reusables.snippets.TermJsonObject}`,
-        schema: code`${this.reusables.snippets.termJsonValueSchema}`,
+        expression: code`${this.reusables.snippets.Term_JsonObject}`,
+        schema: code`${this.reusables.snippets.Term_JsonValue}.schema`,
       },
     });
   override readonly kind = "Term";
   override readonly nodeKinds: ReadonlySet<NodeKind>;
   override readonly toJsonObjectFunction = new BuiltinCallable(
-    this.reusables.snippets.termToJsonObject,
+    this.reusables.snippets.Term_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
-    this.reusables.snippets.termSparqlWherePatterns,
+    this.reusables.snippets.Term_sparqlWherePatterns,
   );
 
   constructor({
@@ -100,13 +100,13 @@ export class TermType<
 
   @Memoize()
   override get filterType(): Code {
-    return code`${this.reusables.snippets.TermFilter}<${this.expression}>`;
+    return code`${this.reusables.snippets.Term_Filter}<${this.expression}>`;
   }
 
   @Memoize()
   override get fromJsonObjectFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.termFromJsonObject}<${this.expression}>`,
+      code`${this.reusables.snippets.Term_fromJsonObject}<${this.expression}>`,
     );
   }
 
@@ -117,7 +117,7 @@ export class TermType<
   @Memoize()
   override get fromRdfResourceValuesFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.termFromRdfResourceValues}<${this.expression}>`,
+      code`${this.reusables.snippets.Term_fromRdfResourceValues}<${this.expression}>`,
     );
   }
 
@@ -133,7 +133,7 @@ export class TermType<
         types: code`types: ${arrayOf(...[...this.nodeKinds].map(NodeKind.toTermType))}`,
       },
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.TermSchema}<${this.expression}>`,
+        code`${this.reusables.snippets.Term_Schema}<${this.expression}>`,
       ),
       variable: super.schema.variable,
     });

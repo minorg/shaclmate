@@ -1,0 +1,32 @@
+import type { SnippetFactory } from "../SnippetFactory.js";
+import { code, conditionalOutput } from "../ts-poet-wrapper.js";
+
+export const snippets_Term_filter_: SnippetFactory = ({
+  snippets,
+  syntheticNamePrefix,
+}) =>
+  conditionalOutput(
+    `${syntheticNamePrefix}Term.filter`,
+    code`\
+namespace ${syntheticNamePrefix}Term {
+  export function filter<TermT extends ${snippets.Term}>(filter: ${snippets.Term_Filter}<TermT>, value: ${snippets.Term}): boolean {
+    if (filter.datatypeIn !== undefined && (value.termType !== "Literal" || !filter.datatypeIn.some(inDatatype => inDatatype.equals(value.datatype)))) {
+      return false;
+    }
+
+    if (filter.in !== undefined && !filter.in.some(inTerm => inTerm.equals(value))) {
+      return false;
+    }
+
+    if (filter.languageIn !== undefined && (value.termType !== "Literal" || !filter.languageIn.some(inLanguage => inLanguage === value.language))) {
+      return false;
+    }
+
+    if (filter.typeIn !== undefined && !filter.typeIn.some(inType => inType === value.termType)) {
+      return false;
+    }
+    
+    return true;
+  }
+}`,
+  );

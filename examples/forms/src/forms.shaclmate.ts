@@ -277,11 +277,15 @@ function $identityValidationFunction<T>(
   return Either.of(value);
 }
 
-function $intFromJsonNumber<IntT extends number>(
-  jsonNumber: IntT,
-  _options: Parameters<$FromJsonFunction<IntT, IntT, $NumericSchema<IntT>>>[1],
-): Either<Error, IntT> {
-  return Either.of(jsonNumber);
+namespace $Int {
+  export function fromJsonNumber<IntT extends number>(
+    jsonNumber: IntT,
+    _options: Parameters<
+      $FromJsonFunction<IntT, IntT, $NumericSchema<IntT>>
+    >[1],
+  ): Either<Error, IntT> {
+    return Either.of(jsonNumber);
+  }
 }
 
 function $iriFromJsonString(
@@ -427,6 +431,8 @@ interface $StringSchema<StringT extends string> {
   readonly kind: "String";
 }
 
+type $Term = BlankNode | Literal | NamedNode;
+
 export type $ToJsonFunction<T, JsonT> = (value: T) => JsonT;
 
 export type $ToRdfResourceFunction<
@@ -443,10 +449,7 @@ export type $ToRdfResourceFunction<
 
 export type $ToRdfResourceValuesFunction<
   ValueT,
-  ReturnT extends BlankNode | Literal | NamedNode =
-    | BlankNode
-    | Literal
-    | NamedNode,
+  ReturnT extends $Term = $Term,
 > = (
   value: ValueT,
   options: {
@@ -927,7 +930,7 @@ export namespace FormStruct {
         ...options,
         schema: FormStruct.schema.properties.optionalStringProperty.type,
       }),
-      requiredIntProperty: $intFromJsonNumber<number>(
+      requiredIntProperty: $Int.fromJsonNumber<number>(
         jsonObject["requiredIntProperty"],
         {
           ...options,

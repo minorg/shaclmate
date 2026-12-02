@@ -77,7 +77,7 @@ namespace ${syntheticNamePrefix}Date {
         }
       }
 
-      return ${snippets.termSchemaSparqlPatterns}({ ...otherParameters, filterPatterns, schema, valueVariable });
+      return ${snippets.Term_Schema_sparqlPatterns}({ ...otherParameters, filterPatterns, schema, valueVariable });
     }
 }`,
   );

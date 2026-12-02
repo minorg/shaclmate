@@ -12,7 +12,7 @@ export const snippets_Int_fromJsonObject: SnippetFactory = ({
 namespace ${syntheticNamePrefix}Int {    
   export function fromJsonObject<IntT extends number>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, IntT, ${snippets.NumericSchema}<IntT>>>[1]): ${imports.Either}<Error, IntT> {
     const { schema } = options;
-    return ${snippets.literalFromJsonObject}(jsonObject)
+    return ${snippets.Literal_fromJsonObject}(jsonObject)
       .chain(${imports.LiteralDecoder}.decodeIntLiteral)
       .chain(value => ${snippets.constrainPrimitive}<IntT, number>(value, schema.in)) as ${imports.Either}<Error, IntT>;
   }

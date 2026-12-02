@@ -10,6 +10,6 @@ export const snippets_DateTime_fromRdfResourceValues: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}DateTime {    
   export const fromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<Date, ${snippets.Date_Schema}> =
-    (values, options) => ${snippets.termLikeFromRdfResourceValues}(values, options).chain(values => values.chainMap(value => options.schema.in ? value.toDateTime(options.schema.in) : value.toDateTime()));
+    (values, options) => ${snippets.TermLike_fromRdfResourceValues}(values, options).chain(values => values.chainMap(value => options.schema.in ? value.toDateTime(options.schema.in) : value.toDateTime()));
 }`,
   );

@@ -6,7 +6,7 @@ export const snippets_ToRdfResourceValuesFunction: SnippetFactory = ({
   snippets,
   syntheticNamePrefix,
 }) => {
-  const ReturnT = code`${imports.BlankNode} | ${imports.Literal} | ${imports.NamedNode}`;
+  const ReturnT = code`${snippets.Term}`;
 
   return conditionalOutput(
     `${syntheticNamePrefix}ToRdfResourceValuesFunction`,

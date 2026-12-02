@@ -32,8 +32,8 @@ export abstract class AbstractLiteralType extends AbstractTermType<
     this.jsonObjectTypeMembers,
     {
       snippets: {
-        expression: code`${this.reusables.snippets.LiteralJsonObject}`,
-        schema: code`${this.reusables.snippets.LiteralJsonObject}.schema`,
+        expression: code`${this.reusables.snippets.Literal_JsonObject}`,
+        schema: code`${this.reusables.snippets.Literal_JsonObject}.schema`,
       },
     },
   );

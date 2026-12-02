@@ -123,9 +123,17 @@ import { snippets_List_fromRdfResourceValues } from "./_snippets/snippets_List_f
 import { snippets_List_sparqlConstructTriples } from "./_snippets/snippets_List_sparqlConstructTriples.js";
 import { snippets_List_sparqlWherePatterns } from "./_snippets/snippets_List_sparqlWherePatterns.js";
 import { snippets_List_toJsonObject } from "./_snippets/snippets_List_toJsonObject.js";
-import { snippets_LiteralFilter } from "./_snippets/snippets_LiteralFilter.js";
-import { snippets_LiteralJsonObject } from "./_snippets/snippets_LiteralJsonObject.js";
-import { snippets_LiteralSchema } from "./_snippets/snippets_LiteralSchema.js";
+import { snippets_Literal_Filter } from "./_snippets/snippets_Literal_Filter.js";
+import { snippets_Literal_JsonObject } from "./_snippets/snippets_Literal_JsonObject.js";
+import { snippets_Literal_JsonValue } from "./_snippets/snippets_Literal_JsonValue.js";
+import { snippets_Literal_Schema } from "./_snippets/snippets_Literal_Schema.js";
+import { snippets_Literal_Schema_sparqlPatterns } from "./_snippets/snippets_Literal_Schema_sparqlPatterns.js";
+import { snippets_Literal_filter_ } from "./_snippets/snippets_Literal_filter_.js";
+import { snippets_Literal_fromJs } from "./_snippets/snippets_Literal_fromJs.js";
+import { snippets_Literal_fromJsonObject } from "./_snippets/snippets_Literal_fromJsonObject.js";
+import { snippets_Literal_fromRdfResourceValues } from "./_snippets/snippets_Literal_fromRdfResourceValues.js";
+import { snippets_Literal_sparqlWherePatterns } from "./_snippets/snippets_Literal_sparqlWherePatterns.js";
+import { snippets_Literal_toJsonObject } from "./_snippets/snippets_Literal_toJsonObject.js";
 import { snippets_MaybeFilter } from "./_snippets/snippets_MaybeFilter.js";
 import { snippets_MaybeSchema } from "./_snippets/snippets_MaybeSchema.js";
 import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fromJs.js";
@@ -144,9 +152,20 @@ import { snippets_SparqlPattern } from "./_snippets/snippets_SparqlPattern.js";
 import { snippets_SparqlPattern_isSolutionGenerating } from "./_snippets/snippets_SparqlPattern_isSolutionGenerating.js";
 import { snippets_StringFilter } from "./_snippets/snippets_StringFilter.js";
 import { snippets_StringSchema } from "./_snippets/snippets_StringSchema.js";
-import { snippets_TermFilter } from "./_snippets/snippets_TermFilter.js";
-import { snippets_TermJsonObject } from "./_snippets/snippets_TermJsonObject.js";
-import { snippets_TermSchema } from "./_snippets/snippets_TermSchema.js";
+import { snippets_Term } from "./_snippets/snippets_Term.js";
+import { snippets_TermLike_fromRdfResourceValues } from "./_snippets/snippets_TermLike_fromRdfResourceValues.js";
+import { snippets_Term_Filter } from "./_snippets/snippets_Term_Filter.js";
+import { snippets_Term_Filter_sparqlPatterns } from "./_snippets/snippets_Term_Filter_sparqlPatterns.js";
+import { snippets_Term_JsonObject } from "./_snippets/snippets_Term_JsonObject.js";
+import { snippets_Term_JsonValue } from "./_snippets/snippets_Term_JsonValue.js";
+import { snippets_Term_Schema } from "./_snippets/snippets_Term_Schema.js";
+import { snippets_Term_Schema_sparqlPatterns } from "./_snippets/snippets_Term_Schema_sparqlPatterns.js";
+import { snippets_Term_filter_ } from "./_snippets/snippets_Term_filter_.js";
+import { snippets_Term_fromJsonObject } from "./_snippets/snippets_Term_fromJsonObject.js";
+import { snippets_Term_fromRdfResourceValues } from "./_snippets/snippets_Term_fromRdfResourceValues.js";
+import { snippets_Term_hash } from "./_snippets/snippets_Term_hash.js";
+import { snippets_Term_sparqlWherePatterns } from "./_snippets/snippets_Term_sparqlWherePatterns.js";
+import { snippets_Term_toJsonObject } from "./_snippets/snippets_Term_toJsonObject.js";
 import { snippets_ToJsonFunction } from "./_snippets/snippets_ToJsonFunction.js";
 import { snippets_ToLoggableFunction } from "./_snippets/snippets_ToLoggableFunction.js";
 import { snippets_ToRdfResourceFunction } from "./_snippets/snippets_ToRdfResourceFunction.js";
@@ -171,7 +190,6 @@ import { snippets_convertToIri } from "./_snippets/snippets_convertToIri.js";
 import { snippets_convertToIriIdentifierProperty } from "./_snippets/snippets_convertToIriIdentifierProperty.js";
 import { snippets_convertToIriLiteral } from "./_snippets/snippets_convertToIriLiteral.js";
 import { snippets_convertToIriLiteralIdentifierProperty } from "./_snippets/snippets_convertToIriLiteralIdentifierProperty.js";
-import { snippets_convertToLiteral } from "./_snippets/snippets_convertToLiteral.js";
 import { snippets_convertToMaybe } from "./_snippets/snippets_convertToMaybe.js";
 import { snippets_convertToMutableArraySet } from "./_snippets/snippets_convertToMutableArraySet.js";
 import { snippets_convertToMutableScalarSet } from "./_snippets/snippets_convertToMutableScalarSet.js";
@@ -185,15 +203,12 @@ import { snippets_defaultValueSparqlWherePatterns } from "./_snippets/snippets_d
 import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_filterIri } from "./_snippets/snippets_filterIri.js";
-import { snippets_filterLiteral } from "./_snippets/snippets_filterLiteral.js";
 import { snippets_filterMaybe } from "./_snippets/snippets_filterMaybe.js";
 import { snippets_filterNumeric } from "./_snippets/snippets_filterNumeric.js";
 import { snippets_filterString } from "./_snippets/snippets_filterString.js";
-import { snippets_filterTerm } from "./_snippets/snippets_filterTerm.js";
 import { snippets_hashMaybe } from "./_snippets/snippets_hashMaybe.js";
 import { snippets_hashNumeric } from "./_snippets/snippets_hashNumeric.js";
 import { snippets_hashString } from "./_snippets/snippets_hashString.js";
-import { snippets_hashTerm } from "./_snippets/snippets_hashTerm.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
 import { snippets_iriFromJsonObject } from "./_snippets/snippets_iriFromJsonObject.js";
@@ -206,12 +221,6 @@ import { snippets_iriToJsonObject } from "./_snippets/snippets_iriToJsonObject.j
 import { snippets_iriToJsonString } from "./_snippets/snippets_iriToJsonString.js";
 import { snippets_liftSparqlPatterns } from "./_snippets/snippets_liftSparqlPatterns.js";
 import { snippets_literalFactory } from "./_snippets/snippets_literalFactory.js";
-import { snippets_literalFromJsonObject } from "./_snippets/snippets_literalFromJsonObject.js";
-import { snippets_literalFromRdfResourceValues } from "./_snippets/snippets_literalFromRdfResourceValues.js";
-import { snippets_literalJsonValueSchema } from "./_snippets/snippets_literalJsonValueSchema.js";
-import { snippets_literalSchemaSparqlPatterns } from "./_snippets/snippets_literalSchemaSparqlPatterns.js";
-import { snippets_literalSparqlWherePatterns } from "./_snippets/snippets_literalSparqlWherePatterns.js";
-import { snippets_literalToJsonObject } from "./_snippets/snippets_literalToJsonObject.js";
 import { snippets_maybeEquals } from "./_snippets/snippets_maybeEquals.js";
 import { snippets_maybeFromJsonObject } from "./_snippets/snippets_maybeFromJsonObject.js";
 import { snippets_maybeFromJsonValue } from "./_snippets/snippets_maybeFromJsonValue.js";
@@ -246,14 +255,6 @@ import { snippets_stringFromJsonObject } from "./_snippets/snippets_stringFromJs
 import { snippets_stringFromJsonString } from "./_snippets/snippets_stringFromJsonString.js";
 import { snippets_stringFromRdfResourceValues } from "./_snippets/snippets_stringFromRdfResourceValues.js";
 import { snippets_stringSparqlWherePatterns } from "./_snippets/snippets_stringSparqlWherePatterns.js";
-import { snippets_termFilterSparqlPatterns } from "./_snippets/snippets_termFilterSparqlPatterns.js";
-import { snippets_termFromJsonObject } from "./_snippets/snippets_termFromJsonObject.js";
-import { snippets_termFromRdfResourceValues } from "./_snippets/snippets_termFromRdfResourceValues.js";
-import { snippets_termJsonValueSchema } from "./_snippets/snippets_termJsonValueSchema.js";
-import { snippets_termLikeFromRdfResourceValues } from "./_snippets/snippets_termLikeFromRdfResourceValues.js";
-import { snippets_termSchemaSparqlPatterns } from "./_snippets/snippets_termSchemaSparqlPatterns.js";
-import { snippets_termSparqlWherePatterns } from "./_snippets/snippets_termSparqlWherePatterns.js";
-import { snippets_termToJsonObject } from "./_snippets/snippets_termToJsonObject.js";
 import { snippets_typedLiteralToJsonObject } from "./_snippets/snippets_typedLiteralToJsonObject.js";
 import { snippets_validateMaybe } from "./_snippets/snippets_validateMaybe.js";
 import { snippets_validateMutableArray } from "./_snippets/snippets_validateMutableArray.js";
@@ -881,18 +882,58 @@ export class Snippets {
   }
 
   @Memoize()
-  get LiteralFilter(): Snippet {
-    return this.snippet(snippets_LiteralFilter);
+  get Literal_Filter(): Snippet {
+    return this.snippet(snippets_Literal_Filter);
   }
 
   @Memoize()
-  get LiteralJsonObject(): Snippet {
-    return this.snippet(snippets_LiteralJsonObject);
+  get Literal_JsonObject(): Snippet {
+    return this.snippet(snippets_Literal_JsonObject);
   }
 
   @Memoize()
-  get LiteralSchema(): Snippet {
-    return this.snippet(snippets_LiteralSchema);
+  get Literal_JsonValue(): Snippet {
+    return this.snippet(snippets_Literal_JsonValue);
+  }
+
+  @Memoize()
+  get Literal_Schema(): Snippet {
+    return this.snippet(snippets_Literal_Schema);
+  }
+
+  @Memoize()
+  get Literal_Schema_sparqlPatterns(): Snippet {
+    return this.snippet(snippets_Literal_Schema_sparqlPatterns);
+  }
+
+  @Memoize()
+  get Literal_filter_(): Snippet {
+    return this.snippet(snippets_Literal_filter_);
+  }
+
+  @Memoize()
+  get Literal_fromJs(): Snippet {
+    return this.snippet(snippets_Literal_fromJs);
+  }
+
+  @Memoize()
+  get Literal_fromJsonObject(): Snippet {
+    return this.snippet(snippets_Literal_fromJsonObject);
+  }
+
+  @Memoize()
+  get Literal_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_Literal_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get Literal_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_Literal_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get Literal_toJsonObject(): Snippet {
+    return this.snippet(snippets_Literal_toJsonObject);
   }
 
   @Memoize()
@@ -986,18 +1027,73 @@ export class Snippets {
   }
 
   @Memoize()
-  get TermFilter(): Snippet {
-    return this.snippet(snippets_TermFilter);
+  get Term(): Snippet {
+    return this.snippet(snippets_Term);
   }
 
   @Memoize()
-  get TermJsonObject(): Snippet {
-    return this.snippet(snippets_TermJsonObject);
+  get TermLike_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_TermLike_fromRdfResourceValues);
   }
 
   @Memoize()
-  get TermSchema(): Snippet {
-    return this.snippet(snippets_TermSchema);
+  get Term_Filter(): Snippet {
+    return this.snippet(snippets_Term_Filter);
+  }
+
+  @Memoize()
+  get Term_Filter_sparqlPatterns(): Snippet {
+    return this.snippet(snippets_Term_Filter_sparqlPatterns);
+  }
+
+  @Memoize()
+  get Term_JsonObject(): Snippet {
+    return this.snippet(snippets_Term_JsonObject);
+  }
+
+  @Memoize()
+  get Term_JsonValue(): Snippet {
+    return this.snippet(snippets_Term_JsonValue);
+  }
+
+  @Memoize()
+  get Term_Schema(): Snippet {
+    return this.snippet(snippets_Term_Schema);
+  }
+
+  @Memoize()
+  get Term_Schema_sparqlPatterns(): Snippet {
+    return this.snippet(snippets_Term_Schema_sparqlPatterns);
+  }
+
+  @Memoize()
+  get Term_filter_(): Snippet {
+    return this.snippet(snippets_Term_filter_);
+  }
+
+  @Memoize()
+  get Term_fromJsonObject(): Snippet {
+    return this.snippet(snippets_Term_fromJsonObject);
+  }
+
+  @Memoize()
+  get Term_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_Term_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get Term_hash(): Snippet {
+    return this.snippet(snippets_Term_hash);
+  }
+
+  @Memoize()
+  get Term_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_Term_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get Term_toJsonObject(): Snippet {
+    return this.snippet(snippets_Term_toJsonObject);
   }
 
   @Memoize()
@@ -1121,11 +1217,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get convertToLiteral(): Snippet {
-    return this.snippet(snippets_convertToLiteral);
-  }
-
-  @Memoize()
   get convertToMaybe(): Snippet {
     return this.snippet(snippets_convertToMaybe);
   }
@@ -1191,11 +1282,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get filterLiteral(): Snippet {
-    return this.snippet(snippets_filterLiteral);
-  }
-
-  @Memoize()
   get filterMaybe(): Snippet {
     return this.snippet(snippets_filterMaybe);
   }
@@ -1211,11 +1297,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get filterTerm(): Snippet {
-    return this.snippet(snippets_filterTerm);
-  }
-
-  @Memoize()
   get hashMaybe(): Snippet {
     return this.snippet(snippets_hashMaybe);
   }
@@ -1228,11 +1309,6 @@ export class Snippets {
   @Memoize()
   get hashString(): Snippet {
     return this.snippet(snippets_hashString);
-  }
-
-  @Memoize()
-  get hashTerm(): Snippet {
-    return this.snippet(snippets_hashTerm);
   }
 
   @Memoize()
@@ -1293,36 +1369,6 @@ export class Snippets {
   @Memoize()
   get literalFactory(): Snippet {
     return this.snippet(snippets_literalFactory);
-  }
-
-  @Memoize()
-  get literalFromJsonObject(): Snippet {
-    return this.snippet(snippets_literalFromJsonObject);
-  }
-
-  @Memoize()
-  get literalFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_literalFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get literalJsonValueSchema(): Snippet {
-    return this.snippet(snippets_literalJsonValueSchema);
-  }
-
-  @Memoize()
-  get literalSchemaSparqlPatterns(): Snippet {
-    return this.snippet(snippets_literalSchemaSparqlPatterns);
-  }
-
-  @Memoize()
-  get literalSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_literalSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get literalToJsonObject(): Snippet {
-    return this.snippet(snippets_literalToJsonObject);
   }
 
   @Memoize()
@@ -1493,46 +1539,6 @@ export class Snippets {
   @Memoize()
   get stringSparqlWherePatterns(): Snippet {
     return this.snippet(snippets_stringSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get termFilterSparqlPatterns(): Snippet {
-    return this.snippet(snippets_termFilterSparqlPatterns);
-  }
-
-  @Memoize()
-  get termFromJsonObject(): Snippet {
-    return this.snippet(snippets_termFromJsonObject);
-  }
-
-  @Memoize()
-  get termFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_termFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get termJsonValueSchema(): Snippet {
-    return this.snippet(snippets_termJsonValueSchema);
-  }
-
-  @Memoize()
-  get termLikeFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_termLikeFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get termSchemaSparqlPatterns(): Snippet {
-    return this.snippet(snippets_termSchemaSparqlPatterns);
-  }
-
-  @Memoize()
-  get termSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_termSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get termToJsonObject(): Snippet {
-    return this.snippet(snippets_termToJsonObject);
   }
 
   @Memoize()

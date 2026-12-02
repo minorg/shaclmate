@@ -65,6 +65,6 @@ function $numericSparqlWherePatterns<NumericT extends bigint | number>({ filter,
     }
   }
 
-  return ${snippets.termSchemaSparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
+  return ${snippets.Term_Schema_sparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
 }`,
   );

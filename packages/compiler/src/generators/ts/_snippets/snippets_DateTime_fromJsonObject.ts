@@ -11,6 +11,6 @@ export const snippets_DateTime_fromJsonObject: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}DateTime {
   export const fromJsonObject: ${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, Date, undefined> =
-    (jsonObject) => ${snippets.literalFromJsonObject}(jsonObject).chain(${imports.LiteralDecoder}.decodeDateTimeLiteral);
+    (jsonObject) => ${snippets.Literal_fromJsonObject}(jsonObject).chain(${imports.LiteralDecoder}.decodeDateTimeLiteral);
 }`,
   );

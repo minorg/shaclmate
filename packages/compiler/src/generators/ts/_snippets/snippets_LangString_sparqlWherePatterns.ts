@@ -9,7 +9,7 @@ export const snippets_LangString_sparqlWherePatterns: SnippetFactory = ({
     `${syntheticNamePrefix}LangString.sparqlWherePatterns`,
     code`\
 namespace ${syntheticNamePrefix}LangString {    
-  export const sparqlWherePatterns: ${snippets.ValueSparqlWherePatternsFunction}<${snippets.LiteralFilter}, ${snippets.LangString_Schema}> =
-    (parameters) => ${snippets.literalSchemaSparqlPatterns}({ filterPatterns: ${snippets.termFilterSparqlPatterns}(parameters), ...parameters });
+  export const sparqlWherePatterns: ${snippets.ValueSparqlWherePatternsFunction}<${snippets.Literal_Filter}, ${snippets.LangString_Schema}> =
+    (parameters) => ${snippets.Literal_Schema_sparqlPatterns}({ filterPatterns: ${snippets.Term_Filter_sparqlPatterns}(parameters), ...parameters });
 }`,
   );

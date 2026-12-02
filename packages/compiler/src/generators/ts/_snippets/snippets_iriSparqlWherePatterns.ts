@@ -16,6 +16,6 @@ const ${syntheticNamePrefix}iriSparqlWherePatterns: ${snippets.ValueSparqlWhereP
       filterPatterns.push(${snippets.sparqlValueInPattern}({ lift: true, valueVariable, valueIn: filter.in }));
     }
 
-    return ${snippets.termSchemaSparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
+    return ${snippets.Term_Schema_sparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
   };`,
   );

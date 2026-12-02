@@ -11,6 +11,6 @@ export const snippets_BigDecimal_fromJsonObject: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}BigDecimal {
   export const fromJsonObject: ${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, ${imports.BigDecimal}, ${snippets.NumericSchema}<${imports.BigDecimal}>> = 
-    (jsonObject, options) => ${snippets.literalFromJsonObject}(jsonObject, options).chain(${imports.LiteralDecoder}.decodeBigDecimalLiteral);
+    (jsonObject, options) => ${snippets.Literal_fromJsonObject}(jsonObject, options).chain(${imports.LiteralDecoder}.decodeBigDecimalLiteral);
 }`,
   );

@@ -16,7 +16,7 @@ export class SparqlObjectSetType extends AbstractObjectSetType {
       query: code`query?: ${syntheticNamePrefix}SparqlObjectSet.Query<ObjectFilterT, ObjectIdentifierT>`,
       selectObjectTypeType: code`namedObjectType: { focusSparqlWherePatterns: ${this.reusables.snippets.FocusSparqlWherePatternsFunction}<ObjectFilterT> }`,
     };
-    const sparqlClientType = code`{ queryBindings: (query: string) => Promise<readonly Record<string, ${this.reusables.imports.BlankNode} | ${this.reusables.imports.Literal} | ${this.reusables.imports.NamedNode}>[]>; queryQuads: (query: string) => Promise<readonly ${this.reusables.imports.Quad}[]>; }`;
+    const sparqlClientType = code`{ queryBindings: (query: string) => Promise<readonly Record<string, ${this.reusables.snippets.Term}>[]>; queryQuads: (query: string) => Promise<readonly ${this.reusables.imports.Quad}[]>; }`;
 
     return code`\
 export class ${syntheticNamePrefix}SparqlObjectSet implements ${syntheticNamePrefix}ObjectSet {
@@ -61,7 +61,7 @@ async ${methodSignatures.objects.name}(${methodSignatures.objects.parameters}): 
   { on: "\n\n" },
 )}
 
-  #mapBindingsToCount(bindings: readonly Record<string, ${this.reusables.imports.BlankNode} | ${this.reusables.imports.Literal} | ${this.reusables.imports.NamedNode}>[], variable: string): ${this.reusables.imports.Either}<Error, number> {
+  #mapBindingsToCount(bindings: readonly Record<string, ${this.reusables.snippets.Term}>[], variable: string): ${this.reusables.imports.Either}<Error, number> {
     if (bindings.length === 0) {
       return ${this.reusables.imports.Left}(new Error("empty result rows"));
     }
@@ -82,7 +82,7 @@ async ${methodSignatures.objects.name}(${methodSignatures.objects.parameters}): 
     return ${this.reusables.imports.Right}(parsedCount);
   }
 
-  #mapBindingsToIdentifiers(bindings: readonly Record<string, ${this.reusables.imports.BlankNode} | ${this.reusables.imports.Literal} | ${this.reusables.imports.NamedNode}>[], variable: string): readonly ${this.reusables.imports.NamedNode}[] {
+  #mapBindingsToIdentifiers(bindings: readonly Record<string, ${this.reusables.snippets.Term}>[], variable: string): readonly ${this.reusables.imports.NamedNode}[] {
     const identifiers: ${this.reusables.imports.NamedNode}[] = [];
     for (const bindings_ of bindings) {
       const identifier = bindings_[variable];

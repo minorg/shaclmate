@@ -42,6 +42,6 @@ const ${syntheticNamePrefix}stringSparqlWherePatterns: ${snippets.ValueSparqlWhe
       }
     }
 
-    return ${snippets.literalSchemaSparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
+    return ${snippets.Literal_Schema_sparqlPatterns}({ ...otherParameters, filterPatterns, valueVariable });
   }`,
   );

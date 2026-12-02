@@ -66,13 +66,15 @@ namespace $BigInt {
       $FromRdfResourceValuesFunction<BigIntT, $NumericSchema<BigIntT>>
     >[1],
   ): Either<Error, Resource.Values<BigIntT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toBigInt(options.schema.in)
-          : (value.toBigInt() as Either<Error, BigIntT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toBigInt(options.schema.in)
+            : (value.toBigInt() as Either<Error, BigIntT>),
+        ),
+      );
   }
 }
 
@@ -83,13 +85,15 @@ namespace $Boolean {
       $FromRdfResourceValuesFunction<BooleanT, $Boolean.Schema<BooleanT>>
     >[1],
   ): Either<Error, Resource.Values<BooleanT>> {
-    return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toBoolean(options.schema.in)
-          : (value.toBoolean() as Either<Error, BooleanT>),
-      ),
-    );
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toBoolean(options.schema.in)
+            : (value.toBoolean() as Either<Error, BooleanT>),
+        ),
+      );
   }
 }
 
@@ -179,20 +183,6 @@ function $convertToIriLiteral<IriT extends string>(
       return Either.of(dataFactory.namedNode<IriT>(value));
   }
 }
-
-const $convertToLiteral: $FromJsFunction<
-  bigint | boolean | Date | number | string | Literal,
-  Literal
-> = (value) => {
-  if (typeof value === "object") {
-    if (value instanceof Date) {
-      return Either.of($literalFactory.date(value));
-    }
-    return Either.of(value);
-  }
-
-  return Either.of($literalFactory.primitive(value));
-};
 
 function $convertToMaybe<
   DefaultNamespaceT extends NamespaceBuilder,
@@ -308,19 +298,23 @@ function $ensureRdfResourceType(
     });
 }
 
-function $floatFromRdfResourceValues<FloatT extends number>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
-  >[1],
-): Either<Error, Resource.Values<FloatT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toFloat(options.schema.in)
-        : (value.toFloat() as Either<Error, FloatT>),
-    ),
-  );
+namespace $Float {
+  export function fromRdfResourceValues<FloatT extends number>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
+    >[1],
+  ): Either<Error, Resource.Values<FloatT>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toFloat(options.schema.in)
+            : (value.toFloat() as Either<Error, FloatT>),
+        ),
+      );
+  }
 }
 
 type $FromJsFunction<
@@ -382,9 +376,9 @@ namespace $Identifier {
     $Identifier,
     $Identifier.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toIdentifier()),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) => values.chainMap((value) => value.toIdentifier()));
 }
 
 namespace $Identifier {
@@ -412,19 +406,23 @@ function $identityValidationFunction<T>(
   return Either.of(value);
 }
 
-function $intFromRdfResourceValues<IntT extends number>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<IntT, $NumericSchema<IntT>>
-  >[1],
-): Either<Error, Resource.Values<IntT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toInt(options.schema.in)
-        : (value.toInt() as Either<Error, IntT>),
-    ),
-  );
+namespace $Int {
+  export function fromRdfResourceValues<IntT extends number>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<IntT, $NumericSchema<IntT>>
+    >[1],
+  ): Either<Error, Resource.Values<IntT>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toInt(options.schema.in)
+            : (value.toInt() as Either<Error, IntT>),
+        ),
+      );
+  }
 }
 
 function $iriFromRdfResourceValues<IriT extends string = string>(
@@ -433,13 +431,15 @@ function $iriFromRdfResourceValues<IriT extends string = string>(
     $FromRdfResourceValuesFunction<NamedNode<IriT>, $IriSchema<IriT>>
   >[1],
 ): Either<Error, Resource.Values<NamedNode<IriT>>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toIri(options.schema.in)
-        : (value.toIri() as Either<Error, NamedNode<IriT>>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toIri(options.schema.in)
+          : (value.toIri() as Either<Error, NamedNode<IriT>>),
+      ),
+    );
 }
 
 interface $IriSchema<IriT extends string = string> {
@@ -454,7 +454,7 @@ namespace $List {
     ItemSourceT,
     ItemTargetT,
   >(
-    convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
   ): $FromJsFunction<
     readonly ItemSourceT[],
     readonly ItemTargetT[],
@@ -462,7 +462,7 @@ namespace $List {
   > {
     return (value, options) =>
       Either.sequence(
-        value.map((value) => convertToItem(value, options)),
+        value.map((value) => itemFromJs(value, options)),
       ) as Either<Error, readonly ItemTargetT[]>;
   }
 }
@@ -498,22 +498,44 @@ namespace $List {
   }
 }
 
-const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
+namespace $Literal {
+  export const fromJs: $FromJsFunction<
+    bigint | boolean | Date | number | string | Literal,
+    Literal
+  > = (value) => {
+    if (typeof value === "object") {
+      if (value instanceof Date) {
+        return Either.of($literalFactory.date(value));
+      }
+      return Either.of(value);
+    }
 
-const $literalFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Literal,
-  $LiteralSchema
-> = (values, options) =>
-  $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) => value.toLiteral(options.schema.in)),
-  );
-
-interface $LiteralSchema {
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly Literal[];
-  readonly kind: "Literal";
-  readonly languageIn?: readonly string[];
+    return Either.of($literalFactory.primitive(value));
+  };
 }
+
+namespace $Literal {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Literal,
+    $Literal.Schema
+  > = (values, options) =>
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) => value.toLiteral(options.schema.in)),
+      );
+}
+
+namespace $Literal {
+  export interface Schema {
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly Literal[];
+    readonly kind: "Literal";
+    readonly languageIn?: readonly string[];
+  }
+}
+
+const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
 
 function $maybeFromRdfResourceValues<ItemT, ItemSchemaT>(
   itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
@@ -708,13 +730,15 @@ function $stringFromRdfResourceValues<StringT extends string>(
     $FromRdfResourceValuesFunction<StringT, $StringSchema<StringT>>
   >[1],
 ): Either<Error, Resource.Values<StringT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toString(options.schema.in)
-        : (value.toString() as Either<Error, StringT>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toString(options.schema.in)
+          : (value.toString() as Either<Error, StringT>),
+      ),
+    );
 }
 
 interface $StringSchema<StringT extends string> {
@@ -725,133 +749,139 @@ interface $StringSchema<StringT extends string> {
   readonly kind: "String";
 }
 
-function $termFromRdfResourceValues<
-  TermT extends BlankNode | Literal | NamedNode,
->(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<TermT, $TermSchema<TermT>>
-  >[1],
-): Either<Error, Resource.Values<TermT>> {
-  const { focusResource, propertyPath, schema } = options;
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      value.toTerm().chain((term) => {
-        if (
-          schema.in &&
-          schema.in.length > 0 &&
-          !schema.in.some((in_) => in_.equals(term))
-        ) {
-          return Left(
-            new Resource.MistypedValueError({
-              actualValue: term,
-              expectedValueType: "Term in",
-              focusResource,
-              propertyPath,
-            }),
-          );
-        }
+type $Term = BlankNode | Literal | NamedNode;
 
-        if (!schema.types.some((type) => term.termType === type)) {
-          return Left(
-            new Resource.MistypedValueError({
-              actualValue: term,
-              expectedValueType: "BlankNode | Literal | NamedNode",
-              focusResource,
-              propertyPath,
-            }),
-          );
-        }
-
-        return Right(term as TermT);
-      }),
-    ),
-  );
-}
-
-const $termLikeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Resource.Value,
-  {
-    readonly hasValues?: readonly (Literal | NamedNode)[];
-    readonly languageIn?: readonly string[];
-  }
-> = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
-  let chain = Either.of<Error, Resource.Values>(values);
-
-  if (hasValues && hasValues.length > 0) {
-    chain = chain.chain((values) =>
-      Either.sequence(
-        hasValues.map((hasValue) =>
-          values.find((value) => value.term.equals(hasValue)),
-        ),
-      ).map(() => values),
-    );
-  }
-
-  if (languageIn && languageIn.length > 0) {
-    chain = chain.chain((values) =>
+namespace $Term {
+  export function fromRdfResourceValues<TermT extends $Term>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<TermT, $Term.Schema<TermT>>
+    >[1],
+  ): Either<Error, Resource.Values<TermT>> {
+    const { focusResource, propertyPath, schema } = options;
+    return $TermLike.fromRdfResourceValues(values, options).chain((values) =>
       values.chainMap((value) =>
-        value.toLiteral().chain((literal) =>
-          languageIn.includes(literal.language)
-            ? Right(value)
-            : Left(
-                new Resource.MistypedValueError({
-                  actualValue: literal,
-                  expectedValueType: "Literal",
-                  focusResource: value.focusResource,
-                  propertyPath: value.propertyPath,
-                }),
-              ),
-        ),
+        value.toTerm().chain((term) => {
+          if (
+            schema.in &&
+            schema.in.length > 0 &&
+            !schema.in.some((in_) => in_.equals(term))
+          ) {
+            return Left(
+              new Resource.MistypedValueError({
+                actualValue: term,
+                expectedValueType: "Term in",
+                focusResource,
+                propertyPath,
+              }),
+            );
+          }
+
+          if (!schema.types.some((type) => term.termType === type)) {
+            return Left(
+              new Resource.MistypedValueError({
+                actualValue: term,
+                expectedValueType: "BlankNode | Literal | NamedNode",
+                focusResource,
+                propertyPath,
+              }),
+            );
+          }
+
+          return Right(term as TermT);
+        }),
       ),
     );
   }
+}
 
-  if (preferredLanguages && preferredLanguages.length > 0) {
-    chain = chain.chain((values) => {
-      const literals: Literal[] = [];
-      const literalValues: Resource.Value[] = [];
-      const nonLiteralValues: Resource.Value[] = [];
+namespace $Term {
+  export interface Schema<TermT extends $Term> {
+    readonly hasValues?: readonly Exclude<TermT, BlankNode>[];
+    readonly in?: readonly Exclude<TermT, BlankNode>[];
+    readonly kind: "Term";
+    readonly types: readonly TermT["termType"][];
+  }
+}
 
-      for (const value of values) {
-        const term = value.toTerm().unsafeCoerce();
-        if (term.termType === "Literal") {
-          literals.push(term);
-          literalValues.push(value);
-        } else {
-          nonLiteralValues.push(value);
-        }
-      }
+namespace $TermLike {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Resource.Value,
+    {
+      readonly hasValues?: readonly (Literal | NamedNode)[];
+      readonly languageIn?: readonly string[];
+    }
+  > = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+    let chain = Either.of<Error, Resource.Values>(values);
 
-      // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
-      // Within a preferredLanguage the literals may be in any order.
-      const preferredLanguageLiteralValues: Resource.Value[] = [];
-      for (const preferredLanguage of preferredLanguages) {
-        for (let literalI = 0; literalI < literals.length; literalI++) {
-          if (literals[literalI].language === preferredLanguage) {
-            preferredLanguageLiteralValues.push(literalValues[literalI]);
+    if (hasValues && hasValues.length > 0) {
+      chain = chain.chain((values) =>
+        Either.sequence(
+          hasValues.map((hasValue) =>
+            values.find((value) => value.term.equals(hasValue)),
+          ),
+        ).map(() => values),
+      );
+    }
+
+    if (languageIn && languageIn.length > 0) {
+      chain = chain.chain((values) =>
+        values.chainMap((value) =>
+          value.toLiteral().chain((literal) =>
+            languageIn.includes(literal.language)
+              ? Right(value)
+              : Left(
+                  new Resource.MistypedValueError({
+                    actualValue: literal,
+                    expectedValueType: "Literal",
+                    focusResource: value.focusResource,
+                    propertyPath: value.propertyPath,
+                  }),
+                ),
+          ),
+        ),
+      );
+    }
+
+    if (preferredLanguages && preferredLanguages.length > 0) {
+      chain = chain.chain((values) => {
+        const literals: Literal[] = [];
+        const literalValues: Resource.Value[] = [];
+        const nonLiteralValues: Resource.Value[] = [];
+
+        for (const value of values) {
+          const term = value.toTerm().unsafeCoerce();
+          if (term.termType === "Literal") {
+            literals.push(term);
+            literalValues.push(value);
+          } else {
+            nonLiteralValues.push(value);
           }
         }
-      }
 
-      return Right(
-        Resource.Values.fromArray({
-          focusResource: values.focusResource,
-          propertyPath: values.propertyPath,
-          values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-        }),
-      );
-    });
-  }
+        // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
+        // Within a preferredLanguage the literals may be in any order.
+        const preferredLanguageLiteralValues: Resource.Value[] = [];
+        for (const preferredLanguage of preferredLanguages) {
+          for (let literalI = 0; literalI < literals.length; literalI++) {
+            if (literals[literalI].language === preferredLanguage) {
+              preferredLanguageLiteralValues.push(literalValues[literalI]);
+            }
+          }
+        }
 
-  return chain;
-};
+        return Right(
+          Resource.Values.fromArray({
+            focusResource: values.focusResource,
+            propertyPath: values.propertyPath,
+            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
+          }),
+        );
+      });
+    }
 
-interface $TermSchema<TermT extends BlankNode | Literal | NamedNode> {
-  readonly hasValues?: readonly Exclude<TermT, BlankNode>[];
-  readonly in?: readonly Exclude<TermT, BlankNode>[];
-  readonly kind: "Term";
-  readonly types: readonly TermT["termType"][];
+    return chain;
+  };
 }
 
 export type $ToStringFunction<T> = (value: T) => string;
@@ -958,7 +988,7 @@ export namespace ValidationResult {
         : Right(true as const),
       details: $shaclPropertyFromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
-        $CollectionSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $CollectionSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -966,18 +996,18 @@ export namespace ValidationResult {
         propertySchema: ValidationResult.schema.properties.details,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
       focusNode: $shaclPropertyFromRdf<
         BlankNode | NamedNode | Literal,
-        $TermSchema<BlankNode | NamedNode | Literal>
+        $Term.Schema<BlankNode | NamedNode | Literal>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.focusNode,
-        typeFromRdfResourceValues: $termFromRdfResourceValues<
+        typeFromRdfResourceValues: $Term.fromRdfResourceValues<
           BlankNode | NamedNode | Literal
         >,
       }),
@@ -1040,7 +1070,7 @@ export namespace ValidationResult {
       }),
       value: $shaclPropertyFromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
-        $MaybeSchema<$TermSchema<BlankNode | NamedNode | Literal>>
+        $MaybeSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -1048,8 +1078,8 @@ export namespace ValidationResult {
         propertySchema: ValidationResult.schema.properties.value,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           BlankNode | NamedNode | Literal,
-          $TermSchema<BlankNode | NamedNode | Literal>
-        >($termFromRdfResourceValues<BlankNode | NamedNode | Literal>),
+          $Term.Schema<BlankNode | NamedNode | Literal>
+        >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
     }).chain((properties) => ValidationResult.create(properties));
 
@@ -1566,7 +1596,7 @@ export namespace PropertyShapeSpecificProperties {
         .chain((values) => values.head()),
       defaultValue: $shaclPropertyFromRdf<
         Maybe<NamedNode | Literal>,
-        $MaybeSchema<$TermSchema<NamedNode | Literal>>
+        $MaybeSchema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -1575,8 +1605,8 @@ export namespace PropertyShapeSpecificProperties {
           PropertyShapeSpecificProperties.schema.properties.defaultValue,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           NamedNode | Literal,
-          $TermSchema<NamedNode | Literal>
-        >($termFromRdfResourceValues<NamedNode | Literal>),
+          $Term.Schema<NamedNode | Literal>
+        >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
       description: $shaclPropertyFromRdf<
         Maybe<string>,
@@ -1728,7 +1758,7 @@ export namespace PropertyShapeSpecificProperties {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       path: $shaclPropertyFromRdf<$PropertyPath, $PropertyPath.Schema>({
         ...options,
@@ -2485,7 +2515,7 @@ export namespace BaseShape {
       }),
       hasValues: $shaclPropertyFromRdf<
         readonly (NamedNode | Literal)[],
-        $CollectionSchema<$TermSchema<NamedNode | Literal>>
+        $CollectionSchema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -2493,8 +2523,8 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.hasValues,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode | Literal,
-          $TermSchema<NamedNode | Literal>
-        >($termFromRdfResourceValues<NamedNode | Literal>),
+          $Term.Schema<NamedNode | Literal>
+        >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
       ignore: $shaclPropertyFromRdf<
         boolean,
@@ -2511,7 +2541,7 @@ export namespace BaseShape {
       }),
       in_: $shaclPropertyFromRdf<
         Maybe<readonly (NamedNode | Literal)[]>,
-        $MaybeSchema<$CollectionSchema<$TermSchema<NamedNode | Literal>>>
+        $MaybeSchema<$CollectionSchema<$Term.Schema<NamedNode | Literal>>>
       >({
         ...options,
         focusResource: resource,
@@ -2519,12 +2549,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.in_,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           readonly (NamedNode | Literal)[],
-          $CollectionSchema<$TermSchema<NamedNode | Literal>>
+          $CollectionSchema<$Term.Schema<NamedNode | Literal>>
         >(
           $List.fromRdfResourceValues<
             NamedNode | Literal,
-            $TermSchema<NamedNode | Literal>
-          >($termFromRdfResourceValues<NamedNode | Literal>),
+            $Term.Schema<NamedNode | Literal>
+          >($Term.fromRdfResourceValues<NamedNode | Literal>),
         ),
       }),
       isDefinedBy: $shaclPropertyFromRdf<
@@ -2572,7 +2602,7 @@ export namespace BaseShape {
       }),
       maxExclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -2580,12 +2610,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.maxExclusive,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       maxInclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -2593,8 +2623,8 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.maxInclusive,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       maxLength: $shaclPropertyFromRdf<
         Maybe<bigint>,
@@ -2624,7 +2654,7 @@ export namespace BaseShape {
       }),
       minExclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -2632,12 +2662,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.minExclusive,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       minInclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$LiteralSchema>
+        $MaybeSchema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -2645,8 +2675,8 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.minInclusive,
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           Literal,
-          $LiteralSchema
-        >($literalFromRdfResourceValues),
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       minLength: $shaclPropertyFromRdf<
         Maybe<bigint>,
@@ -2825,7 +2855,7 @@ export namespace BaseShape {
       }),
       targetNodes: $shaclPropertyFromRdf<
         readonly (NamedNode | Literal)[],
-        $CollectionSchema<$TermSchema<NamedNode | Literal>>
+        $CollectionSchema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -2833,8 +2863,8 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.targetNodes,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode | Literal,
-          $TermSchema<NamedNode | Literal>
-        >($termFromRdfResourceValues<NamedNode | Literal>),
+          $Term.Schema<NamedNode | Literal>
+        >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
       targetObjectsOf: $shaclPropertyFromRdf<
         readonly NamedNode[],
@@ -3015,23 +3045,17 @@ export namespace BaseShape {
           value,
         ),
       ),
-      maxExclusive: $convertToMaybe($convertToLiteral)(
-        parameters.maxExclusive,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      maxExclusive: $convertToMaybe($Literal.fromJs)(parameters.maxExclusive, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.maxExclusive.type,
           value,
         ),
       ),
-      maxInclusive: $convertToMaybe($convertToLiteral)(
-        parameters.maxInclusive,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      maxInclusive: $convertToMaybe($Literal.fromJs)(parameters.maxInclusive, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.maxInclusive.type,
           value,
@@ -3053,23 +3077,17 @@ export namespace BaseShape {
           value,
         ),
       ),
-      minExclusive: $convertToMaybe($convertToLiteral)(
-        parameters.minExclusive,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      minExclusive: $convertToMaybe($Literal.fromJs)(parameters.minExclusive, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.minExclusive.type,
           value,
         ),
       ),
-      minInclusive: $convertToMaybe($convertToLiteral)(
-        parameters.minInclusive,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
+      minInclusive: $convertToMaybe($Literal.fromJs)(parameters.minInclusive, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }).chain((value) =>
         $validateMaybe($identityValidationFunction)(
           BaseShape.schema.properties.minInclusive.type,
           value,
@@ -5917,7 +5935,7 @@ export namespace OperationHttpBinding {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           HttpSuccessStatusCode,
           $NumericSchema<HttpSuccessStatusCode>
-        >($intFromRdfResourceValues<HttpSuccessStatusCode>),
+        >($Int.fromRdfResourceValues<HttpSuccessStatusCode>),
       }),
       urlTemplate: $shaclPropertyFromRdf<string, $StringSchema<string>>({
         ...options,
@@ -6267,7 +6285,7 @@ export namespace OperationErrorHttpBinding {
         ignoreRdfType: true,
         propertySchema: OperationErrorHttpBinding.schema.properties.statusCode,
         typeFromRdfResourceValues:
-          $intFromRdfResourceValues<HttpErrorStatusCode>,
+          $Int.fromRdfResourceValues<HttpErrorStatusCode>,
       }),
     }).chain((properties) => OperationErrorHttpBinding.create(properties));
 
