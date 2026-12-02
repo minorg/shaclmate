@@ -314,19 +314,23 @@ const $filterString: $FilterFunction<$StringFilter, string> = (
   return true;
 };
 
-function $floatFromRdfResourceValues<FloatT extends number>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
-  >[1],
-): Either<Error, Resource.Values<FloatT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toFloat(options.schema.in)
-        : (value.toFloat() as Either<Error, FloatT>),
-    ),
-  );
+namespace $Float {
+  export function fromRdfResourceValues<FloatT extends number>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
+    >[1],
+  ): Either<Error, Resource.Values<FloatT>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toFloat(options.schema.in)
+            : (value.toFloat() as Either<Error, FloatT>),
+        ),
+      );
+  }
 }
 
 type $FromJsFunction<
@@ -397,9 +401,9 @@ namespace $Identifier {
     $Identifier,
     $Identifier.Schema
   > = (values, options) =>
-    $termLikeFromRdfResourceValues(values, options).chain((values) =>
-      values.chainMap((value) => value.toIdentifier()),
-    );
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) => values.chainMap((value) => value.toIdentifier()));
 }
 
 namespace $Identifier {
@@ -462,13 +466,15 @@ function $iriFromRdfResourceValues<IriT extends string = string>(
     $FromRdfResourceValuesFunction<NamedNode<IriT>, $IriSchema<IriT>>
   >[1],
 ): Either<Error, Resource.Values<NamedNode<IriT>>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toIri(options.schema.in)
-        : (value.toIri() as Either<Error, NamedNode<IriT>>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toIri(options.schema.in)
+          : (value.toIri() as Either<Error, NamedNode<IriT>>),
+      ),
+    );
 }
 
 interface $IriSchema<IriT extends string = string> {
@@ -910,13 +916,15 @@ function $stringFromRdfResourceValues<StringT extends string>(
     $FromRdfResourceValuesFunction<StringT, $StringSchema<StringT>>
   >[1],
 ): Either<Error, Resource.Values<StringT>> {
-  return $termLikeFromRdfResourceValues(values, options).chain((values) =>
-    values.chainMap((value) =>
-      options.schema.in
-        ? value.toString(options.schema.in)
-        : (value.toString() as Either<Error, StringT>),
-    ),
-  );
+  return $TermLike
+    .fromRdfResourceValues(values, options)
+    .chain((values) =>
+      values.chainMap((value) =>
+        options.schema.in
+          ? value.toString(options.schema.in)
+          : (value.toString() as Either<Error, StringT>),
+      ),
+    );
 }
 
 interface $StringSchema<StringT extends string> {
@@ -927,83 +935,87 @@ interface $StringSchema<StringT extends string> {
   readonly kind: "String";
 }
 
-const $termLikeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-  Resource.Value,
-  {
-    readonly hasValues?: readonly (Literal | NamedNode)[];
-    readonly languageIn?: readonly string[];
-  }
-> = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
-  let chain = Either.of<Error, Resource.Values>(values);
+type $Term = BlankNode | Literal | NamedNode;
 
-  if (hasValues && hasValues.length > 0) {
-    chain = chain.chain((values) =>
-      Either.sequence(
-        hasValues.map((hasValue) =>
-          values.find((value) => value.term.equals(hasValue)),
+namespace $TermLike {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Resource.Value,
+    {
+      readonly hasValues?: readonly (Literal | NamedNode)[];
+      readonly languageIn?: readonly string[];
+    }
+  > = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+    let chain = Either.of<Error, Resource.Values>(values);
+
+    if (hasValues && hasValues.length > 0) {
+      chain = chain.chain((values) =>
+        Either.sequence(
+          hasValues.map((hasValue) =>
+            values.find((value) => value.term.equals(hasValue)),
+          ),
+        ).map(() => values),
+      );
+    }
+
+    if (languageIn && languageIn.length > 0) {
+      chain = chain.chain((values) =>
+        values.chainMap((value) =>
+          value.toLiteral().chain((literal) =>
+            languageIn.includes(literal.language)
+              ? Right(value)
+              : Left(
+                  new Resource.MistypedValueError({
+                    actualValue: literal,
+                    expectedValueType: "Literal",
+                    focusResource: value.focusResource,
+                    propertyPath: value.propertyPath,
+                  }),
+                ),
+          ),
         ),
-      ).map(() => values),
-    );
-  }
+      );
+    }
 
-  if (languageIn && languageIn.length > 0) {
-    chain = chain.chain((values) =>
-      values.chainMap((value) =>
-        value.toLiteral().chain((literal) =>
-          languageIn.includes(literal.language)
-            ? Right(value)
-            : Left(
-                new Resource.MistypedValueError({
-                  actualValue: literal,
-                  expectedValueType: "Literal",
-                  focusResource: value.focusResource,
-                  propertyPath: value.propertyPath,
-                }),
-              ),
-        ),
-      ),
-    );
-  }
+    if (preferredLanguages && preferredLanguages.length > 0) {
+      chain = chain.chain((values) => {
+        const literals: Literal[] = [];
+        const literalValues: Resource.Value[] = [];
+        const nonLiteralValues: Resource.Value[] = [];
 
-  if (preferredLanguages && preferredLanguages.length > 0) {
-    chain = chain.chain((values) => {
-      const literals: Literal[] = [];
-      const literalValues: Resource.Value[] = [];
-      const nonLiteralValues: Resource.Value[] = [];
-
-      for (const value of values) {
-        const term = value.toTerm().unsafeCoerce();
-        if (term.termType === "Literal") {
-          literals.push(term);
-          literalValues.push(value);
-        } else {
-          nonLiteralValues.push(value);
-        }
-      }
-
-      // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
-      // Within a preferredLanguage the literals may be in any order.
-      const preferredLanguageLiteralValues: Resource.Value[] = [];
-      for (const preferredLanguage of preferredLanguages) {
-        for (let literalI = 0; literalI < literals.length; literalI++) {
-          if (literals[literalI].language === preferredLanguage) {
-            preferredLanguageLiteralValues.push(literalValues[literalI]);
+        for (const value of values) {
+          const term = value.toTerm().unsafeCoerce();
+          if (term.termType === "Literal") {
+            literals.push(term);
+            literalValues.push(value);
+          } else {
+            nonLiteralValues.push(value);
           }
         }
-      }
 
-      return Right(
-        Resource.Values.fromArray({
-          focusResource: values.focusResource,
-          propertyPath: values.propertyPath,
-          values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-        }),
-      );
-    });
-  }
+        // Return all literals for the first preferredLanguage, then all literals for the second preferredLanguage, etc.
+        // Within a preferredLanguage the literals may be in any order.
+        const preferredLanguageLiteralValues: Resource.Value[] = [];
+        for (const preferredLanguage of preferredLanguages) {
+          for (let literalI = 0; literalI < literals.length; literalI++) {
+            if (literals[literalI].language === preferredLanguage) {
+              preferredLanguageLiteralValues.push(literalValues[literalI]);
+            }
+          }
+        }
 
-  return chain;
-};
+        return Right(
+          Resource.Values.fromArray({
+            focusResource: values.focusResource,
+            propertyPath: values.propertyPath,
+            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
+          }),
+        );
+      });
+    }
+
+    return chain;
+  };
+}
 
 export type $ToRdfResourceFunction<
   IdentifierT extends Resource.Identifier,
@@ -1019,10 +1031,7 @@ export type $ToRdfResourceFunction<
 
 export type $ToRdfResourceValuesFunction<
   ValueT,
-  ReturnT extends BlankNode | Literal | NamedNode =
-    | BlankNode
-    | Literal
-    | NamedNode,
+  ReturnT extends $Term = $Term,
 > = (
   value: ValueT,
   options: {
@@ -1413,7 +1422,7 @@ export namespace UnionMember1 {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
     }).chain((properties) => UnionMember1.create(properties));
 
@@ -2455,7 +2464,7 @@ export namespace LazyObject {
         typeFromRdfResourceValues: $maybeFromRdfResourceValues<
           number,
           $NumericSchema<number>
-        >($floatFromRdfResourceValues<number>),
+        >($Float.fromRdfResourceValues<number>),
       }),
       optionalStringProperty: $shaclPropertyFromRdf<
         Maybe<string>,
