@@ -33,7 +33,7 @@ export abstract class AbstractTermType<
     Maybe.empty();
   readonly hasValues: readonly ConstantTermT[];
   override readonly hashFunction = new BuiltinCallable(
-    this.reusables.snippets.hashTerm,
+    this.reusables.snippets.Term_hash,
   );
   readonly in_: readonly ConstantTermT[];
   override readonly mutable: boolean = false;

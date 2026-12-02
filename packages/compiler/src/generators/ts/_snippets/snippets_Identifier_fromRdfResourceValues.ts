@@ -10,6 +10,6 @@ export const snippets_Identifier_fromRdfResourceValues: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Identifier {
   export const fromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<${snippets.Identifier}, ${snippets.Identifier_Schema}> =
-    (values, options) => ${snippets.termLikeFromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toIdentifier()));
+    (values, options) => ${snippets.TermLike_fromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toIdentifier()));
 }`,
   );

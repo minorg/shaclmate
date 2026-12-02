@@ -12,6 +12,6 @@ export const snippets_BigDecimal_fromRdfResourceValues: SnippetFactory = ({
 namespace ${syntheticNamePrefix}BigDecimal {    
   export const fromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<${imports.BigDecimal}, ${snippets.NumericSchema}<${imports.BigDecimal}>> =
     (values, options) =>
-      ${snippets.termLikeFromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toBigDecimal(options.schema.in)));
+      ${snippets.TermLike_fromRdfResourceValues}(values, options).chain(values => values.chainMap(value => value.toBigDecimal(options.schema.in)));
 }`,
   );

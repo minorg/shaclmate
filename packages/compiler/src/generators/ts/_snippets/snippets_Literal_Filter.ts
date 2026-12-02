@@ -10,6 +10,6 @@ export const snippets_Literal_Filter: SnippetFactory = ({
     `${syntheticNamePrefix}Literal.Filter`,
     code`\
 namespace ${syntheticNamePrefix}Literal {
-  export type Filter = Omit<${snippets.TermFilter}<${imports.Literal}>, "typeIn">;
+  export type Filter = Omit<${snippets.Term_Filter}<${imports.Literal}>, "typeIn">;
 }`,
   );
