@@ -155,8 +155,12 @@ import { snippets_Maybe_toJsonValue } from "./_snippets/snippets_Maybe_toJsonVal
 import { snippets_Maybe_validate } from "./_snippets/snippets_Maybe_validate.js";
 import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fromJs.js";
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
-import { snippets_NumericFilter } from "./_snippets/snippets_NumericFilter.js";
-import { snippets_NumericSchema } from "./_snippets/snippets_NumericSchema.js";
+import { snippets_Numeric } from "./_snippets/snippets_Numeric.js";
+import { snippets_Numeric_Filter } from "./_snippets/snippets_Numeric_Filter.js";
+import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js";
+import { snippets_Numeric_filter_ } from "./_snippets/snippets_Numeric_filter_.js";
+import { snippets_Numeric_hash } from "./_snippets/snippets_Numeric_hash.js";
+import { snippets_Numeric_sparqlWherePatterns } from "./_snippets/snippets_Numeric_sparqlWherePatterns.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
 import { snippets_ProblemDetailsJson } from "./_snippets/snippets_ProblemDetailsJson.js";
 import { snippets_PropertyPath } from "./_snippets/snippets_PropertyPath.js";
@@ -221,8 +225,6 @@ import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_dedupli
 import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_filterIri } from "./_snippets/snippets_filterIri.js";
-import { snippets_filterNumeric } from "./_snippets/snippets_filterNumeric.js";
-import { snippets_hashNumeric } from "./_snippets/snippets_hashNumeric.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
 import { snippets_iriFromJsonObject } from "./_snippets/snippets_iriFromJsonObject.js";
@@ -239,7 +241,6 @@ import { snippets_missingResolver } from "./_snippets/snippets_missingResolver.j
 import { snippets_monkeyPatchObject } from "./_snippets/snippets_monkeyPatchObject.js";
 import { snippets_mutableSetFromRdfResourceValues } from "./_snippets/snippets_mutableSetFromRdfResourceValues.js";
 import { snippets_normalizeSparqlWherePatterns } from "./_snippets/snippets_normalizeSparqlWherePatterns.js";
-import { snippets_numericSparqlWherePatterns } from "./_snippets/snippets_numericSparqlWherePatterns.js";
 import { snippets_parseIri } from "./_snippets/snippets_parseIri.js";
 import { snippets_primitiveToJsonObject } from "./_snippets/snippets_primitiveToJsonObject.js";
 import { snippets_primitiveToJsonValue } from "./_snippets/snippets_primitiveToJsonValue.js";
@@ -1043,13 +1044,33 @@ export class Snippets {
   }
 
   @Memoize()
-  get NumericFilter(): Snippet {
-    return this.snippet(snippets_NumericFilter);
+  get Numeric(): Snippet {
+    return this.snippet(snippets_Numeric);
   }
 
   @Memoize()
-  get NumericSchema(): Snippet {
-    return this.snippet(snippets_NumericSchema);
+  get Numeric_Filter(): Snippet {
+    return this.snippet(snippets_Numeric_Filter);
+  }
+
+  @Memoize()
+  get Numeric_Schema(): Snippet {
+    return this.snippet(snippets_Numeric_Schema);
+  }
+
+  @Memoize()
+  get Numeric_filter_(): Snippet {
+    return this.snippet(snippets_Numeric_filter_);
+  }
+
+  @Memoize()
+  get Numeric_hash(): Snippet {
+    return this.snippet(snippets_Numeric_hash);
+  }
+
+  @Memoize()
+  get Numeric_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_Numeric_sparqlWherePatterns);
   }
 
   @Memoize()
@@ -1373,16 +1394,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get filterNumeric(): Snippet {
-    return this.snippet(snippets_filterNumeric);
-  }
-
-  @Memoize()
-  get hashNumeric(): Snippet {
-    return this.snippet(snippets_hashNumeric);
-  }
-
-  @Memoize()
   get identityFromJsFunction(): Snippet {
     return this.snippet(snippets_identityFromJsFunction);
   }
@@ -1460,11 +1471,6 @@ export class Snippets {
   @Memoize()
   get normalizeSparqlWherePatterns(): Snippet {
     return this.snippet(snippets_normalizeSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get numericSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_numericSparqlWherePatterns);
   }
 
   @Memoize()

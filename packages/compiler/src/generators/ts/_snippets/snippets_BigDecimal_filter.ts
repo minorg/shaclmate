@@ -10,7 +10,7 @@ export const snippets_BigDecimal_filter: SnippetFactory = ({
     `${syntheticNamePrefix}BigDecimal.filter`,
     code`\
 namespace ${syntheticNamePrefix}BigDecimal {    
-  export const filter: ${snippets.FilterFunction}<${snippets.NumericFilter}<${imports.BigDecimal}>, ${imports.BigDecimal}> = (filter, value) => {
+  export const filter: ${snippets.FilterFunction}<${snippets.Numeric_Filter}<${imports.BigDecimal}>, ${imports.BigDecimal}> = (filter, value) => {
     if (filter.in !== undefined && !filter.in.some(inValue => inValue.equals(value))) {
       return false;
     }

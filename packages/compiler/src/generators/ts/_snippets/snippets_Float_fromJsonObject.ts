@@ -10,7 +10,7 @@ export const snippets_Float_fromJsonObject: SnippetFactory = ({
     `${syntheticNamePrefix}Float.fromJsonObject`,
     code`\
 namespace ${syntheticNamePrefix}Float {
-  export function fromJsonObject<FloatT extends number>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, FloatT, ${snippets.NumericSchema}<FloatT>>>[1]): ${imports.Either}<Error, FloatT> {
+  export function fromJsonObject<FloatT extends number>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, FloatT, ${snippets.Numeric_Schema}<FloatT>>>[1]): ${imports.Either}<Error, FloatT> {
     const { schema } = options;
     return ${snippets.Literal_fromJsonObject}(jsonObject)
       .chain(${imports.LiteralDecoder}.decodeFloatLiteral)

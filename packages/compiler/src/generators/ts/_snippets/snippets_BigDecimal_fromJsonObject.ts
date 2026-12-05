@@ -10,7 +10,7 @@ export const snippets_BigDecimal_fromJsonObject: SnippetFactory = ({
     `${syntheticNamePrefix}BigDecimal.fromJsonObject`,
     code`\
 namespace ${syntheticNamePrefix}BigDecimal {
-  export const fromJsonObject: ${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, ${imports.BigDecimal}, ${snippets.NumericSchema}<${imports.BigDecimal}>> = 
+  export const fromJsonObject: ${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, ${imports.BigDecimal}, ${snippets.Numeric_Schema}<${imports.BigDecimal}>> = 
     (jsonObject, options) => ${snippets.Literal_fromJsonObject}(jsonObject, options).chain(${imports.LiteralDecoder}.decodeBigDecimalLiteral);
 }`,
   );

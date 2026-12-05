@@ -42,7 +42,7 @@ export class BigDecimalType extends AbstractTypedLiteralType<Decimal> {
     this.reusables.snippets.BigDecimal_filter,
   );
   override readonly filterType =
-    code`${this.reusables.snippets.NumericFilter}<${this.reusables.imports.BigDecimal}>`;
+    code`${this.reusables.snippets.Numeric_Filter}<${this.reusables.imports.BigDecimal}>`;
   override readonly fromJsonObjectFunction = new BuiltinCallable(
     this.reusables.snippets.BigDecimal_fromJsonObject,
   );
@@ -77,7 +77,7 @@ export class BigDecimalType extends AbstractTypedLiteralType<Decimal> {
     return new SchemaObject({
       properties: super.schema.properties,
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.NumericSchema}<${this.reusables.imports.BigDecimal}>`,
+        code`${this.reusables.snippets.Numeric_Schema}<${this.reusables.imports.BigDecimal}>`,
       ),
       variable: super.schema.variable,
     });

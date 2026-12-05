@@ -10,7 +10,7 @@ export const snippets_BigDecimal_fromJsonString: SnippetFactory = ({
     `${syntheticNamePrefix}BigDecimal.fromJsonString`,
     code`\
 namespace ${syntheticNamePrefix}BigDecimal {
-  export const fromJsonString: ${snippets.FromJsonFunction}<string, ${imports.BigDecimal}, ${snippets.NumericSchema}<${imports.BigDecimal}>> = 
+  export const fromJsonString: ${snippets.FromJsonFunction}<string, ${imports.BigDecimal}, ${snippets.Numeric_Schema}<${imports.BigDecimal}>> = 
     (jsonValue) => ${imports.Either}.encase(() => new ${imports.BigDecimal}(jsonValue));
 }`,
   );
