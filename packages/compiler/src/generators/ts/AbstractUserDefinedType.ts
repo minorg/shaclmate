@@ -32,6 +32,15 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   }
 
   @Memoize()
+  override get typeGuardFunction(): Callable {
+    return this._function({
+      type: this.typeGuardFunctionType(),
+      unannotatedExpression: () => this.typeGuardFunctionExpression(),
+      unqualifiedName: this.name.map((name) => `is${name}`).orDefault("is"), // Won't be used if there's no name
+    });
+  }
+
+  @Memoize()
   override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
     return new SchemaObject({
       properties: super.schema.properties,
@@ -337,6 +346,12 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 
   protected toStringFunctionType(): Code {
     return code`${this.reusables.snippets.ToStringFunction}<${this.expression}>`;
+  }
+
+  protected abstract typeGuardFunctionExpression(): Code;
+
+  protected typeGuardFunctionType(): Code {
+    return code`${this.reusables.snippets.TypeGuardFunction}<${this.discriminatedType.map((discriminatedType) => discriminatedType.expression).orDefault(this.expression)}>`;
   }
 
   protected abstract valueSparqlConstructTriplesFunctionExpression(): Code;

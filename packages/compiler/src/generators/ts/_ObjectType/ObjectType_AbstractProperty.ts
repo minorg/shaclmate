@@ -132,6 +132,13 @@ export abstract class ObjectType_AbstractProperty {
     });
   }
 
+  @Memoize()
+  protected get schemaVariable(): Maybe<Code> {
+    return this.objectType.name.map(
+      (name) => code`${name}.schema.properties.${this.name}`,
+    );
+  }
+
   /**
    * Initializer (name: value) from a constructor parameter.
    */
@@ -270,14 +277,14 @@ export abstract class ObjectType_AbstractProperty {
     variables: { object: Code };
   }): Maybe<Code>;
 
+  /**
+   * Expression to check whether the given object has this property and the property's type is correct.
+   */
+  abstract typeGuardExpression(parameters: {
+    variables: { object: Code };
+  }): Maybe<Code>;
+
   protected readonly rdfjsTermExpression: (
     parameters: Parameters<typeof rdfjsTermExpression>[0],
   ) => Code;
-
-  @Memoize()
-  protected get schemaVariable(): Maybe<Code> {
-    return this.objectType.name.map(
-      (name) => code`${name}.schema.properties.${this.name}`,
-    );
-  }
 }

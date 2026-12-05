@@ -37,6 +37,27 @@ export abstract class AbstractType extends AbstractConstruct {
   protected readonly jsonTypeFactory: AbstractType.JsonTypeFactory;
 
   /**
+   * A version of this type with an intrinsic discriminant property.
+   */
+  abstract readonly discriminatedType: Maybe<AbstractType.DiscriminatedType>;
+
+  /**
+   * A function that compares two property values of this type, returning a $EqualsResult.
+   */
+  abstract readonly equalsFunction: Callable;
+
+  /**
+   * A function that takes a filter of filterType (below) and a value of this type
+   * and returns true if the value passes the filter.
+   */
+  abstract readonly filterFunction: Callable;
+
+  /**
+   * Composite type for filtering instances of this type e.g., SomeObject.Filter with filters for each property.
+   */
+  abstract readonly filterType: Code;
+
+  /**
    * Function that converts a value of one or more source JavaScript types to this type and returns Either<Error, ThisType>.
    *
    * The source types should include this type.
@@ -48,39 +69,17 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly fromJsFunction: Maybe<AbstractType.FromJsFunction>;
 
   /**
-   * A version of this type with an intrinsic discriminant property.
-   */
-  abstract readonly discriminatedType: Maybe<AbstractType.DiscriminatedType>;
-
-  /**
-   * A function (reference or literal) that compares two property values of this type, returning a
-   * $EqualsResult.
-   */
-  abstract readonly equalsFunction: Callable;
-
-  /**
-   * A function (reference or literal) that takes a filter of filterType (below) and a value of this type
-   * and returns true if the value passes the filter.
-   */
-  abstract readonly filterFunction: Callable;
-
-  /**
-   * Composite type for filtering instances of this type e.g., SomeObject.Filter with filters for each property.
-   */
-  abstract readonly filterType: Code;
-
-  /**
-   * A function (reference or literal) that converts an instance of jsonObjectType to an Either<Error, ThisType>.
+   * A function that converts an instance of jsonObjectType to an Either<Error, ThisType>.
    */
   abstract readonly fromJsonObjectFunction: Callable;
 
   /**
-   * A function (reference or literal) that converts an instance of jsonValueType to an Either<Error, ThisType>.
+   * A function that converts an instance of jsonValueType to an Either<Error, ThisType>.
    */
   abstract readonly fromJsonValueFunction: Callable;
 
   /**
-   * A FromRdfResourceValuesFunction (reference or literal) that converts a Either<Error, rdfjsResource.Resource.Values> to a
+   * A FromRdfResourceValuesFunction that converts a Either<Error, rdfjsResource.Resource.Values> to a
    * Either<Error, rdfjsResource.Resource.Values<this type>>.
    *
    * These functions are used to deserialize property values in an ObjectType, either directly (a property with this type) or indirectly (a property with a type like OptionType
@@ -119,7 +118,7 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly graphqlType: AbstractType.GraphqlType;
 
   /**
-   * A function (reference or literal) that takes a  Hasher and a value of this type, calls hasher.update on the value, and returns the Hasher.
+   * A function that takes a  Hasher and a value of this type, calls hasher.update on the value, and returns the Hasher.
    */
   abstract readonly hashFunction: Callable;
 
@@ -166,31 +165,17 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly referencesNamedType: boolean;
 
   /**
-   * TypeScript object describing this type, for runtime use.
-   */
-
-  get schema(): SchemaObject<SchemaObject.Type> {
-    return new SchemaObject({
-      properties: {
-        kind: code`kind: ${literalOf(this.kind)}`,
-      },
-      type: new SchemaObject.AbstractType(this.kind),
-      variable: this.name.map((name) => code`${name}.schema`),
-    });
-  }
-
-  /**
    * Identifier of the shape this type was derived from.
    */
   readonly shapeIdentifier: BlankNode | NamedNode;
 
   /**
-   * A function (reference or literal) that converts an instance of this type to the jsonObjectType.
+   * A function that converts an instance of this type to the jsonObjectType.
    */
   abstract readonly toJsonObjectFunction: Callable;
 
   /**
-   * A function (reference or literal) that converts an instance of this type to the jsonValueType.
+   * A function that converts an instance of this type to the jsonValueType.
    */
   abstract readonly toJsonValueFunction: Callable;
 
@@ -200,6 +185,13 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly toRdfResourceValueTypes: ReadonlySet<
     "BlankNode" | "NamedNode" | "Literal"
   >;
+
+  /**
+   * A type guard function of the form
+   *   (x: unknown) => x is ThisType
+   * that returns true if x is a value of ThisType.
+   */
+  abstract readonly typeGuardFunction: Callable;
 
   /**
    * Function that takes
@@ -215,7 +207,7 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly validationFunction: Maybe<Callable>;
 
   /**
-   * A ValueSparqlConstructTriplesFunction (reference or literal) that returns an array of sparqljs.Triple's for a property value of this type.
+   * A ValueSparqlConstructTriplesFunction that returns an array of sparqljs.Triple's for a property value of this type.
    *
    * The function takes a parameters object with the following parameters:
    * - filter: an instance of filterType | undefined
@@ -227,7 +219,7 @@ export abstract class AbstractType extends AbstractConstruct {
   abstract readonly valueSparqlConstructTriplesFunction: Callable;
 
   /**
-   * A ValueSparqlWherePatternsFunction (reference or literal) that returns an array of SparqlPattern's for a property value of this type.
+   * A ValueSparqlWherePatternsFunction that returns an array of SparqlPattern's for a property value of this type.
    *
    * The function takes a parameters object with the following parameters:
    * - filter: an instance of filterType | undefined
@@ -302,6 +294,19 @@ ${joinCode(
     return this.name
       .map((name) => code`${name}`)
       .orDefaultLazy(() => this.inlineExpression);
+  }
+
+  /**
+   * TypeScript object describing this type, for runtime use.
+   */
+  get schema(): SchemaObject<SchemaObject.Type> {
+    return new SchemaObject({
+      properties: {
+        kind: code`kind: ${literalOf(this.kind)}`,
+      },
+      type: new SchemaObject.AbstractType(this.kind),
+      variable: this.name.map((name) => code`${name}.schema`),
+    });
   }
 
   /**

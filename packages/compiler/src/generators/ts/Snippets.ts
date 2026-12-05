@@ -140,7 +140,6 @@ import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fr
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
 import { snippets_NumericFilter } from "./_snippets/snippets_NumericFilter.js";
 import { snippets_NumericSchema } from "./_snippets/snippets_NumericSchema.js";
-import { snippets_ObjectTypeGuardFunction } from "./_snippets/snippets_ObjectTypeGuardFunction.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
 import { snippets_ProblemDetailsJson } from "./_snippets/snippets_ProblemDetailsJson.js";
 import { snippets_PropertyPath } from "./_snippets/snippets_PropertyPath.js";
@@ -172,6 +171,7 @@ import { snippets_ToRdfResourceFunction } from "./_snippets/snippets_ToRdfResour
 import { snippets_ToRdfResourceValuesFunction } from "./_snippets/snippets_ToRdfResourceValuesFunction.js";
 import { snippets_ToStringFunction } from "./_snippets/snippets_ToStringFunction.js";
 import { snippets_ToStringRecordFunction } from "./_snippets/snippets_ToStringRecordFunction.js";
+import { snippets_TypeGuardFunction } from "./_snippets/snippets_TypeGuardFunction.js";
 import { snippets_TypedLiteralJsonObject } from "./_snippets/snippets_TypedLiteralJsonObject.js";
 import { snippets_UnknownError } from "./_snippets/snippets_UnknownError.js";
 import { snippets_UnwrapR } from "./_snippets/snippets_UnwrapR.js";
@@ -967,11 +967,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get ObjectTypeGuardFunction(): Snippet {
-    return this.snippet(snippets_ObjectTypeGuardFunction);
-  }
-
-  @Memoize()
   get Primitive(): Snippet {
     return this.snippet(snippets_Primitive);
   }
@@ -1124,6 +1119,11 @@ export class Snippets {
   @Memoize()
   get ToStringRecordFunction(): Snippet {
     return this.snippet(snippets_ToStringRecordFunction);
+  }
+
+  @Memoize()
+  get TypeGuardFunction(): Snippet {
+    return this.snippet(snippets_TypeGuardFunction);
   }
 
   @Memoize()
