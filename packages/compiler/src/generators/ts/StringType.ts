@@ -18,12 +18,12 @@ export class StringType extends AbstractPrimitiveType<string> {
     LiteralDecoder.decodeStringLiteral(in_).unsafeCoerce(),
   );
 
-  override readonly fromJsFunction: Maybe<AbstractPrimitiveType.FromJsFunction> =
-    Maybe.empty();
   override readonly filterFunction = new BuiltinCallable(
     this.reusables.snippets.String_filter_,
   );
   override readonly filterType = code`${this.reusables.snippets.String_Filter}`;
+  override readonly fromJsFunction: Maybe<AbstractPrimitiveType.FromJsFunction> =
+    Maybe.empty();
   override readonly graphqlType = new AbstractPrimitiveType.GraphqlType(
     code`${this.reusables.imports.GraphQLString}`,
     this.reusables,
@@ -45,6 +45,9 @@ export class StringType extends AbstractPrimitiveType<string> {
           : undefined,
     });
   override readonly kind = "String";
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.String_isString,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.String_sparqlWherePatterns,
   );

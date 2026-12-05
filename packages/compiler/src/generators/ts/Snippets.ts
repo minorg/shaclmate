@@ -156,6 +156,7 @@ import { snippets_String_fromJsonObject } from "./_snippets/snippets_String_from
 import { snippets_String_fromJsonString } from "./_snippets/snippets_String_fromJsonString.js";
 import { snippets_String_fromRdfResourceValues } from "./_snippets/snippets_String_fromRdfResourceValues.js";
 import { snippets_String_hash } from "./_snippets/snippets_String_hash.js";
+import { snippets_String_isString } from "./_snippets/snippets_String_isString.js";
 import { snippets_String_sparqlWherePatterns } from "./_snippets/snippets_String_sparqlWherePatterns.js";
 import { snippets_Term } from "./_snippets/snippets_Term.js";
 import { snippets_TermLike_fromRdfResourceValues } from "./_snippets/snippets_TermLike_fromRdfResourceValues.js";
@@ -1044,6 +1045,11 @@ export class Snippets {
   @Memoize()
   get String_hash(): Snippet {
     return this.snippet(snippets_String_hash);
+  }
+
+  @Memoize()
+  get String_isString(): Snippet {
+    return this.snippet(snippets_String_isString);
   }
 
   @Memoize()
