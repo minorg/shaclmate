@@ -15,7 +15,7 @@ namespace ${syntheticNamePrefix}Term {
         case "BlankNode":
           return ${snippets.BlankNode_toJsonObject}(term);
         case "NamedNode":
-          return ${snippets.iriToJsonObject}(term);
+          return ${snippets.NamedNode_toJsonObject}(term);
         case "Literal":
           return ${snippets.Literal_toJsonObject}(term);
       }

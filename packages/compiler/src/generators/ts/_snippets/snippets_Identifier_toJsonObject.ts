@@ -10,6 +10,6 @@ export const snippets_Identifier_toJsonObject: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Identifier {
   export const toJsonObject: ${snippets.ToJsonFunction}<${snippets.Identifier}, ${snippets.Identifier_JsonObject}> =
-    (identifier) => identifier.termType === "BlankNode" ? ${snippets.BlankNode_toJsonObject}(identifier) : ${snippets.iriToJsonObject}(identifier);
+    (identifier) => identifier.termType === "BlankNode" ? ${snippets.BlankNode_toJsonObject}(identifier) : ${snippets.NamedNode_toJsonObject}(identifier);
 }`,
   );

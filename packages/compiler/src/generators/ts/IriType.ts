@@ -13,13 +13,14 @@ import { arrayOf, type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
 export class IriType extends AbstractIdentifierType<NamedNode> {
   override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.filterIri,
+    this.reusables.snippets.NamedNode_filter_,
   );
-  override readonly filterType = code`${this.reusables.snippets.IriFilter}`;
+  override readonly filterType =
+    code`${this.reusables.snippets.NamedNode_Filter}`;
   override readonly kind = "Iri";
   override readonly nodeKinds = nodeKinds;
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
-    this.reusables.snippets.iriSparqlWherePatterns,
+    this.reusables.snippets.NamedNode_sparqlWherePatterns,
   );
 
   @Memoize()
@@ -29,7 +30,9 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
         code`${this.reusables.snippets.iriLiteralFromJsonString}<${this.valueTypeExpression}>`,
       );
     } else {
-      return new BuiltinCallable(this.reusables.snippets.iriFromJsonString);
+      return new BuiltinCallable(
+        this.reusables.snippets.NamedNode_fromJsonString,
+      );
     }
   }
 
@@ -40,21 +43,23 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
         code`${this.reusables.snippets.iriLiteralFromJsonObject}<${this.valueTypeExpression}>`,
       );
     } else {
-      return new BuiltinCallable(this.reusables.snippets.iriFromJsonObject);
+      return new BuiltinCallable(
+        this.reusables.snippets.NamedNode_fromJsonObject,
+      );
     }
   }
 
   @Memoize()
   override get toJsonValueFunction(): AbstractIdentifierType<NamedNode>["toJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.iriToJsonString}<${this.valueTypeExpression}>`,
+      code`${this.reusables.snippets.NamedNode_toJsonString}<${this.valueTypeExpression}>`,
     );
   }
 
   @Memoize()
   override get toJsonObjectFunction(): AbstractIdentifierType<NamedNode>["toJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.iriToJsonObject}<${this.valueTypeExpression}>`,
+      code`${this.reusables.snippets.NamedNode_toJsonObject}<${this.valueTypeExpression}>`,
     );
   }
 
@@ -91,7 +96,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
       code:
         this.in_.length > 0
           ? code`${this.reusables.snippets.convertToIriLiteral}<${this.valueTypeExpression}>`
-          : code`${this.reusables.snippets.convertToIri}`,
+          : code`${this.reusables.snippets.NamedNode_fromJs}`,
       sourceTypes: [
         {
           expression:
@@ -111,7 +116,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   @Memoize()
   get fromRdfResourceValuesFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.iriFromRdfResourceValues}<${this.valueTypeExpression}>`,
+      code`${this.reusables.snippets.NamedNode_fromRdfResourceValues}<${this.valueTypeExpression}>`,
     );
   }
 
@@ -119,10 +124,10 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   get parseFunction(): Callable {
     if (this.in_.length > 0) {
       return new InlineCallable(
-        code`(identifier: string) => ${this.reusables.snippets.parseIri}(identifier).chain((identifier) => { switch (identifier.value) { ${joinCode(this.in_.map((iri) => code`case "${iri.value}": return ${this.reusables.imports.Right}(identifier as ${this.expression});`))} default: return ${this.reusables.imports.Left}(new Error("expected NamedNode identifier to be one of ${this.in_.map((iri) => iri.value).join(" ")}")); } })`,
+        code`(identifier: string) => ${this.reusables.snippets.NamedNode_parse}(identifier).chain((identifier) => { switch (identifier.value) { ${joinCode(this.in_.map((iri) => code`case "${iri.value}": return ${this.reusables.imports.Right}(identifier as ${this.expression});`))} default: return ${this.reusables.imports.Left}(new Error("expected NamedNode identifier to be one of ${this.in_.map((iri) => iri.value).join(" ")}")); } })`,
       );
     }
-    return new BuiltinCallable(this.reusables.snippets.parseIri);
+    return new BuiltinCallable(this.reusables.snippets.NamedNode_parse);
   }
 
   @Memoize()
@@ -158,7 +163,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
     return new SchemaObject({
       properties: { ...super.schema.properties, ...thisProperties },
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.IriSchema}<${this.valueTypeExpression}>`,
+        code`${this.reusables.snippets.NamedNode_Schema}<${this.valueTypeExpression}>`,
       ),
       variable: super.schema.variable,
     });

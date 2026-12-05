@@ -106,8 +106,6 @@ import { snippets_Identifier_toJsonString } from "./_snippets/snippets_Identifie
 import { snippets_Int_fromJsonNumber } from "./_snippets/snippets_Int_fromJsonNumber.js";
 import { snippets_Int_fromJsonObject } from "./_snippets/snippets_Int_fromJsonObject.js";
 import { snippets_Int_fromRdfResourceValues } from "./_snippets/snippets_Int_fromRdfResourceValues.js";
-import { snippets_IriFilter } from "./_snippets/snippets_IriFilter.js";
-import { snippets_IriSchema } from "./_snippets/snippets_IriSchema.js";
 import { snippets_LangString_JsonObject } from "./_snippets/snippets_LangString_JsonObject.js";
 import { snippets_LangString_Schema } from "./_snippets/snippets_LangString_Schema.js";
 import { snippets_LangString_fromJs } from "./_snippets/snippets_LangString_fromJs.js";
@@ -155,6 +153,17 @@ import { snippets_Maybe_toJsonValue } from "./_snippets/snippets_Maybe_toJsonVal
 import { snippets_Maybe_validate } from "./_snippets/snippets_Maybe_validate.js";
 import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fromJs.js";
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
+import { snippets_NamedNode_Filter } from "./_snippets/snippets_NamedNode_Filter.js";
+import { snippets_NamedNode_Schema } from "./_snippets/snippets_NamedNode_Schema.js";
+import { snippets_NamedNode_filter_ } from "./_snippets/snippets_NamedNode_filter_.js";
+import { snippets_NamedNode_fromJs } from "./_snippets/snippets_NamedNode_fromJs.js";
+import { snippets_NamedNode_fromJsonObject } from "./_snippets/snippets_NamedNode_fromJsonObject.js";
+import { snippets_NamedNode_fromJsonString } from "./_snippets/snippets_NamedNode_fromJsonString.js";
+import { snippets_NamedNode_fromRdfResourceValues } from "./_snippets/snippets_NamedNode_fromRdfResourceValues.js";
+import { snippets_NamedNode_parse } from "./_snippets/snippets_NamedNode_parse.js";
+import { snippets_NamedNode_sparqlWherePatterns } from "./_snippets/snippets_NamedNode_sparqlWherePatterns.js";
+import { snippets_NamedNode_toJsonObject } from "./_snippets/snippets_NamedNode_toJsonObject.js";
+import { snippets_NamedNode_toJsonString } from "./_snippets/snippets_NamedNode_toJsonString.js";
 import { snippets_Numeric } from "./_snippets/snippets_Numeric.js";
 import { snippets_Numeric_Filter } from "./_snippets/snippets_Numeric_Filter.js";
 import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js";
@@ -214,7 +223,6 @@ import { snippets_constrainPrimitive } from "./_snippets/snippets_constrainPrimi
 import { snippets_convertToArraySet } from "./_snippets/snippets_convertToArraySet.js";
 import { snippets_convertToBlankNodeIdentifierProperty } from "./_snippets/snippets_convertToBlankNodeIdentifierProperty.js";
 import { snippets_convertToIdentifierProperty } from "./_snippets/snippets_convertToIdentifierProperty.js";
-import { snippets_convertToIri } from "./_snippets/snippets_convertToIri.js";
 import { snippets_convertToIriIdentifierProperty } from "./_snippets/snippets_convertToIriIdentifierProperty.js";
 import { snippets_convertToIriLiteral } from "./_snippets/snippets_convertToIriLiteral.js";
 import { snippets_convertToIriLiteralIdentifierProperty } from "./_snippets/snippets_convertToIriLiteralIdentifierProperty.js";
@@ -224,24 +232,16 @@ import { snippets_convertToScalarSet } from "./_snippets/snippets_convertToScala
 import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_deduplicateSparqlPatterns.js";
 import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
-import { snippets_filterIri } from "./_snippets/snippets_filterIri.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
-import { snippets_iriFromJsonObject } from "./_snippets/snippets_iriFromJsonObject.js";
-import { snippets_iriFromJsonString } from "./_snippets/snippets_iriFromJsonString.js";
-import { snippets_iriFromRdfResourceValues } from "./_snippets/snippets_iriFromRdfResourceValues.js";
 import { snippets_iriLiteralFromJsonObject } from "./_snippets/snippets_iriLiteralFromJsonObject.js";
 import { snippets_iriLiteralFromJsonString } from "./_snippets/snippets_iriLiteralFromJsonString.js";
-import { snippets_iriSparqlWherePatterns } from "./_snippets/snippets_iriSparqlWherePatterns.js";
-import { snippets_iriToJsonObject } from "./_snippets/snippets_iriToJsonObject.js";
-import { snippets_iriToJsonString } from "./_snippets/snippets_iriToJsonString.js";
 import { snippets_liftSparqlPatterns } from "./_snippets/snippets_liftSparqlPatterns.js";
 import { snippets_literalFactory } from "./_snippets/snippets_literalFactory.js";
 import { snippets_missingResolver } from "./_snippets/snippets_missingResolver.js";
 import { snippets_monkeyPatchObject } from "./_snippets/snippets_monkeyPatchObject.js";
 import { snippets_mutableSetFromRdfResourceValues } from "./_snippets/snippets_mutableSetFromRdfResourceValues.js";
 import { snippets_normalizeSparqlWherePatterns } from "./_snippets/snippets_normalizeSparqlWherePatterns.js";
-import { snippets_parseIri } from "./_snippets/snippets_parseIri.js";
 import { snippets_primitiveToJsonObject } from "./_snippets/snippets_primitiveToJsonObject.js";
 import { snippets_primitiveToJsonValue } from "./_snippets/snippets_primitiveToJsonValue.js";
 import { snippets_propertyEquals } from "./_snippets/snippets_propertyEquals.js";
@@ -799,16 +799,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get IriFilter(): Snippet {
-    return this.snippet(snippets_IriFilter);
-  }
-
-  @Memoize()
-  get IriSchema(): Snippet {
-    return this.snippet(snippets_IriSchema);
-  }
-
-  @Memoize()
   get LangString_JsonObject(): Snippet {
     return this.snippet(snippets_LangString_JsonObject);
   }
@@ -1041,6 +1031,61 @@ export class Snippets {
   @Memoize()
   get MutableList_fromRdfResourceValues(): Snippet {
     return this.snippet(snippets_MutableList_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get NamedNode_Filter(): Snippet {
+    return this.snippet(snippets_NamedNode_Filter);
+  }
+
+  @Memoize()
+  get NamedNode_Schema(): Snippet {
+    return this.snippet(snippets_NamedNode_Schema);
+  }
+
+  @Memoize()
+  get NamedNode_filter_(): Snippet {
+    return this.snippet(snippets_NamedNode_filter_);
+  }
+
+  @Memoize()
+  get NamedNode_fromJs(): Snippet {
+    return this.snippet(snippets_NamedNode_fromJs);
+  }
+
+  @Memoize()
+  get NamedNode_fromJsonObject(): Snippet {
+    return this.snippet(snippets_NamedNode_fromJsonObject);
+  }
+
+  @Memoize()
+  get NamedNode_fromJsonString(): Snippet {
+    return this.snippet(snippets_NamedNode_fromJsonString);
+  }
+
+  @Memoize()
+  get NamedNode_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_NamedNode_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get NamedNode_parse(): Snippet {
+    return this.snippet(snippets_NamedNode_parse);
+  }
+
+  @Memoize()
+  get NamedNode_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_NamedNode_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get NamedNode_toJsonObject(): Snippet {
+    return this.snippet(snippets_NamedNode_toJsonObject);
+  }
+
+  @Memoize()
+  get NamedNode_toJsonString(): Snippet {
+    return this.snippet(snippets_NamedNode_toJsonString);
   }
 
   @Memoize()
@@ -1339,11 +1384,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get convertToIri(): Snippet {
-    return this.snippet(snippets_convertToIri);
-  }
-
-  @Memoize()
   get convertToIriIdentifierProperty(): Snippet {
     return this.snippet(snippets_convertToIriIdentifierProperty);
   }
@@ -1389,11 +1429,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get filterIri(): Snippet {
-    return this.snippet(snippets_filterIri);
-  }
-
-  @Memoize()
   get identityFromJsFunction(): Snippet {
     return this.snippet(snippets_identityFromJsFunction);
   }
@@ -1404,21 +1439,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get iriFromJsonObject(): Snippet {
-    return this.snippet(snippets_iriFromJsonObject);
-  }
-
-  @Memoize()
-  get iriFromJsonString(): Snippet {
-    return this.snippet(snippets_iriFromJsonString);
-  }
-
-  @Memoize()
-  get iriFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_iriFromRdfResourceValues);
-  }
-
-  @Memoize()
   get iriLiteralFromJsonObject(): Snippet {
     return this.snippet(snippets_iriLiteralFromJsonObject);
   }
@@ -1426,21 +1446,6 @@ export class Snippets {
   @Memoize()
   get iriLiteralFromJsonString(): Snippet {
     return this.snippet(snippets_iriLiteralFromJsonString);
-  }
-
-  @Memoize()
-  get iriSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_iriSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get iriToJsonObject(): Snippet {
-    return this.snippet(snippets_iriToJsonObject);
-  }
-
-  @Memoize()
-  get iriToJsonString(): Snippet {
-    return this.snippet(snippets_iriToJsonString);
   }
 
   @Memoize()
@@ -1471,11 +1476,6 @@ export class Snippets {
   @Memoize()
   get normalizeSparqlWherePatterns(): Snippet {
     return this.snippet(snippets_normalizeSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get parseIri(): Snippet {
-    return this.snippet(snippets_parseIri);
   }
 
   @Memoize()
