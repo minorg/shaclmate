@@ -30,7 +30,7 @@ export class OptionType<
       this.itemFromJsFunctionDefault,
     );
     return Maybe.of({
-      code: code`${this.reusables.snippets.convertToMaybe}(${itemFromJsFunction.code})`,
+      code: code`${this.reusables.snippets.Maybe_fromJs}(${itemFromJsFunction.code})`,
       sourceTypes: (
         itemFromJsFunction.sourceTypes as AbstractContainerType.FromJsFunction["sourceTypes"]
       ).concat(
@@ -49,7 +49,7 @@ export class OptionType<
   @Memoize()
   override get equalsFunction(): Callable {
     return new InlineCallable(
-      code`((left, right) => ${this.reusables.snippets.maybeEquals}(left, right, ${this.itemType.equalsFunction.annotatedUsage}))`,
+      code`((left, right) => ${this.reusables.snippets.Maybe_equals}(left, right, ${this.itemType.equalsFunction.annotatedUsage}))`,
     );
   }
 
@@ -60,33 +60,33 @@ export class OptionType<
   @Memoize()
   override get filterFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.filterMaybe}<${this.itemType.expression}, ${this.itemType.filterType}>(${this.itemType.filterFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_filter_}<${this.itemType.expression}, ${this.itemType.filterType}>(${this.itemType.filterFunction.unannotatedUsage})`,
     );
   }
 
   @Memoize()
   override get filterType(): Code {
-    return code`${this.reusables.snippets.MaybeFilter}<${this.itemType.filterType}>`;
+    return code`${this.reusables.snippets.Maybe_Filter}<${this.itemType.filterType}>`;
   }
 
   @Memoize()
   override get fromJsonValueFunction(): AbstractContainerType<ItemTypeT>["fromJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.maybeFromJsonValue}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_fromJsonValue}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
     );
   }
 
   @Memoize()
   override get fromJsonObjectFunction(): AbstractContainerType<ItemTypeT>["fromJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.maybeFromJsonObject}(${this.itemType.fromJsonObjectFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_fromJsonObject}(${this.itemType.fromJsonObjectFunction.annotatedUsage})`,
     );
   }
 
   @Memoize()
   override get fromRdfResourceValuesFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.maybeFromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_fromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
     );
   }
 
@@ -105,7 +105,7 @@ export class OptionType<
   @Memoize()
   override get hashFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.hashMaybe}(${this.itemType.hashFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_hash}(${this.itemType.hashFunction.annotatedUsage})`,
     );
   }
 
@@ -118,7 +118,7 @@ export class OptionType<
     return new SchemaObject({
       properties: super.schema.properties,
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.MaybeSchema}<${this.itemType.schema.type.expression}>`,
+        code`${this.reusables.snippets.Maybe_Schema}<${this.itemType.schema.type.expression}>`,
       ),
       variable: super.schema.variable,
     });
@@ -127,14 +127,14 @@ export class OptionType<
   @Memoize()
   override get toJsonValueFunction(): AbstractContainerType<ItemTypeT>["toJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.maybeToJsonValue}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_toJsonValue}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
     );
   }
 
   @Memoize()
   override get toJsonObjectFunction(): AbstractContainerType<ItemTypeT>["toJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.maybeToJsonObject}(${this.itemType.toJsonObjectFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_toJsonObject}(${this.itemType.toJsonObjectFunction.annotatedUsage})`,
     );
   }
 
@@ -146,7 +146,7 @@ export class OptionType<
   override get validationFunction(): Maybe<Callable> {
     return Maybe.of(
       new InlineCallable(
-        code`${this.reusables.snippets.validateMaybe}(${this.itemType.validationFunction
+        code`${this.reusables.snippets.Maybe_validate}(${this.itemType.validationFunction
           .map((_) => _.annotatedUsage)
           .orDefault(this.itemValidationFunctionDefault.annotatedUsage)})`,
       ),
@@ -156,14 +156,14 @@ export class OptionType<
   @Memoize()
   override get valueSparqlConstructTriplesFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.maybeSparqlConstructTriples}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlConstructTriplesFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_sparqlConstructTriples}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlConstructTriplesFunction.unannotatedUsage})`,
     );
   }
 
   @Memoize()
   override get valueSparqlWherePatternsFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.maybeSparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
+      code`${this.reusables.snippets.Maybe_sparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
     );
   }
 
