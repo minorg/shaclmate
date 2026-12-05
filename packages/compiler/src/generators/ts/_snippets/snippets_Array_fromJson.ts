@@ -10,7 +10,7 @@ export const snippets_Array_fromJson: SnippetFactory = ({
     `${syntheticNamePrefix}Array.fromJson`,
     code`\
 namespace ${syntheticNamePrefix}Array {    
-  export function fromJson<ItemJsonValueT, ItemT, ItemSchemaT>(itemFromJsonValue: ${snippets.FromJsonFunction}<ItemJsonValueT, ItemT, ItemSchemaT>): ${snippets.FromJsonFunction}<ItemJsonValueT[] | undefined, ItemT[], ${snippets.CollectionSchema}<ItemSchemaT>> {
+  export function fromJson<ItemJsonValueT, ItemT, ItemSchemaT>(itemFromJsonValue: ${snippets.FromJsonFunction}<ItemJsonValueT, ItemT, ItemSchemaT>): ${snippets.FromJsonFunction}<ItemJsonValueT[] | undefined, ItemT[], ${snippets.Collection_Schema}<ItemSchemaT>> {
     return (jsonArray, options) => {
       if (jsonArray === undefined) {
         return ${imports.Either}.of([]);

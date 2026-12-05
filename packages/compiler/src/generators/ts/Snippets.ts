@@ -49,8 +49,8 @@ import { snippets_Boolean_fromJsonObject } from "./_snippets/snippets_Boolean_fr
 import { snippets_Boolean_fromRdfResourceValues } from "./_snippets/snippets_Boolean_fromRdfResourceValues.js";
 import { snippets_Boolean_hash } from "./_snippets/snippets_Boolean_hash.js";
 import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boolean_sparqlWherePatterns.js";
-import { snippets_CollectionFilter } from "./_snippets/snippets_CollectionFilter.js";
-import { snippets_CollectionSchema } from "./_snippets/snippets_CollectionSchema.js";
+import { snippets_Collection_Filter } from "./_snippets/snippets_Collection_Filter.js";
+import { snippets_Collection_Schema } from "./_snippets/snippets_Collection_Schema.js";
 import { snippets_DateTime_fromJsonObject } from "./_snippets/snippets_DateTime_fromJsonObject.js";
 import { snippets_DateTime_fromRdfResourceValues } from "./_snippets/snippets_DateTime_fromRdfResourceValues.js";
 import { snippets_DateTime_hash } from "./_snippets/snippets_DateTime_hash.js";
@@ -513,13 +513,13 @@ export class Snippets {
   }
 
   @Memoize()
-  get CollectionFilter(): Snippet {
-    return this.snippet(snippets_CollectionFilter);
+  get Collection_Filter(): Snippet {
+    return this.snippet(snippets_Collection_Filter);
   }
 
   @Memoize()
-  get CollectionSchema(): Snippet {
-    return this.snippet(snippets_CollectionSchema);
+  get Collection_Schema(): Snippet {
+    return this.snippet(snippets_Collection_Schema);
   }
 
   @Memoize()

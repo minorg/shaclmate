@@ -9,7 +9,7 @@ export const snippets_validateMutableArray: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}validateMutableArray`,
     code`\
-function ${syntheticNamePrefix}validateMutableArray<ItemSchemaT, ItemValueT>(validateItem: ${snippets.ValidationFunction}<ItemSchemaT, ItemValueT>): ${snippets.ValidationFunction}<${snippets.CollectionSchema}<ItemSchemaT>, ItemValueT[]> {
+function ${syntheticNamePrefix}validateMutableArray<ItemSchemaT, ItemValueT>(validateItem: ${snippets.ValidationFunction}<ItemSchemaT, ItemValueT>): ${snippets.ValidationFunction}<${snippets.Collection_Schema}<ItemSchemaT>, ItemValueT[]> {
   return (schema, valueArray) => {
     if (schema.minCount !== undefined && valueArray.length < schema.minCount) {
       return ${imports.Left}(new Error(\`value array has length (\${valueArray.length}) less than minCount (\${schema.minCount})\`)) as ${imports.Either}<Error, ItemValueT[]>;

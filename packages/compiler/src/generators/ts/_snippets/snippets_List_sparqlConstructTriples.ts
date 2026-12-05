@@ -12,7 +12,7 @@ export const snippets_List_sparqlConstructTriples: SnippetFactory = ({
     `${syntheticNamePrefix}List.sparqlConstructTriples`,
     code`\
 namespace ${syntheticNamePrefix}List {    
-  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(itemSparqlConstructTriplesFunction: ${snippets.ValueSparqlConstructTriplesFunction}<ItemFilterT, ItemSchemaT>): ${snippets.ValueSparqlConstructTriplesFunction}<${snippets.CollectionFilter}<ItemFilterT>, ${snippets.CollectionSchema}<ItemSchemaT>> {
+  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(itemSparqlConstructTriplesFunction: ${snippets.ValueSparqlConstructTriplesFunction}<ItemFilterT, ItemSchemaT>): ${snippets.ValueSparqlConstructTriplesFunction}<${snippets.Collection_Filter}<ItemFilterT>, ${snippets.Collection_Schema}<ItemSchemaT>> {
     return ({ filter, schema, valueVariable: listVariable, variablePrefix: variablePrefixPrefix }) => {
       let triples: ${imports.sparqljs}.Triple[] = [];
       const variable = (suffix: string) => ${imports.dataFactory}.variable!(\`\${variablePrefixPrefix}\${suffix}\`);

@@ -47,7 +47,7 @@ export abstract class AbstractCollectionType<
 
   @Memoize()
   get filterType(): Code {
-    return code`${this.reusables.snippets.CollectionFilter}<${this.itemType.filterType}>`;
+    return code`${this.reusables.snippets.Collection_Filter}<${this.itemType.filterType}>`;
   }
 
   @Memoize()
@@ -63,7 +63,7 @@ export abstract class AbstractCollectionType<
     return new SchemaObject({
       properties: super.schema.properties,
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.CollectionSchema}<${this.itemType.schema.type.expression}>`,
+        code`${this.reusables.snippets.Collection_Schema}<${this.itemType.schema.type.expression}>`,
       ),
       variable: super.schema.variable,
     });
