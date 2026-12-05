@@ -1,14 +1,14 @@
 {
   "dependencies": {
-    "@shaclmate/shacl-ast": "4.0.116",
+    "@shaclmate/shacl-ast": "4.0.117",
     "@rdfjs/types": "~2.0.1",
-    "@rdfx/collection": "0.0.67",
-    "@rdfx/data-factory": "0.0.67",
-    "@rdfx/iri": "0.0.67",
-    "@rdfx/literal": "0.0.67",
-    "@rdfx/logger": "0.0.67",
-    "@rdfx/resource": "0.0.67",
-    "@rdfx/string": "0.0.67",
+    "@rdfx/collection": "0.0.76",
+    "@rdfx/data-factory": "0.0.76",
+    "@rdfx/iri": "0.0.76",
+    "@rdfx/literal": "0.0.76",
+    "@rdfx/logger": "0.0.76",
+    "@rdfx/resource": "0.0.76",
+    "@rdfx/string": "0.0.76",
     "@sindresorhus/base62": "~0.1.0",
     "@tpluscode/rdf-ns-builders": "~4.3.0",
     "@types/toposort": "~2.0.7",
@@ -24,12 +24,13 @@
     "uri-template": "~2.0.0"
   },
   "devDependencies": {
-    "@rdfx/fs": "0.0.67",
+    "@rdfx/fs": "0.0.76",
     "typescript": "6.0.3"
   },
   "files": [
     "dist/**/*.d.ts",
     "dist/**/*.js",
+    "dist/**/*.js.map",
     "dist/input/http-input.shaclmate.ttl",
     "dist/input/service-input.shaclmate.ttl",
     "dist/input/shape-input.shaclmate.ttl"
@@ -54,5 +55,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.116"
+  "version": "4.0.117"
 }

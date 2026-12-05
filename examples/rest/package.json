@@ -2,18 +2,19 @@
   "dependencies": {
     "@hono/zod-validator": "~0.9.1",
     "@rdfjs/types": "~2.0.1",
-    "@rdfx/collection": "0.0.67",
-    "@rdfx/data-factory": "0.0.67",
-    "@rdfx/iri": "0.0.67",
-    "@rdfx/logger": "0.0.67",
-    "@rdfx/resource": "0.0.67",
+    "@rdfx/collection": "0.0.76",
+    "@rdfx/data-factory": "0.0.76",
+    "@rdfx/iri": "0.0.76",
+    "@rdfx/logger": "0.0.76",
+    "@rdfx/resource": "0.0.76",
     "hono": "~4.13.13",
     "purify-ts": "~2.1.4"
   },
   "devDependencies": {},
   "files": [
     "dist/**/*.d.ts",
-    "dist/**/*.js"
+    "dist/**/*.js",
+    "dist/**/*.js.map"
   ],
   "license": "Apache-2.0",
   "main": "./dist/index.js",
@@ -36,5 +37,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.116"
+  "version": "4.0.117"
 }

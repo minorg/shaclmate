@@ -5,9 +5,9 @@ import path from "node:path";
 import url from "node:url";
 import type { CompilerOptions } from "typescript";
 
-const VERSION = "4.0.116";
+const VERSION = "4.0.117";
 
-const rdfxVersion = "0.0.67";
+const rdfxVersion = "0.0.76";
 const vitestVersion = "~4.1.5";
 
 const externalDependencies = {
@@ -480,6 +480,7 @@ for (const [workspacesDirectoryAny, workspaces_] of Object.entries(
           case ".ts":
             files.add("dist/**/*.d.ts");
             files.add("dist/**/*.js");
+            files.add("dist/**/*.js.map");
             break;
           case ".ttl":
             if (workspacesDirectoryName === "examples") {

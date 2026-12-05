@@ -1,15 +1,16 @@
 {
   "dependencies": {},
   "devDependencies": {
-    "@shaclmate/compiler": "4.0.116",
+    "@shaclmate/compiler": "4.0.117",
     "@rdfjs/namespace": "~2.0.1",
-    "@rdfx/logger": "0.0.67",
+    "@rdfx/logger": "0.0.76",
     "@tpluscode/rdf-ns-builders": "~4.3.0",
     "@types/rdfjs__namespace": "~2.0.10"
   },
   "files": [
     "dist/**/*.d.ts",
-    "dist/**/*.js"
+    "dist/**/*.js",
+    "dist/**/*.js.map"
   ],
   "license": "Apache-2.0",
   "main": "./dist/index.js",
@@ -31,5 +32,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.116"
+  "version": "4.0.117"
 }
