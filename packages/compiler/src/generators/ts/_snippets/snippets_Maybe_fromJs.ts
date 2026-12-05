@@ -10,7 +10,7 @@ export const snippets_Maybe_fromJs: SnippetFactory = ({
     `${syntheticNamePrefix}Maybe.fromJs`,
     code`\
 namespace ${syntheticNamePrefix}Maybe {
-  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<ItemSourceT | ${imports.Maybe}<ItemTargetT> | undefined, ${imports.Maybe}<ItemTargetT>, DefaultNamespaceT> {
+  export function fromJs<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(itemFromJs: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT, DefaultNamespaceT>): ${snippets.FromJsFunction}<ItemSourceT | ${imports.Maybe}<ItemTargetT> | undefined, ${imports.Maybe}<ItemTargetT>, DefaultNamespaceT> {
     return (value, options) => {
       switch (typeof value) {
         case "object": {
@@ -23,7 +23,7 @@ namespace ${syntheticNamePrefix}Maybe {
           return ${imports.Either}.of(${imports.Maybe}.empty());
       }
 
-      return convertToItem(value, options).map(${imports.Maybe}.of);
+      return itemFromJs(value, options).map(${imports.Maybe}.of);
     }
   }
 }`,

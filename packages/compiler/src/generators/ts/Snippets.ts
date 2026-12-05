@@ -69,7 +69,12 @@ import { snippets_Date_sparqlWherePatterns } from "./_snippets/snippets_Date_spa
 import { snippets_Date_toIsoDateString } from "./_snippets/snippets_Date_toIsoDateString.js";
 import { snippets_Date_toJsonObject } from "./_snippets/snippets_Date_toJsonObject.js";
 import { snippets_Date_toJsonString } from "./_snippets/snippets_Date_toJsonString.js";
-import { snippets_DefaultValueSchema } from "./_snippets/snippets_DefaultValueSchema.js";
+import { snippets_DefaultValue_Schema } from "./_snippets/snippets_DefaultValue_Schema.js";
+import { snippets_DefaultValue_fromJs } from "./_snippets/snippets_DefaultValue_fromJs.js";
+import { snippets_DefaultValue_fromJsonObject } from "./_snippets/snippets_DefaultValue_fromJsonObject.js";
+import { snippets_DefaultValue_fromJsonValue } from "./_snippets/snippets_DefaultValue_fromJsonValue.js";
+import { snippets_DefaultValue_fromRdfResourceValues } from "./_snippets/snippets_DefaultValue_fromRdfResourceValues.js";
+import { snippets_DefaultValue_sparqlWherePatterns } from "./_snippets/snippets_DefaultValue_sparqlWherePatterns.js";
 import { snippets_EqualsFunction } from "./_snippets/snippets_EqualsFunction.js";
 import { snippets_EqualsResult } from "./_snippets/snippets_EqualsResult.js";
 import { snippets_FilterFunction } from "./_snippets/snippets_FilterFunction.js";
@@ -212,12 +217,7 @@ import { snippets_convertToIriLiteralIdentifierProperty } from "./_snippets/snip
 import { snippets_convertToMutableArraySet } from "./_snippets/snippets_convertToMutableArraySet.js";
 import { snippets_convertToMutableScalarSet } from "./_snippets/snippets_convertToMutableScalarSet.js";
 import { snippets_convertToScalarSet } from "./_snippets/snippets_convertToScalarSet.js";
-import { snippets_convertWithDefaultValue } from "./_snippets/snippets_convertWithDefaultValue.js";
 import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_deduplicateSparqlPatterns.js";
-import { snippets_defaultValueFromJsonObject } from "./_snippets/snippets_defaultValueFromJsonObject.js";
-import { snippets_defaultValueFromJsonValue } from "./_snippets/snippets_defaultValueFromJsonValue.js";
-import { snippets_defaultValueFromRdfResourceValues } from "./_snippets/snippets_defaultValueFromRdfResourceValues.js";
-import { snippets_defaultValueSparqlWherePatterns } from "./_snippets/snippets_defaultValueSparqlWherePatterns.js";
 import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_filterIri } from "./_snippets/snippets_filterIri.js";
@@ -613,8 +613,33 @@ export class Snippets {
   }
 
   @Memoize()
-  get DefaultValueSchema(): Snippet {
-    return this.snippet(snippets_DefaultValueSchema);
+  get DefaultValue_Schema(): Snippet {
+    return this.snippet(snippets_DefaultValue_Schema);
+  }
+
+  @Memoize()
+  get DefaultValue_fromJs(): Snippet {
+    return this.snippet(snippets_DefaultValue_fromJs);
+  }
+
+  @Memoize()
+  get DefaultValue_fromJsonObject(): Snippet {
+    return this.snippet(snippets_DefaultValue_fromJsonObject);
+  }
+
+  @Memoize()
+  get DefaultValue_fromJsonValue(): Snippet {
+    return this.snippet(snippets_DefaultValue_fromJsonValue);
+  }
+
+  @Memoize()
+  get DefaultValue_fromRdfResourceValues(): Snippet {
+    return this.snippet(snippets_DefaultValue_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get DefaultValue_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_DefaultValue_sparqlWherePatterns);
   }
 
   @Memoize()
@@ -1328,33 +1353,8 @@ export class Snippets {
   }
 
   @Memoize()
-  get convertWithDefaultValue(): Snippet {
-    return this.snippet(snippets_convertWithDefaultValue);
-  }
-
-  @Memoize()
   get deduplicateSparqlPatterns(): Snippet {
     return this.snippet(snippets_deduplicateSparqlPatterns);
-  }
-
-  @Memoize()
-  get defaultValueFromJsonObject(): Snippet {
-    return this.snippet(snippets_defaultValueFromJsonObject);
-  }
-
-  @Memoize()
-  get defaultValueFromJsonValue(): Snippet {
-    return this.snippet(snippets_defaultValueFromJsonValue);
-  }
-
-  @Memoize()
-  get defaultValueFromRdfResourceValues(): Snippet {
-    return this.snippet(snippets_defaultValueFromRdfResourceValues);
-  }
-
-  @Memoize()
-  get defaultValueSparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_defaultValueSparqlWherePatterns);
   }
 
   @Memoize()

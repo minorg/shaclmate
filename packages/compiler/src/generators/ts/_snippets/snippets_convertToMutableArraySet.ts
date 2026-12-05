@@ -9,7 +9,7 @@ export const snippets_convertToMutableArraySet: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}convertToMutableArraySet`,
     code`\
-function ${syntheticNamePrefix}convertToMutableArraySet<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(convertToItem: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT>): ${snippets.FromJsFunction}<readonly ItemSourceT[] | undefined, ItemTargetT[], DefaultNamespaceT> {
-  return (value, options) => (typeof value === "undefined" ? ${imports.Either}.of([]) : ${imports.Either}.sequence(value.map(value => convertToItem(value, options)))) as ${imports.Either}<Error, ItemTargetT[]>;
+function ${syntheticNamePrefix}convertToMutableArraySet<DefaultNamespaceT extends ${imports.NamespaceBuilder}, ItemSourceT, ItemTargetT>(itemFromJs: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT>): ${snippets.FromJsFunction}<readonly ItemSourceT[] | undefined, ItemTargetT[], DefaultNamespaceT> {
+  return (value, options) => (typeof value === "undefined" ? ${imports.Either}.of([]) : ${imports.Either}.sequence(value.map(value => itemFromJs(value, options)))) as ${imports.Either}<Error, ItemTargetT[]>;
 }`,
   );

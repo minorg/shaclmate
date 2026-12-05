@@ -20,7 +20,7 @@ export class DefaultValueType<
   override readonly filterFunction = this.itemType.filterFunction;
   override readonly filterType = this.itemType.filterType;
   override readonly fromRdfResourceValuesFunction = new InlineCallable(
-    code`${this.reusables.snippets.defaultValueFromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
+    code`${this.reusables.snippets.DefaultValue_fromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
   );
   override readonly graphqlArgs: AbstractContainerType<ItemTypeT>["graphqlArgs"] =
     Maybe.empty();
@@ -43,7 +43,7 @@ export class DefaultValueType<
   override readonly valueSparqlConstructTriplesFunction =
     this.itemType.valueSparqlConstructTriplesFunction;
   override readonly valueSparqlWherePatternsFunction = new InlineCallable(
-    code`${this.reusables.snippets.defaultValueSparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
+    code`${this.reusables.snippets.DefaultValue_sparqlWherePatterns}<${this.itemType.filterType}, ${this.itemType.schema.type.expression}>(${this.itemType.valueSparqlWherePatternsFunction.unannotatedUsage})`,
   );
 
   constructor({
@@ -62,7 +62,7 @@ export class DefaultValueType<
       this.itemFromJsFunctionDefault,
     );
     return Maybe.of({
-      code: code`${this.reusables.snippets.convertWithDefaultValue}(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
+      code: code`${this.reusables.snippets.DefaultValue_fromJs}(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
       sourceTypes: itemFromJsFunction.sourceTypes
         .filter((sourceType) => sourceType.jsType.typeof !== "undefined")
         .concat({
@@ -75,14 +75,14 @@ export class DefaultValueType<
   @Memoize()
   override get fromJsonObjectFunction(): AbstractContainerType<ItemTypeT>["fromJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.defaultValueFromJsonObject}(${this.itemType.fromJsonObjectFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.DefaultValue_fromJsonObject}(${this.itemType.fromJsonObjectFunction.annotatedUsage})`,
     );
   }
 
   @Memoize()
   override get fromJsonValueFunction(): AbstractContainerType<ItemTypeT>["fromJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.defaultValueFromJsonValue}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.DefaultValue_fromJsonValue}(${this.itemType.fromJsonValueFunction.annotatedUsage})`,
     );
   }
 
@@ -94,7 +94,7 @@ export class DefaultValueType<
         defaultValue: code`defaultValue: ${this.rdfjsTermExpression(this.defaultValue)}`,
       },
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.DefaultValueSchema}<${this.itemType.schema.type.expression}>`,
+        code`${this.reusables.snippets.DefaultValue_Schema}<${this.itemType.schema.type.expression}>`,
       ),
       variable: super.schema.variable,
     });
