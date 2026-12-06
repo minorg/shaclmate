@@ -11,6 +11,7 @@ import { snippets_Array_filter } from "./_snippets/snippets_Array_filter.js";
 import { snippets_Array_fromJson } from "./_snippets/snippets_Array_fromJson.js";
 import { snippets_Array_hash } from "./_snippets/snippets_Array_hash.js";
 import { snippets_Array_intersection } from "./_snippets/snippets_Array_intersection.js";
+import { snippets_Array_isArrayOf } from "./_snippets/snippets_Array_isArrayOf.js";
 import { snippets_Array_toJson } from "./_snippets/snippets_Array_toJson.js";
 import { snippets_Array_validate } from "./_snippets/snippets_Array_validate.js";
 import { snippets_BigDecimal_filter } from "./_snippets/snippets_BigDecimal_filter.js";
@@ -335,6 +336,11 @@ export class Snippets {
   @Memoize()
   get Array_intersection(): Snippet {
     return this.snippet(snippets_Array_intersection);
+  }
+
+  @Memoize()
+  get Array_isArrayOf(): Snippet {
+    return this.snippet(snippets_Array_isArrayOf);
   }
 
   @Memoize()

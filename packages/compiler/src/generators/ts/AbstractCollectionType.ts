@@ -59,6 +59,17 @@ export abstract class AbstractCollectionType<
   }
 
   @Memoize()
+  get hashFunction(): Callable {
+    return new InlineCallable(
+      code`${this.reusables.snippets.Array_hash}(${this.itemType.hashFunction.annotatedUsage})`,
+    );
+  }
+
+  override get mutable(): boolean {
+    return this._mutable || this.itemType.mutable;
+  }
+
+  @Memoize()
   override get schema(): SchemaObject<SchemaObject.BuiltinType> {
     return new SchemaObject({
       properties: super.schema.properties,
@@ -70,14 +81,10 @@ export abstract class AbstractCollectionType<
   }
 
   @Memoize()
-  get hashFunction(): Callable {
+  override get typeGuardFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.Array_hash}(${this.itemType.hashFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Array_isArrayOf}(${this.itemType.typeGuardFunction.annotatedUsage})`,
     );
-  }
-
-  override get mutable(): boolean {
-    return this._mutable || this.itemType.mutable;
   }
 
   @Memoize()
