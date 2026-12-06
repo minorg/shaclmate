@@ -38,6 +38,7 @@ export class DefaultValueType<
   override readonly toJsonValueFunction = this.itemType.toJsonValueFunction;
   override readonly toRdfResourceValueTypes =
     this.itemType.toRdfResourceValueTypes;
+  override readonly typeGuardFunction = this.itemType.typeGuardFunction;
   override readonly validationFunction: AbstractContainerType<ItemTypeT>["validationFunction"] =
     this.itemType.validationFunction;
   override readonly valueSparqlConstructTriplesFunction =
