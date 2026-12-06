@@ -36,7 +36,7 @@ namespace $Array {
   ): $FromJsonFunction<
     ItemJsonValueT[] | undefined,
     ItemT[],
-    $CollectionSchema<ItemSchemaT>
+    $Collection.Schema<ItemSchemaT>
   > {
     return (jsonArray, options) => {
       if (jsonArray === undefined) {
@@ -57,6 +57,16 @@ namespace $Array {
 }
 
 namespace $Array {
+  export function isArrayOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<readonly ItemT[]> {
+    return (value): value is readonly ItemT[] =>
+      Array.isArray(value) &&
+      (value as readonly unknown[]).every(itemTypeGuard);
+  }
+}
+
+namespace $Array {
   export function toJson<ItemT, ItemJsonValueT>(
     itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
   ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[]> {
@@ -68,7 +78,7 @@ namespace $Array {
   export function validate<ItemSchemaT, ItemValueT>(
     validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
   ): $ValidationFunction<
-    $CollectionSchema<ItemSchemaT>,
+    $Collection.Schema<ItemSchemaT>,
     readonly ItemValueT[]
   > {
     return (schema, valueArray) => {
@@ -98,10 +108,26 @@ namespace $BlankNode {
   > = (jsonValue) => Right(dataFactory.blankNode(jsonValue.substring(2)));
 }
 
-interface $CollectionSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "List" | "Set";
-  readonly minCount?: number;
+namespace $BlankNode {
+  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+    value,
+  ): value is BlankNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "BlankNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
+namespace $Collection {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "List" | "Set";
+    readonly minCount?: number;
+  }
 }
 
 /**
@@ -119,90 +145,6 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
     },
     {} as Record<KeyT, ValueT>,
   );
-}
-
-function $convertToIdentifierProperty<
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
->(
-  identifier:
-    | (() => $Identifier)
-    | $Identifier
-    | (keyof DefaultNamespaceT & string)
-    | undefined,
-  { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, () => $Identifier> {
-  switch (typeof identifier) {
-    case "function":
-      return Either.of(identifier);
-    case "object": {
-      const captureIdentifier = identifier;
-      return Either.of(() => captureIdentifier);
-    }
-    case "string":
-      return expandIri(identifier, {
-        dataFactory: dataFactory,
-        defaultNamespace,
-      }).map((iri) => () => iri);
-    case "undefined": {
-      const captureIdentifier = dataFactory.blankNode();
-      return Either.of(() => captureIdentifier);
-    }
-  }
-}
-
-function $convertToMaybe<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
-): $FromJsFunction<
-  ItemSourceT | Maybe<ItemTargetT> | undefined,
-  Maybe<ItemTargetT>,
-  DefaultNamespaceT
-> {
-  return (value, options) => {
-    switch (typeof value) {
-      case "object": {
-        if (Maybe.isMaybe(value)) {
-          return Either.of(value as Maybe<ItemTargetT>);
-        }
-        break;
-      }
-      case "undefined":
-        return Either.of(Maybe.empty());
-    }
-
-    return convertToItem(value, options).map(Maybe.of);
-  };
-}
-
-function $convertToScalarSet<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
-): $FromJsFunction<
-  ItemSourceT | readonly ItemSourceT[] | undefined,
-  readonly ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) => {
-    if (typeof value === "undefined") {
-      return Either.of<Error, readonly ItemTargetT[]>(
-        [] as unknown as readonly ItemTargetT[],
-      );
-    }
-    if (Array.isArray(value)) {
-      return Either.sequence(
-        value.map((value) => convertToItem(value, options)),
-      ) as Either<Error, readonly ItemTargetT[]>;
-    }
-    return convertToItem(value as ItemSourceT, options).map((value) => [
-      value,
-    ]) as Either<Error, readonly ItemTargetT[]>;
-  };
 }
 
 type $FromJsFunction<
@@ -249,7 +191,15 @@ namespace $Identifier {
           Error,
           $Identifier
         >)
-      : ($iriFromJsonString(jsonString, options) as Either<Error, $Identifier>);
+      : ($NamedNode.fromJsonString(jsonString, options) as Either<
+          Error,
+          $Identifier
+        >);
+}
+
+namespace $Identifier {
+  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
 }
 
 namespace $Identifier {
@@ -260,6 +210,41 @@ namespace $Identifier {
   export interface Schema {
     readonly hasValues?: readonly NamedNode[];
     readonly kind: "Identifier";
+  }
+}
+
+namespace $Identifier {
+  export type Thunk = () => $Identifier;
+
+  export namespace Thunk {
+    export function fromJs<
+      DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+    >(
+      identifier:
+        | Thunk
+        | $Identifier
+        | (keyof DefaultNamespaceT & string)
+        | undefined,
+      { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
+    ): Either<Error, Thunk> {
+      switch (typeof identifier) {
+        case "function":
+          return Either.of(identifier);
+        case "object": {
+          const captureIdentifier = identifier;
+          return Either.of(() => captureIdentifier);
+        }
+        case "string":
+          return expandIri(identifier, {
+            dataFactory: dataFactory,
+            defaultNamespace,
+          }).map((iri) => () => iri);
+        case "undefined": {
+          const captureIdentifier = dataFactory.blankNode();
+          return Either.of(() => captureIdentifier);
+        }
+      }
+    }
   }
 }
 
@@ -281,50 +266,108 @@ namespace $Int {
   export function fromJsonNumber<IntT extends number>(
     jsonNumber: IntT,
     _options: Parameters<
-      $FromJsonFunction<IntT, IntT, $NumericSchema<IntT>>
+      $FromJsonFunction<IntT, IntT, $Numeric.Schema<IntT>>
     >[1],
   ): Either<Error, IntT> {
     return Either.of(jsonNumber);
   }
 }
 
-function $iriFromJsonString(
-  jsonString: string,
-  options: Parameters<$FromJsonFunction<string, NamedNode, object>>[1],
-): Either<Error, NamedNode> {
-  return expandIri(jsonString, { ...options, dataFactory: dataFactory });
+namespace $Int {
+  export const isInt: $TypeGuardFunction<number> = (value): value is number =>
+    Number.isInteger(value);
 }
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
 
-function $maybeFromJsonValue<ItemJsonValueT, ItemT, ItemSchemaT>(
-  itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
-): $FromJsonFunction<
-  ItemJsonValueT | undefined,
-  Maybe<ItemT>,
-  $MaybeSchema<ItemSchemaT>
-> {
-  return (value, options) => {
-    if (value === undefined) {
-      return Either.of(Maybe.empty());
-    }
-    const { schema, ...otherOptions } = options;
-    return itemFromJsonValue(value, {
-      schema: schema.itemType,
-      ...otherOptions,
-    }).map((value) => Maybe.of(value));
-  };
+namespace $Maybe {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | Maybe<ItemTargetT> | undefined,
+    Maybe<ItemTargetT>,
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      switch (typeof value) {
+        case "object": {
+          if (Maybe.isMaybe(value)) {
+            return Either.of(value as Maybe<ItemTargetT>);
+          }
+          break;
+        }
+        case "undefined":
+          return Either.of(Maybe.empty());
+      }
+
+      return itemFromJs(value, options).map(Maybe.of);
+    };
+  }
 }
 
-interface $MaybeSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "Option";
+namespace $Maybe {
+  export function fromJsonValue<ItemJsonValueT, ItemT, ItemSchemaT>(
+    itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
+  ): $FromJsonFunction<
+    ItemJsonValueT | undefined,
+    Maybe<ItemT>,
+    $Maybe.Schema<ItemSchemaT>
+  > {
+    return (value, options) => {
+      if (value === undefined) {
+        return Either.of(Maybe.empty());
+      }
+      const { schema, ...otherOptions } = options;
+      return itemFromJsonValue(value, {
+        schema: schema.itemType,
+        ...otherOptions,
+      }).map((value) => Maybe.of(value));
+    };
+  }
 }
 
-function $maybeToJsonValue<ItemT, ItemJsonValueT>(
-  itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
-): $ToJsonFunction<Maybe<ItemT>, ItemJsonValueT | undefined> {
-  return (value) => value.map((value) => itemToJsonValue(value)).extract();
+namespace $Maybe {
+  export function isMaybeOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<Maybe<ItemT>> {
+    return (value): value is Maybe<ItemT> =>
+      Maybe.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
+  }
+}
+
+namespace $Maybe {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "Option";
+  }
+}
+
+namespace $Maybe {
+  export function toJsonValue<ItemT, ItemJsonValueT>(
+    itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
+  ): $ToJsonFunction<Maybe<ItemT>, ItemJsonValueT | undefined> {
+    return (value) => value.map((value) => itemToJsonValue(value)).extract();
+  }
+}
+
+namespace $Maybe {
+  export function validate<ItemSchemaT, ItemValueT>(
+    validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
+  ) {
+    return (
+      schema: $Maybe.Schema<ItemSchemaT>,
+      valueMaybe: Maybe<ItemValueT>,
+    ): Either<Error, Maybe<ItemValueT>> =>
+      valueMaybe
+        .map((value) =>
+          validateItem(schema.itemType, value).map(() => valueMaybe),
+        )
+        .orDefault(Either.of(valueMaybe));
+  }
 }
 
 function $monkeyPatchObject<T extends object>(
@@ -356,16 +399,37 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-interface $NumericSchema<T> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly T[];
-  readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+namespace $NamedNode {
+  export function fromJsonString(
+    jsonString: string,
+    options: Parameters<$FromJsonFunction<string, NamedNode, object>>[1],
+  ): Either<Error, NamedNode> {
+    return expandIri(jsonString, { ...options, dataFactory: dataFactory });
+  }
 }
 
-export type $ObjectTypeGuardFunction<ObjectT extends $Object> = (
-  object: $Object,
-) => object is ObjectT;
+namespace $NamedNode {
+  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+    value,
+  ): value is NamedNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "NamedNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
+namespace $Numeric {
+  export interface Schema<T> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly T[];
+    readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+  }
+}
 
 function $primitiveToJsonValue<PrimitiveT extends boolean | number | string>(
   primitive: PrimitiveT,
@@ -414,21 +478,60 @@ function $sequenceRecord<T extends Record<string, unknown>>(
   return Right(result as T);
 }
 
-function $stringFromJsonString<StringT extends string>(
-  jsonString: StringT,
-  _options: Parameters<
-    $FromJsonFunction<StringT, StringT, $StringSchema<StringT>>
-  >[1],
-): Either<Error, StringT> {
-  return Either.of(jsonString);
+namespace $Set {
+  export function fromJsScalar<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | readonly ItemSourceT[] | undefined,
+    readonly ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      if (typeof value === "undefined") {
+        return Either.of<Error, readonly ItemTargetT[]>(
+          [] as unknown as readonly ItemTargetT[],
+        );
+      }
+      if (Array.isArray(value)) {
+        return Either.sequence(
+          value.map((value) => itemFromJs(value, options)),
+        ) as Either<Error, readonly ItemTargetT[]>;
+      }
+      return itemFromJs(value as ItemSourceT, options).map((value) => [
+        value,
+      ]) as Either<Error, readonly ItemTargetT[]>;
+    };
+  }
 }
 
-interface $StringSchema<StringT extends string> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly StringT[];
-  readonly languageIn?: readonly string[];
-  readonly kind: "String";
+namespace $String {
+  export function fromJsonString<StringT extends string>(
+    jsonString: StringT,
+    _options: Parameters<
+      $FromJsonFunction<StringT, StringT, $String.Schema<StringT>>
+    >[1],
+  ): Either<Error, StringT> {
+    return Either.of(jsonString);
+  }
+}
+
+namespace $String {
+  export const isString: $TypeGuardFunction<string> = (value) =>
+    typeof value === "string";
+}
+
+namespace $String {
+  export interface Schema<StringT extends string> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly StringT[];
+    readonly languageIn?: readonly string[];
+    readonly kind: "String";
+  }
 }
 
 type $Term = BlankNode | Literal | NamedNode;
@@ -465,19 +568,7 @@ export type $ToStringFunction<T> = (value: T) => string;
 
 export type $ToStringRecordFunction<T> = (value: T) => Record<string, string>;
 
-function $validateMaybe<ItemSchemaT, ItemValueT>(
-  validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
-) {
-  return (
-    schema: $MaybeSchema<ItemSchemaT>,
-    valueMaybe: Maybe<ItemValueT>,
-  ): Either<Error, Maybe<ItemValueT>> =>
-    valueMaybe
-      .map((value) =>
-        validateItem(schema.itemType, value).map(() => valueMaybe),
-      )
-      .orDefault(Either.of(valueMaybe));
-}
+type $TypeGuardFunction<T> = (value: unknown) => value is T;
 
 type $ValidationFunction<SchemaT, ValueT> = (
   schema: SchemaT,
@@ -663,21 +754,23 @@ export namespace FormStruct {
     parameters: FormStruct.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, FormStruct.Discriminated> = (parameters) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("FormStruct" as const),
-      emptyStringSetProperty: $convertToScalarSet($identityFromJsFunction)(
-        parameters.emptyStringSetProperty,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          FormStruct.schema.properties.emptyStringSetProperty.type,
-          value,
+      emptyStringSetProperty: $Set
+        .fromJsScalar($identityFromJsFunction)(
+          parameters.emptyStringSetProperty,
+          {
+            defaultNamespace: parameters.$defaultNamespace,
+          },
+        )
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            FormStruct.schema.properties.emptyStringSetProperty.type,
+            value,
+          ),
         ),
-      ),
       nestedStructProperty: (<
         $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
       >(
@@ -695,7 +788,7 @@ export namespace FormStruct {
       ) =>
         ((parameters) =>
           $sequenceRecord({
-            $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
               defaultNamespace: parameters.$defaultNamespace,
             }),
             requiredStringProperty: Either.of(
@@ -741,28 +834,29 @@ export namespace FormStruct {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      nonEmptyStringSetProperty: $convertToScalarSet($identityFromJsFunction)(
-        parameters.nonEmptyStringSetProperty,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          FormStruct.schema.properties.nonEmptyStringSetProperty.type,
-          value,
+      nonEmptyStringSetProperty: $Set
+        .fromJsScalar($identityFromJsFunction)(
+          parameters.nonEmptyStringSetProperty,
+          {
+            defaultNamespace: parameters.$defaultNamespace,
+          },
+        )
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            FormStruct.schema.properties.nonEmptyStringSetProperty.type,
+            value,
+          ),
         ),
-      ),
-      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalStringProperty,
-        {
+      optionalStringProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalStringProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          FormStruct.schema.properties.optionalStringProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            FormStruct.schema.properties.optionalStringProperty.type,
+            value,
+          ),
         ),
-      ),
       requiredIntProperty: Either.of(parameters.requiredIntProperty),
       requiredStringProperty: Either.of(parameters.requiredStringProperty),
     }).map((object) =>
@@ -815,7 +909,7 @@ export namespace FormStruct {
         ...options,
         schema: FormStruct.schema.properties.$identifier.type,
       }),
-      emptyStringSetProperty: $Array.fromJson($stringFromJsonString<string>)(
+      emptyStringSetProperty: $Array.fromJson($String.fromJsonString<string>)(
         jsonObject["emptyStringSetProperty"],
         {
           ...options,
@@ -844,7 +938,7 @@ export namespace FormStruct {
             ...options,
             schema: { kind: "Identifier" } as const,
           }),
-          requiredStringProperty: $stringFromJsonString<string>(
+          requiredStringProperty: $String.fromJsonString<string>(
             jsonObject["requiredStringProperty"],
             {
               ...options,
@@ -853,7 +947,7 @@ export namespace FormStruct {
           ),
         }).chain(((parameters) =>
           $sequenceRecord({
-            $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
               defaultNamespace: parameters.$defaultNamespace,
             }),
             requiredStringProperty: Either.of(
@@ -917,15 +1011,14 @@ export namespace FormStruct {
         ...options,
         schema: FormStruct.schema.properties.nestedStructProperty.type,
       }),
-      nonEmptyStringSetProperty: $Array.fromJson($stringFromJsonString<string>)(
-        jsonObject["nonEmptyStringSetProperty"],
-        {
-          ...options,
-          schema: FormStruct.schema.properties.nonEmptyStringSetProperty.type,
-        },
-      ),
-      optionalStringProperty: $maybeFromJsonValue(
-        $stringFromJsonString<string>,
+      nonEmptyStringSetProperty: $Array.fromJson(
+        $String.fromJsonString<string>,
+      )(jsonObject["nonEmptyStringSetProperty"], {
+        ...options,
+        schema: FormStruct.schema.properties.nonEmptyStringSetProperty.type,
+      }),
+      optionalStringProperty: $Maybe.fromJsonValue(
+        $String.fromJsonString<string>,
       )(jsonObject["optionalStringProperty"], {
         ...options,
         schema: FormStruct.schema.properties.optionalStringProperty.type,
@@ -937,7 +1030,7 @@ export namespace FormStruct {
           schema: FormStruct.schema.properties.requiredIntProperty.type,
         },
       ),
-      requiredStringProperty: $stringFromJsonString<string>(
+      requiredStringProperty: $String.fromJsonString<string>(
         jsonObject["requiredStringProperty"],
         {
           ...options,
@@ -951,10 +1044,46 @@ export namespace FormStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isFormStruct: $ObjectTypeGuardFunction<
-    FormStruct.Discriminated
-  > = (object): object is FormStruct.Discriminated =>
-    object.$type === "FormStruct";
+  export const isFormStruct: $TypeGuardFunction<FormStruct.Discriminated> = (
+    value,
+  ): value is FormStruct.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "FormStruct" &&
+    "emptyStringSetProperty" in value &&
+    $Array.isArrayOf($String.isString)(value["emptyStringSetProperty"]) &&
+    "nestedStructProperty" in value &&
+    ((
+      value,
+    ): value is {
+      readonly $identifier: () => $Identifier;
+
+      /**
+       * Required string
+       */
+      readonly requiredStringProperty: string;
+    } =>
+      typeof value === "object" &&
+      value !== null &&
+      "$identifier" in value &&
+      typeof value["$identifier"] === "function" &&
+      $Identifier.isIdentifier(value["$identifier"]()) &&
+      "requiredStringProperty" in value &&
+      $String.isString(value["requiredStringProperty"]))(
+      value["nestedStructProperty"],
+    ) &&
+    "nonEmptyStringSetProperty" in value &&
+    $Array.isArrayOf($String.isString)(value["nonEmptyStringSetProperty"]) &&
+    "optionalStringProperty" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    "requiredIntProperty" in value &&
+    $Int.isInt(value["requiredIntProperty"]) &&
+    "requiredStringProperty" in value &&
+    $String.isString(value["requiredStringProperty"]);
 
   export type Json = {
     "@id": string;
@@ -1173,7 +1302,7 @@ export namespace FormStruct {
         nonEmptyStringSetProperty: $Array.toJson($primitiveToJsonValue<string>)(
           _formStruct.nonEmptyStringSetProperty,
         ),
-        optionalStringProperty: $maybeToJsonValue(
+        optionalStringProperty: $Maybe.toJsonValue(
           $primitiveToJsonValue<string>,
         )(_formStruct.optionalStringProperty),
         requiredIntProperty: $primitiveToJsonValue<number>(

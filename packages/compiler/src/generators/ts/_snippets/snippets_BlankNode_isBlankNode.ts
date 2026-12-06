@@ -11,7 +11,7 @@ export const snippets_BlankNode_isBlankNode: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}BlankNode {
   export const isBlankNode: ${snippets.TypeGuardFunction}<${imports.BlankNode}> =
-    (value) => \
+    (value): value is ${imports.BlankNode} => \
       typeof value === "object" &&
       value !== null &&
       "termType" in value && value["termType"] === "BlankNode" &&

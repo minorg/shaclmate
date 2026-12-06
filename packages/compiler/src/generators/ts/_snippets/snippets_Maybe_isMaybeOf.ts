@@ -11,7 +11,7 @@ export const snippets_Maybe_isMaybeOf: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Maybe {
   export function isMaybeOf<ItemT>(itemTypeGuard: ${snippets.TypeGuardFunction}<ItemT>): ${snippets.TypeGuardFunction}<${imports.Maybe}<ItemT>> {
-    return (value) => ${imports.Maybe}.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
+    return (value): value is ${imports.Maybe}<ItemT> => ${imports.Maybe}.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
   }
 }`,
   );

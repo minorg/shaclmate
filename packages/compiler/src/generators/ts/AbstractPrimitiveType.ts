@@ -38,8 +38,6 @@ export abstract class AbstractPrimitiveType<
 
   @Memoize()
   get typeGuardFunction(): Callable {
-    const type = code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`;
-
     if (this.in_.length > 0) {
       return new InlineCallable(
         this.name
@@ -56,7 +54,7 @@ export abstract class AbstractPrimitiveType<
             )}`,
           ),
         {
-          type,
+          type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
         },
       );
     }
