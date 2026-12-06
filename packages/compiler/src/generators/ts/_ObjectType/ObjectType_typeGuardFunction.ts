@@ -3,10 +3,10 @@ import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
 
 export function ObjectType_typeGuardFunctionExpression(this: ObjectType): Code {
   const variables = {
-    object: this.thisVariable,
+    object: code`value`,
   };
   return code`\
-(${this.thisVariable}) => ${joinCode(
+(value) => ${joinCode(
     [code`typeof ${variables.object} === "object"`].concat(
       this.properties.flatMap((property) =>
         property

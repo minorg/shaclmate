@@ -19,6 +19,9 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
     code`${this.reusables.snippets.NamedNode_Filter}`;
   override readonly kind = "Iri";
   override readonly nodeKinds = nodeKinds;
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.NamedNode_isNamedNode,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.NamedNode_sparqlWherePatterns,
   );

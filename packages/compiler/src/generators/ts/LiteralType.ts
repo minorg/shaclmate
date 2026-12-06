@@ -62,6 +62,9 @@ export class LiteralType extends AbstractLiteralType {
     this.reusables.snippets.Literal_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.Literal_isLiteral,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.Literal_sparqlWherePatterns,
   );

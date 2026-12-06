@@ -51,6 +51,9 @@ export class BlankNodeType extends AbstractIdentifierType<BlankNode> {
   override readonly toJsonValueFunction = new BuiltinCallable(
     this.reusables.snippets.BlankNode_toJsonString,
   );
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.BlankNode_isBlankNode,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.BlankNode_sparqlWherePatterns,
   );

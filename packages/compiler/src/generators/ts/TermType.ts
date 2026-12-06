@@ -8,6 +8,7 @@ import { Memoize } from "typescript-memoize";
 import { AbstractTermType } from "./AbstractTermType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
+import { InlineCallable } from "./InlineCallable.js";
 import { SchemaObject } from "./SchemaObject.js";
 import { arrayOf, type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
@@ -96,6 +97,31 @@ export class TermType<
       },
       expression: this.expression,
     });
+  }
+
+  @Memoize()
+  get typeGuardFunction(): Callable {
+    if (this.nodeKinds.size === 3) {
+      return new BuiltinCallable(this.reusables.snippets.Term_isTerm);
+    }
+    return new InlineCallable(
+      code`(value) => ${joinCode(
+        [...this.termTypes].map((termType) => {
+          switch (termType) {
+            case "BlankNode":
+              return code`${this.reusables.snippets.BlankNode_isBlankNode}`;
+            case "Literal":
+              return code`${this.reusables.snippets.Literal_isLiteral}`;
+            case "NamedNode":
+              return code`${this.reusables.snippets.NamedNode_isNamedNode}`;
+            default:
+              termType satisfies never;
+              throw new RangeError(termType);
+          }
+        }),
+        { on: " || " },
+      )}`,
+    );
   }
 
   @Memoize()
