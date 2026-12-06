@@ -75,6 +75,7 @@ import { snippets_Date_fromJsonObject } from "./_snippets/snippets_Date_fromJson
 import { snippets_Date_fromJsonString } from "./_snippets/snippets_Date_fromJsonString.js";
 import { snippets_Date_fromRdfResourceValues } from "./_snippets/snippets_Date_fromRdfResourceValues.js";
 import { snippets_Date_hash } from "./_snippets/snippets_Date_hash.js";
+import { snippets_Date_isDate } from "./_snippets/snippets_Date_isDate.js";
 import { snippets_Date_jsonSchema } from "./_snippets/snippets_Date_jsonSchema.js";
 import { snippets_Date_sparqlWherePatterns } from "./_snippets/snippets_Date_sparqlWherePatterns.js";
 import { snippets_Date_toIsoDateString } from "./_snippets/snippets_Date_toIsoDateString.js";
@@ -656,6 +657,11 @@ export class Snippets {
   @Memoize()
   get Date_hash(): Snippet {
     return this.snippet(snippets_Date_hash);
+  }
+
+  @Memoize()
+  get Date_isDate(): Snippet {
+    return this.snippet(snippets_Date_isDate);
   }
 
   @Memoize()
