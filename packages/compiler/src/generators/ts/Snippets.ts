@@ -51,6 +51,7 @@ import { snippets_Boolean_hash } from "./_snippets/snippets_Boolean_hash.js";
 import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boolean_sparqlWherePatterns.js";
 import { snippets_Collection_Filter } from "./_snippets/snippets_Collection_Filter.js";
 import { snippets_Collection_Schema } from "./_snippets/snippets_Collection_Schema.js";
+import { snippets_ConstNamedNode } from "./_snippets/snippets_ConstNamedNode.js";
 import { snippets_DateTime_fromJsonObject } from "./_snippets/snippets_DateTime_fromJsonObject.js";
 import { snippets_DateTime_fromRdfResourceValues } from "./_snippets/snippets_DateTime_fromRdfResourceValues.js";
 import { snippets_DateTime_hash } from "./_snippets/snippets_DateTime_hash.js";
@@ -171,6 +172,7 @@ import { snippets_Numeric_filter_ } from "./_snippets/snippets_Numeric_filter_.j
 import { snippets_Numeric_hash } from "./_snippets/snippets_Numeric_hash.js";
 import { snippets_Numeric_sparqlWherePatterns } from "./_snippets/snippets_Numeric_sparqlWherePatterns.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
+import { snippets_PrimitiveLiteral } from "./_snippets/snippets_PrimitiveLiteral.js";
 import { snippets_ProblemDetailsJson } from "./_snippets/snippets_ProblemDetailsJson.js";
 import { snippets_PropertyPath } from "./_snippets/snippets_PropertyPath.js";
 import { snippets_ShaclPropertySchema } from "./_snippets/snippets_ShaclPropertySchema.js";
@@ -521,6 +523,11 @@ export class Snippets {
   @Memoize()
   get Collection_Schema(): Snippet {
     return this.snippet(snippets_Collection_Schema);
+  }
+
+  @Memoize()
+  get ConstNamedNode(): Snippet {
+    return this.snippet(snippets_ConstNamedNode);
   }
 
   @Memoize()
@@ -1121,6 +1128,11 @@ export class Snippets {
   @Memoize()
   get Primitive(): Snippet {
     return this.snippet(snippets_Primitive);
+  }
+
+  @Memoize()
+  get PrimitiveLiteral(): Snippet {
+    return this.snippet(snippets_PrimitiveLiteral);
   }
 
   @Memoize()
