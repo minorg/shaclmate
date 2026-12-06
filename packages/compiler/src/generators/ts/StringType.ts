@@ -14,6 +14,9 @@ import { arrayOf, type Code, code, literalOf } from "./ts-poet-wrapper.js";
 export class StringType extends AbstractPrimitiveType<string> {
   private readonly languageIn: readonly string[];
 
+  protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.String_isString,
+  );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeStringLiteral(in_).unsafeCoerce(),
   );
@@ -45,9 +48,6 @@ export class StringType extends AbstractPrimitiveType<string> {
           : undefined,
     });
   override readonly kind = "String";
-  override readonly typeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.String_isString,
-  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.String_sparqlWherePatterns,
   );

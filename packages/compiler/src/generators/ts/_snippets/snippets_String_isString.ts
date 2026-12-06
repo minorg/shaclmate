@@ -6,7 +6,7 @@ export const snippets_String_isString: SnippetFactory = ({
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}String.hash`,
+    `${syntheticNamePrefix}String.isString`,
     code`\
 namespace ${syntheticNamePrefix}String {
   export const isString: ${snippets.TypeGuardFunction}<string> = (value) => typeof value === "string";

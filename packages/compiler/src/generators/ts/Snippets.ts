@@ -27,6 +27,7 @@ import { snippets_BigInt_fromJs } from "./_snippets/snippets_BigInt_fromJs.js";
 import { snippets_BigInt_fromJsonObject } from "./_snippets/snippets_BigInt_fromJsonObject.js";
 import { snippets_BigInt_fromJsonString } from "./_snippets/snippets_BigInt_fromJsonString.js";
 import { snippets_BigInt_fromRdfResourceValues } from "./_snippets/snippets_BigInt_fromRdfResourceValues.js";
+import { snippets_BigInt_isBigInt } from "./_snippets/snippets_BigInt_isBigInt.js";
 import { snippets_BigInt_jsonSchema } from "./_snippets/snippets_BigInt_jsonSchema.js";
 import { snippets_BigInt_toJsonObject } from "./_snippets/snippets_BigInt_toJsonObject.js";
 import { snippets_BigInt_toJsonString } from "./_snippets/snippets_BigInt_toJsonString.js";
@@ -50,6 +51,7 @@ import { snippets_Boolean_fromJsonBoolean } from "./_snippets/snippets_Boolean_f
 import { snippets_Boolean_fromJsonObject } from "./_snippets/snippets_Boolean_fromJsonObject.js";
 import { snippets_Boolean_fromRdfResourceValues } from "./_snippets/snippets_Boolean_fromRdfResourceValues.js";
 import { snippets_Boolean_hash } from "./_snippets/snippets_Boolean_hash.js";
+import { snippets_Boolean_isBoolean } from "./_snippets/snippets_Boolean_isBoolean.js";
 import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boolean_sparqlWherePatterns.js";
 import { snippets_Collection_Filter } from "./_snippets/snippets_Collection_Filter.js";
 import { snippets_Collection_Schema } from "./_snippets/snippets_Collection_Schema.js";
@@ -88,6 +90,7 @@ import { snippets_FilterFunction } from "./_snippets/snippets_FilterFunction.js"
 import { snippets_Float_fromJsonNumber } from "./_snippets/snippets_Float_fromJsonNumber.js";
 import { snippets_Float_fromJsonObject } from "./_snippets/snippets_Float_fromJsonObject.js";
 import { snippets_Float_fromRdfResourceValues } from "./_snippets/snippets_Float_fromRdfResourceValues.js";
+import { snippets_Float_isFloat } from "./_snippets/snippets_Float_isFloat.js";
 import { snippets_FocusSparqlConstructTriplesFunction } from "./_snippets/snippets_FocusSparqlConstructTriplesFunction.js";
 import { snippets_FocusSparqlWherePatternsFunction } from "./_snippets/snippets_FocusSparqlWherePatternsFunction.js";
 import { snippets_FromJsFunction } from "./_snippets/snippets_FromJsFunction.js";
@@ -115,6 +118,7 @@ import { snippets_Identifier_toJsonString } from "./_snippets/snippets_Identifie
 import { snippets_Int_fromJsonNumber } from "./_snippets/snippets_Int_fromJsonNumber.js";
 import { snippets_Int_fromJsonObject } from "./_snippets/snippets_Int_fromJsonObject.js";
 import { snippets_Int_fromRdfResourceValues } from "./_snippets/snippets_Int_fromRdfResourceValues.js";
+import { snippets_Int_isInt } from "./_snippets/snippets_Int_isInt.js";
 import { snippets_LangString_JsonObject } from "./_snippets/snippets_LangString_JsonObject.js";
 import { snippets_LangString_Schema } from "./_snippets/snippets_LangString_Schema.js";
 import { snippets_LangString_fromJs } from "./_snippets/snippets_LangString_fromJs.js";
@@ -412,6 +416,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get BigInt_isBigInt(): Snippet {
+    return this.snippet(snippets_BigInt_isBigInt);
+  }
+
+  @Memoize()
   get BigInt_jsonSchema(): Snippet {
     return this.snippet(snippets_BigInt_jsonSchema);
   }
@@ -524,6 +533,11 @@ export class Snippets {
   @Memoize()
   get Boolean_hash(): Snippet {
     return this.snippet(snippets_Boolean_hash);
+  }
+
+  @Memoize()
+  get Boolean_isBoolean(): Snippet {
+    return this.snippet(snippets_Boolean_isBoolean);
   }
 
   @Memoize()
@@ -717,6 +731,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get Float_isFloat(): Snippet {
+    return this.snippet(snippets_Float_isFloat);
+  }
+
+  @Memoize()
   get FocusSparqlConstructTriplesFunction(): Snippet {
     return this.snippet(snippets_FocusSparqlConstructTriplesFunction);
   }
@@ -849,6 +868,11 @@ export class Snippets {
   @Memoize()
   get Int_fromRdfResourceValues(): Snippet {
     return this.snippet(snippets_Int_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get Int_isInt(): Snippet {
+    return this.snippet(snippets_Int_isInt);
   }
 
   @Memoize()

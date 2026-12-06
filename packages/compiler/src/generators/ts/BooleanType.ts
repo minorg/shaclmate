@@ -11,6 +11,9 @@ import { SchemaObject } from "./SchemaObject.js";
 import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class BooleanType extends AbstractPrimitiveType<boolean> {
+  protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.Boolean_isBoolean,
+  );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeBooleanLiteral(in_).unsafeCoerce(),
   );

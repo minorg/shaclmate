@@ -121,6 +121,9 @@ export class TermType<
         }),
         { on: " || " },
       )}`,
+      {
+        type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
+      },
     );
   }
 
