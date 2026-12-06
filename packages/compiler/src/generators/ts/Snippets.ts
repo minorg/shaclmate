@@ -32,6 +32,7 @@ import { snippets_BigInt_toJsonObject } from "./_snippets/snippets_BigInt_toJson
 import { snippets_BigInt_toJsonString } from "./_snippets/snippets_BigInt_toJsonString.js";
 import { snippets_BlankNode_Filter } from "./_snippets/snippets_BlankNode_Filter.js";
 import { snippets_BlankNode_Schema } from "./_snippets/snippets_BlankNode_Schema.js";
+import { snippets_BlankNode_Thunk_fromJs } from "./_snippets/snippets_BlankNode_Thunk_fromJs.js";
 import { snippets_BlankNode_filter_ } from "./_snippets/snippets_BlankNode_filter_.js";
 import { snippets_BlankNode_fromJs } from "./_snippets/snippets_BlankNode_fromJs.js";
 import { snippets_BlankNode_fromJsonObject } from "./_snippets/snippets_BlankNode_fromJsonObject.js";
@@ -52,6 +53,10 @@ import { snippets_Boolean_sparqlWherePatterns } from "./_snippets/snippets_Boole
 import { snippets_Collection_Filter } from "./_snippets/snippets_Collection_Filter.js";
 import { snippets_Collection_Schema } from "./_snippets/snippets_Collection_Schema.js";
 import { snippets_ConstNamedNode } from "./_snippets/snippets_ConstNamedNode.js";
+import { snippets_ConstNamedNode_Thunk_fromJs } from "./_snippets/snippets_ConstNamedNode_Thunk_fromJs.js";
+import { snippets_ConstNamedNode_fromJs } from "./_snippets/snippets_ConstNamedNode_fromJs.js";
+import { snippets_ConstNamedNode_fromJsonObject } from "./_snippets/snippets_ConstNamedNode_fromJsonObject.js";
+import { snippets_ConstNamedNode_fromJsonString } from "./_snippets/snippets_ConstNamedNode_fromJsonString.js";
 import { snippets_DateTime_fromJsonObject } from "./_snippets/snippets_DateTime_fromJsonObject.js";
 import { snippets_DateTime_fromRdfResourceValues } from "./_snippets/snippets_DateTime_fromRdfResourceValues.js";
 import { snippets_DateTime_hash } from "./_snippets/snippets_DateTime_hash.js";
@@ -95,6 +100,7 @@ import { snippets_IdentifierSet } from "./_snippets/snippets_IdentifierSet.js";
 import { snippets_Identifier_Filter } from "./_snippets/snippets_Identifier_Filter.js";
 import { snippets_Identifier_JsonObject } from "./_snippets/snippets_Identifier_JsonObject.js";
 import { snippets_Identifier_Schema } from "./_snippets/snippets_Identifier_Schema.js";
+import { snippets_Identifier_Thunk_fromJs } from "./_snippets/snippets_Identifier_Thunk_fromJs.js";
 import { snippets_Identifier_filter_ } from "./_snippets/snippets_Identifier_filter_.js";
 import { snippets_Identifier_fromJs } from "./_snippets/snippets_Identifier_fromJs.js";
 import { snippets_Identifier_fromJsonObject } from "./_snippets/snippets_Identifier_fromJsonObject.js";
@@ -156,6 +162,7 @@ import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fr
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
 import { snippets_NamedNode_Filter } from "./_snippets/snippets_NamedNode_Filter.js";
 import { snippets_NamedNode_Schema } from "./_snippets/snippets_NamedNode_Schema.js";
+import { snippets_NamedNode_Thunk_fromJs } from "./_snippets/snippets_NamedNode_Thunk_fromJs.js";
 import { snippets_NamedNode_filter_ } from "./_snippets/snippets_NamedNode_filter_.js";
 import { snippets_NamedNode_fromJs } from "./_snippets/snippets_NamedNode_fromJs.js";
 import { snippets_NamedNode_fromJsonObject } from "./_snippets/snippets_NamedNode_fromJsonObject.js";
@@ -223,11 +230,6 @@ import { snippets_booleanEquals } from "./_snippets/snippets_booleanEquals.js";
 import { snippets_compactRecord } from "./_snippets/snippets_compactRecord.js";
 import { snippets_constrainPrimitive } from "./_snippets/snippets_constrainPrimitive.js";
 import { snippets_convertToArraySet } from "./_snippets/snippets_convertToArraySet.js";
-import { snippets_convertToBlankNodeIdentifierProperty } from "./_snippets/snippets_convertToBlankNodeIdentifierProperty.js";
-import { snippets_convertToIdentifierProperty } from "./_snippets/snippets_convertToIdentifierProperty.js";
-import { snippets_convertToIriIdentifierProperty } from "./_snippets/snippets_convertToIriIdentifierProperty.js";
-import { snippets_convertToIriLiteral } from "./_snippets/snippets_convertToIriLiteral.js";
-import { snippets_convertToIriLiteralIdentifierProperty } from "./_snippets/snippets_convertToIriLiteralIdentifierProperty.js";
 import { snippets_convertToMutableArraySet } from "./_snippets/snippets_convertToMutableArraySet.js";
 import { snippets_convertToMutableScalarSet } from "./_snippets/snippets_convertToMutableScalarSet.js";
 import { snippets_convertToScalarSet } from "./_snippets/snippets_convertToScalarSet.js";
@@ -236,8 +238,6 @@ import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfRe
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
-import { snippets_iriLiteralFromJsonObject } from "./_snippets/snippets_iriLiteralFromJsonObject.js";
-import { snippets_iriLiteralFromJsonString } from "./_snippets/snippets_iriLiteralFromJsonString.js";
 import { snippets_liftSparqlPatterns } from "./_snippets/snippets_liftSparqlPatterns.js";
 import { snippets_literalFactory } from "./_snippets/snippets_literalFactory.js";
 import { snippets_missingResolver } from "./_snippets/snippets_missingResolver.js";
@@ -431,6 +431,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get BlankNode_Thunk_fromJs(): Snippet {
+    return this.snippet(snippets_BlankNode_Thunk_fromJs);
+  }
+
+  @Memoize()
   get BlankNode_filter_(): Snippet {
     return this.snippet(snippets_BlankNode_filter_);
   }
@@ -528,6 +533,26 @@ export class Snippets {
   @Memoize()
   get ConstNamedNode(): Snippet {
     return this.snippet(snippets_ConstNamedNode);
+  }
+
+  @Memoize()
+  get ConstNamedNode_Thunk_fromJs(): Snippet {
+    return this.snippet(snippets_ConstNamedNode_Thunk_fromJs);
+  }
+
+  @Memoize()
+  get ConstNamedNode_fromJs(): Snippet {
+    return this.snippet(snippets_ConstNamedNode_fromJs);
+  }
+
+  @Memoize()
+  get ConstNamedNode_fromJsonObject(): Snippet {
+    return this.snippet(snippets_ConstNamedNode_fromJsonObject);
+  }
+
+  @Memoize()
+  get ConstNamedNode_fromJsonString(): Snippet {
+    return this.snippet(snippets_ConstNamedNode_fromJsonString);
   }
 
   @Memoize()
@@ -743,6 +768,11 @@ export class Snippets {
   @Memoize()
   get Identifier_Schema(): Snippet {
     return this.snippet(snippets_Identifier_Schema);
+  }
+
+  @Memoize()
+  get Identifier_Thunk_fromJs(): Snippet {
+    return this.snippet(snippets_Identifier_Thunk_fromJs);
   }
 
   @Memoize()
@@ -1048,6 +1078,11 @@ export class Snippets {
   @Memoize()
   get NamedNode_Schema(): Snippet {
     return this.snippet(snippets_NamedNode_Schema);
+  }
+
+  @Memoize()
+  get NamedNode_Thunk_fromJs(): Snippet {
+    return this.snippet(snippets_NamedNode_Thunk_fromJs);
   }
 
   @Memoize()
@@ -1386,31 +1421,6 @@ export class Snippets {
   }
 
   @Memoize()
-  get convertToBlankNodeIdentifierProperty(): Snippet {
-    return this.snippet(snippets_convertToBlankNodeIdentifierProperty);
-  }
-
-  @Memoize()
-  get convertToIdentifierProperty(): Snippet {
-    return this.snippet(snippets_convertToIdentifierProperty);
-  }
-
-  @Memoize()
-  get convertToIriIdentifierProperty(): Snippet {
-    return this.snippet(snippets_convertToIriIdentifierProperty);
-  }
-
-  @Memoize()
-  get convertToIriLiteral(): Snippet {
-    return this.snippet(snippets_convertToIriLiteral);
-  }
-
-  @Memoize()
-  get convertToIriLiteralIdentifierProperty(): Snippet {
-    return this.snippet(snippets_convertToIriLiteralIdentifierProperty);
-  }
-
-  @Memoize()
   get convertToMutableArraySet(): Snippet {
     return this.snippet(snippets_convertToMutableArraySet);
   }
@@ -1448,16 +1458,6 @@ export class Snippets {
   @Memoize()
   get identityValidationFunction(): Snippet {
     return this.snippet(snippets_identityValidationFunction);
-  }
-
-  @Memoize()
-  get iriLiteralFromJsonObject(): Snippet {
-    return this.snippet(snippets_iriLiteralFromJsonObject);
-  }
-
-  @Memoize()
-  get iriLiteralFromJsonString(): Snippet {
-    return this.snippet(snippets_iriLiteralFromJsonString);
   }
 
   @Memoize()

@@ -27,7 +27,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   override get fromJsonValueFunction(): AbstractIdentifierType<NamedNode>["fromJsonValueFunction"] {
     if (this.in_.length > 0) {
       return new BuiltinCallable(
-        code`${this.reusables.snippets.iriLiteralFromJsonString}<${this.valueTypeExpression}>`,
+        code`${this.reusables.snippets.ConstNamedNode_fromJsonString}<${this.valueTypeExpression}>`,
       );
     } else {
       return new BuiltinCallable(
@@ -40,7 +40,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   override get fromJsonObjectFunction(): AbstractIdentifierType<NamedNode>["fromJsonObjectFunction"] {
     if (this.in_.length > 0) {
       return new BuiltinCallable(
-        code`${this.reusables.snippets.iriLiteralFromJsonObject}<${this.valueTypeExpression}>`,
+        code`${this.reusables.snippets.ConstNamedNode_fromJsonObject}<${this.valueTypeExpression}>`,
       );
     } else {
       return new BuiltinCallable(
@@ -95,7 +95,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
     return Maybe.of({
       code:
         this.in_.length > 0
-          ? code`${this.reusables.snippets.convertToIriLiteral}<${this.valueTypeExpression}>`
+          ? code`${this.reusables.snippets.ConstNamedNode_fromJs}<${this.valueTypeExpression}>`
           : code`${this.reusables.snippets.NamedNode_fromJs}`,
       sourceTypes: [
         {
