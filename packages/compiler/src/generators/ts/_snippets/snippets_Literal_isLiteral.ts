@@ -11,12 +11,13 @@ export const snippets_Literal_isLiteral: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Literal {
   export const isLiteral: ${snippets.TypeGuardFunction}<${imports.Literal}> =
-    (value) => \
+    (value): value is ${imports.Literal} => \
       typeof value === "object" &&
-      value["termType"] === "Literal" &&
-      ${snippets.NamedNode_isNamedNode}(value["datatype"]) &&
-      typeof value["equals"] === "function" &&
-      typeof value["language"] === "string" &&
-      typeof value["value"] === "string";
+      value !== null &&
+      "termType" in value && value["termType"] === "Literal" &&
+      "datatype" in value && ${snippets.NamedNode_isNamedNode}(value["datatype"]) &&
+      "equals" in value && typeof value["equals"] === "function" &&
+      "language" in value && typeof value["language"] === "string" &&
+      "value" in value && typeof value["value"] === "string";
 }`,
   );

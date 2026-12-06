@@ -11,10 +11,11 @@ export const snippets_NamedNode_isNamedNode: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}NamedNode {
   export const isNamedNode: ${snippets.TypeGuardFunction}<${imports.NamedNode}> =
-    (value) => \
+    (value): value is ${imports.NamedNode} => \
       typeof value === "object" &&
-      value["termType"] === "NamedNode" &&
-      typeof value["equals"] === "function" &&
-      typeof value["value"] === "string";
+      value !== null &&
+      "termType" in value && value["termType"] === "NamedNode" &&
+      "equals" in value && typeof value["equals"] === "function" &&
+      "value" in value && typeof value["value"] === "string";
 }`,
   );

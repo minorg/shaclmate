@@ -5,10 +5,10 @@ import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
 export function AbstractDiscriminatedUnionType_typeGuardFunctionExpression<
   MemberTypeT extends Type,
 >(this: AbstractDiscriminatedUnionType<MemberTypeT>): Code {
-  return code`(object) => ${joinCode(
+  return code`(value): value is ${this.expression} => ${joinCode(
     this.members.map(
       (member) =>
-        code`${member.type.typeGuardFunction.unannotatedUsage}(object)`,
+        code`${member.type.typeGuardFunction.unannotatedUsage}(value)`,
     ),
     { on: " || " },
   )};`;

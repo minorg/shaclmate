@@ -112,7 +112,7 @@ export class ObjectType_DiscriminantProperty extends ObjectType_AbstractProperty
     ObjectType_AbstractProperty["typeGuardExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${variables.object}[${literalOf(this.name)}] === ${literalOf(this.value)}`,
+      code`${literalOf(this.name)} in ${variables.object} && ${variables.object}[${literalOf(this.name)}] === ${literalOf(this.value)}`,
     );
   }
 }

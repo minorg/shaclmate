@@ -297,7 +297,7 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
     ObjectType_AbstractProperty["typeGuardExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`typeof ${variables.object}[${literalOf(this.name)}] === "function" && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}]())`,
+      code`${literalOf(this.name)} in ${variables.object} && typeof ${variables.object}[${literalOf(this.name)}] === "function" && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}]())`,
     );
   }
 }

@@ -13,8 +13,9 @@ namespace ${syntheticNamePrefix}BlankNode {
   export const isBlankNode: ${snippets.TypeGuardFunction}<${imports.BlankNode}> =
     (value) => \
       typeof value === "object" &&
-      value["termType"] === "BlankNode" &&
-      typeof value["equals"] === "function" &&
-      typeof value["value"] === "string";
+      value !== null &&
+      "termType" in value && value["termType"] === "BlankNode" &&
+      "equals" in value && typeof value["equals"] === "function" &&
+      "value" in value && typeof value["value"] === "string";
 }`,
   );

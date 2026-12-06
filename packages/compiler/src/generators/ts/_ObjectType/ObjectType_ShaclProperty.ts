@@ -417,7 +417,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["typeGuardExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}])`,
+      code`${literalOf(this.name)} in ${variables.object} && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}])`,
     );
   }
 

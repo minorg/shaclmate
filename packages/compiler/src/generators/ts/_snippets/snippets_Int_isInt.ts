@@ -9,6 +9,6 @@ export const snippets_Int_isInt: SnippetFactory = ({
     `${syntheticNamePrefix}Int.isInt`,
     code`\
 namespace ${syntheticNamePrefix}Int {
-  export const isInt: ${snippets.TypeGuardFunction}<number> = (value) => Number.isInteger(value);
+  export const isInt: ${snippets.TypeGuardFunction}<number> = (value): value is number => Number.isInteger(value);
 }`,
   );
