@@ -125,6 +125,7 @@ import { snippets_LangString_Schema } from "./_snippets/snippets_LangString_Sche
 import { snippets_LangString_fromJs } from "./_snippets/snippets_LangString_fromJs.js";
 import { snippets_LangString_fromJsonObject } from "./_snippets/snippets_LangString_fromJsonObject.js";
 import { snippets_LangString_fromRdfResourceValues } from "./_snippets/snippets_LangString_fromRdfResourceValues.js";
+import { snippets_LangString_isLangString } from "./_snippets/snippets_LangString_isLangString.js";
 import { snippets_LangString_sparqlWherePatterns } from "./_snippets/snippets_LangString_sparqlWherePatterns.js";
 import { snippets_LangString_toJsonObject } from "./_snippets/snippets_LangString_toJsonObject.js";
 import { snippets_Lazy } from "./_snippets/snippets_Lazy.js";
@@ -904,6 +905,11 @@ export class Snippets {
   @Memoize()
   get LangString_fromRdfResourceValues(): Snippet {
     return this.snippet(snippets_LangString_fromRdfResourceValues);
+  }
+
+  @Memoize()
+  get LangString_isLangString(): Snippet {
+    return this.snippet(snippets_LangString_isLangString);
   }
 
   @Memoize()
