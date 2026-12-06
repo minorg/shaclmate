@@ -8,7 +8,7 @@ export const snippets_DefaultValue_fromJsonObject: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}DefaultValue.fromJsonObject`,
     code`\
-export namespace ${syntheticNamePrefix}DefaultValue {
+namespace ${syntheticNamePrefix}DefaultValue {
   export function fromJsonObject<ItemJsonObjectT extends object, ItemT, ItemSchemaT>(itemFromJsonObject: ${snippets.FromJsonFunction}<ItemJsonObjectT, ItemT, ItemSchemaT>): ${snippets.FromJsonFunction}<ItemJsonObjectT, ItemT, ${snippets.DefaultValue_Schema}<ItemSchemaT>> {
     return (jsonObject, options) => {
       const { schema, ...otherOptions } = options;

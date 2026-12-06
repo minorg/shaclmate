@@ -8,7 +8,7 @@ export const snippets_DefaultValue_Schema: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}DefaultValue.Schema`,
     code`\
-export namespace ${syntheticNamePrefix}DefaultValue {    
+namespace ${syntheticNamePrefix}DefaultValue {    
   export interface Schema<ItemSchemaT> {
     readonly defaultValue: ${imports.Literal} | ${imports.NamedNode};
     readonly itemType: ItemSchemaT;

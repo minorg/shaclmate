@@ -9,7 +9,7 @@ export const snippets_DefaultValue_fromRdfResourceValues: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}DefaultValue.fromRdfResourceValues`,
     code`\
-export namespace ${syntheticNamePrefix}DefaultValue {
+namespace ${syntheticNamePrefix}DefaultValue {
   export function fromRdfResourceValues<ItemT, ItemSchemaT>(itemFromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<ItemT, ItemSchemaT>): ${snippets.FromRdfResourceValuesFunction}<ItemT, ${snippets.DefaultValue_Schema}<ItemSchemaT>> {
     return (values, options) =>
       itemFromRdfResourceValues(

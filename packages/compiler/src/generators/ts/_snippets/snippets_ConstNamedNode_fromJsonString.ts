@@ -9,7 +9,7 @@ export const snippets_ConstNamedNode_fromJsonString: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}ConstNamedNode.fromJsonString`,
     code`\
-export namespace ${syntheticNamePrefix}ConstNamedNode {
+namespace ${syntheticNamePrefix}ConstNamedNode {
   export function fromJsonString<IriT extends string>(jsonString: IriT, _options: Parameters<${snippets.FromJsonFunction}<IriT, ${snippets.ConstNamedNode}<IriT>, object>>[1]): ${imports.Either}<Error, ${snippets.ConstNamedNode}<IriT>> {
     return ${imports.Right}(${imports.dataFactory}.namedNode(jsonString));
   }

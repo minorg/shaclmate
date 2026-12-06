@@ -8,7 +8,7 @@ export const snippets_DefaultValue_sparqlWherePatterns: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}DefaultValue.sparqlWherePatterns`,
     code`\
-export namespace ${syntheticNamePrefix}DefaultValue {
+namespace ${syntheticNamePrefix}DefaultValue {
   export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(itemSparqlWherePatternsFunction: ${snippets.ValueSparqlWherePatternsFunction}<ItemFilterT, ItemSchemaT>): ${snippets.ValueSparqlWherePatternsFunction}<ItemFilterT, ${snippets.DefaultValue_Schema}<ItemSchemaT>> {  
     return ({ schema, ...otherParameters }) => {
       const [itemSparqlWherePatterns, liftSparqlPatterns] = ${snippets.liftSparqlPatterns}(itemSparqlWherePatternsFunction({ ...otherParameters, schema: schema.itemType }));

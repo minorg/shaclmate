@@ -8,7 +8,7 @@ export const snippets_DefaultValue_fromJs: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}DefaultValue.fromJs`,
     code`\
-export namespace ${syntheticNamePrefix}DefaultValue {
+namespace ${syntheticNamePrefix}DefaultValue {
   export function fromJs<ItemSourceT, ItemTargetT>(itemFromJs: ${snippets.FromJsFunction}<ItemSourceT, ItemTargetT>, defaultValue: ItemSourceT): ${snippets.FromJsFunction}<ItemSourceT | undefined, ItemTargetT> {
     return (value, options) => {
       if (typeof value === "undefined") {

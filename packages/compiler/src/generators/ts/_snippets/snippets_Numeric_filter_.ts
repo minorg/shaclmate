@@ -8,7 +8,7 @@ export const snippets_Numeric_filter_: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}Numeric.filter`,
     code`\
-export namespace ${syntheticNamePrefix}Numeric {
+namespace ${syntheticNamePrefix}Numeric {
   export function filter<NumericT extends ${snippets.Numeric}>(filter: ${snippets.Numeric_Filter}<NumericT>, value: NumericT) {
     if (filter.in !== undefined && !filter.in.some(inValue => inValue === value)) {
       return false;

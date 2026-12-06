@@ -57,7 +57,7 @@ namespace $Array {
     filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
   ) {
     return (
-      filter: $CollectionFilter<ItemFilterT>,
+      filter: $Collection.Filter<ItemFilterT>,
       values: readonly ItemT[],
     ): boolean => {
       for (const value of values) {
@@ -79,6 +79,30 @@ namespace $Array {
   }
 }
 
+namespace $Array {
+  export function isArrayOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<readonly ItemT[]> {
+    return (value): value is readonly ItemT[] =>
+      Array.isArray(value) &&
+      (value as readonly unknown[]).every(itemTypeGuard);
+  }
+}
+
+namespace $BlankNode {
+  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+    value,
+  ): value is BlankNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "BlankNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
 namespace $BlankNode {
   export function parse(identifier: string): Either<Error, BlankNode> {
     return $Identifier
@@ -91,15 +115,19 @@ namespace $BlankNode {
   }
 }
 
-type $CollectionFilter<ItemFilterT> = ItemFilterT & {
-  readonly $maxCount?: number;
-  readonly $minCount?: number;
-};
+namespace $Collection {
+  export type Filter<ItemFilterT> = ItemFilterT & {
+    readonly $maxCount?: number;
+    readonly $minCount?: number;
+  };
+}
 
-interface $CollectionSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "List" | "Set";
-  readonly minCount?: number;
+namespace $Collection {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "List" | "Set";
+    readonly minCount?: number;
+  }
 }
 
 /**
@@ -117,87 +145,6 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
     },
     {} as Record<KeyT, ValueT>,
   );
-}
-
-function $convertToIdentifierProperty<
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
->(
-  identifier:
-    | (() => $Identifier)
-    | $Identifier
-    | (keyof DefaultNamespaceT & string)
-    | undefined,
-  { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, () => $Identifier> {
-  switch (typeof identifier) {
-    case "function":
-      return Either.of(identifier);
-    case "object": {
-      const captureIdentifier = identifier;
-      return Either.of(() => captureIdentifier);
-    }
-    case "string":
-      return expandIri(identifier, {
-        dataFactory: dataFactory,
-        defaultNamespace,
-      }).map((iri) => () => iri);
-    case "undefined": {
-      const captureIdentifier = dataFactory.blankNode();
-      return Either.of(() => captureIdentifier);
-    }
-  }
-}
-
-function $convertToIriIdentifierProperty<
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
->(
-  identifier:
-    | (() => NamedNode)
-    | NamedNode
-    | (keyof DefaultNamespaceT & string),
-  { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, () => NamedNode> {
-  switch (typeof identifier) {
-    case "function":
-      return Either.of(identifier);
-    case "object": {
-      const captureIdentifier = identifier;
-      return Either.of(() => captureIdentifier);
-    }
-    case "string": {
-      return expandIri(identifier, {
-        dataFactory: dataFactory,
-        defaultNamespace,
-      }).map((iri) => () => iri);
-    }
-  }
-}
-
-function $convertToMaybe<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
-): $FromJsFunction<
-  ItemSourceT | Maybe<ItemTargetT> | undefined,
-  Maybe<ItemTargetT>,
-  DefaultNamespaceT
-> {
-  return (value, options) => {
-    switch (typeof value) {
-      case "object": {
-        if (Maybe.isMaybe(value)) {
-          return Either.of(value as Maybe<ItemTargetT>);
-        }
-        break;
-      }
-      case "undefined":
-        return Either.of(Maybe.empty());
-    }
-
-    return convertToItem(value, options).map(Maybe.of);
-  };
 }
 
 function $ensureRdfResourceType(
@@ -229,96 +176,11 @@ export type $FilterFunction<FilterT, ValueT> = (
   value: ValueT,
 ) => boolean;
 
-const $filterIri: $FilterFunction<$IriFilter, NamedNode> = (filter, value) => {
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inValue) => inValue.equals(value))
-  ) {
-    return false;
-  }
-
-  return true;
-};
-
-function $filterMaybe<ItemT, ItemFilterT>(
-  filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
-) {
-  return (filter: $MaybeFilter<ItemFilterT>, value: Maybe<ItemT>): boolean => {
-    if (filter !== null) {
-      if (value.isNothing()) {
-        return false;
-      }
-
-      if (!filterItem(filter, value.extract()!)) {
-        return false;
-      }
-    } else {
-      if (value.isJust()) {
-        return false;
-      }
-    }
-
-    return true;
-  };
-}
-
-function $filterNumeric<NumericT extends bigint | number>(
-  filter: $NumericFilter<NumericT>,
-  value: NumericT,
-) {
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inValue) => inValue === value)
-  ) {
-    return false;
-  }
-
-  if (filter.maxExclusive !== undefined && value >= filter.maxExclusive) {
-    return false;
-  }
-
-  if (filter.maxInclusive !== undefined && value > filter.maxInclusive) {
-    return false;
-  }
-
-  if (filter.minExclusive !== undefined && value <= filter.minExclusive) {
-    return false;
-  }
-
-  if (filter.minInclusive !== undefined && value < filter.minInclusive) {
-    return false;
-  }
-
-  return true;
-}
-
-const $filterString: $FilterFunction<$StringFilter, string> = (
-  filter,
-  value,
-) => {
-  if (
-    filter.in !== undefined &&
-    !filter.in.some((inValue) => inValue === value)
-  ) {
-    return false;
-  }
-
-  if (filter.maxLength !== undefined && value.length > filter.maxLength) {
-    return false;
-  }
-
-  if (filter.minLength !== undefined && value.length < filter.minLength) {
-    return false;
-  }
-
-  return true;
-};
-
 namespace $Float {
   export function fromRdfResourceValues<FloatT extends number>(
     values: Resource.Values,
     options: Parameters<
-      $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
+      $FromRdfResourceValuesFunction<FloatT, $Numeric.Schema<FloatT>>
     >[1],
   ): Either<Error, Resource.Values<FloatT>> {
     return $TermLike
@@ -331,6 +193,11 @@ namespace $Float {
         ),
       );
   }
+}
+
+namespace $Float {
+  export const isFloat: $TypeGuardFunction<number> = (value) =>
+    typeof value === "number";
 }
 
 type $FromJsFunction<
@@ -407,6 +274,11 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
+  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+}
+
+namespace $Identifier {
   export const parse = NTriplesIdentifier.parser(dataFactory);
 }
 
@@ -414,6 +286,41 @@ namespace $Identifier {
   export interface Schema {
     readonly hasValues?: readonly NamedNode[];
     readonly kind: "Identifier";
+  }
+}
+
+namespace $Identifier {
+  export type Thunk = () => $Identifier;
+
+  export namespace Thunk {
+    export function fromJs<
+      DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+    >(
+      identifier:
+        | Thunk
+        | $Identifier
+        | (keyof DefaultNamespaceT & string)
+        | undefined,
+      { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
+    ): Either<Error, Thunk> {
+      switch (typeof identifier) {
+        case "function":
+          return Either.of(identifier);
+        case "object": {
+          const captureIdentifier = identifier;
+          return Either.of(() => captureIdentifier);
+        }
+        case "string":
+          return expandIri(identifier, {
+            dataFactory: dataFactory,
+            defaultNamespace,
+          }).map((iri) => () => iri);
+        case "undefined": {
+          const captureIdentifier = dataFactory.blankNode();
+          return Either.of(() => captureIdentifier);
+        }
+      }
+    }
   }
 }
 
@@ -454,33 +361,6 @@ function $identityValidationFunction<T>(
   value: T,
 ): Either<Error, T> {
   return Either.of(value);
-}
-
-interface $IriFilter {
-  readonly in?: readonly NamedNode[];
-}
-
-function $iriFromRdfResourceValues<IriT extends string = string>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<NamedNode<IriT>, $IriSchema<IriT>>
-  >[1],
-): Either<Error, Resource.Values<NamedNode<IriT>>> {
-  return $TermLike
-    .fromRdfResourceValues(values, options)
-    .chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toIri(options.schema.in)
-          : (value.toIri() as Either<Error, NamedNode<IriT>>),
-      ),
-    );
-}
-
-interface $IriSchema<IriT extends string = string> {
-  readonly hasValues?: readonly NamedNode[];
-  readonly in?: readonly NamedNode<IriT>[];
-  readonly kind: "Iri";
 }
 
 /**
@@ -686,29 +566,119 @@ export namespace $LazySet {
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
 
-type $MaybeFilter<ItemFilterT> = ItemFilterT | null;
+namespace $Maybe {
+  export function filter<ItemT, ItemFilterT>(
+    filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean,
+  ) {
+    return (
+      filter: $Maybe.Filter<ItemFilterT>,
+      value: Maybe<ItemT>,
+    ): boolean => {
+      if (filter !== null) {
+        if (value.isNothing()) {
+          return false;
+        }
 
-function $maybeFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<Maybe<ItemT>, $MaybeSchema<ItemSchemaT>> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    }).map((values) =>
-      values.length > 0
-        ? values.map((value) => Maybe.of(value))
-        : Resource.Values.fromValue<Maybe<ItemT>>({
-            focusResource: options.focusResource,
-            propertyPath: options.propertyPath,
-            value: Maybe.empty(),
-          }),
-    );
+        if (!filterItem(filter, value.extract()!)) {
+          return false;
+        }
+      } else {
+        if (value.isJust()) {
+          return false;
+        }
+      }
+
+      return true;
+    };
+  }
 }
 
-interface $MaybeSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "Option";
+namespace $Maybe {
+  export type Filter<ItemFilterT> = ItemFilterT | null;
+}
+
+namespace $Maybe {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | Maybe<ItemTargetT> | undefined,
+    Maybe<ItemTargetT>,
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      switch (typeof value) {
+        case "object": {
+          if (Maybe.isMaybe(value)) {
+            return Either.of(value as Maybe<ItemTargetT>);
+          }
+          break;
+        }
+        case "undefined":
+          return Either.of(Maybe.empty());
+      }
+
+      return itemFromJs(value, options).map(Maybe.of);
+    };
+  }
+}
+
+namespace $Maybe {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<Maybe<ItemT>, $Maybe.Schema<ItemSchemaT>> {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      }).map((values) =>
+        values.length > 0
+          ? values.map((value) => Maybe.of(value))
+          : Resource.Values.fromValue<Maybe<ItemT>>({
+              focusResource: options.focusResource,
+              propertyPath: options.propertyPath,
+              value: Maybe.empty(),
+            }),
+      );
+  }
+}
+
+namespace $Maybe {
+  export function isMaybeOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<Maybe<ItemT>> {
+    return (value): value is Maybe<ItemT> =>
+      Maybe.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
+  }
+}
+
+namespace $Maybe {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "Option";
+  }
+}
+
+namespace $Maybe {
+  export function validate<ItemSchemaT, ItemValueT>(
+    validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
+  ) {
+    return (
+      schema: $Maybe.Schema<ItemSchemaT>,
+      valueMaybe: Maybe<ItemValueT>,
+    ): Either<Error, Maybe<ItemValueT>> =>
+      valueMaybe
+        .map((value) =>
+          validateItem(schema.itemType, value).map(() => valueMaybe),
+        )
+        .orDefault(Either.of(valueMaybe));
+  }
 }
 
 async function $missingResolver<ResolvedT>(): Promise<
@@ -746,33 +716,160 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-interface $NumericFilter<T> {
-  readonly in?: readonly T[];
-  readonly maxExclusive?: T;
-  readonly maxInclusive?: T;
-  readonly minExclusive?: T;
-  readonly minInclusive?: T;
+namespace $NamedNode {
+  export const filter: $FilterFunction<$NamedNode.Filter, NamedNode> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inValue) => inValue.equals(value))
+    ) {
+      return false;
+    }
+
+    return true;
+  };
 }
 
-interface $NumericSchema<T> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly T[];
-  readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+namespace $NamedNode {
+  export interface Filter {
+    readonly in?: readonly NamedNode[];
+  }
 }
 
-export type $ObjectTypeGuardFunction<ObjectT extends $Object> = (
-  object: $Object,
-) => object is ObjectT;
+namespace $NamedNode {
+  export function fromRdfResourceValues<IriT extends string = string>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<NamedNode<IriT>, $NamedNode.Schema<IriT>>
+    >[1],
+  ): Either<Error, Resource.Values<NamedNode<IriT>>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toIri(options.schema.in)
+            : (value.toIri() as Either<Error, NamedNode<IriT>>),
+        ),
+      );
+  }
+}
 
-export function $parseIri(identifier: string): Either<Error, NamedNode> {
-  return $Identifier
-    .parse(identifier)
-    .chain((identifier) =>
-      identifier.termType === "NamedNode"
-        ? Right(identifier)
-        : Left(new Error("expected identifier to be NamedNode")),
-    ) as Either<Error, NamedNode>;
+namespace $NamedNode {
+  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+    value,
+  ): value is NamedNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "NamedNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
+namespace $NamedNode {
+  export function parse(identifier: string): Either<Error, NamedNode> {
+    return $Identifier
+      .parse(identifier)
+      .chain((identifier) =>
+        identifier.termType === "NamedNode"
+          ? Right(identifier)
+          : Left(new Error("expected identifier to be NamedNode")),
+      ) as Either<Error, NamedNode>;
+  }
+}
+
+namespace $NamedNode {
+  export interface Schema<IriT extends string = string> {
+    readonly hasValues?: readonly NamedNode[];
+    readonly in?: readonly NamedNode<IriT>[];
+    readonly kind: "Iri";
+  }
+}
+
+namespace $NamedNode {
+  export type Thunk = () => NamedNode;
+
+  export namespace Thunk {
+    export function fromJs<
+      DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+    >(
+      identifier: Thunk | NamedNode | (keyof DefaultNamespaceT & string),
+      { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
+    ): Either<Error, Thunk> {
+      switch (typeof identifier) {
+        case "function":
+          return Either.of(identifier);
+        case "object": {
+          const captureIdentifier = identifier;
+          return Either.of(() => captureIdentifier);
+        }
+        case "string": {
+          return expandIri(identifier, {
+            dataFactory: dataFactory,
+            defaultNamespace,
+          }).map((iri) => () => iri);
+        }
+      }
+    }
+  }
+}
+
+type $Numeric = bigint | number;
+
+namespace $Numeric {
+  export function filter<NumericT extends $Numeric>(
+    filter: $Numeric.Filter<NumericT>,
+    value: NumericT,
+  ) {
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inValue) => inValue === value)
+    ) {
+      return false;
+    }
+
+    if (filter.maxExclusive !== undefined && value >= filter.maxExclusive) {
+      return false;
+    }
+
+    if (filter.maxInclusive !== undefined && value > filter.maxInclusive) {
+      return false;
+    }
+
+    if (filter.minExclusive !== undefined && value <= filter.minExclusive) {
+      return false;
+    }
+
+    if (filter.minInclusive !== undefined && value < filter.minInclusive) {
+      return false;
+    }
+
+    return true;
+  }
+}
+
+namespace $Numeric {
+  export interface Filter<T> {
+    readonly in?: readonly T[];
+    readonly maxExclusive?: T;
+    readonly maxInclusive?: T;
+    readonly minExclusive?: T;
+    readonly minInclusive?: T;
+  }
+}
+
+namespace $Numeric {
+  export interface Schema<T> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly T[];
+    readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+  }
 }
 
 export type $PropertyPath = RdfxResourcePropertyPath;
@@ -856,7 +953,7 @@ function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
   itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
 ): $FromRdfResourceValuesFunction<
   readonly ItemT[],
-  $CollectionSchema<ItemSchemaT>
+  $Collection.Schema<ItemSchemaT>
 > {
   return (values, options) =>
     itemFromRdfResourceValues(values, {
@@ -904,35 +1001,70 @@ export interface $ShaclPropertySchema<TypeSchemaT> {
   readonly type: TypeSchemaT;
 }
 
-interface $StringFilter {
-  readonly in?: readonly string[];
-  readonly maxLength?: number;
-  readonly minLength?: number;
+namespace $String {
+  export const filter: $FilterFunction<$String.Filter, string> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.in !== undefined &&
+      !filter.in.some((inValue) => inValue === value)
+    ) {
+      return false;
+    }
+
+    if (filter.maxLength !== undefined && value.length > filter.maxLength) {
+      return false;
+    }
+
+    if (filter.minLength !== undefined && value.length < filter.minLength) {
+      return false;
+    }
+
+    return true;
+  };
 }
 
-function $stringFromRdfResourceValues<StringT extends string>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<StringT, $StringSchema<StringT>>
-  >[1],
-): Either<Error, Resource.Values<StringT>> {
-  return $TermLike
-    .fromRdfResourceValues(values, options)
-    .chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toString(options.schema.in)
-          : (value.toString() as Either<Error, StringT>),
-      ),
-    );
+namespace $String {
+  export interface Filter {
+    readonly in?: readonly string[];
+    readonly maxLength?: number;
+    readonly minLength?: number;
+  }
 }
 
-interface $StringSchema<StringT extends string> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly StringT[];
-  readonly languageIn?: readonly string[];
-  readonly kind: "String";
+namespace $String {
+  export function fromRdfResourceValues<StringT extends string>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<StringT, $String.Schema<StringT>>
+    >[1],
+  ): Either<Error, Resource.Values<StringT>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toString(options.schema.in)
+            : (value.toString() as Either<Error, StringT>),
+        ),
+      );
+  }
+}
+
+namespace $String {
+  export const isString: $TypeGuardFunction<string> = (value) =>
+    typeof value === "string";
+}
+
+namespace $String {
+  export interface Schema<StringT extends string> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly StringT[];
+    readonly languageIn?: readonly string[];
+    readonly kind: "String";
+  }
 }
 
 type $Term = BlankNode | Literal | NamedNode;
@@ -1047,19 +1179,7 @@ export type $ToStringFunction<T> = (value: T) => string;
 
 export type $ToStringRecordFunction<T> = (value: T) => Record<string, string>;
 
-function $validateMaybe<ItemSchemaT, ItemValueT>(
-  validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
-) {
-  return (
-    schema: $MaybeSchema<ItemSchemaT>,
-    valueMaybe: Maybe<ItemValueT>,
-  ): Either<Error, Maybe<ItemValueT>> =>
-    valueMaybe
-      .map((value) =>
-        validateItem(schema.itemType, value).map(() => valueMaybe),
-      )
-      .orDefault(Either.of(valueMaybe));
-}
+type $TypeGuardFunction<T> = (value: unknown) => value is T;
 
 type $ValidationFunction<SchemaT, ValueT> = (
   schema: SchemaT,
@@ -1170,16 +1290,16 @@ export namespace UnionMember2 {
         : Right(true as const),
       optionalStringProperty: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionMember2.schema.properties.optionalStringProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
     }).chain((properties) => UnionMember2.create(properties));
 
@@ -1215,21 +1335,20 @@ export namespace UnionMember2 {
     parameters?: UnionMember2.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, UnionMember2.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("UnionMember2" as const),
-      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalStringProperty,
-        {
+      optionalStringProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalStringProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          UnionMember2.schema.properties.optionalStringProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            UnionMember2.schema.properties.optionalStringProperty.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: UnionMember2.$toString }),
     );
@@ -1267,7 +1386,7 @@ export namespace UnionMember2 {
     }
     if (
       filter.optionalStringProperty !== undefined &&
-      !$filterMaybe<string, $StringFilter>($filterString)(
+      !$Maybe.filter<string, $String.Filter>($String.filter)(
         filter.optionalStringProperty,
         value.optionalStringProperty,
       )
@@ -1279,7 +1398,7 @@ export namespace UnionMember2 {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
+    readonly optionalStringProperty?: $Maybe.Filter<$String.Filter>;
   };
 
   export const fromRdfResource: $FromRdfResourceFunction<UnionMember2.Discriminated> =
@@ -1325,10 +1444,18 @@ export namespace UnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnionMember2: $ObjectTypeGuardFunction<
+  export const isUnionMember2: $TypeGuardFunction<
     UnionMember2.Discriminated
-  > = (object): object is UnionMember2.Discriminated =>
-    object.$type === "UnionMember2";
+  > = (value): value is UnionMember2.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "UnionMember2" &&
+    "optionalStringProperty" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -1413,15 +1540,15 @@ export namespace UnionMember1 {
         : Right(true as const),
       optionalNumberProperty: $shaclPropertyFromRdf<
         Maybe<number>,
-        $MaybeSchema<$NumericSchema<number>>
+        $Maybe.Schema<$Numeric.Schema<number>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionMember1.schema.properties.optionalNumberProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           number,
-          $NumericSchema<number>
+          $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
     }).chain((properties) => UnionMember1.create(properties));
@@ -1458,21 +1585,20 @@ export namespace UnionMember1 {
     parameters?: UnionMember1.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, UnionMember1.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("UnionMember1" as const),
-      optionalNumberProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalNumberProperty,
-        {
+      optionalNumberProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalNumberProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          UnionMember1.schema.properties.optionalNumberProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            UnionMember1.schema.properties.optionalNumberProperty.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: UnionMember1.$toString }),
     );
@@ -1510,7 +1636,7 @@ export namespace UnionMember1 {
     }
     if (
       filter.optionalNumberProperty !== undefined &&
-      !$filterMaybe<number, $NumericFilter<number>>($filterNumeric<number>)(
+      !$Maybe.filter<number, $Numeric.Filter<number>>($Numeric.filter<number>)(
         filter.optionalNumberProperty,
         value.optionalNumberProperty,
       )
@@ -1522,7 +1648,7 @@ export namespace UnionMember1 {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly optionalNumberProperty?: $MaybeFilter<$NumericFilter<number>>;
+    readonly optionalNumberProperty?: $Maybe.Filter<$Numeric.Filter<number>>;
   };
 
   export const fromRdfResource: $FromRdfResourceFunction<UnionMember1.Discriminated> =
@@ -1568,10 +1694,18 @@ export namespace UnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnionMember1: $ObjectTypeGuardFunction<
+  export const isUnionMember1: $TypeGuardFunction<
     UnionMember1.Discriminated
-  > = (object): object is UnionMember1.Discriminated =>
-    object.$type === "UnionMember1";
+  > = (value): value is UnionMember1.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "UnionMember1" &&
+    "optionalNumberProperty" in value &&
+    $Maybe.isMaybeOf($Float.isFloat)(value["optionalNumberProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -1786,10 +1920,8 @@ export namespace Union {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnion: $ObjectTypeGuardFunction<Union> = (
-    object,
-  ): object is Union =>
-    UnionMember1.isUnionMember1(object) || UnionMember2.isUnionMember2(object);
+  export const isUnion: $TypeGuardFunction<Union> = (value): value is Union =>
+    UnionMember1.isUnionMember1(value) || UnionMember2.isUnionMember2(value);
 
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
@@ -1879,15 +2011,14 @@ export namespace RootObject {
     RootObject.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
-      $identifier: $iriFromRdfResourceValues<string>(
-        $rdfResourceIdentifierValues(resource),
-        {
+      $identifier: $NamedNode
+        .fromRdfResourceValues<string>($rdfResourceIdentifierValues(resource), {
           ...options,
           focusResource: resource,
           propertyPath: $rdf_subject,
           schema: RootObject.schema.properties.$identifier.type,
-        },
-      ).chain((values) => values.head()),
+        })
+        .chain((values) => values.head()),
       $rdfType: !options.ignoreRdfType
         ? $ensureRdfResourceType(
             resource,
@@ -1899,7 +2030,7 @@ export namespace RootObject {
         : Right(true as const),
       lazyObjectSetProperty: $shaclPropertyFromRdf<
         $LazySet<$DefaultPartial, LazyObject>,
-        $LazySchema<$CollectionSchema<$DefaultPartial.Schema>>
+        $LazySchema<$Collection.Schema<$DefaultPartial.Schema>>
       >({
         ...options,
         focusResource: resource,
@@ -1934,72 +2065,74 @@ export namespace RootObject {
       }),
       optionalLazyProperty: $shaclPropertyFromRdf<
         $LazyOption<$DefaultPartial, LazyObject>,
-        $LazySchema<$MaybeSchema<$DefaultPartial.Schema>>
+        $LazySchema<$Maybe.Schema<$DefaultPartial.Schema>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.optionalLazyProperty,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $maybeFromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
-            $DefaultPartial.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partial) =>
-                new $LazyOption<$DefaultPartial, LazyObject>({
-                  partial,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazyObject(
-                      partial.$identifier(),
-                      resolverOptions,
-                    );
-                  },
-                }),
+          $Maybe
+            .fromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
+              $DefaultPartial.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partial) =>
+                  new $LazyOption<$DefaultPartial, LazyObject>({
+                    partial,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazyObject(
+                        partial.$identifier(),
+                        resolverOptions,
+                      );
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
       optionalObjectProperty: $shaclPropertyFromRdf<
         Maybe<AnonymousObject>,
-        $MaybeSchema<AnonymousObject.Schema>
+        $Maybe.Schema<AnonymousObject.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.optionalObjectProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           AnonymousObject,
           AnonymousObject.Schema
         >(AnonymousObject.fromRdfResourceValues),
       }),
       optionalStringProperty: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionMember2.schema.properties.optionalStringProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       requiredStringProperty: $shaclPropertyFromRdf<
         string,
-        $StringSchema<string>
+        $String.Schema<string>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.requiredStringProperty,
-        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
+        typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
     }).chain((properties) => RootObject.create(properties));
 
@@ -2079,7 +2212,7 @@ export namespace RootObject {
     parameters: RootObject.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, RootObject.Discriminated> = (parameters) =>
     $sequenceRecord({
-      $identifier: $convertToIriIdentifierProperty(parameters.$identifier, {
+      $identifier: $NamedNode.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("RootObject" as const),
@@ -2093,28 +2226,26 @@ export namespace RootObject {
       )(parameters.optionalLazyProperty, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      optionalObjectProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalObjectProperty,
-        {
+      optionalObjectProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalObjectProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          RootObject.schema.properties.optionalObjectProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            RootObject.schema.properties.optionalObjectProperty.type,
+            value,
+          ),
         ),
-      ),
-      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalStringProperty,
-        {
+      optionalStringProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalStringProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          UnionMember2.schema.properties.optionalStringProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            UnionMember2.schema.properties.optionalStringProperty.type,
+            value,
+          ),
         ),
-      ),
       requiredStringProperty: Either.of(parameters.requiredStringProperty),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: RootObject.$toString }),
@@ -2156,7 +2287,7 @@ export namespace RootObject {
   ) => {
     if (
       filter.$identifier !== undefined &&
-      !$filterIri(filter.$identifier, value.$identifier())
+      !$NamedNode.filter(filter.$identifier, value.$identifier())
     ) {
       return false;
     }
@@ -2175,7 +2306,7 @@ export namespace RootObject {
     if (
       filter.optionalLazyProperty !== undefined &&
       !((filter, value) =>
-        $filterMaybe<$DefaultPartial, $DefaultPartial.Filter>(
+        $Maybe.filter<$DefaultPartial, $DefaultPartial.Filter>(
           $DefaultPartial.filter,
         )(filter, value.partial))(
         filter.optionalLazyProperty,
@@ -2186,7 +2317,7 @@ export namespace RootObject {
     }
     if (
       filter.optionalObjectProperty !== undefined &&
-      !$filterMaybe<AnonymousObject, AnonymousObject.Filter>(
+      !$Maybe.filter<AnonymousObject, AnonymousObject.Filter>(
         AnonymousObject.filter,
       )(filter.optionalObjectProperty, value.optionalObjectProperty)
     ) {
@@ -2194,7 +2325,7 @@ export namespace RootObject {
     }
     if (
       filter.optionalStringProperty !== undefined &&
-      !$filterMaybe<string, $StringFilter>($filterString)(
+      !$Maybe.filter<string, $String.Filter>($String.filter)(
         filter.optionalStringProperty,
         value.optionalStringProperty,
       )
@@ -2203,7 +2334,7 @@ export namespace RootObject {
     }
     if (
       filter.requiredStringProperty !== undefined &&
-      !$filterString(
+      !$String.filter(
         filter.requiredStringProperty,
         value.requiredStringProperty,
       )
@@ -2214,12 +2345,12 @@ export namespace RootObject {
   };
 
   export type Filter = {
-    readonly $identifier?: $IriFilter;
-    readonly lazyObjectSetProperty?: $CollectionFilter<$DefaultPartial.Filter>;
-    readonly optionalLazyProperty?: $MaybeFilter<$DefaultPartial.Filter>;
-    readonly optionalObjectProperty?: $MaybeFilter<AnonymousObject.Filter>;
-    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
-    readonly requiredStringProperty?: $StringFilter;
+    readonly $identifier?: $NamedNode.Filter;
+    readonly lazyObjectSetProperty?: $Collection.Filter<$DefaultPartial.Filter>;
+    readonly optionalLazyProperty?: $Maybe.Filter<$DefaultPartial.Filter>;
+    readonly optionalObjectProperty?: $Maybe.Filter<AnonymousObject.Filter>;
+    readonly optionalStringProperty?: $Maybe.Filter<$String.Filter>;
+    readonly requiredStringProperty?: $String.Filter;
   };
 
   export const fromRdfResource: $FromRdfResourceFunction<RootObject.Discriminated> =
@@ -2299,13 +2430,39 @@ export namespace RootObject {
 
   export type Identifier = NamedNode;
   export namespace Identifier {
-    export const parse = $parseIri;
+    export const parse = $NamedNode.parse;
   }
 
-  export const isRootObject: $ObjectTypeGuardFunction<
-    RootObject.Discriminated
-  > = (object): object is RootObject.Discriminated =>
-    object.$type === "RootObject";
+  export const isRootObject: $TypeGuardFunction<RootObject.Discriminated> = (
+    value,
+  ): value is RootObject.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $NamedNode.isNamedNode(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "RootObject" &&
+    "lazyObjectSetProperty" in value &&
+    ((value) =>
+      value instanceof $LazySet &&
+      $Array.isArrayOf($DefaultPartial.is$DefaultPartial)(value.partials))(
+      value["lazyObjectSetProperty"],
+    ) &&
+    "optionalLazyProperty" in value &&
+    ((value) =>
+      value instanceof $LazyOption &&
+      $Maybe.isMaybeOf($DefaultPartial.is$DefaultPartial)(value.partial))(
+      value["optionalLazyProperty"],
+    ) &&
+    "optionalObjectProperty" in value &&
+    $Maybe.isMaybeOf(AnonymousObject.isAnonymousObject)(
+      value["optionalObjectProperty"],
+    ) &&
+    "optionalStringProperty" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    "requiredStringProperty" in value &&
+    $String.isString(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -2455,39 +2612,39 @@ export namespace LazyObject {
         : Right(true as const),
       optionalNumberProperty: $shaclPropertyFromRdf<
         Maybe<number>,
-        $MaybeSchema<$NumericSchema<number>>
+        $Maybe.Schema<$Numeric.Schema<number>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionMember1.schema.properties.optionalNumberProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           number,
-          $NumericSchema<number>
+          $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
       optionalStringProperty: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionMember2.schema.properties.optionalStringProperty,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       requiredStringProperty: $shaclPropertyFromRdf<
         string,
-        $StringSchema<string>
+        $String.Schema<string>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.requiredStringProperty,
-        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
+        typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
     }).chain((properties) => LazyObject.create(properties));
 
@@ -2534,32 +2691,30 @@ export namespace LazyObject {
     parameters: LazyObject.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, LazyObject.Discriminated> = (parameters) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("LazyObject" as const),
-      optionalNumberProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalNumberProperty,
-        {
+      optionalNumberProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalNumberProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          UnionMember1.schema.properties.optionalNumberProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            UnionMember1.schema.properties.optionalNumberProperty.type,
+            value,
+          ),
         ),
-      ),
-      optionalStringProperty: $convertToMaybe($identityFromJsFunction)(
-        parameters.optionalStringProperty,
-        {
+      optionalStringProperty: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.optionalStringProperty, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          UnionMember2.schema.properties.optionalStringProperty.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            UnionMember2.schema.properties.optionalStringProperty.type,
+            value,
+          ),
         ),
-      ),
       requiredStringProperty: Either.of(parameters.requiredStringProperty),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: LazyObject.$toString }),
@@ -2600,7 +2755,7 @@ export namespace LazyObject {
     }
     if (
       filter.optionalNumberProperty !== undefined &&
-      !$filterMaybe<number, $NumericFilter<number>>($filterNumeric<number>)(
+      !$Maybe.filter<number, $Numeric.Filter<number>>($Numeric.filter<number>)(
         filter.optionalNumberProperty,
         value.optionalNumberProperty,
       )
@@ -2609,7 +2764,7 @@ export namespace LazyObject {
     }
     if (
       filter.optionalStringProperty !== undefined &&
-      !$filterMaybe<string, $StringFilter>($filterString)(
+      !$Maybe.filter<string, $String.Filter>($String.filter)(
         filter.optionalStringProperty,
         value.optionalStringProperty,
       )
@@ -2618,7 +2773,7 @@ export namespace LazyObject {
     }
     if (
       filter.requiredStringProperty !== undefined &&
-      !$filterString(
+      !$String.filter(
         filter.requiredStringProperty,
         value.requiredStringProperty,
       )
@@ -2630,9 +2785,9 @@ export namespace LazyObject {
 
   export type Filter = {
     readonly $identifier?: $Identifier.Filter;
-    readonly optionalNumberProperty?: $MaybeFilter<$NumericFilter<number>>;
-    readonly optionalStringProperty?: $MaybeFilter<$StringFilter>;
-    readonly requiredStringProperty?: $StringFilter;
+    readonly optionalNumberProperty?: $Maybe.Filter<$Numeric.Filter<number>>;
+    readonly optionalStringProperty?: $Maybe.Filter<$String.Filter>;
+    readonly requiredStringProperty?: $String.Filter;
   };
 
   export const fromRdfResource: $FromRdfResourceFunction<LazyObject.Discriminated> =
@@ -2693,10 +2848,22 @@ export namespace LazyObject {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazyObject: $ObjectTypeGuardFunction<
-    LazyObject.Discriminated
-  > = (object): object is LazyObject.Discriminated =>
-    object.$type === "LazyObject";
+  export const isLazyObject: $TypeGuardFunction<LazyObject.Discriminated> = (
+    value,
+  ): value is LazyObject.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "LazyObject" &&
+    "optionalNumberProperty" in value &&
+    $Maybe.isMaybeOf($Float.isFloat)(value["optionalNumberProperty"]) &&
+    "optionalStringProperty" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    "requiredStringProperty" in value &&
+    $String.isString(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -2779,13 +2946,13 @@ export namespace AnonymousObject {
     $sequenceRecord({
       requiredStringProperty: $shaclPropertyFromRdf<
         string,
-        $StringSchema<string>
+        $String.Schema<string>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.requiredStringProperty,
-        typeFromRdfResourceValues: $stringFromRdfResourceValues<string>,
+        typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
     }).chain((properties) => AnonymousObject.create(properties));
 
@@ -2840,7 +3007,7 @@ export namespace AnonymousObject {
   > = (filter, value) => {
     if (
       filter.requiredStringProperty !== undefined &&
-      !$filterString(
+      !$String.filter(
         filter.requiredStringProperty,
         value.requiredStringProperty,
       )
@@ -2850,7 +3017,7 @@ export namespace AnonymousObject {
     return true;
   };
 
-  export type Filter = { readonly requiredStringProperty?: $StringFilter };
+  export type Filter = { readonly requiredStringProperty?: $String.Filter };
 
   export const fromRdfResource: $FromRdfResourceFunction<AnonymousObject.Discriminated> =
     $wrap_FromRdfResourceFunction(AnonymousObject._fromRdfResource);
@@ -2889,10 +3056,15 @@ export namespace AnonymousObject {
     export const parse = $BlankNode.parse;
   }
 
-  export const isAnonymousObject: $ObjectTypeGuardFunction<
+  export const isAnonymousObject: $TypeGuardFunction<
     AnonymousObject.Discriminated
-  > = (object): object is AnonymousObject.Discriminated =>
-    object.$type === "AnonymousObject";
+  > = (value): value is AnonymousObject.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$type" in value &&
+    value["$type"] === "AnonymousObject" &&
+    "requiredStringProperty" in value &&
+    $String.isString(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -2968,7 +3140,7 @@ export namespace $DefaultPartial {
     parameters?: $DefaultPartial.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, $DefaultPartial.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("DefaultPartial" as const),
@@ -3033,10 +3205,16 @@ export namespace $DefaultPartial {
     export const parse = $Identifier.parse;
   }
 
-  export const is$DefaultPartial: $ObjectTypeGuardFunction<
+  export const is$DefaultPartial: $TypeGuardFunction<
     $DefaultPartial.Discriminated
-  > = (object): object is $DefaultPartial.Discriminated =>
-    object.$type === "DefaultPartial";
+  > = (value): value is $DefaultPartial.Discriminated =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "$type" in value &&
+    value["$type"] === "DefaultPartial";
 
   export const schema = {
     kind: "Object",
