@@ -153,6 +153,7 @@ import { snippets_Maybe_fromJsonObject } from "./_snippets/snippets_Maybe_fromJs
 import { snippets_Maybe_fromJsonValue } from "./_snippets/snippets_Maybe_fromJsonValue.js";
 import { snippets_Maybe_fromRdfResourceValues } from "./_snippets/snippets_Maybe_fromRdfResourceValues.js";
 import { snippets_Maybe_hash } from "./_snippets/snippets_Maybe_hash.js";
+import { snippets_Maybe_isMaybeOf } from "./_snippets/snippets_Maybe_isMaybeOf.js";
 import { snippets_Maybe_sparqlConstructTriples } from "./_snippets/snippets_Maybe_sparqlConstructTriples.js";
 import { snippets_Maybe_sparqlWherePatterns } from "./_snippets/snippets_Maybe_sparqlWherePatterns.js";
 import { snippets_Maybe_toJsonObject } from "./_snippets/snippets_Maybe_toJsonObject.js";
@@ -1033,6 +1034,11 @@ export class Snippets {
   @Memoize()
   get Maybe_hash(): Snippet {
     return this.snippet(snippets_Maybe_hash);
+  }
+
+  @Memoize()
+  get Maybe_isMaybeOf(): Snippet {
+    return this.snippet(snippets_Maybe_isMaybeOf);
   }
 
   @Memoize()

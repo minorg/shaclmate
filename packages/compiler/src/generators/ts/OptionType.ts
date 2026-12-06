@@ -109,6 +109,13 @@ export class OptionType<
     );
   }
 
+  @Memoize()
+  override get typeGuardFunction(): Callable {
+    return new InlineCallable(
+      code`${this.reusables.snippets.Maybe_isMaybeOf}(${this.itemType.typeGuardFunction.annotatedUsage})`,
+    );
+  }
+
   override get mutable(): boolean {
     return this.itemType.mutable;
   }
@@ -167,6 +174,7 @@ export class OptionType<
     );
   }
 
+  @Memoize()
   @Memoize()
   protected override get inlineExpression(): Code {
     return code`${this.reusables.imports.Maybe}<${this.itemType.expression}>`;
