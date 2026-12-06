@@ -1,0 +1,15 @@
+import type { AbstractDiscriminatedUnionType } from "../AbstractDiscriminatedUnionType.js";
+import type { Type } from "../Type.js";
+import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
+
+export function AbstractDiscriminatedUnionType_typeGuardFunctionExpression<
+  MemberTypeT extends Type,
+>(this: AbstractDiscriminatedUnionType<MemberTypeT>): Code {
+  return code`(object) => ${joinCode(
+    this.members.map(
+      (member) =>
+        code`${member.type.typeGuardFunction.unannotatedUsage}(object)`,
+    ),
+    { on: " || " },
+  )};`;
+}

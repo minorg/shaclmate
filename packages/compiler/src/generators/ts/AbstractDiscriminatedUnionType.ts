@@ -15,6 +15,7 @@ import { AbstractDiscriminatedUnionType_toJsonObjectFunctionExpression } from ".
 import { AbstractDiscriminatedUnionType_toLoggableFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_toLoggableFunction.js";
 import { AbstractDiscriminatedUnionType_toRdfResourceValuesFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_toRdfResourceValuesFunction.js";
 import { AbstractDiscriminatedUnionType_toStringFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_toStringFunction.js";
+import { AbstractDiscriminatedUnionType_typeGuardFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_typeGuardFunction.js";
 import { AbstractDiscriminatedUnionType_valueSparqlConstructTriplesFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_valueSparqlConstructTriplesFunction.js";
 import { AbstractDiscriminatedUnionType_valueSparqlWherePatternsFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_valueSparqlWherePatternsFunction.js";
 import { AbstractCompoundType } from "./AbstractCompoundType.js";
@@ -51,6 +52,8 @@ export abstract class AbstractDiscriminatedUnionType<
     AbstractDiscriminatedUnionType_toRdfResourceValuesFunctionExpression;
   protected override toStringFunctionExpression =
     AbstractDiscriminatedUnionType_toStringFunctionExpression;
+  protected override typeGuardFunctionExpression =
+    AbstractDiscriminatedUnionType_typeGuardFunctionExpression;
   protected override valueSparqlConstructTriplesFunctionExpression =
     AbstractDiscriminatedUnionType_valueSparqlConstructTriplesFunctionExpression;
   protected override valueSparqlWherePatternsFunctionExpression =
@@ -193,29 +196,6 @@ export abstract class AbstractDiscriminatedUnionType<
       });
   }
 
-  get jsonValueType(): AbstractCompoundType<
-    AbstractDiscriminatedUnionType.Member<MemberTypeT>,
-    MemberTypeT
-  >["jsonValueType"] {
-    return this.jsonObjectType;
-  }
-
-  @Memoize()
-  override get fromJsFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
-    if (this.fromJsFunctionExpression.isNothing()) {
-      return this.fromJsFunctionExpression;
-    }
-
-    return this.name
-      .map((name) =>
-        Maybe.of({
-          code: code`${name}.fromJs`,
-          sourceTypes: this.fromJsFunctionExpression.extract()!.sourceTypes,
-        }),
-      )
-      .orDefault(this.fromJsFunctionExpression);
-  }
-
   @Memoize()
   override get discriminatedType(): Maybe<AbstractCompoundType.DiscriminatedType> {
     switch (this.discriminant.kind) {
@@ -248,6 +228,57 @@ export abstract class AbstractDiscriminatedUnionType<
       default:
         throw this.discriminant satisfies never;
     }
+  }
+
+  @Memoize()
+  override get fromJsFunction(): Maybe<AbstractCompoundType.FromJsFunction> {
+    if (this.fromJsFunctionExpression.isNothing()) {
+      return this.fromJsFunctionExpression;
+    }
+
+    return this.name
+      .map((name) =>
+        Maybe.of({
+          code: code`${name}.fromJs`,
+          sourceTypes: this.fromJsFunctionExpression.extract()!.sourceTypes,
+        }),
+      )
+      .orDefault(this.fromJsFunctionExpression);
+  }
+
+  @Memoize()
+  override get graphqlType(): AbstractCompoundType.GraphqlType {
+    const name = this.name.extract();
+    if (
+      !name ||
+      !this.members.every((member) => member.type.kind === "Object")
+    ) {
+      throw new Error("not implemented");
+    }
+    return new AbstractCompoundType.GraphqlType(
+      code`${name}.GraphQL`,
+      this.reusables,
+    );
+  }
+
+  @Memoize()
+  override get jsTypes(): AbstractCompoundType<
+    AbstractDiscriminatedUnionType.Member<MemberTypeT>,
+    MemberTypeT
+  >["jsTypes"] {
+    const jsTypes: AbstractCompoundType.JsType[] = [];
+    for (const member of this.members) {
+      for (const memberJsType of member.type.jsTypes) {
+        if (
+          !jsTypes.some((jsType) =>
+            AbstractCompoundType.JsType.equals(jsType, memberJsType),
+          )
+        ) {
+          jsTypes.push(memberJsType);
+        }
+      }
+    }
+    return jsTypes;
   }
 
   @Memoize()
@@ -296,49 +327,16 @@ export abstract class AbstractDiscriminatedUnionType<
     );
   }
 
-  @Memoize()
-  override get graphqlType(): AbstractCompoundType.GraphqlType {
-    const name = this.name.extract();
-    if (
-      !name ||
-      !this.members.every((member) => member.type.kind === "Object")
-    ) {
-      throw new Error("not implemented");
-    }
-    return new AbstractCompoundType.GraphqlType(
-      code`${name}.GraphQL`,
-      this.reusables,
-    );
-  }
-
-  @Memoize()
-  override get jsTypes(): AbstractCompoundType<
+  get jsonValueType(): AbstractCompoundType<
     AbstractDiscriminatedUnionType.Member<MemberTypeT>,
     MemberTypeT
-  >["jsTypes"] {
-    const jsTypes: AbstractCompoundType.JsType[] = [];
-    for (const member of this.members) {
-      for (const memberJsType of member.type.jsTypes) {
-        if (
-          !jsTypes.some((jsType) =>
-            AbstractCompoundType.JsType.equals(jsType, memberJsType),
-          )
-        ) {
-          jsTypes.push(memberJsType);
-        }
-      }
-    }
-    return jsTypes;
+  >["jsonValueType"] {
+    return this.jsonObjectType;
   }
 
   @Memoize()
   get members(): readonly AbstractDiscriminatedUnionType.Member<MemberTypeT>[] {
     return this.lazyMembers();
-  }
-
-  @Memoize()
-  protected override get inlineExpression(): Code {
-    return AbstractDiscriminatedUnionType_inlineExpression.call(this);
   }
 
   @Memoize()
@@ -375,6 +373,11 @@ export abstract class AbstractDiscriminatedUnionType<
       }),
       variable: super.schema.variable,
     });
+  }
+
+  @Memoize()
+  protected override get inlineExpression(): Code {
+    return AbstractDiscriminatedUnionType_inlineExpression.call(this);
   }
 
   @Memoize()
