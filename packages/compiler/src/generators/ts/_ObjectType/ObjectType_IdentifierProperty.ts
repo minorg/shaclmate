@@ -290,4 +290,14 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
       code`${literalOf(this.name)}: ${this.type.toStringExpression({ variables: { value: code`${variables.object}.${this.name}()` } })}`,
     );
   }
+
+  override typeGuardExpression({
+    variables,
+  }: Parameters<
+    ObjectType_AbstractProperty["typeGuardExpression"]
+  >[0]): Maybe<Code> {
+    return Maybe.of(
+      code`typeof ${variables.object}[${literalOf(this.name)}] === "function" && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}]())`,
+    );
+  }
 }

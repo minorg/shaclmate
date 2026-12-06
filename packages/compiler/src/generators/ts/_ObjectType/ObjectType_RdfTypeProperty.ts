@@ -4,6 +4,7 @@ import { rdf, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import {
@@ -245,6 +246,10 @@ if (!${variables.ignoreRdfType}) {
   }
 
   override toStringInitializer(): Maybe<Code> {
+    return Maybe.empty();
+  }
+
+  override typeGuardExpression(): Maybe<Code> {
     return Maybe.empty();
   }
 }
