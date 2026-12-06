@@ -19,6 +19,7 @@ import { snippets_BigDecimal_fromJsonObject } from "./_snippets/snippets_BigDeci
 import { snippets_BigDecimal_fromJsonString } from "./_snippets/snippets_BigDecimal_fromJsonString.js";
 import { snippets_BigDecimal_fromRdfResourceValues } from "./_snippets/snippets_BigDecimal_fromRdfResourceValues.js";
 import { snippets_BigDecimal_hash } from "./_snippets/snippets_BigDecimal_hash.js";
+import { snippets_BigDecimal_isBigDecimal } from "./_snippets/snippets_BigDecimal_isBigDecimal.js";
 import { snippets_BigDecimal_jsonSchema } from "./_snippets/snippets_BigDecimal_jsonSchema.js";
 import { snippets_BigDecimal_sparqlWherePatterns } from "./_snippets/snippets_BigDecimal_sparqlWherePatterns.js";
 import { snippets_BigDecimal_toJsonObject } from "./_snippets/snippets_BigDecimal_toJsonObject.js";
@@ -373,6 +374,11 @@ export class Snippets {
   @Memoize()
   get BigDecimal_hash(): Snippet {
     return this.snippet(snippets_BigDecimal_hash);
+  }
+
+  @Memoize()
+  get BigDecimal_isBigDecimal(): Snippet {
+    return this.snippet(snippets_BigDecimal_isBigDecimal);
   }
 
   @Memoize()
