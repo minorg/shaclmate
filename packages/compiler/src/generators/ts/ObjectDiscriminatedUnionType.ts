@@ -1,4 +1,3 @@
-import type { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction.js";
@@ -6,7 +5,7 @@ import { ObjectDiscriminatedUnionType_focusSparqlWherePatternsFunction } from ".
 import { ObjectDiscriminatedUnionType_fromRdfResourceFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_fromRdfResourceFunction.js";
 import { ObjectDiscriminatedUnionType_graphqlTypeExpression } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_graphqlTypeExpression.js";
 import { ObjectDiscriminatedUnionType_toRdfResourceFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_toRdfResourceFunction.js";
-import { ObjectDiscriminatedUnionType_typeGuardFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_typeGuardFunction.js";
+import { ObjectDiscriminatedUnionType_typeGuardFunctionExpression } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_typeGuardFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
 import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
@@ -22,6 +21,9 @@ import type { ObjectType } from "./ObjectType.js";
 import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
 export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType<ObjectDiscriminatedUnionType.MemberType> {
+  protected override typeGuardFunctionExpression =
+    ObjectDiscriminatedUnionType_typeGuardFunctionExpression;
+
   readonly identifierType: BlankNodeType | IdentifierType | IriType;
   override readonly kind = "ObjectDiscriminatedUnion";
 
@@ -121,11 +123,6 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
   }
 
   @Memoize()
-  get typeGuardFunction(): Maybe<Callable> {
-    return ObjectDiscriminatedUnionType_typeGuardFunction.call(this);
-  }
-
-  @Memoize()
   protected override get inlineExpression() {
     if (this.discriminant.kind === "Intrinsic") {
       return code`(${joinCode(
@@ -173,9 +170,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     }
 
     if (this.configuration.features.has("Object.type")) {
-      ObjectDiscriminatedUnionType_typeGuardFunction.call(this).ifJust(
-        addFunctionDeclaration,
-      );
+      addFunctionDeclaration(this.typeGuardFunction);
     }
 
     return staticModuleDeclarations;

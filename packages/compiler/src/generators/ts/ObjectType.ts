@@ -63,7 +63,7 @@ import {
   ObjectType_toStringFunctionType,
 } from "./_ObjectType/ObjectType_toStringFunction.js";
 import { ObjectType_toStringRecordFunction } from "./_ObjectType/ObjectType_toStringRecordFunction.js";
-import { ObjectType_typeGuardFunction } from "./_ObjectType/ObjectType_typeGuardFunction.js";
+import { ObjectType_typeGuardFunctionExpression } from "./_ObjectType/ObjectType_typeGuardFunction.js";
 import { ObjectType_valueSparqlConstructTriplesFunctionExpression } from "./_ObjectType/ObjectType_valueSparqlConstructTriplesFunction.js";
 import { ObjectType_valueSparqlWherePatternsFunctionExpression } from "./_ObjectType/ObjectType_valueSparqlWherePatternsFunction.js";
 import { AbstractUserDefinedType } from "./AbstractUserDefinedType.js";
@@ -110,6 +110,8 @@ export class ObjectType extends AbstractUserDefinedType {
   protected override toStringFunctionExpression =
     ObjectType_toStringFunctionExpression;
   protected override toStringFunctionType = ObjectType_toStringFunctionType;
+  protected override typeGuardFunctionExpression =
+    ObjectType_typeGuardFunctionExpression;
   protected override valueSparqlConstructTriplesFunctionExpression =
     ObjectType_valueSparqlConstructTriplesFunctionExpression;
   protected override valueSparqlWherePatternsFunctionExpression =
@@ -379,11 +381,6 @@ export class ObjectType extends AbstractUserDefinedType {
     return ObjectType_toStringRecordFunction.call(this);
   }
 
-  @Memoize()
-  get typeGuardFunction(): Maybe<Callable> {
-    return ObjectType_typeGuardFunction.call(this);
-  }
-
   protected override get inlineExpression(): Code {
     return code`{ ${joinCode(
       this.properties.flatMap((property) => property.declaration.toList()),
@@ -514,7 +511,7 @@ export class ObjectType extends AbstractUserDefinedType {
         staticModuleDeclarations["Discriminated"] =
           code`export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };`;
       });
-      this.typeGuardFunction.ifJust(addFunctionDeclaration);
+      addFunctionDeclaration(this.typeGuardFunction);
     }
 
     return staticModuleDeclarations;
