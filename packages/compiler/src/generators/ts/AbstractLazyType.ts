@@ -186,7 +186,7 @@ export abstract class AbstractLazyType<
   @Memoize()
   override get typeGuardFunction(): Callable {
     return new InlineCallable(
-      code`(value) => value instanceof ${this.runtimeClass.rawName} && ${this.partialType.typeGuardFunction.unannotatedUsage}(value.${this.runtimeClass.partialPropertyName})`,
+      code`(value): value is ${this.expression} => value instanceof ${this.runtimeClass.rawName} && ${this.partialType.typeGuardFunction.unannotatedUsage}(value.${this.runtimeClass.partialPropertyName})`,
       {
         type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
       },

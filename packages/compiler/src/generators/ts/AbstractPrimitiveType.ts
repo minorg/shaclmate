@@ -43,10 +43,10 @@ export abstract class AbstractPrimitiveType<
         this.name
           .map(
             (name) =>
-              code`(value) => typeof value === ${literalOf(this.jsTypes[0].typeof)} && (${name}.schema["in"] as readonly ${this.jsTypes[0].typeof}[]).includes(value)`,
+              code`(value): value is ${this.expression} => typeof value === ${literalOf(this.jsTypes[0].typeof)} && (${name}.schema["in"] as readonly ${this.jsTypes[0].typeof}[]).includes(value)`,
           )
           .orDefault(
-            code`(value) => ${joinCode(
+            code`(value): value is ${this.expression} => ${joinCode(
               this.in_.map(
                 (in_) => code`value === ${this.valueExpression(in_)}`,
               ),
