@@ -18036,17 +18036,13 @@ export namespace StructIntersectionDiscriminatedUnion {
     StructIntersectionDiscriminatedUnion.Identifier,
     StructIntersectionDiscriminatedUnion
   > = (object, options) => {
-    if (
-      StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(object)
-    ) {
+    if (object["$type"] === "StructDiscriminatedUnionMember1") {
       return StructDiscriminatedUnionMember1.toRdfResource(object, options);
     }
-    if (
-      StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(object)
-    ) {
+    if (object["$type"] === "StructDiscriminatedUnionMember2") {
       return StructDiscriminatedUnionMember2.toRdfResource(object, options);
     }
-    if (StructIntersection.isStructIntersection(object)) {
+    if (object["$type"] === "StructIntersection") {
       return StructIntersection.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -20683,14 +20679,10 @@ export namespace StructDiscriminatedUnion {
     StructDiscriminatedUnion.Identifier,
     StructDiscriminatedUnion
   > = (object, options) => {
-    if (
-      StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(object)
-    ) {
+    if (object["$type"] === "StructDiscriminatedUnionMember1") {
       return StructDiscriminatedUnionMember1.toRdfResource(object, options);
     }
-    if (
-      StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(object)
-    ) {
+    if (object["$type"] === "StructDiscriminatedUnionMember2") {
       return StructDiscriminatedUnionMember2.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -22442,18 +22434,10 @@ export namespace RecursiveDiscriminatedUnion {
     RecursiveDiscriminatedUnion.Identifier,
     RecursiveDiscriminatedUnion
   > = (object, options) => {
-    if (
-      RecursiveDiscriminatedUnionMember1.isRecursiveDiscriminatedUnionMember1(
-        object,
-      )
-    ) {
+    if (object["$type"] === "RecursiveDiscriminatedUnionMember1") {
       return RecursiveDiscriminatedUnionMember1.toRdfResource(object, options);
     }
-    if (
-      RecursiveDiscriminatedUnionMember2.isRecursiveDiscriminatedUnionMember2(
-        object,
-      )
-    ) {
+    if (object["$type"] === "RecursiveDiscriminatedUnionMember2") {
       return RecursiveDiscriminatedUnionMember2.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -26857,18 +26841,10 @@ export namespace PartialDiscriminatedUnion {
     PartialDiscriminatedUnion.Identifier,
     PartialDiscriminatedUnion
   > = (object, options) => {
-    if (
-      PartialDiscriminatedUnionMember1.isPartialDiscriminatedUnionMember1(
-        object,
-      )
-    ) {
+    if (object["$type"] === "PartialDiscriminatedUnionMember1") {
       return PartialDiscriminatedUnionMember1.toRdfResource(object, options);
     }
-    if (
-      PartialDiscriminatedUnionMember2.isPartialDiscriminatedUnionMember2(
-        object,
-      )
-    ) {
+    if (object["$type"] === "PartialDiscriminatedUnionMember2") {
       return PartialDiscriminatedUnionMember2.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -32610,18 +32586,10 @@ export namespace NoRdfTypeDiscriminatedUnion {
     NoRdfTypeDiscriminatedUnion.Identifier,
     NoRdfTypeDiscriminatedUnion
   > = (object, options) => {
-    if (
-      NoRdfTypeDiscriminatedUnionMember1.isNoRdfTypeDiscriminatedUnionMember1(
-        object,
-      )
-    ) {
+    if (object["$type"] === "NoRdfTypeDiscriminatedUnionMember1") {
       return NoRdfTypeDiscriminatedUnionMember1.toRdfResource(object, options);
     }
-    if (
-      NoRdfTypeDiscriminatedUnionMember2.isNoRdfTypeDiscriminatedUnionMember2(
-        object,
-      )
-    ) {
+    if (object["$type"] === "NoRdfTypeDiscriminatedUnionMember2") {
       return NoRdfTypeDiscriminatedUnionMember2.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -42243,21 +42211,13 @@ export namespace LazilyResolvedDiscriminatedUnion {
     LazilyResolvedDiscriminatedUnion.Identifier,
     LazilyResolvedDiscriminatedUnion
   > = (object, options) => {
-    if (
-      LazilyResolvedDiscriminatedUnionMember1.isLazilyResolvedDiscriminatedUnionMember1(
-        object,
-      )
-    ) {
+    if (object["$type"] === "LazilyResolvedDiscriminatedUnionMember1") {
       return LazilyResolvedDiscriminatedUnionMember1.toRdfResource(
         object,
         options,
       );
     }
-    if (
-      LazilyResolvedDiscriminatedUnionMember2.isLazilyResolvedDiscriminatedUnionMember2(
-        object,
-      )
-    ) {
+    if (object["$type"] === "LazilyResolvedDiscriminatedUnionMember2") {
       return LazilyResolvedDiscriminatedUnionMember2.toRdfResource(
         object,
         options,

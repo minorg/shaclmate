@@ -17,7 +17,7 @@ ${joinCode(
   this.members
     .map(
       (member) =>
-        code`if (${member.type.name.unsafeCoerce()}.is${member.type.name.unsafeCoerce()}(object)) { return ${member.type.name.unsafeCoerce()}.toRdfResource(object, options); }`,
+        code`if (${member.typeCheck(code`object`)}) { return ${member.type.name.unsafeCoerce()}.toRdfResource(object, options); }`,
     )
     .concat(code`throw new Error("unrecognized type");`),
 )}

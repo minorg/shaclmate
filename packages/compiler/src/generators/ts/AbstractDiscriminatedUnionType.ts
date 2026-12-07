@@ -147,15 +147,6 @@ export abstract class AbstractDiscriminatedUnionType<
               )})`;
             }
 
-            // Causes problems in mixed Object | other dicriminated unions
-            // if (discriminant.kind === "Intrinsic" && !json) {
-            //   switch (member.type.kind) {
-            //     case "Object":
-            //     case "ObjectDiscriminatedUnion":
-            //       return code`${member.type.name.unsafeCoerce()}.is${member.type.name.unsafeCoerce()}(${instance})`;
-            //   }
-            // }
-
             const discriminantName = discriminant.name;
 
             return code`(${joinCode(
