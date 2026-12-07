@@ -10911,52 +10911,77 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["optionalIriOrString"]) &&
     "optionalNodeOrLiteral" in value &&
-    $Maybe.is(
-      ((
-        value: unknown,
-      ): value is
-        | {
-            termType: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | Literal =>
-        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-        $Literal.is(value)) satisfies $TypeGuardFunction<
-        | {
-            termType: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | Literal
-      >,
-    )(value["optionalNodeOrLiteral"]) &&
+    $Maybe.is(((
+      value: unknown,
+    ): value is
+      | {
+          termType: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | Literal => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("termType" in value)) {
+        return false;
+      }
+      switch (value["termType"]) {
+        case "StructDiscriminatedUnionMember1":
+          return (
+            "value" in value && StructDiscriminatedUnionMember1.is(value.value)
+          );
+        case "Literal":
+          return $Literal.is(value);
+        default:
+          return false;
+      }
+    }) satisfies $TypeGuardFunction<
+      | {
+          termType: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | Literal
+    >)(value["optionalNodeOrLiteral"]) &&
     "optionalNodeOrNodeOrString" in value &&
-    $Maybe.is(
-      ((
-        value: unknown,
-      ): value is
-        | {
-            $type: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | {
-            $type: "StructDiscriminatedUnionMember2";
-            value: StructDiscriminatedUnionMember2;
-          }
-        | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-        StructDiscriminatedUnionMember2.Discriminated.is(value) ||
-        $String.is(value)) satisfies $TypeGuardFunction<
-        | {
-            $type: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | {
-            $type: "StructDiscriminatedUnionMember2";
-            value: StructDiscriminatedUnionMember2;
-          }
-        | { $type: "string"; value: string }
-      >,
-    )(value["optionalNodeOrNodeOrString"]) &&
+    $Maybe.is(((
+      value: unknown,
+    ): value is
+      | {
+          $type: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | {
+          $type: "StructDiscriminatedUnionMember2";
+          value: StructDiscriminatedUnionMember2;
+        }
+      | { $type: "string"; value: string } => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("$type" in value) || !("value" in value)) {
+        return false;
+      }
+      switch (value["$type"]) {
+        case "StructDiscriminatedUnionMember1":
+          return StructDiscriminatedUnionMember1.is(value.value);
+        case "StructDiscriminatedUnionMember2":
+          return StructDiscriminatedUnionMember2.is(value.value);
+        case "string":
+          return $String.is(value.value);
+        default:
+          return false;
+      }
+    }) satisfies $TypeGuardFunction<
+      | {
+          $type: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | {
+          $type: "StructDiscriminatedUnionMember2";
+          value: StructDiscriminatedUnionMember2;
+        }
+      | { $type: "string"; value: string }
+    >)(value["optionalNodeOrNodeOrString"]) &&
     "optionalTerm" in value &&
     $Maybe.is(
       ((value: unknown): value is $Identifier | Literal =>
@@ -10976,9 +11001,24 @@ export namespace UnionDiscriminantsStruct {
           termType: "StructDiscriminatedUnionMember1";
           value: StructDiscriminatedUnionMember1;
         }
-      | Literal =>
-      StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-      $Literal.is(value))(value["requiredNodeOrLiteral"]) &&
+      | Literal => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("termType" in value)) {
+        return false;
+      }
+      switch (value["termType"]) {
+        case "StructDiscriminatedUnionMember1":
+          return (
+            "value" in value && StructDiscriminatedUnionMember1.is(value.value)
+          );
+        case "Literal":
+          return $Literal.is(value);
+        default:
+          return false;
+      }
+    })(value["requiredNodeOrLiteral"]) &&
     "requiredNodeOrNodeOrString" in value &&
     ((
       value: unknown,
@@ -10991,10 +11031,24 @@ export namespace UnionDiscriminantsStruct {
           $type: "StructDiscriminatedUnionMember2";
           value: StructDiscriminatedUnionMember2;
         }
-      | { $type: "string"; value: string } =>
-      StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-      StructDiscriminatedUnionMember2.Discriminated.is(value) ||
-      $String.is(value))(value["requiredNodeOrNodeOrString"]) &&
+      | { $type: "string"; value: string } => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("$type" in value) || !("value" in value)) {
+        return false;
+      }
+      switch (value["$type"]) {
+        case "StructDiscriminatedUnionMember1":
+          return StructDiscriminatedUnionMember1.is(value.value);
+        case "StructDiscriminatedUnionMember2":
+          return StructDiscriminatedUnionMember2.is(value.value);
+        case "string":
+          return $String.is(value.value);
+        default:
+          return false;
+      }
+    })(value["requiredNodeOrNodeOrString"]) &&
     "requiredTerm" in value &&
     ((value: unknown): value is $Identifier | Literal =>
       $Identifier.is(value) || $Literal.is(value))(value["requiredTerm"]) &&
@@ -11006,52 +11060,77 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["setIriOrString"]) &&
     "setNodeOrLiteral" in value &&
-    $Array.is(
-      ((
-        value: unknown,
-      ): value is
-        | {
-            termType: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | Literal =>
-        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-        $Literal.is(value)) satisfies $TypeGuardFunction<
-        | {
-            termType: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | Literal
-      >,
-    )(value["setNodeOrLiteral"]) &&
+    $Array.is(((
+      value: unknown,
+    ): value is
+      | {
+          termType: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | Literal => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("termType" in value)) {
+        return false;
+      }
+      switch (value["termType"]) {
+        case "StructDiscriminatedUnionMember1":
+          return (
+            "value" in value && StructDiscriminatedUnionMember1.is(value.value)
+          );
+        case "Literal":
+          return $Literal.is(value);
+        default:
+          return false;
+      }
+    }) satisfies $TypeGuardFunction<
+      | {
+          termType: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | Literal
+    >)(value["setNodeOrLiteral"]) &&
     "setNodeOrNodeOrString" in value &&
-    $Array.is(
-      ((
-        value: unknown,
-      ): value is
-        | {
-            $type: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | {
-            $type: "StructDiscriminatedUnionMember2";
-            value: StructDiscriminatedUnionMember2;
-          }
-        | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-        StructDiscriminatedUnionMember2.Discriminated.is(value) ||
-        $String.is(value)) satisfies $TypeGuardFunction<
-        | {
-            $type: "StructDiscriminatedUnionMember1";
-            value: StructDiscriminatedUnionMember1;
-          }
-        | {
-            $type: "StructDiscriminatedUnionMember2";
-            value: StructDiscriminatedUnionMember2;
-          }
-        | { $type: "string"; value: string }
-      >,
-    )(value["setNodeOrNodeOrString"]) &&
+    $Array.is(((
+      value: unknown,
+    ): value is
+      | {
+          $type: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | {
+          $type: "StructDiscriminatedUnionMember2";
+          value: StructDiscriminatedUnionMember2;
+        }
+      | { $type: "string"; value: string } => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("$type" in value) || !("value" in value)) {
+        return false;
+      }
+      switch (value["$type"]) {
+        case "StructDiscriminatedUnionMember1":
+          return StructDiscriminatedUnionMember1.is(value.value);
+        case "StructDiscriminatedUnionMember2":
+          return StructDiscriminatedUnionMember2.is(value.value);
+        case "string":
+          return $String.is(value.value);
+        default:
+          return false;
+      }
+    }) satisfies $TypeGuardFunction<
+      | {
+          $type: "StructDiscriminatedUnionMember1";
+          value: StructDiscriminatedUnionMember1;
+        }
+      | {
+          $type: "StructDiscriminatedUnionMember2";
+          value: StructDiscriminatedUnionMember2;
+        }
+      | { $type: "string"; value: string }
+    >)(value["setNodeOrNodeOrString"]) &&
     "setTerm" in value &&
     $Array.is(
       ((value: unknown): value is $Identifier | Literal =>
@@ -17937,9 +18016,9 @@ export namespace StructIntersectionDiscriminatedUnion {
   export const is: $TypeGuardFunction<StructIntersectionDiscriminatedUnion> = (
     value: unknown,
   ): value is StructIntersectionDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-    StructDiscriminatedUnionMember2.Discriminated.is(value) ||
-    StructIntersection.Discriminated.is(value);
+    StructDiscriminatedUnionMember1.is(value) ||
+    StructDiscriminatedUnionMember2.is(value) ||
+    StructIntersection.is(value);
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -20625,8 +20704,8 @@ export namespace StructDiscriminatedUnion {
   export const is: $TypeGuardFunction<StructDiscriminatedUnion> = (
     value: unknown,
   ): value is StructDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.Discriminated.is(value) ||
-    StructDiscriminatedUnionMember2.Discriminated.is(value);
+    StructDiscriminatedUnionMember1.is(value) ||
+    StructDiscriminatedUnionMember2.is(value);
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -22386,8 +22465,8 @@ export namespace RecursiveDiscriminatedUnion {
   export const is: $TypeGuardFunction<RecursiveDiscriminatedUnion> = (
     value: unknown,
   ): value is RecursiveDiscriminatedUnion =>
-    RecursiveDiscriminatedUnionMember1.Discriminated.is(value) ||
-    RecursiveDiscriminatedUnionMember2.Discriminated.is(value);
+    RecursiveDiscriminatedUnionMember1.is(value) ||
+    RecursiveDiscriminatedUnionMember2.is(value);
 
   export type Json =
     | (RecursiveDiscriminatedUnionMember1.Json & {
@@ -26829,8 +26908,8 @@ export namespace PartialDiscriminatedUnion {
   export const is: $TypeGuardFunction<PartialDiscriminatedUnion> = (
     value: unknown,
   ): value is PartialDiscriminatedUnion =>
-    PartialDiscriminatedUnionMember1.Discriminated.is(value) ||
-    PartialDiscriminatedUnionMember2.Discriminated.is(value);
+    PartialDiscriminatedUnionMember1.is(value) ||
+    PartialDiscriminatedUnionMember2.is(value);
 
   export type Json =
     | (PartialDiscriminatedUnionMember1.Json & {
@@ -32608,8 +32687,8 @@ export namespace NoRdfTypeDiscriminatedUnion {
   export const is: $TypeGuardFunction<NoRdfTypeDiscriminatedUnion> = (
     value: unknown,
   ): value is NoRdfTypeDiscriminatedUnion =>
-    NoRdfTypeDiscriminatedUnionMember1.Discriminated.is(value) ||
-    NoRdfTypeDiscriminatedUnionMember2.Discriminated.is(value);
+    NoRdfTypeDiscriminatedUnionMember1.is(value) ||
+    NoRdfTypeDiscriminatedUnionMember2.is(value);
 
   export type Json =
     | (NoRdfTypeDiscriminatedUnionMember1.Json & {
@@ -42315,8 +42394,8 @@ export namespace LazilyResolvedDiscriminatedUnion {
   export const is: $TypeGuardFunction<LazilyResolvedDiscriminatedUnion> = (
     value: unknown,
   ): value is LazilyResolvedDiscriminatedUnion =>
-    LazilyResolvedDiscriminatedUnionMember1.Discriminated.is(value) ||
-    LazilyResolvedDiscriminatedUnionMember2.Discriminated.is(value);
+    LazilyResolvedDiscriminatedUnionMember1.is(value) ||
+    LazilyResolvedDiscriminatedUnionMember2.is(value);
 
   export type Json =
     | (LazilyResolvedDiscriminatedUnionMember1.Json & {
@@ -59651,8 +59730,22 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       value: unknown,
     ): value is
       | { $type: "date"; value: Date }
-      | { $type: "dateTime"; value: Date } =>
-      $Date.is(value) || $Date.is(value))(value["dateOrDateTime"]) &&
+      | { $type: "dateTime"; value: Date } => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("$type" in value) || !("value" in value)) {
+        return false;
+      }
+      switch (value["$type"]) {
+        case "date":
+          return $Date.is(value.value);
+        case "dateTime":
+          return $Date.is(value.value);
+        default:
+          return false;
+      }
+    })(value["dateOrDateTime"]) &&
     "dateOrString" in value &&
     ((value: unknown): value is Date | string =>
       $Date.is(value) || $String.is(value))(value["dateOrString"]) &&
@@ -59661,9 +59754,22 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       value: unknown,
     ): value is
       | { $type: "dateTime"; value: Date }
-      | { $type: "date"; value: Date } => $Date.is(value) || $Date.is(value))(
-      value["dateTimeOrDate"],
-    ) &&
+      | { $type: "date"; value: Date } => {
+      if (typeof value !== "object" || value === null) {
+        return false;
+      }
+      if (!("$type" in value) || !("value" in value)) {
+        return false;
+      }
+      switch (value["$type"]) {
+        case "dateTime":
+          return $Date.is(value.value);
+        case "date":
+          return $Date.is(value.value);
+        default:
+          return false;
+      }
+    })(value["dateTimeOrDate"]) &&
     "decimalOrString" in value &&
     ((value: unknown): value is BigDecimal | string =>
       $BigDecimal.is(value) || $String.is(value))(value["decimalOrString"]) &&
@@ -60834,7 +60940,22 @@ export namespace DatatypeDiscriminatedUnion2 {
 
   export const is: $TypeGuardFunction<DatatypeDiscriminatedUnion2> = (
     value: unknown,
-  ): value is DatatypeDiscriminatedUnion2 => $Date.is(value) || $Date.is(value);
+  ): value is DatatypeDiscriminatedUnion2 => {
+    if (typeof value !== "object" || value === null) {
+      return false;
+    }
+    if (!("$type" in value) || !("value" in value)) {
+      return false;
+    }
+    switch (value["$type"]) {
+      case "date":
+        return $Date.is(value.value);
+      case "dateTime":
+        return $Date.is(value.value);
+      default:
+        return false;
+    }
+  };
 
   export type Json =
     | ($TypedLiteralJsonObject & { $type: "date" })

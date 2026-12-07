@@ -84,7 +84,7 @@ export const harnesses = {
     }),
     kitchenSink.ConvertibleTypesStruct,
   ),
-  datatypeUnionsStruct1: new Harness(
+  datatypeDiscriminatedUnionsStruct1: new Harness(
     kitchenSink.DatatypeDiscriminatedUnionsStruct.createUnsafe({
       $identifier,
       dateOrDateTime: { $type: "date", value: new Date("2025-12-08") },
@@ -109,7 +109,7 @@ export const harnesses = {
     }),
     kitchenSink.DatatypeDiscriminatedUnionsStruct,
   ),
-  datatypeUnionsStruct2: new Harness(
+  datatypeDiscriminatedUnionsStruct2: new Harness(
     kitchenSink.DatatypeDiscriminatedUnionsStruct.createUnsafe({
       $identifier,
       dateOrDateTime: {
