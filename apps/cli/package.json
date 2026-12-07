@@ -3,8 +3,8 @@
     "shaclmate": "dist/cli.js"
   },
   "dependencies": {
-    "@shaclmate/compiler": "4.0.119",
-    "@shaclmate/validator": "4.0.119",
+    "@shaclmate/compiler": "4.0.120",
+    "@shaclmate/validator": "4.0.120",
     "@rdfjs/types": "~2.0.1",
     "@rdfx/collection": "0.0.77",
     "@rdfx/data-factory": "0.0.77",
@@ -49,5 +49,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.119"
+  "version": "4.0.120"
 }
