@@ -80,7 +80,7 @@ namespace $Array {
 }
 
 namespace $Array {
-  export function isArrayOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<readonly ItemT[]> {
     return (value): value is readonly ItemT[] =>
@@ -90,7 +90,7 @@ namespace $Array {
 }
 
 namespace $BlankNode {
-  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+  export const is: $TypeGuardFunction<BlankNode> = (
     value,
   ): value is BlankNode =>
     typeof value === "object" &&
@@ -196,7 +196,7 @@ namespace $Float {
 }
 
 namespace $Float {
-  export const isFloat: $TypeGuardFunction<number> = (value) =>
+  export const is: $TypeGuardFunction<number> = (value) =>
     typeof value === "number";
 }
 
@@ -274,8 +274,8 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
-  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
-    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.is(value) || $NamedNode.is(value);
 }
 
 namespace $Identifier {
@@ -650,7 +650,7 @@ namespace $Maybe {
 }
 
 namespace $Maybe {
-  export function isMaybeOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<Maybe<ItemT>> {
     return (value): value is Maybe<ItemT> =>
@@ -758,7 +758,7 @@ namespace $NamedNode {
 }
 
 namespace $NamedNode {
-  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+  export const is: $TypeGuardFunction<NamedNode> = (
     value,
   ): value is NamedNode =>
     typeof value === "object" &&
@@ -914,6 +914,38 @@ export namespace $PropertyPath {
   ];
 
   export const $toString = RdfxResourcePropertyPath.toString;
+
+  export const is: $TypeGuardFunction<$PropertyPath> = (
+    value,
+  ): value is $PropertyPath => {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("termType" in value) ||
+      typeof value["termType"] !== "string"
+    ) {
+      return false;
+    }
+
+    switch (value["termType"]) {
+      case "AlternativePath":
+      case "SequencePath":
+        return (
+          "members" in value &&
+          Array.isArray(value["members"]) &&
+          (value["members"] as readonly unknown[]).every(is)
+        );
+      case "InversePath":
+      case "OneOrMorePath":
+      case "ZeroOrMorePath":
+      case "ZeroOrOnePath":
+        return "path" in value && is(value["path"]);
+      case "NamedNode":
+        return "value" in value && typeof value["value"] === "string";
+      default:
+        return false;
+    }
+  };
 }
 
 const $rdf_subject = dataFactory.namedNode(
@@ -1053,7 +1085,7 @@ namespace $String {
 }
 
 namespace $String {
-  export const isString: $TypeGuardFunction<string> = (value) =>
+  export const is: $TypeGuardFunction<string> = (value) =>
     typeof value === "string";
 }
 
@@ -1374,6 +1406,15 @@ export namespace UnionMember2 {
 
   export type Discriminated = UnionMember2 & { readonly $type: "UnionMember2" };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      UnionMember2.is(value) &&
+      "$type" in value &&
+      value["$type"] === "UnionMember2";
+  }
+
   export const filter: $FilterFunction<UnionMember2.Filter, UnionMember2> = (
     filter,
     value,
@@ -1444,18 +1485,16 @@ export namespace UnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnionMember2: $TypeGuardFunction<
-    UnionMember2.Discriminated
-  > = (value): value is UnionMember2.Discriminated =>
+  export const is: $TypeGuardFunction<UnionMember2> = (
+    value: unknown,
+  ): value is UnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "UnionMember2" &&
+    $Identifier.is(value["$identifier"]()) &&
     "optionalStringProperty" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]);
+    $Maybe.is($String.is)(value["optionalStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -1624,6 +1663,15 @@ export namespace UnionMember1 {
 
   export type Discriminated = UnionMember1 & { readonly $type: "UnionMember1" };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      UnionMember1.is(value) &&
+      "$type" in value &&
+      value["$type"] === "UnionMember1";
+  }
+
   export const filter: $FilterFunction<UnionMember1.Filter, UnionMember1> = (
     filter,
     value,
@@ -1694,18 +1742,16 @@ export namespace UnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnionMember1: $TypeGuardFunction<
-    UnionMember1.Discriminated
-  > = (value): value is UnionMember1.Discriminated =>
+  export const is: $TypeGuardFunction<UnionMember1> = (
+    value: unknown,
+  ): value is UnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "UnionMember1" &&
+    $Identifier.is(value["$identifier"]()) &&
     "optionalNumberProperty" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["optionalNumberProperty"]);
+    $Maybe.is($Float.is)(value["optionalNumberProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -1920,8 +1966,9 @@ export namespace Union {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnion: $TypeGuardFunction<Union> = (value): value is Union =>
-    UnionMember1.isUnionMember1(value) || UnionMember2.isUnionMember2(value);
+  export const is: $TypeGuardFunction<Union> = (
+    value: unknown,
+  ): value is Union => UnionMember1.is(value) || UnionMember2.is(value);
 
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
@@ -1943,10 +1990,10 @@ export namespace Union {
     Union.Identifier,
     Union
   > = (object, options) => {
-    if (UnionMember1.isUnionMember1(object)) {
+    if (object["$type"] === "UnionMember1") {
       return UnionMember1.toRdfResource(object, options);
     }
-    if (UnionMember2.isUnionMember2(object)) {
+    if (object["$type"] === "UnionMember2") {
       return UnionMember2.toRdfResource(object, options);
     }
     throw new Error("unrecognized type");
@@ -2281,6 +2328,15 @@ export namespace RootObject {
 
   export type Discriminated = RootObject & { readonly $type: "RootObject" };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      RootObject.is(value) &&
+      "$type" in value &&
+      value["$type"] === "RootObject";
+  }
+
   export const filter: $FilterFunction<RootObject.Filter, RootObject> = (
     filter,
     value,
@@ -2433,36 +2489,32 @@ export namespace RootObject {
     export const parse = $NamedNode.parse;
   }
 
-  export const isRootObject: $TypeGuardFunction<RootObject.Discriminated> = (
-    value,
-  ): value is RootObject.Discriminated =>
+  export const is: $TypeGuardFunction<RootObject> = (
+    value: unknown,
+  ): value is RootObject =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $NamedNode.isNamedNode(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "RootObject" &&
+    $NamedNode.is(value["$identifier"]()) &&
     "lazyObjectSetProperty" in value &&
-    ((value) =>
+    ((value): value is $LazySet<$DefaultPartial, LazyObject> =>
       value instanceof $LazySet &&
-      $Array.isArrayOf($DefaultPartial.is$DefaultPartial)(value.partials))(
+      $Array.is($DefaultPartial.is)(value.partials))(
       value["lazyObjectSetProperty"],
     ) &&
     "optionalLazyProperty" in value &&
-    ((value) =>
+    ((value): value is $LazyOption<$DefaultPartial, LazyObject> =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf($DefaultPartial.is$DefaultPartial)(value.partial))(
+      $Maybe.is($DefaultPartial.is)(value.partial))(
       value["optionalLazyProperty"],
     ) &&
     "optionalObjectProperty" in value &&
-    $Maybe.isMaybeOf(AnonymousObject.isAnonymousObject)(
-      value["optionalObjectProperty"],
-    ) &&
+    $Maybe.is(AnonymousObject.is)(value["optionalObjectProperty"]) &&
     "optionalStringProperty" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    $Maybe.is($String.is)(value["optionalStringProperty"]) &&
     "requiredStringProperty" in value &&
-    $String.isString(value["requiredStringProperty"]);
+    $String.is(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -2743,6 +2795,15 @@ export namespace LazyObject {
 
   export type Discriminated = LazyObject & { readonly $type: "LazyObject" };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazyObject.is(value) &&
+      "$type" in value &&
+      value["$type"] === "LazyObject";
+  }
+
   export const filter: $FilterFunction<LazyObject.Filter, LazyObject> = (
     filter,
     value,
@@ -2848,22 +2909,20 @@ export namespace LazyObject {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazyObject: $TypeGuardFunction<LazyObject.Discriminated> = (
-    value,
-  ): value is LazyObject.Discriminated =>
+  export const is: $TypeGuardFunction<LazyObject> = (
+    value: unknown,
+  ): value is LazyObject =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "LazyObject" &&
+    $Identifier.is(value["$identifier"]()) &&
     "optionalNumberProperty" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["optionalNumberProperty"]) &&
+    $Maybe.is($Float.is)(value["optionalNumberProperty"]) &&
     "optionalStringProperty" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    $Maybe.is($String.is)(value["optionalStringProperty"]) &&
     "requiredStringProperty" in value &&
-    $String.isString(value["requiredStringProperty"]);
+    $String.is(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -3001,6 +3060,15 @@ export namespace AnonymousObject {
     readonly $type: "AnonymousObject";
   };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      AnonymousObject.is(value) &&
+      "$type" in value &&
+      value["$type"] === "AnonymousObject";
+  }
+
   export const filter: $FilterFunction<
     AnonymousObject.Filter,
     AnonymousObject
@@ -3056,15 +3124,13 @@ export namespace AnonymousObject {
     export const parse = $BlankNode.parse;
   }
 
-  export const isAnonymousObject: $TypeGuardFunction<
-    AnonymousObject.Discriminated
-  > = (value): value is AnonymousObject.Discriminated =>
+  export const is: $TypeGuardFunction<AnonymousObject> = (
+    value: unknown,
+  ): value is AnonymousObject =>
     typeof value === "object" &&
     value !== null &&
-    "$type" in value &&
-    value["$type"] === "AnonymousObject" &&
     "requiredStringProperty" in value &&
-    $String.isString(value["requiredStringProperty"]);
+    $String.is(value["requiredStringProperty"]);
 
   export const schema = {
     kind: "Object",
@@ -3170,6 +3236,15 @@ export namespace $DefaultPartial {
     readonly $type: "DefaultPartial";
   };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      $DefaultPartial.is(value) &&
+      "$type" in value &&
+      value["$type"] === "DefaultPartial";
+  }
+
   export const filter: $FilterFunction<
     $DefaultPartial.Filter,
     $DefaultPartial
@@ -3205,16 +3280,14 @@ export namespace $DefaultPartial {
     export const parse = $Identifier.parse;
   }
 
-  export const is$DefaultPartial: $TypeGuardFunction<
-    $DefaultPartial.Discriminated
-  > = (value): value is $DefaultPartial.Discriminated =>
+  export const is: $TypeGuardFunction<$DefaultPartial> = (
+    value: unknown,
+  ): value is $DefaultPartial =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "DefaultPartial";
+    $Identifier.is(value["$identifier"]());
 
   export const schema = {
     kind: "Object",
