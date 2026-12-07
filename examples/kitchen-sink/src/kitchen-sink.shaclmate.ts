@@ -10896,7 +10896,7 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember1;
           }
         | Literal =>
-        StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
           value,
         ) || $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
         | {
@@ -10920,10 +10920,10 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember2;
           }
         | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
           value,
         ) ||
-        StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(
+        StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
           value,
         ) ||
         $String.isString(value)) satisfies $TypeGuardFunction<
@@ -10960,7 +10960,7 @@ export namespace UnionDiscriminantsStruct {
           value: StructDiscriminatedUnionMember1;
         }
       | Literal =>
-      StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+      StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
         value,
       ) || $Literal.isLiteral(value))(value["requiredNodeOrLiteral"]) &&
     "requiredNodeOrNodeOrString" in value &&
@@ -10976,10 +10976,10 @@ export namespace UnionDiscriminantsStruct {
           value: StructDiscriminatedUnionMember2;
         }
       | { $type: "string"; value: string } =>
-      StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+      StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
         value,
       ) ||
-      StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(
+      StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
         value,
       ) ||
       $String.isString(value))(value["requiredNodeOrNodeOrString"]) &&
@@ -11006,7 +11006,7 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember1;
           }
         | Literal =>
-        StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
           value,
         ) || $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
         | {
@@ -11030,10 +11030,10 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember2;
           }
         | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
+        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
           value,
         ) ||
-        StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(
+        StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
           value,
         ) ||
         $String.isString(value)) satisfies $TypeGuardFunction<
@@ -17940,9 +17940,13 @@ export namespace StructIntersectionDiscriminatedUnion {
   export const isStructIntersectionDiscriminatedUnion: $TypeGuardFunction<
     StructIntersectionDiscriminatedUnion
   > = (value: unknown): value is StructIntersectionDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(value) ||
-    StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(value) ||
-    StructIntersection.isStructIntersection(value);
+    StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
+      value,
+    ) ||
+    StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
+      value,
+    ) ||
+    StructIntersection.Discriminated.isStructIntersectionDiscriminated(value);
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -20628,8 +20632,12 @@ export namespace StructDiscriminatedUnion {
   export const isStructDiscriminatedUnion: $TypeGuardFunction<
     StructDiscriminatedUnion
   > = (value: unknown): value is StructDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(value) ||
-    StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(value);
+    StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
+      value,
+    ) ||
+    StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
+      value,
+    );
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -22393,10 +22401,10 @@ export namespace RecursiveDiscriminatedUnion {
   export const isRecursiveDiscriminatedUnion: $TypeGuardFunction<
     RecursiveDiscriminatedUnion
   > = (value: unknown): value is RecursiveDiscriminatedUnion =>
-    RecursiveDiscriminatedUnionMember1.isRecursiveDiscriminatedUnionMember1(
+    RecursiveDiscriminatedUnionMember1.Discriminated.isRecursiveDiscriminatedUnionMember1Discriminated(
       value,
     ) ||
-    RecursiveDiscriminatedUnionMember2.isRecursiveDiscriminatedUnionMember2(
+    RecursiveDiscriminatedUnionMember2.Discriminated.isRecursiveDiscriminatedUnionMember2Discriminated(
       value,
     );
 
@@ -26844,10 +26852,12 @@ export namespace PartialDiscriminatedUnion {
   export const isPartialDiscriminatedUnion: $TypeGuardFunction<
     PartialDiscriminatedUnion
   > = (value: unknown): value is PartialDiscriminatedUnion =>
-    PartialDiscriminatedUnionMember1.isPartialDiscriminatedUnionMember1(
+    PartialDiscriminatedUnionMember1.Discriminated.isPartialDiscriminatedUnionMember1Discriminated(
       value,
     ) ||
-    PartialDiscriminatedUnionMember2.isPartialDiscriminatedUnionMember2(value);
+    PartialDiscriminatedUnionMember2.Discriminated.isPartialDiscriminatedUnionMember2Discriminated(
+      value,
+    );
 
   export type Json =
     | (PartialDiscriminatedUnionMember1.Json & {
@@ -32629,10 +32639,10 @@ export namespace NoRdfTypeDiscriminatedUnion {
   export const isNoRdfTypeDiscriminatedUnion: $TypeGuardFunction<
     NoRdfTypeDiscriminatedUnion
   > = (value: unknown): value is NoRdfTypeDiscriminatedUnion =>
-    NoRdfTypeDiscriminatedUnionMember1.isNoRdfTypeDiscriminatedUnionMember1(
+    NoRdfTypeDiscriminatedUnionMember1.Discriminated.isNoRdfTypeDiscriminatedUnionMember1Discriminated(
       value,
     ) ||
-    NoRdfTypeDiscriminatedUnionMember2.isNoRdfTypeDiscriminatedUnionMember2(
+    NoRdfTypeDiscriminatedUnionMember2.Discriminated.isNoRdfTypeDiscriminatedUnionMember2Discriminated(
       value,
     );
 
@@ -42317,10 +42327,10 @@ export namespace LazilyResolvedDiscriminatedUnion {
   export const isLazilyResolvedDiscriminatedUnion: $TypeGuardFunction<
     LazilyResolvedDiscriminatedUnion
   > = (value: unknown): value is LazilyResolvedDiscriminatedUnion =>
-    LazilyResolvedDiscriminatedUnionMember1.isLazilyResolvedDiscriminatedUnionMember1(
+    LazilyResolvedDiscriminatedUnionMember1.Discriminated.isLazilyResolvedDiscriminatedUnionMember1Discriminated(
       value,
     ) ||
-    LazilyResolvedDiscriminatedUnionMember2.isLazilyResolvedDiscriminatedUnionMember2(
+    LazilyResolvedDiscriminatedUnionMember2.Discriminated.isLazilyResolvedDiscriminatedUnionMember2Discriminated(
       value,
     );
 
