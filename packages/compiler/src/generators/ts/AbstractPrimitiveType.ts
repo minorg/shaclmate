@@ -7,7 +7,7 @@ import { AbstractTypedLiteralType } from "./AbstractTypedLiteralType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
 import { InlineCallable } from "./InlineCallable.js";
-import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
+import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
 
 /**
  * Abstract base class of typed literals whose datatype corresponds to a JavaScript primitive type.
@@ -43,7 +43,7 @@ export abstract class AbstractPrimitiveType<
         this.name
           .map(
             (name) =>
-              code`(value) => ${name}.Schema["in"][number].includes(name)`,
+              code`(value) => typeof value === ${literalOf(this.jsTypes[0].typeof)} && (${name}.schema["in"] as readonly ${this.jsTypes[0].typeof}[]).includes(value)`,
           )
           .orDefault(
             code`(value) => ${joinCode(

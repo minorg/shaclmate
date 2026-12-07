@@ -11,7 +11,7 @@ export const snippets_ConstNamedNode_fromJsonString: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}ConstNamedNode {
   export function fromJsonString<IriT extends string>(jsonString: IriT, _options: Parameters<${snippets.FromJsonFunction}<IriT, ${snippets.ConstNamedNode}<IriT>, object>>[1]): ${imports.Either}<Error, ${snippets.ConstNamedNode}<IriT>> {
-    return ${imports.Right}(${imports.dataFactory}.namedNode(jsonString));
+    return ${imports.Right}(${imports.dataFactory}.namedNode<IriT>(jsonString) as unknown as ${snippets.ConstNamedNode}<IriT>);
   }
 }`,
   );

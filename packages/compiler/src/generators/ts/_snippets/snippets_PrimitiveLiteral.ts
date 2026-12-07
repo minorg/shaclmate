@@ -8,7 +8,7 @@ export const snippets_PrimitiveLiteral: SnippetFactory = ({
   conditionalOutput(
     `${syntheticNamePrefix}PrimitiveLiteral`,
     code`\
-export type PrimitiveLiteral<T extends W, W extends ${snippets.Primitive} = ${snippets.Primitive}> = true extends (
+export type ${syntheticNamePrefix}PrimitiveLiteral<T extends W, W extends ${snippets.Primitive} = ${snippets.Primitive}> = true extends (
   | (bigint extends W ? ([bigint] extends [T] ? true : false) : false)
   | (boolean extends W ? ([boolean] extends [T] ? true : false) : false)
   | (number extends W ? ([number] extends [T] ? true : false) : false)

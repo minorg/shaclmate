@@ -15,7 +15,7 @@ namespace ${syntheticNamePrefix}ConstNamedNode {
       case "object":
         return ${imports.Either}.of(value);
       case "string":
-        return ${imports.Either}.of(${imports.dataFactory}.namedNode<IriT>(value));
+        return ${imports.Either}.of(${imports.dataFactory}.namedNode<IriT>(value) as unknown as ${snippets.ConstNamedNode}<IriT>);
     }
   }
 }`,

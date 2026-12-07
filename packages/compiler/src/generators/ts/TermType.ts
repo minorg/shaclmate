@@ -109,11 +109,11 @@ export class TermType<
         [...this.termTypes].map((termType) => {
           switch (termType) {
             case "BlankNode":
-              return code`${this.reusables.snippets.BlankNode_isBlankNode}`;
+              return code`${this.reusables.snippets.BlankNode_isBlankNode}(value)`;
             case "Literal":
-              return code`${this.reusables.snippets.Literal_isLiteral}`;
+              return code`${this.reusables.snippets.Literal_isLiteral}(value)`;
             case "NamedNode":
-              return code`${this.reusables.snippets.NamedNode_isNamedNode}`;
+              return code`${this.reusables.snippets.NamedNode_isNamedNode}(value)`;
             default:
               termType satisfies never;
               throw new RangeError(termType);

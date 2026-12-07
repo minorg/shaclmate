@@ -12,5 +12,5 @@ export const snippets_ConstNamedNode: SnippetFactory = ({
 /**
  * A NamedNode<IriT extends string> where IriT must be a string literal or union of string literals, not a string.
  */
-type ConstNamedNode<IriT extends string> = ${imports.NamedNode}<${snippets.PrimitiveLiteral}<IriT>>;`,
+type ${syntheticNamePrefix}ConstNamedNode<IriT extends string> = ${imports.NamedNode}<${snippets.PrimitiveLiteral}<IriT>>;`,
   );

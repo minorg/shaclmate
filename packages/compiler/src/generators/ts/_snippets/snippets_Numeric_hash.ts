@@ -9,7 +9,7 @@ export const snippets_Numeric_hash: SnippetFactory = ({
     `${syntheticNamePrefix}Numeric.hash`,
     code`\
 namespace ${syntheticNamePrefix}Numeric {
-  exprot const hash: ${snippets.HashFunction}<${snippets.Numeric}> = (hasher, value) => {
+  export const hash: ${snippets.HashFunction}<${snippets.Numeric}> = (hasher, value) => {
     hasher.update(value.toString());
   }
 }`,

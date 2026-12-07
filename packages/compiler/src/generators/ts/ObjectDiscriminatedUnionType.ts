@@ -165,10 +165,6 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
       addFunctionDeclaration(this.toRdfResourceFunction);
     }
 
-    if (this.configuration.features.has("Object.type")) {
-      addFunctionDeclaration(this.typeGuardFunction);
-    }
-
     return staticModuleDeclarations;
   }
 }

@@ -19,6 +19,8 @@ import { AbstractDiscriminatedUnionType_typeGuardFunctionExpression } from "./_A
 import { AbstractDiscriminatedUnionType_valueSparqlConstructTriplesFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_valueSparqlConstructTriplesFunction.js";
 import { AbstractDiscriminatedUnionType_valueSparqlWherePatternsFunctionExpression } from "./_AbstractDiscriminatedUnionType/AbstractDiscriminatedUnionType_valueSparqlWherePatternsFunction.js";
 import { AbstractCompoundType } from "./AbstractCompoundType.js";
+import type { Callable } from "./Callable.js";
+import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { ObjectType } from "./ObjectType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import type { Type } from "./Type.js";
@@ -392,10 +394,20 @@ export abstract class AbstractDiscriminatedUnionType<
       ...super.staticModuleDeclarations(name),
     };
 
+    function addFunctionDeclaration(function_: Callable) {
+      invariant(function_ instanceof DeclaredCallable);
+      staticModuleDeclarations[function_.unqualifiedName] =
+        code`export ${function_.declaration}`;
+    }
+
     this.fromJsFunctionExpression.ifJust((fromJsFunction) => {
       staticModuleDeclarations["fromJs"] =
         code`export const fromJs = ${fromJsFunction.code};`;
     });
+
+    if (this.configuration.features.has("Object.type")) {
+      addFunctionDeclaration(this.typeGuardFunction);
+    }
 
     return staticModuleDeclarations;
   }
