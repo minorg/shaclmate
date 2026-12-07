@@ -10,7 +10,7 @@ export const snippets_BigDecimal_sparqlWherePatterns: SnippetFactory = ({
     `${syntheticNamePrefix}BigDecimal.sparqlWherePatterns`,
     code`\
 namespace ${syntheticNamePrefix}BigDecimal {
-  export const sparqlWherePatterns: ${snippets.ValueSparqlWherePatternsFunction}<${snippets.NumericFilter}<${imports.BigDecimal}>, ${snippets.NumericSchema}<${imports.BigDecimal}>> = ({ filter, propertyPatterns, schema, valueVariable }) => {
+  export const sparqlWherePatterns: ${snippets.ValueSparqlWherePatternsFunction}<${snippets.Numeric_Filter}<${imports.BigDecimal}>, ${snippets.Numeric_Schema}<${imports.BigDecimal}>> = ({ filter, propertyPatterns, schema, valueVariable }) => {
     const filterPatterns: ${snippets.SparqlFilterPattern}[] = [];
 
     if (filter) {

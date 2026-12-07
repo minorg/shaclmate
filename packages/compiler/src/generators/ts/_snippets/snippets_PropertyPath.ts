@@ -71,6 +71,33 @@ export const toRdfResourceValues: ${syntheticNamePrefix}ToRdfResourceValuesFunct
     );
   }
 
+  if (configuration.features.has("Object.type")) {
+    companionDeclarations.push(
+      code`\
+export const is: ${syntheticNamePrefix}TypeGuardFunction<${syntheticNamePrefix}PropertyPath> =
+  (value): value is ${syntheticNamePrefix}PropertyPath => {
+    if (typeof value !== "object" || value === null || !("termType" in value) || typeof value["termType"] !== "string") {
+      return false;
+    }
+
+    switch (value["termType"]) {
+      case "AlternativePath":
+      case "SequencePath":
+        return "members" in value && Array.isArray(value["members"]) && (value["members"] as readonly unknown[]).every(is);
+      case "InversePath":
+      case "OneOrMorePath":
+      case "ZeroOrMorePath":
+      case "ZeroOrOnePath":
+        return "path" in value && is(value["path"]);
+      case "NamedNode":
+        return "value" in value && typeof value["value"] === "string";
+      default:
+        return false;
+    }
+  }`,
+    );
+  }
+
   return conditionalOutput(
     `${syntheticNamePrefix}PropertyPath`,
     code`\

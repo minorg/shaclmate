@@ -305,6 +305,7 @@ const workspaces = {
           "js-sha256",
           "oxigraph",
           "rdf-validate-shacl",
+          "ts-invariant",
         ],
       },
       tsconfig: exampleTsconfig,

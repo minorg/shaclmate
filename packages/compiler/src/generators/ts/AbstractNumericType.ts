@@ -13,20 +13,20 @@ export abstract class AbstractNumericType<
   ValueT extends bigint | number,
 > extends AbstractPrimitiveType<ValueT> {
   override readonly hashFunction = new BuiltinCallable(
-    this.reusables.snippets.hashNumeric,
+    this.reusables.snippets.Numeric_hash,
   );
   abstract override readonly kind: "BigInt" | "Float" | "Int";
 
   @Memoize()
   override get filterFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.filterNumeric}<${this.expression}>`,
+      code`${this.reusables.snippets.Numeric_filter_}<${this.expression}>`,
     );
   }
 
   @Memoize()
   override get filterType(): Code {
-    return code`${this.reusables.snippets.NumericFilter}<${this.expression}>`;
+    return code`${this.reusables.snippets.Numeric_Filter}<${this.expression}>`;
   }
 
   @Memoize()
@@ -34,7 +34,7 @@ export abstract class AbstractNumericType<
     return new SchemaObject({
       properties: super.schema.properties,
       type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.NumericSchema}<${this.expression}>`,
+        code`${this.reusables.snippets.Numeric_Schema}<${this.expression}>`,
       ),
       variable: super.schema.variable,
     });
@@ -43,7 +43,7 @@ export abstract class AbstractNumericType<
   @Memoize()
   override get valueSparqlWherePatternsFunction(): Callable {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.numericSparqlWherePatterns}<${this.expression}>`,
+      code`${this.reusables.snippets.Numeric_sparqlWherePatterns}<${this.expression}>`,
     );
   }
 

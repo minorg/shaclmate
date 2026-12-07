@@ -10,7 +10,7 @@ export const snippets_BigInt_fromJsonObject: SnippetFactory = ({
     `${syntheticNamePrefix}BigInt.fromJsonObject`,
     code`\
 namespace ${syntheticNamePrefix}BigInt {
-  export function fromJsonObject<BigIntT extends bigint>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, BigIntT, ${snippets.NumericSchema}<BigIntT>>>[1]): ${imports.Either}<Error, BigIntT> {
+  export function fromJsonObject<BigIntT extends bigint>(jsonObject: ${snippets.TypedLiteralJsonObject}, options: Parameters<${snippets.FromJsonFunction}<${snippets.TypedLiteralJsonObject}, BigIntT, ${snippets.Numeric_Schema}<BigIntT>>>[1]): ${imports.Either}<Error, BigIntT> {
     const { schema } = options;
     return ${snippets.Literal_fromJsonObject}(jsonObject)
       .chain(${imports.LiteralDecoder}.decodeBigIntLiteral)

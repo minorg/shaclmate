@@ -12,11 +12,13 @@ const literalFactory = new LiteralFactory({ dataFactory });
 describe("fromJson", () => {
   for (const [id, harness] of Object.entries(harnesses)) {
     it(`${id} round trip`, ({ expect }) => {
-      const jsonObject = harness.staticSide.toJson(harness.instance as any);
-      const fromJsonInstance: any = harness.staticSide
+      const jsonObject = harness.companionObject.toJson(
+        harness.instance as any,
+      );
+      const fromJsonInstance: any = harness.companionObject
         .fromJson(jsonObject)
         .unsafeCoerce();
-      const equalsResult = harness.staticSide
+      const equalsResult = harness.companionObject
         .equals(harness.instance as any, fromJsonInstance as any)
         .extract();
       if (equalsResult !== true) {

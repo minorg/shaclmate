@@ -2,6 +2,7 @@ import type { Logger } from "@rdfx/logger";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+import type { ObjectDiscriminatedUnionType } from "./ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
 import type { ObjectType } from "./ObjectType.js";
 import type { Reusables } from "./Reusables.js";
@@ -52,13 +53,14 @@ export class UberObjectDiscriminatedUnionType {
 
     if (this.configuration.features.has("Object.type")) {
       declarations.push(
-        code`export type ${def(this.name)} = ${this.members.map((member) => `${member.name.unsafeCoerce()}.Discriminated`).join(" | ")};`,
+        code`export type ${def(this.name)} = ${this.members.flatMap((member) => (member.kind !== "ObjectDiscriminatedUnion" ? [`${member.name.unsafeCoerce()}.Discriminated`] : [])).join(" | ")};`,
       );
     }
 
     const staticModuleDeclarations: Code[] = [
       ...this.equalsFunctionDeclaration.toList(),
       ...this.hashFunctionDeclaration.toList(),
+      ...this.typeGuardFunctionDeclarations,
       ...this.toJsonObjectFunctionDeclaration.toList(),
       ...this.toRdfResourceFunctionDeclaration.toList(),
       ...this.toStringFunctionDeclaration.toList(),
@@ -76,6 +78,22 @@ ${joinCode(staticModuleDeclarations, { on: "\n\n" })}
     }
 
     return Maybe.of(joinCode(declarations, { on: "\n\n" }));
+  }
+
+  private get typeGuardFunctionDeclarations(): readonly Code[] {
+    return this.members.map((member) => {
+      const memberName = member.name.unsafeCoerce();
+      const memberDiscriminatedType = member.discriminatedType.unsafeCoerce();
+      const memberDiscriminantProperty =
+        memberDiscriminatedType.discriminantProperty;
+      let statement: Code;
+      if (memberDiscriminantProperty.values.length === 1) {
+        statement = code`return object.${memberDiscriminantProperty.name} === ${literalOf(memberDiscriminantProperty.values[0])};`;
+      } else {
+        statement = code`switch (object.${memberDiscriminantProperty.name}) { ${joinCode(memberDiscriminantProperty.values.map((value) => code`case ${literalOf(value)}:`))} return true; default: return false; }`;
+      }
+      return code`export function is${memberName}(object: ${this.name}): object is ${memberDiscriminatedType.expression} { ${statement} }`;
+    });
   }
 
   private get equalsFunctionDeclaration(): Maybe<Code> {
@@ -209,12 +227,14 @@ ${this.memberTypeSwitch({
 switch (${variables.value}.${this.configuration.objectDiscriminantProperty.name}) {
 ${joinCode(
   this.members.flatMap((member) =>
-    member.discriminatedType
-      .unsafeCoerce()
-      .discriminantProperty.values.map(
-        (discriminantPropertyValue) =>
-          code`case ${literalOf(discriminantPropertyValue)}: ${caseBlock(member)}`,
-      ),
+    member.kind !== "ObjectDiscriminatedUnion"
+      ? member.discriminatedType
+          .unsafeCoerce()
+          .discriminantProperty.values.map(
+            (discriminantPropertyValue) =>
+              code`case ${literalOf(discriminantPropertyValue)}: ${caseBlock(member)}`,
+          )
+      : [],
   ),
   { on: "\n" },
 )}
@@ -224,5 +244,8 @@ default: ${variables.value} satisfies never; throw new Error("should never reach
 }
 
 export namespace UberObjectDiscriminatedUnionType {
-  export type Member = ObjectIntersectionType | ObjectType;
+  export type Member =
+    | ObjectDiscriminatedUnionType
+    | ObjectIntersectionType
+    | ObjectType;
 }

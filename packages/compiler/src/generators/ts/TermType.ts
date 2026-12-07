@@ -8,6 +8,7 @@ import { Memoize } from "typescript-memoize";
 import { AbstractTermType } from "./AbstractTermType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
+import { InlineCallable } from "./InlineCallable.js";
 import { SchemaObject } from "./SchemaObject.js";
 import { arrayOf, type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
@@ -87,15 +88,31 @@ export class TermType<
   }
 
   @Memoize()
-  override get discriminatedType(): Maybe<AbstractTermType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
+  get typeGuardFunction(): Callable {
+    if (this.nodeKinds.size === 3) {
+      return new BuiltinCallable(this.reusables.snippets.Term_is);
+    }
+    return new InlineCallable(
+      code`(value) => ${joinCode(
+        [...this.termTypes].map((termType) => {
+          switch (termType) {
+            case "BlankNode":
+              return code`${this.reusables.snippets.BlankNode_is}(value)`;
+            case "Literal":
+              return code`${this.reusables.snippets.Literal_is}(value)`;
+            case "NamedNode":
+              return code`${this.reusables.snippets.NamedNode_is}(value)`;
+            default:
+              termType satisfies never;
+              throw new RangeError(termType);
+          }
+        }),
+        { on: " || " },
+      )}`,
+      {
+        type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
       },
-      expression: this.expression,
-    });
+    );
   }
 
   @Memoize()

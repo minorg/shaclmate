@@ -12,7 +12,7 @@ export const snippets_List_sparqlWherePatterns: SnippetFactory = ({
     `${syntheticNamePrefix}List.sparqlWherePatterns`,
     code`\
 namespace ${syntheticNamePrefix}List {    
-  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(itemSparqlWherePatternsFunction: ${snippets.ValueSparqlWherePatternsFunction}<ItemFilterT, ItemSchemaT>): ${snippets.ValueSparqlWherePatternsFunction}<${snippets.CollectionFilter}<ItemFilterT>, ${snippets.CollectionSchema}<ItemSchemaT>> {
+  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(itemSparqlWherePatternsFunction: ${snippets.ValueSparqlWherePatternsFunction}<ItemFilterT, ItemSchemaT>): ${snippets.ValueSparqlWherePatternsFunction}<${snippets.Collection_Filter}<ItemFilterT>, ${snippets.Collection_Schema}<ItemSchemaT>> {
     return (parameters) => {
       // Need to handle two cases:
       // (1) (?s, ?p, ?list) where ?list binds to rdf:nil

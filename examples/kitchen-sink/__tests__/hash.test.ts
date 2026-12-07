@@ -5,7 +5,7 @@ import { harnesses } from "./harnesses.js";
 describe("hash", () => {
   it("known hash", ({ expect }) => {
     const hasher = sha256.create();
-    harnesses.nonClassStruct.staticSide.hash(
+    harnesses.nonClassStruct.companionObject.hash(
       hasher,
       harnesses.nonClassStruct.instance,
     );

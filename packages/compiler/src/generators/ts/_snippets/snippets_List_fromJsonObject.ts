@@ -10,7 +10,7 @@ export const snippets_List_fromJsonObject: SnippetFactory = ({
     `${syntheticNamePrefix}List.fromJsonObject`,
     code`\
 namespace ${syntheticNamePrefix}List {    
-  export function fromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(itemFromJsonValue: ${snippets.FromJsonFunction}<ItemJsonValueT, ItemT, ItemSchemaT>): ${snippets.FromJsonFunction}<{ "@list": ItemJsonValueT[] }, ItemT[], ${snippets.CollectionSchema}<ItemSchemaT>> {
+  export function fromJsonObject<ItemJsonValueT, ItemT, ItemSchemaT>(itemFromJsonValue: ${snippets.FromJsonFunction}<ItemJsonValueT, ItemT, ItemSchemaT>): ${snippets.FromJsonFunction}<{ "@list": ItemJsonValueT[] }, ItemT[], ${snippets.Collection_Schema}<ItemSchemaT>> {
     return (jsonObject, options) => {
       const { schema, ...otherOptions } = options;
       const itemFromJsonValueOptions = { schema: schema.itemType, ...otherOptions };

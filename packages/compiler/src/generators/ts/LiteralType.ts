@@ -62,6 +62,9 @@ export class LiteralType extends AbstractLiteralType {
     this.reusables.snippets.Literal_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.Literal_is,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.Literal_sparqlWherePatterns,
   );
@@ -74,18 +77,6 @@ export class LiteralType extends AbstractLiteralType {
   >[0]) {
     super(superParameters);
     this.languageIn = languageIn;
-  }
-
-  @Memoize()
-  override get discriminatedType(): Maybe<AbstractLiteralType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
-      },
-      expression: this.expression,
-    });
   }
 
   get graphqlType(): AbstractLiteralType.GraphqlType {

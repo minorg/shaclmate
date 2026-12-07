@@ -5,7 +5,9 @@ import { Memoize } from "typescript-memoize";
 import { AbstractLiteralType } from "./AbstractLiteralType.js";
 import { AbstractTypedLiteralType } from "./AbstractTypedLiteralType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
-import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
+import type { Callable } from "./Callable.js";
+import { InlineCallable } from "./InlineCallable.js";
+import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
 
 /**
  * Abstract base class of typed literals whose datatype corresponds to a JavaScript primitive type.
@@ -13,6 +15,7 @@ import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 export abstract class AbstractPrimitiveType<
   ValueT extends Primitive,
 > extends AbstractTypedLiteralType<ValueT> {
+  protected abstract readonly builtinTypeGuardFunction: BuiltinCallable;
   protected abstract readonly decodedIn: readonly ValueT[];
 
   override readonly equalsFunction = new BuiltinCallable(
@@ -31,6 +34,32 @@ export abstract class AbstractPrimitiveType<
     return new BuiltinCallable(
       code`${this.reusables.snippets.primitiveToJsonValue}<${this.expression}>`,
     );
+  }
+
+  @Memoize()
+  get typeGuardFunction(): Callable {
+    if (this.in_.length > 0) {
+      return new InlineCallable(
+        this.name
+          .map(
+            (name) =>
+              code`(value): value is ${this.expression} => typeof value === ${literalOf(this.jsTypes[0].typeof)} && (${name}.schema["in"] as readonly ${this.jsTypes[0].typeof}[]).includes(value)`,
+          )
+          .orDefault(
+            code`(value): value is ${this.expression} => ${joinCode(
+              this.in_.map(
+                (in_) => code`value === ${this.valueExpression(in_)}`,
+              ),
+              { on: " || " },
+            )}`,
+          ),
+        {
+          type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
+        },
+      );
+    }
+
+    return this.builtinTypeGuardFunction;
   }
 
   @Memoize()

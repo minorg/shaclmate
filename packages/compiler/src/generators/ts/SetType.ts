@@ -63,13 +63,14 @@ export class SetType<
           sourceType.jsType.instanceof === "Array",
       )
     ) {
+      // Convert from an array
       fromJsFunction = this._mutable
-        ? this.reusables.snippets.convertToMutableArraySet
-        : this.reusables.snippets.convertToArraySet;
+        ? this.reusables.snippets.MutableSet_fromJsArray
+        : this.reusables.snippets.Set_fromJsArray;
     } else {
       fromJsFunction = this._mutable
-        ? this.reusables.snippets.convertToMutableScalarSet
-        : this.reusables.snippets.convertToScalarSet;
+        ? this.reusables.snippets.MutableSet_fromJsScalar
+        : this.reusables.snippets.Set_fromJsScalar;
       // Convert from a single item
       sourceTypes.push(...itemFromJsFunction.sourceTypes);
     }
@@ -117,7 +118,7 @@ export class SetType<
   @Memoize()
   override get fromRdfResourceValuesFunction(): Callable {
     return new InlineCallable(
-      code`${this._mutable ? this.reusables.snippets.mutableSetFromRdfResourceValues : this.reusables.snippets.setFromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
+      code`${this._mutable ? this.reusables.snippets.MutableSet_fromRdfResourceValues : this.reusables.snippets.setFromRdfResourceValues}<${this.itemType.expression}, ${this.itemType.schema.type.expression}>(${this.itemType.fromRdfResourceValuesFunction.unannotatedUsage})`,
     );
   }
 

@@ -20,11 +20,13 @@ export class Harness<
 
   constructor(
     readonly instance: T,
-    readonly staticSide: Readonly<{
+    readonly companionObject: Readonly<{
       equals: $EqualsFunction<T>;
       fromJson: $FromJsonFunction<any, T, undefined>;
       fromRdfResource: $FromRdfResourceFunction<T>;
       hash: $HashFunction<T>;
+      // Causes compilation issues in toRdf???
+      // is: (value: unknown) => value is T;
       sparqlConstructQueryString: (parameters: {
         subject: NamedNode | Variable;
       }) => string;

@@ -47,7 +47,7 @@ export abstract class AbstractCollectionType<
 
   @Memoize()
   get filterType(): Code {
-    return code`${this.reusables.snippets.CollectionFilter}<${this.itemType.filterType}>`;
+    return code`${this.reusables.snippets.Collection_Filter}<${this.itemType.filterType}>`;
   }
 
   @Memoize()
@@ -59,17 +59,6 @@ export abstract class AbstractCollectionType<
   }
 
   @Memoize()
-  override get schema(): SchemaObject<SchemaObject.BuiltinType> {
-    return new SchemaObject({
-      properties: super.schema.properties,
-      type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.CollectionSchema}<${this.itemType.schema.type.expression}>`,
-      ),
-      variable: super.schema.variable,
-    });
-  }
-
-  @Memoize()
   get hashFunction(): Callable {
     return new InlineCallable(
       code`${this.reusables.snippets.Array_hash}(${this.itemType.hashFunction.annotatedUsage})`,
@@ -78,6 +67,24 @@ export abstract class AbstractCollectionType<
 
   override get mutable(): boolean {
     return this._mutable || this.itemType.mutable;
+  }
+
+  @Memoize()
+  override get schema(): SchemaObject<SchemaObject.BuiltinType> {
+    return new SchemaObject({
+      properties: super.schema.properties,
+      type: new SchemaObject.BuiltinType(
+        code`${this.reusables.snippets.Collection_Schema}<${this.itemType.schema.type.expression}>`,
+      ),
+      variable: super.schema.variable,
+    });
+  }
+
+  @Memoize()
+  override get typeGuardFunction(): Callable {
+    return new InlineCallable(
+      code`${this.reusables.snippets.Array_is}(${this.itemType.typeGuardFunction.annotatedUsage})`,
+    );
   }
 
   @Memoize()

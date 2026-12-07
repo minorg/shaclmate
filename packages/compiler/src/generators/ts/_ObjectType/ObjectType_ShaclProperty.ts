@@ -411,6 +411,16 @@ export class ObjectType_ShaclProperty<
     );
   }
 
+  override typeGuardExpression({
+    variables,
+  }: Parameters<
+    ObjectType_AbstractProperty["typeGuardExpression"]
+  >[0]): Maybe<Code> {
+    return Maybe.of(
+      code`${literalOf(this.name)} in ${variables.object} && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}])`,
+    );
+  }
+
   private propertyPathToCode(propertyPath: PropertyPath): Code {
     switch (propertyPath.termType) {
       case "AlternativePath":

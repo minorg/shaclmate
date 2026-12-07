@@ -72,7 +72,7 @@ describe("sparql", () => {
     }
 
     it(`${id} round trip`, async ({ expect }) => {
-      const toRdfDataset = harness.staticSide.toRdfResource(
+      const toRdfDataset = harness.companionObject.toRdfResource(
         harness.instance as any,
       ).dataset;
       const toRdfQuads: Quad[] = [];
@@ -84,7 +84,7 @@ describe("sparql", () => {
       }
 
       const constructQueryString =
-        harness.staticSide.sparqlConstructQueryString({
+        harness.companionObject.sparqlConstructQueryString({
           subject: dataFactory.variable("subject"),
         });
 
@@ -92,7 +92,7 @@ describe("sparql", () => {
       const constructResultDataset = datasetFactory.dataset(
         oxigraphStore.query(constructQueryString) as Quad[],
       );
-      const constructInstanceEither = harness.staticSide.fromRdfResource(
+      const constructInstanceEither = harness.companionObject.fromRdfResource(
         new ResourceSet({
           dataFactory,
           dataset: constructResultDataset,
@@ -105,7 +105,7 @@ describe("sparql", () => {
       );
       if (constructInstanceEither.isRight()) {
         const constructInstance = constructInstanceEither.unsafeCoerce();
-        const equalsResult = harness.staticSide
+        const equalsResult = harness.companionObject
           .equals(harness.instance as any, constructInstance as any)
           .extract();
         expect(equalsResult).toStrictEqual(true);

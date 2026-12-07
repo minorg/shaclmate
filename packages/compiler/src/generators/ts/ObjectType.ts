@@ -63,11 +63,12 @@ import {
   ObjectType_toStringFunctionType,
 } from "./_ObjectType/ObjectType_toStringFunction.js";
 import { ObjectType_toStringRecordFunction } from "./_ObjectType/ObjectType_toStringRecordFunction.js";
-import { ObjectType_typeGuardFunction } from "./_ObjectType/ObjectType_typeGuardFunction.js";
+import { ObjectType_typeGuardFunctionExpression } from "./_ObjectType/ObjectType_typeGuardFunction.js";
 import { ObjectType_valueSparqlConstructTriplesFunctionExpression } from "./_ObjectType/ObjectType_valueSparqlConstructTriplesFunction.js";
 import { ObjectType_valueSparqlWherePatternsFunctionExpression } from "./_ObjectType/ObjectType_valueSparqlWherePatternsFunction.js";
 import { AbstractUserDefinedType } from "./AbstractUserDefinedType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
+import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
@@ -110,6 +111,8 @@ export class ObjectType extends AbstractUserDefinedType {
   protected override toStringFunctionExpression =
     ObjectType_toStringFunctionExpression;
   protected override toStringFunctionType = ObjectType_toStringFunctionType;
+  protected override typeGuardFunctionExpression =
+    ObjectType_typeGuardFunctionExpression;
   protected override valueSparqlConstructTriplesFunctionExpression =
     ObjectType_valueSparqlConstructTriplesFunctionExpression;
   protected override valueSparqlWherePatternsFunctionExpression =
@@ -154,11 +157,17 @@ export class ObjectType extends AbstractUserDefinedType {
   } & ConstructorParameters<typeof AbstractUserDefinedType>[0]) {
     super(superParameters);
     this.discriminatedType = discriminantProperty.map(
-      (discriminantProperty) => ({
-        discriminantProperty,
+      (discriminantProperty) => {
         // If discriminantProperty is Just then name must be as well.
-        expression: code`${this.name.unsafeCoerce()}.Discriminated`,
-      }),
+        const name = this.name.unsafeCoerce();
+        return {
+          discriminantProperty,
+          expression: code`${name}.Discriminated`,
+          typeGuardFunction: new BuiltinCallable(
+            code`${name}.Discriminated.is`,
+          ),
+        };
+      },
     );
     this.extern = extern;
     this.identifierProperty = identifierProperty;
@@ -379,11 +388,6 @@ export class ObjectType extends AbstractUserDefinedType {
     return ObjectType_toStringRecordFunction.call(this);
   }
 
-  @Memoize()
-  get typeGuardFunction(): Maybe<Callable> {
-    return ObjectType_typeGuardFunction.call(this);
-  }
-
   protected override get inlineExpression(): Code {
     return code`{ ${joinCode(
       this.properties.flatMap((property) => property.declaration.toList()),
@@ -511,10 +515,15 @@ export class ObjectType extends AbstractUserDefinedType {
         ...ObjectType_identifierTypeDeclarations.call(this),
       };
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] =
-          code`export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };`;
+        staticModuleDeclarations["Discriminated"] = code`\
+export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
+
+export namespace Discriminated {
+  export const is: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
+    ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
+}`;
       });
-      this.typeGuardFunction.ifJust(addFunctionDeclaration);
+      addFunctionDeclaration(this.typeGuardFunction);
     }
 
     return staticModuleDeclarations;

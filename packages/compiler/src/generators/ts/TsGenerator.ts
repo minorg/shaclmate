@@ -116,7 +116,9 @@ export class TsGenerator implements Generator {
           tsNamedObjectTypes.filter(
             (tsNamedObjectType) => !tsNamedObjectType.extern,
           ) as readonly UberObjectDiscriminatedUnionType.Member[]
-        ).concat(tsNamedObjectIntersectionTypes),
+        )
+          .concat(tsNamedObjectDiscriminatedUnionTypes)
+          .concat(tsNamedObjectIntersectionTypes),
         reusables,
       }).declaration.toList(),
     );

@@ -10,6 +10,9 @@ import type { Callable } from "./Callable.js";
 import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class IntType extends AbstractNumericType<number> {
+  protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.Int_is,
+  );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeFloatLiteral(in_).unsafeCoerce(),
   );

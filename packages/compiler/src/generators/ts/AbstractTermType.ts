@@ -55,23 +55,21 @@ export abstract class AbstractTermType<
     this.in_ = in_;
   }
 
+  @Memoize()
+  override get discriminatedType(): Maybe<AbstractBuiltinType.DiscriminatedType> {
+    return Maybe.of({
+      discriminantProperty: {
+        jsonName: "termType",
+        name: "termType",
+        values: [...this.termTypes],
+      },
+      expression: this.expression,
+      typeGuardFunction: this.typeGuardFunction,
+    });
+  }
+
   get referencesNamedType(): boolean {
     return this.name.isJust();
-  }
-
-  @Memoize()
-  get termTypes(): ReadonlySet<"BlankNode" | "Literal" | "NamedNode"> {
-    return new Set([...this.nodeKinds].map(NodeKind.toTermType));
-  }
-
-  @Memoize()
-  override get toRdfResourceValueTypes() {
-    return this.termTypes;
-  }
-
-  @Memoize()
-  override get valueSparqlConstructTriplesFunction(): Callable {
-    return new InlineCallable(code`((_: object) => [])`);
   }
 
   @Memoize()
@@ -95,6 +93,21 @@ export abstract class AbstractTermType<
       type: new SchemaObject.AbstractType("AbstractTermType"),
       variable: super.schema.variable,
     });
+  }
+
+  @Memoize()
+  get termTypes(): ReadonlySet<"BlankNode" | "Literal" | "NamedNode"> {
+    return new Set([...this.nodeKinds].map(NodeKind.toTermType));
+  }
+
+  @Memoize()
+  override get toRdfResourceValueTypes() {
+    return this.termTypes;
+  }
+
+  @Memoize()
+  override get valueSparqlConstructTriplesFunction(): Callable {
+    return new InlineCallable(code`((_: object) => [])`);
   }
 
   override toRdfResourceValuesExpression({

@@ -11,6 +11,6 @@ export const snippets_Identifier_fromJsonString: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Identifier {
   export const fromJsonString: ${snippets.FromJsonFunction}<string, ${snippets.Identifier}, ${snippets.Identifier_Schema}> = 
-    (jsonString, options) => jsonString.startsWith("_:") ? ${snippets.BlankNode_fromJsonString}(jsonString, options) as ${imports.Either}<Error, ${snippets.Identifier}> : ${snippets.iriFromJsonString}(jsonString, options) as ${imports.Either}<Error, ${snippets.Identifier}>;
+    (jsonString, options) => jsonString.startsWith("_:") ? ${snippets.BlankNode_fromJsonString}(jsonString, options) as ${imports.Either}<Error, ${snippets.Identifier}> : ${snippets.NamedNode_fromJsonString}(jsonString, options) as ${imports.Either}<Error, ${snippets.Identifier}>;
 }`,
   );

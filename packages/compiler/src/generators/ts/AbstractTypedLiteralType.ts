@@ -2,6 +2,7 @@ import type { Literal, NamedNode } from "@rdfjs/types";
 
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+
 import { AbstractLiteralType } from "./AbstractLiteralType.js";
 import { AbstractTermType } from "./AbstractTermType.js";
 import { SchemaObject } from "./SchemaObject.js";
@@ -16,8 +17,6 @@ export abstract class AbstractTypedLiteralType<
   ValueT,
 > extends AbstractLiteralType {
   readonly datatype: NamedNode;
-  override readonly discriminatedType: Maybe<AbstractTypedLiteralType.DiscriminatedType> =
-    Maybe.empty();
   override readonly jsonObjectType: AbstractTermType<
     Literal,
     Literal
@@ -46,6 +45,10 @@ export abstract class AbstractTypedLiteralType<
   } & ConstructorParameters<typeof AbstractLiteralType>[0]) {
     super(superParameters);
     this.datatype = datatype;
+  }
+
+  override get discriminatedType(): Maybe<AbstractTypedLiteralType.DiscriminatedType> {
+    return Maybe.empty();
   }
 
   @Memoize()

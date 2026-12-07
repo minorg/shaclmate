@@ -105,4 +105,14 @@ export class ObjectType_DiscriminantProperty extends ObjectType_AbstractProperty
   override toStringInitializer(): Maybe<Code> {
     return Maybe.empty();
   }
+
+  override typeGuardExpression({
+    variables,
+  }: Parameters<
+    ObjectType_AbstractProperty["typeGuardExpression"]
+  >[0]): Maybe<Code> {
+    return Maybe.of(
+      code`${literalOf(this.name)} in ${variables.object} && ${variables.object}[${literalOf(this.name)}] === ${literalOf(this.value)}`,
+    );
+  }
 }

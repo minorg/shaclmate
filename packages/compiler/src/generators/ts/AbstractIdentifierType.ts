@@ -1,7 +1,6 @@
 import type { BlankNode, NamedNode } from "@rdfjs/types";
 import type { IdentifierNodeKind } from "@shaclmate/shacl-ast";
 
-import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
 
 import { AbstractTermType } from "./AbstractTermType.js";
@@ -21,18 +20,6 @@ export abstract class AbstractIdentifierType<
   abstract override readonly kind: "BlankNode" | "Identifier" | "Iri";
   abstract override readonly nodeKinds: ReadonlySet<IdentifierNodeKind>;
   abstract readonly parseFunction: Callable;
-
-  @Memoize()
-  override get discriminatedType(): Maybe<AbstractTermType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
-      },
-      expression: this.expression,
-    });
-  }
 
   @Memoize()
   get jsonObjectType(): AbstractTermType["jsonObjectType"] {

@@ -144,18 +144,18 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
 
     let fromJsFunction: Code;
     if (nodeKinds.size === 2) {
-      fromJsFunction = code`${this.reusables.snippets.convertToIdentifierProperty}`;
+      fromJsFunction = code`${this.reusables.snippets.Identifier_Thunk_fromJs}`;
     } else {
       invariant(nodeKinds.size === 1);
       if (nodeKinds.has("BlankNode")) {
-        fromJsFunction = code`${this.reusables.snippets.convertToBlankNodeIdentifierProperty}`;
+        fromJsFunction = code`${this.reusables.snippets.BlankNode_Thunk_fromJs}`;
       } else if (this.type.in_.length > 0) {
-        fromJsFunction = code`${this.reusables.snippets.convertToIriLiteralIdentifierProperty}<${joinCode(
+        fromJsFunction = code`${this.reusables.snippets.ConstNamedNode_Thunk_fromJs}<${joinCode(
           this.type.in_.map((in_) => code`${literalOf(in_.value)}`),
           { on: " | " },
         )}>`;
       } else {
-        fromJsFunction = code`${this.reusables.snippets.convertToIriIdentifierProperty}`;
+        fromJsFunction = code`${this.reusables.snippets.NamedNode_Thunk_fromJs}`;
       }
     }
 
@@ -288,6 +288,16 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
   >[0]): Maybe<Code> {
     return Maybe.of(
       code`${literalOf(this.name)}: ${this.type.toStringExpression({ variables: { value: code`${variables.object}.${this.name}()` } })}`,
+    );
+  }
+
+  override typeGuardExpression({
+    variables,
+  }: Parameters<
+    ObjectType_AbstractProperty["typeGuardExpression"]
+  >[0]): Maybe<Code> {
+    return Maybe.of(
+      code`${literalOf(this.name)} in ${variables.object} && typeof ${variables.object}[${literalOf(this.name)}] === "function" && ${this.type.typeGuardFunction.unannotatedUsage}(${variables.object}[${literalOf(this.name)}]())`,
     );
   }
 }

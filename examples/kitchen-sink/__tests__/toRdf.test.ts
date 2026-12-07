@@ -175,7 +175,7 @@ describe("toRdf", async () => {
     it(`${id}: $toRdf produces RDF that conforms to the SHACL shape`, async ({
       expect,
     }) => {
-      const dataResource = harness.staticSide.toRdfResource(
+      const dataResource = harness.companionObject.toRdfResource(
         harness.instance as any,
       );
       const dataGraph = dataResource.dataset;

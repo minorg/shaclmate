@@ -29,7 +29,7 @@ namespace ${syntheticNamePrefix}Term {
         }
         case "NamedNode": {
           if ("@id" in jsonObject && !jsonObject["@id"].startsWith("_:")) {
-            return ${snippets.iriFromJsonObject}(jsonObject, { ...options, schema: { kind: "Iri" } }) as ${imports.Either}<Error, TermT>;
+            return ${snippets.NamedNode_fromJsonObject}(jsonObject, { ...options, schema: { kind: "Iri" } }) as ${imports.Either}<Error, TermT>;
           }
           break;
         }

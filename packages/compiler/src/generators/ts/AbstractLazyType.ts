@@ -145,6 +145,22 @@ export abstract class AbstractLazyType<
     return this.partialType.referencesNamedType;
   }
 
+  @Memoize()
+  override get schema(): SchemaObject<
+    SchemaObject.AbstractType | SchemaObject.BuiltinType
+  > {
+    return new SchemaObject({
+      properties: {
+        ...super.schema.properties,
+        partialType: code`get partialType() { return ${this.partialType.schema.expression}; }`,
+      },
+      type: new SchemaObject.BuiltinType(
+        code`${this.reusables.snippets.LazySchema}<${this.partialType.schema.type.expression}>`,
+      ),
+      variable: super.schema.variable,
+    });
+  }
+
   override get toJsonObjectFunction(): AbstractBuiltinType["toJsonObjectFunction"] {
     return new InlineCallable(
       code`(value) => ${this.partialType.toJsonObjectFunction.unannotatedUsage}(value.${this.runtimeClass.partialPropertyName})`,
@@ -168,6 +184,16 @@ export abstract class AbstractLazyType<
   }
 
   @Memoize()
+  override get typeGuardFunction(): Callable {
+    return new InlineCallable(
+      code`(value): value is ${this.expression} => value instanceof ${this.runtimeClass.rawName} && ${this.partialType.typeGuardFunction.unannotatedUsage}(value.${this.runtimeClass.partialPropertyName})`,
+      {
+        type: code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`,
+      },
+    );
+  }
+
+  @Memoize()
   override get valueSparqlConstructTriplesFunction(): Callable {
     return new InlineCallable(
       code`(({ schema, ...otherParameters }) => ${this.partialType.valueSparqlConstructTriplesFunction.annotatedUsage}({ ...otherParameters, schema: schema.partialType }))`,
@@ -185,22 +211,6 @@ export abstract class AbstractLazyType<
         type: code`${this.reusables.snippets.ValueSparqlWherePatternsFunction}<${this.filterType}, ${this.schema.type.expression}>`,
       },
     );
-  }
-
-  @Memoize()
-  override get schema(): SchemaObject<
-    SchemaObject.AbstractType | SchemaObject.BuiltinType
-  > {
-    return new SchemaObject({
-      properties: {
-        ...super.schema.properties,
-        partialType: code`get partialType() { return ${this.partialType.schema.expression}; }`,
-      },
-      type: new SchemaObject.BuiltinType(
-        code`${this.reusables.snippets.LazySchema}<${this.partialType.schema.type.expression}>`,
-      ),
-      variable: super.schema.variable,
-    });
   }
 
   override toLoggableExpression({

@@ -10,7 +10,7 @@ export const snippets_Array_filter: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Array {
   export function filter<ItemT, ItemFilterT>(filterItem: (itemFilter: ItemFilterT, item: ItemT) => boolean) {
-    return (filter: ${snippets.CollectionFilter}<ItemFilterT>, values: readonly ItemT[]): boolean => {
+    return (filter: ${snippets.Collection_Filter}<ItemFilterT>, values: readonly ItemT[]): boolean => {
       for (const value of values) {
         if (!filterItem(filter, value)) {
           return false;

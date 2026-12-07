@@ -20,13 +20,14 @@ import {
 import { ObjectIntersectionType_toJsonObjectFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_toJsonObjectFunction.js";
 import { ObjectIntersectionType_toRdfResourceFunction } from "./_ObjectIntersectionType/ObjectIntersectionType_toRdfResourceFunction.js";
 import { ObjectIntersectionType_toRdfResourceValuesFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_toRdfResourceValuesFunction.js";
-import { ObjectIntersectionType_typeGuardFunction } from "./_ObjectIntersectionType/ObjectIntersectionType_typeGuardFunction.js";
+import { ObjectIntersectionType_typeGuardFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_typeGuardFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
 import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractIntersectionType } from "./AbstractIntersectionType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
+import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
@@ -47,6 +48,8 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
     ObjectIntersectionType_toJsonObjectFunctionExpression;
   protected override toRdfResourceValuesFunctionExpression =
     ObjectIntersectionType_toRdfResourceValuesFunctionExpression;
+  protected override typeGuardFunctionExpression =
+    ObjectIntersectionType_typeGuardFunctionExpression;
 
   readonly discriminatedType: Maybe<AbstractIntersectionType.DiscriminatedType>;
   readonly identifierType: BlankNodeType | IdentifierType | IriType;
@@ -67,6 +70,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
         values: [name],
       },
       expression: code`${name}.Discriminated`,
+      typeGuardFunction: new BuiltinCallable(code`${name}.Discriminated.is`),
     }));
     this.identifierType = identifierType;
   }
@@ -167,11 +171,6 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get typeGuardFunction(): Maybe<Callable> {
-    return ObjectIntersectionType_typeGuardFunction.call(this);
-  }
-
-  @Memoize()
   protected get createUnsafeFunction(): Callable {
     return ObjectIntersectionType_createUnsafeFunction.call(this);
   }
@@ -216,10 +215,15 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
 
     if (this.configuration.features.has("Object.type")) {
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] =
-          code`export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };`;
+        staticModuleDeclarations["Discriminated"] = code`\
+export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
+
+export namespace Discriminated {
+  export const is: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
+    ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
+}`;
       });
-      this.typeGuardFunction.ifJust(addFunctionDeclaration);
+      addFunctionDeclaration(this.typeGuardFunction);
     }
 
     return staticModuleDeclarations;

@@ -127,7 +127,7 @@ export class ShapesGraph extends AbstractShapesGraph<
     )[] = [];
     const services: generated.Service[] = [];
     for (const object of objects) {
-      if (generated.Service.isService(object)) {
+      if (generated.$Object.isService(object)) {
         services.push(object);
       } else {
         otherObjects.push(object);

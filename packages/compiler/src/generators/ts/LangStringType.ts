@@ -14,6 +14,11 @@ export class LangStringType extends AbstractLiteralType {
   protected override readonly inlineExpression =
     code`${this.reusables.imports.Literal}`;
 
+  override readonly filterFunction = new BuiltinCallable(
+    this.reusables.snippets.Literal_filter_,
+  );
+  override readonly filterType =
+    code`${this.reusables.snippets.Literal_Filter}`;
   override readonly fromJsFunction: Maybe<AbstractLiteralType.FromJsFunction> =
     Maybe.of({
       code: code`${this.reusables.snippets.LangString_fromJs}`,
@@ -24,11 +29,6 @@ export class LangStringType extends AbstractLiteralType {
         },
       ],
     });
-  override readonly filterFunction = new BuiltinCallable(
-    this.reusables.snippets.Literal_filter_,
-  );
-  override readonly filterType =
-    code`${this.reusables.snippets.Literal_Filter}`;
   override readonly fromJsonObjectFunction = new BuiltinCallable(
     this.reusables.snippets.LangString_fromJsonObject,
   );
@@ -61,6 +61,9 @@ export class LangStringType extends AbstractLiteralType {
     this.reusables.snippets.LangString_toJsonObject,
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
+  override readonly typeGuardFunction = new BuiltinCallable(
+    this.reusables.snippets.LangString_is,
+  );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.LangString_sparqlWherePatterns,
   );
@@ -73,18 +76,6 @@ export class LangStringType extends AbstractLiteralType {
   >[0]) {
     super(superParameters);
     this.languageIn = languageIn;
-  }
-
-  @Memoize()
-  override get discriminatedType(): Maybe<AbstractLiteralType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
-      },
-      expression: this.expression,
-    });
   }
 
   get graphqlType(): AbstractLiteralType.GraphqlType {
