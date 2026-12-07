@@ -5,9 +5,9 @@ import path from "node:path";
 import url from "node:url";
 import type { CompilerOptions } from "typescript";
 
-const VERSION = "4.0.118";
+const VERSION = "4.0.119";
 
-const rdfxVersion = "0.0.76";
+const rdfxVersion = "0.0.77";
 const vitestVersion = "~4.1.5";
 
 const externalDependencies = {
@@ -35,7 +35,7 @@ const externalDependencies = {
   "@rdfx/string": rdfxVersion,
   "@rdfx/testing": rdfxVersion,
   "@sindresorhus/base62": "~0.1.0",
-  "@tpluscode/rdf-ns-builders": "~4.3.0",
+  "@tpluscode/rdf-ns-builders": "~7.0.0",
   "@tsconfig/node22": "^22",
   "@tsconfig/strictest": "~2.0.8",
   "@types/node": "^22",
