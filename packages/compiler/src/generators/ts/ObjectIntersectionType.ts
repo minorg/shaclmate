@@ -27,6 +27,7 @@ import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectTyp
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractIntersectionType } from "./AbstractIntersectionType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
+import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
@@ -69,6 +70,9 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
         values: [name],
       },
       expression: code`${name}.Discriminated`,
+      typeGuardFunction: new BuiltinCallable(
+        code`${name}.Discriminated.is${name}Discriminated`,
+      ),
     }));
     this.identifierType = identifierType;
   }
@@ -213,8 +217,13 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
 
     if (this.configuration.features.has("Object.type")) {
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] =
-          code`export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };`;
+        staticModuleDeclarations["Discriminated"] = code`\
+export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
+
+export namespace Discriminated {
+  export const is${name}Discriminated: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
+    ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
+}`;
       });
       addFunctionDeclaration(this.typeGuardFunction);
     }

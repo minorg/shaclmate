@@ -8,7 +8,7 @@ export function AbstractDiscriminatedUnionType_typeGuardFunctionExpression<
   return code`(value: unknown): value is ${this.expression} => ${joinCode(
     this.members.map(
       (member) =>
-        code`${member.type.typeGuardFunction.unannotatedUsage}(value)`,
+        code`${member.type.discriminatedType.map((discriminatedType) => discriminatedType.typeGuardFunction).orDefault(member.type.typeGuardFunction).unannotatedUsage}(value)`,
     ),
     { on: " || " },
   )}`;

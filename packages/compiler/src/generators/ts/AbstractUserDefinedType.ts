@@ -34,7 +34,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   @Memoize()
   override get typeGuardFunction(): Callable {
     return this._function({
-      type: this.typeGuardFunctionType(),
+      type: () => this.typeGuardFunctionType(),
       unannotatedExpression: () => this.typeGuardFunctionExpression(),
       unqualifiedName: this.name.map((name) => `is${name}`).orDefault("is"), // Won't be used if there's no name
     });
@@ -351,7 +351,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   protected abstract typeGuardFunctionExpression(): Code;
 
   protected typeGuardFunctionType(): Code {
-    return code`${this.reusables.snippets.TypeGuardFunction}<${this.discriminatedType.map((discriminatedType) => discriminatedType.expression).orDefault(this.expression)}>`;
+    return code`${this.reusables.snippets.TypeGuardFunction}<${this.expression}>`;
   }
 
   protected abstract valueSparqlConstructTriplesFunctionExpression(): Code;

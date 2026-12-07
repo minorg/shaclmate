@@ -191,36 +191,37 @@ export abstract class AbstractDiscriminatedUnionType<
 
   @Memoize()
   override get discriminatedType(): Maybe<AbstractCompoundType.DiscriminatedType> {
+    let discriminantProperty: AbstractCompoundType.DiscriminatedType["discriminantProperty"];
     switch (this.discriminant.kind) {
       case "Extrinsic":
-        return Maybe.of({
-          discriminantProperty: {
-            name: this.discriminant.name,
-            values: this.discriminant.memberValues,
-          },
-          expression: this.expression,
-        });
+        discriminantProperty = {
+          name: this.discriminant.name,
+          values: this.discriminant.memberValues,
+        };
+        break;
       case "Hybrid":
-        return Maybe.of({
-          discriminantProperty: {
-            name: "termType",
-            values: this.discriminant.memberValues.flatMap((_) => _.values),
-          },
-          expression: this.expression,
-        });
+        discriminantProperty = {
+          name: "termType",
+          values: this.discriminant.memberValues.flatMap((_) => _.values),
+        };
+        break;
       case "Intrinsic":
-        return Maybe.of({
-          discriminantProperty: {
-            name: this.discriminant.name,
-            values: this.discriminant.memberValues,
-          },
-          expression: this.expression,
-        });
+        discriminantProperty = {
+          name: this.discriminant.name,
+          values: this.discriminant.memberValues,
+        };
+        break;
       case "Typeof":
         return Maybe.empty();
       default:
         throw this.discriminant satisfies never;
     }
+
+    return Maybe.of({
+      discriminantProperty,
+      expression: this.expression,
+      typeGuardFunction: this.typeGuardFunction,
+    });
   }
 
   @Memoize()

@@ -88,18 +88,6 @@ export class TermType<
   }
 
   @Memoize()
-  override get discriminatedType(): Maybe<AbstractTermType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
-      },
-      expression: this.expression,
-    });
-  }
-
-  @Memoize()
   get typeGuardFunction(): Callable {
     if (this.nodeKinds.size === 3) {
       return new BuiltinCallable(this.reusables.snippets.Term_isTerm);

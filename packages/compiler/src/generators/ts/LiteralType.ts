@@ -79,18 +79,6 @@ export class LiteralType extends AbstractLiteralType {
     this.languageIn = languageIn;
   }
 
-  @Memoize()
-  override get discriminatedType(): Maybe<AbstractLiteralType.DiscriminatedType> {
-    return Maybe.of({
-      discriminantProperty: {
-        jsonName: "termType",
-        name: "termType",
-        values: [...this.termTypes],
-      },
-      expression: this.expression,
-    });
-  }
-
   get graphqlType(): AbstractLiteralType.GraphqlType {
     throw new Error("not implemented");
   }
