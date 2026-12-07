@@ -28,10 +28,20 @@ type $_FromRdfResourceFunction<T> = (
 ) => Either<Error, T>;
 
 namespace $Array {
+  export function isArrayOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<readonly ItemT[]> {
+    return (value): value is readonly ItemT[] =>
+      Array.isArray(value) &&
+      (value as readonly unknown[]).every(itemTypeGuard);
+  }
+}
+
+namespace $Array {
   export function validate<ItemSchemaT, ItemValueT>(
     validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
   ): $ValidationFunction<
-    $CollectionSchema<ItemSchemaT>,
+    $Collection.Schema<ItemSchemaT>,
     readonly ItemValueT[]
   > {
     return (schema, valueArray) => {
@@ -63,7 +73,7 @@ namespace $BigInt {
   export function fromRdfResourceValues<BigIntT extends bigint>(
     values: Resource.Values,
     options: Parameters<
-      $FromRdfResourceValuesFunction<BigIntT, $NumericSchema<BigIntT>>
+      $FromRdfResourceValuesFunction<BigIntT, $Numeric.Schema<BigIntT>>
     >[1],
   ): Either<Error, Resource.Values<BigIntT>> {
     return $TermLike
@@ -76,6 +86,25 @@ namespace $BigInt {
         ),
       );
   }
+}
+
+namespace $BigInt {
+  export const isBigInt: $TypeGuardFunction<bigint> = (value) =>
+    typeof value === "bigint";
+}
+
+namespace $BlankNode {
+  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+    value,
+  ): value is BlankNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "BlankNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
 }
 
 namespace $Boolean {
@@ -98,6 +127,11 @@ namespace $Boolean {
 }
 
 namespace $Boolean {
+  export const isBoolean: $TypeGuardFunction<boolean> = (value) =>
+    typeof value === "boolean";
+}
+
+namespace $Boolean {
   export interface Schema<BooleanT extends boolean> {
     readonly datatype: NamedNode;
     readonly hasValues?: readonly Literal[];
@@ -106,10 +140,12 @@ namespace $Boolean {
   }
 }
 
-interface $CollectionSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "List" | "Set";
-  readonly minCount?: number;
+namespace $Collection {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "List" | "Set";
+    readonly minCount?: number;
+  }
 }
 
 /**
@@ -129,114 +165,27 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
   );
 }
 
-function $convertToIdentifierProperty<
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
->(
-  identifier:
-    | (() => $Identifier)
-    | $Identifier
-    | (keyof DefaultNamespaceT & string)
-    | undefined,
-  { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, () => $Identifier> {
-  switch (typeof identifier) {
-    case "function":
-      return Either.of(identifier);
-    case "object": {
-      const captureIdentifier = identifier;
-      return Either.of(() => captureIdentifier);
-    }
-    case "string":
-      return expandIri(identifier, {
-        dataFactory: dataFactory,
-        defaultNamespace,
-      }).map((iri) => () => iri);
-    case "undefined": {
-      const captureIdentifier = dataFactory.blankNode();
-      return Either.of(() => captureIdentifier);
-    }
-  }
-}
+/**
+ * A NamedNode<IriT extends string> where IriT must be a string literal or union of string literals, not a string.
+ */
+type $ConstNamedNode<IriT extends string> = NamedNode<$PrimitiveLiteral<IriT>>;
 
-function $convertToIri<
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
->(
-  value: NamedNode | (keyof DefaultNamespaceT & string),
-  { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
-): Either<Error, NamedNode> {
-  switch (typeof value) {
-    case "object":
-      return Either.of(value);
-    case "string":
-      return expandIri(value, { dataFactory: dataFactory, defaultNamespace });
-  }
-}
-
-function $convertToIriLiteral<IriT extends string>(
-  value: IriT | NamedNode<IriT>,
-  _options: { defaultNamespace: NamespaceBuilder | undefined },
-): Either<Error, NamedNode<IriT>> {
-  switch (typeof value) {
-    case "object":
-      return Either.of(value);
-    case "string":
-      return Either.of(dataFactory.namedNode<IriT>(value));
-  }
-}
-
-function $convertToMaybe<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
-): $FromJsFunction<
-  ItemSourceT | Maybe<ItemTargetT> | undefined,
-  Maybe<ItemTargetT>,
-  DefaultNamespaceT
-> {
-  return (value, options) => {
+namespace $ConstNamedNode {
+  export function fromJs<IriT extends string>(
+    value: IriT | $ConstNamedNode<IriT>,
+    _options: { defaultNamespace: NamespaceBuilder | undefined },
+  ): Either<Error, $ConstNamedNode<IriT>> {
     switch (typeof value) {
-      case "object": {
-        if (Maybe.isMaybe(value)) {
-          return Either.of(value as Maybe<ItemTargetT>);
-        }
-        break;
-      }
-      case "undefined":
-        return Either.of(Maybe.empty());
+      case "object":
+        return Either.of(value);
+      case "string":
+        return Either.of(
+          dataFactory.namedNode<IriT>(
+            value,
+          ) as unknown as $ConstNamedNode<IriT>,
+        );
     }
-
-    return convertToItem(value, options).map(Maybe.of);
-  };
-}
-
-function $convertToScalarSet<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
-): $FromJsFunction<
-  ItemSourceT | readonly ItemSourceT[] | undefined,
-  readonly ItemTargetT[],
-  DefaultNamespaceT
-> {
-  return (value, options) => {
-    if (typeof value === "undefined") {
-      return Either.of<Error, readonly ItemTargetT[]>(
-        [] as unknown as readonly ItemTargetT[],
-      );
-    }
-    if (Array.isArray(value)) {
-      return Either.sequence(
-        value.map((value) => convertToItem(value, options)),
-      ) as Either<Error, readonly ItemTargetT[]>;
-    }
-    return convertToItem(value as ItemSourceT, options).map((value) => [
-      value,
-    ]) as Either<Error, readonly ItemTargetT[]>;
-  };
+  }
 }
 
 function $ensureRdfResourceType(
@@ -267,7 +216,7 @@ namespace $Float {
   export function fromRdfResourceValues<FloatT extends number>(
     values: Resource.Values,
     options: Parameters<
-      $FromRdfResourceValuesFunction<FloatT, $NumericSchema<FloatT>>
+      $FromRdfResourceValuesFunction<FloatT, $Numeric.Schema<FloatT>>
     >[1],
   ): Either<Error, Resource.Values<FloatT>> {
     return $TermLike
@@ -280,6 +229,11 @@ namespace $Float {
         ),
       );
   }
+}
+
+namespace $Float {
+  export const isFloat: $TypeGuardFunction<number> = (value) =>
+    typeof value === "number";
 }
 
 type $FromJsFunction<
@@ -347,6 +301,11 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
+  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+}
+
+namespace $Identifier {
   export const parse = NTriplesIdentifier.parser(dataFactory);
 }
 
@@ -354,6 +313,41 @@ namespace $Identifier {
   export interface Schema {
     readonly hasValues?: readonly NamedNode[];
     readonly kind: "Identifier";
+  }
+}
+
+namespace $Identifier {
+  export type Thunk = () => $Identifier;
+
+  export namespace Thunk {
+    export function fromJs<
+      DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+    >(
+      identifier:
+        | Thunk
+        | $Identifier
+        | (keyof DefaultNamespaceT & string)
+        | undefined,
+      { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
+    ): Either<Error, Thunk> {
+      switch (typeof identifier) {
+        case "function":
+          return Either.of(identifier);
+        case "object": {
+          const captureIdentifier = identifier;
+          return Either.of(() => captureIdentifier);
+        }
+        case "string":
+          return expandIri(identifier, {
+            dataFactory: dataFactory,
+            defaultNamespace,
+          }).map((iri) => () => iri);
+        case "undefined": {
+          const captureIdentifier = dataFactory.blankNode();
+          return Either.of(() => captureIdentifier);
+        }
+      }
+    }
   }
 }
 
@@ -369,29 +363,6 @@ function $identityValidationFunction<T>(
   value: T,
 ): Either<Error, T> {
   return Either.of(value);
-}
-
-function $iriFromRdfResourceValues<IriT extends string = string>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<NamedNode<IriT>, $IriSchema<IriT>>
-  >[1],
-): Either<Error, Resource.Values<NamedNode<IriT>>> {
-  return $TermLike
-    .fromRdfResourceValues(values, options)
-    .chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toIri(options.schema.in)
-          : (value.toIri() as Either<Error, NamedNode<IriT>>),
-      ),
-    );
-}
-
-interface $IriSchema<IriT extends string = string> {
-  readonly hasValues?: readonly NamedNode[];
-  readonly in?: readonly NamedNode<IriT>[];
-  readonly kind: "Iri";
 }
 
 namespace $List {
@@ -421,7 +392,7 @@ namespace $List {
     >,
   ): $FromRdfResourceValuesFunction<
     readonly ItemT[],
-    $CollectionSchema<ItemSchemaT>
+    $Collection.Schema<ItemSchemaT>
   > {
     return (values, options) =>
       values
@@ -473,6 +444,24 @@ namespace $Literal {
 }
 
 namespace $Literal {
+  export const isLiteral: $TypeGuardFunction<Literal> = (
+    value,
+  ): value is Literal =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "Literal" &&
+    "datatype" in value &&
+    $NamedNode.isNamedNode(value["datatype"]) &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "language" in value &&
+    typeof value["language"] === "string" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
+namespace $Literal {
   export interface Schema {
     readonly hasValues?: readonly Literal[];
     readonly in?: readonly Literal[];
@@ -483,27 +472,88 @@ namespace $Literal {
 
 const $literalFactory = new LiteralFactory({ dataFactory: dataFactory });
 
-function $maybeFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<Maybe<ItemT>, $MaybeSchema<ItemSchemaT>> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    }).map((values) =>
-      values.length > 0
-        ? values.map((value) => Maybe.of(value))
-        : Resource.Values.fromValue<Maybe<ItemT>>({
-            focusResource: options.focusResource,
-            propertyPath: options.propertyPath,
-            value: Maybe.empty(),
-          }),
-    );
+namespace $Maybe {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | Maybe<ItemTargetT> | undefined,
+    Maybe<ItemTargetT>,
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      switch (typeof value) {
+        case "object": {
+          if (Maybe.isMaybe(value)) {
+            return Either.of(value as Maybe<ItemTargetT>);
+          }
+          break;
+        }
+        case "undefined":
+          return Either.of(Maybe.empty());
+      }
+
+      return itemFromJs(value, options).map(Maybe.of);
+    };
+  }
 }
 
-interface $MaybeSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "Option";
+namespace $Maybe {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<Maybe<ItemT>, $Maybe.Schema<ItemSchemaT>> {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      }).map((values) =>
+        values.length > 0
+          ? values.map((value) => Maybe.of(value))
+          : Resource.Values.fromValue<Maybe<ItemT>>({
+              focusResource: options.focusResource,
+              propertyPath: options.propertyPath,
+              value: Maybe.empty(),
+            }),
+      );
+  }
+}
+
+namespace $Maybe {
+  export function isMaybeOf<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<Maybe<ItemT>> {
+    return (value): value is Maybe<ItemT> =>
+      Maybe.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
+  }
+}
+
+namespace $Maybe {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "Option";
+  }
+}
+
+namespace $Maybe {
+  export function validate<ItemSchemaT, ItemValueT>(
+    validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
+  ) {
+    return (
+      schema: $Maybe.Schema<ItemSchemaT>,
+      valueMaybe: Maybe<ItemValueT>,
+    ): Either<Error, Maybe<ItemValueT>> =>
+      valueMaybe
+        .map((value) =>
+          validateItem(schema.itemType, value).map(() => valueMaybe),
+        )
+        .orDefault(Either.of(valueMaybe));
+  }
 }
 
 function $monkeyPatchObject<T extends object>(
@@ -535,16 +585,84 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-interface $NumericSchema<T> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly T[];
-  readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+namespace $NamedNode {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    value: NamedNode | (keyof DefaultNamespaceT & string),
+    { defaultNamespace }: { defaultNamespace: DefaultNamespaceT | undefined },
+  ): Either<Error, NamedNode> {
+    switch (typeof value) {
+      case "object":
+        return Either.of(value);
+      case "string":
+        return expandIri(value, { dataFactory: dataFactory, defaultNamespace });
+    }
+  }
 }
 
-export type $ObjectTypeGuardFunction<ObjectT extends $Object> = (
-  object: $Object,
-) => object is ObjectT;
+namespace $NamedNode {
+  export function fromRdfResourceValues<IriT extends string = string>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<NamedNode<IriT>, $NamedNode.Schema<IriT>>
+    >[1],
+  ): Either<Error, Resource.Values<NamedNode<IriT>>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toIri(options.schema.in)
+            : (value.toIri() as Either<Error, NamedNode<IriT>>),
+        ),
+      );
+  }
+}
+
+namespace $NamedNode {
+  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+    value,
+  ): value is NamedNode =>
+    typeof value === "object" &&
+    value !== null &&
+    "termType" in value &&
+    value["termType"] === "NamedNode" &&
+    "equals" in value &&
+    typeof value["equals"] === "function" &&
+    "value" in value &&
+    typeof value["value"] === "string";
+}
+
+namespace $NamedNode {
+  export interface Schema<IriT extends string = string> {
+    readonly hasValues?: readonly NamedNode[];
+    readonly in?: readonly NamedNode<IriT>[];
+    readonly kind: "Iri";
+  }
+}
+
+namespace $Numeric {
+  export interface Schema<T> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly T[];
+    readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
+  }
+}
+
+type $Primitive = bigint | boolean | number | string;
+
+export type $PrimitiveLiteral<
+  T extends W,
+  W extends $Primitive = $Primitive,
+> = true extends
+  | (bigint extends W ? ([bigint] extends [T] ? true : false) : false)
+  | (boolean extends W ? ([boolean] extends [T] ? true : false) : false)
+  | (number extends W ? ([number] extends [T] ? true : false) : false)
+  | (string extends W ? ([string] extends [T] ? true : false) : false)
+  ? never
+  : T;
 
 export type $PropertyPath = RdfxResourcePropertyPath;
 
@@ -567,6 +685,38 @@ export namespace $PropertyPath {
   export type Schema = typeof schema;
 
   export const $toString = RdfxResourcePropertyPath.toString;
+
+  export const is$PropertyPath: $TypeGuardFunction<$PropertyPath> = (
+    value,
+  ): value is $PropertyPath => {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("termType" in value) ||
+      typeof value["termType"] !== "string"
+    ) {
+      return false;
+    }
+
+    switch (value["termType"]) {
+      case "AlternativePath":
+      case "SequencePath":
+        return (
+          "members" in value &&
+          Array.isArray(value["members"]) &&
+          (value["members"] as readonly unknown[]).every(is$PropertyPath)
+        );
+      case "InversePath":
+      case "OneOrMorePath":
+      case "ZeroOrMorePath":
+      case "ZeroOrOnePath":
+        return "path" in value && is$PropertyPath(value["path"]);
+      case "NamedNode":
+        return "value" in value && typeof value["value"] === "string";
+      default:
+        return false;
+    }
+  };
 }
 
 const $rdf_subject = dataFactory.namedNode(
@@ -618,11 +768,41 @@ function $sequenceRecord<T extends Record<string, unknown>>(
   return Right(result as T);
 }
 
+namespace $Set {
+  export function fromJsScalar<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | readonly ItemSourceT[] | undefined,
+    readonly ItemTargetT[],
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      if (typeof value === "undefined") {
+        return Either.of<Error, readonly ItemTargetT[]>(
+          [] as unknown as readonly ItemTargetT[],
+        );
+      }
+      if (Array.isArray(value)) {
+        return Either.sequence(
+          value.map((value) => itemFromJs(value, options)),
+        ) as Either<Error, readonly ItemTargetT[]>;
+      }
+      return itemFromJs(value as ItemSourceT, options).map((value) => [
+        value,
+      ]) as Either<Error, readonly ItemTargetT[]>;
+    };
+  }
+}
+
 function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
   itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
 ): $FromRdfResourceValuesFunction<
   readonly ItemT[],
-  $CollectionSchema<ItemSchemaT>
+  $Collection.Schema<ItemSchemaT>
 > {
   return (values, options) =>
     itemFromRdfResourceValues(values, {
@@ -670,29 +850,38 @@ export interface $ShaclPropertySchema<TypeSchemaT> {
   readonly type: TypeSchemaT;
 }
 
-function $stringFromRdfResourceValues<StringT extends string>(
-  values: Resource.Values,
-  options: Parameters<
-    $FromRdfResourceValuesFunction<StringT, $StringSchema<StringT>>
-  >[1],
-): Either<Error, Resource.Values<StringT>> {
-  return $TermLike
-    .fromRdfResourceValues(values, options)
-    .chain((values) =>
-      values.chainMap((value) =>
-        options.schema.in
-          ? value.toString(options.schema.in)
-          : (value.toString() as Either<Error, StringT>),
-      ),
-    );
+namespace $String {
+  export function fromRdfResourceValues<StringT extends string>(
+    values: Resource.Values,
+    options: Parameters<
+      $FromRdfResourceValuesFunction<StringT, $String.Schema<StringT>>
+    >[1],
+  ): Either<Error, Resource.Values<StringT>> {
+    return $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) =>
+          options.schema.in
+            ? value.toString(options.schema.in)
+            : (value.toString() as Either<Error, StringT>),
+        ),
+      );
+  }
 }
 
-interface $StringSchema<StringT extends string> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly StringT[];
-  readonly languageIn?: readonly string[];
-  readonly kind: "String";
+namespace $String {
+  export const isString: $TypeGuardFunction<string> = (value) =>
+    typeof value === "string";
+}
+
+namespace $String {
+  export interface Schema<StringT extends string> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly StringT[];
+    readonly languageIn?: readonly string[];
+    readonly kind: "String";
+  }
 }
 
 type $Term = BlankNode | Literal | NamedNode;
@@ -739,6 +928,13 @@ namespace $Term {
       ),
     );
   }
+}
+
+namespace $Term {
+  export const isTerm: $TypeGuardFunction<$Term> = (value) =>
+    $BlankNode.isBlankNode(value) ||
+    $Literal.isLiteral(value) ||
+    $NamedNode.isNamedNode(value);
 }
 
 namespace $Term {
@@ -834,19 +1030,7 @@ export type $ToStringFunction<T> = (value: T) => string;
 
 export type $ToStringRecordFunction<T> = (value: T) => Record<string, string>;
 
-function $validateMaybe<ItemSchemaT, ItemValueT>(
-  validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
-) {
-  return (
-    schema: $MaybeSchema<ItemSchemaT>,
-    valueMaybe: Maybe<ItemValueT>,
-  ): Either<Error, Maybe<ItemValueT>> =>
-    valueMaybe
-      .map((value) =>
-        validateItem(schema.itemType, value).map(() => valueMaybe),
-      )
-      .orDefault(Either.of(valueMaybe));
-}
+type $TypeGuardFunction<T> = (value: unknown) => value is T;
 
 type $ValidationFunction<SchemaT, ValueT> = (
   schema: SchemaT,
@@ -932,7 +1116,7 @@ export namespace ValidationResult {
         : Right(true as const),
       details: $shaclPropertyFromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
-        $CollectionSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
+        $Collection.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -957,70 +1141,75 @@ export namespace ValidationResult {
       }),
       message: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.message,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       path: $shaclPropertyFromRdf<
         Maybe<$PropertyPath>,
-        $MaybeSchema<$PropertyPath.Schema>
+        $Maybe.Schema<$PropertyPath.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.path,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $PropertyPath,
           $PropertyPath.Schema
         >($PropertyPath.fromRdfResourceValues),
       }),
-      severity: $shaclPropertyFromRdf<Severity, $IriSchema<Severity["value"]>>({
+      severity: $shaclPropertyFromRdf<
+        Severity,
+        $NamedNode.Schema<Severity["value"]>
+      >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.severity,
-        typeFromRdfResourceValues: $iriFromRdfResourceValues<Severity["value"]>,
+        typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<
+          Severity["value"]
+        >,
       }),
       sourceConstraintComponent: $shaclPropertyFromRdf<
         NamedNode,
-        $IriSchema<string>
+        $NamedNode.Schema<string>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           ValidationResult.schema.properties.sourceConstraintComponent,
-        typeFromRdfResourceValues: $iriFromRdfResourceValues<string>,
+        typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
       }),
       sourceShape: $shaclPropertyFromRdf<
         Maybe<$Identifier>,
-        $MaybeSchema<$Identifier.Schema>
+        $Maybe.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.sourceShape,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
       value: $shaclPropertyFromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
-        $MaybeSchema<$Term.Schema<BlankNode | NamedNode | Literal>>
+        $Maybe.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.value,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
@@ -1038,63 +1227,70 @@ export namespace ValidationResult {
     parameters: ValidationResult.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, ValidationResult.Discriminated> = (parameters) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("ValidationResult" as const),
-      details: $convertToScalarSet($identityFromJsFunction)(
-        parameters.details,
-        {
+      details: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.details, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          ValidationResult.schema.properties.details.type,
-          value,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            ValidationResult.schema.properties.details.type,
+            value,
+          ),
         ),
-      ),
       focusNode: Either.of(parameters.focusNode),
-      message: $convertToMaybe($identityFromJsFunction)(parameters.message, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          ValidationResult.schema.properties.message.type,
-          value,
+      message: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.message, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            ValidationResult.schema.properties.message.type,
+            value,
+          ),
         ),
-      ),
-      path: $convertToMaybe($identityFromJsFunction)(parameters.path, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          ValidationResult.schema.properties.path.type,
-          value,
+      path: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.path, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            ValidationResult.schema.properties.path.type,
+            value,
+          ),
         ),
-      ),
-      severity: $convertToIriLiteral<Severity["value"]>(parameters.severity, {
+      severity: $ConstNamedNode.fromJs<Severity["value"]>(parameters.severity, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      sourceConstraintComponent: $convertToIri(
+      sourceConstraintComponent: $NamedNode.fromJs(
         parameters.sourceConstraintComponent,
         {
           defaultNamespace: parameters.$defaultNamespace,
         },
       ),
-      sourceShape: $convertToMaybe($Identifier.fromJs)(parameters.sourceShape, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          ValidationResult.schema.properties.sourceShape.type,
-          value,
+      sourceShape: $Maybe
+        .fromJs($Identifier.fromJs)(parameters.sourceShape, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            ValidationResult.schema.properties.sourceShape.type,
+            value,
+          ),
         ),
-      ),
-      value: $convertToMaybe($identityFromJsFunction)(parameters.value, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          ValidationResult.schema.properties.value.type,
-          value,
+      value: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.value, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            ValidationResult.schema.properties.value.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: ValidationResult.$toString }),
     );
@@ -1139,6 +1335,15 @@ export namespace ValidationResult {
     readonly $type: "ValidationResult";
   };
 
+  export namespace Discriminated {
+    export const isValidationResultDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      ValidationResult.isValidationResult(value) &&
+      "$type" in value &&
+      value["$type"] === "ValidationResult";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<ValidationResult.Discriminated> =
     $wrap_FromRdfResourceFunction(ValidationResult._fromRdfResource);
 
@@ -1159,10 +1364,30 @@ export namespace ValidationResult {
     export const parse = $Identifier.parse;
   }
 
-  export const isValidationResult: $ObjectTypeGuardFunction<
-    ValidationResult.Discriminated
-  > = (object): object is ValidationResult.Discriminated =>
-    object.$type === "ValidationResult";
+  export const isValidationResult: $TypeGuardFunction<ValidationResult> = (
+    value: unknown,
+  ): value is ValidationResult =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "details" in value &&
+    $Array.isArrayOf($Term.isTerm)(value["details"]) &&
+    "focusNode" in value &&
+    $Term.isTerm(value["focusNode"]) &&
+    "message" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["message"]) &&
+    "path" in value &&
+    $Maybe.isMaybeOf($PropertyPath.is$PropertyPath)(value["path"]) &&
+    "severity" in value &&
+    $NamedNode.isNamedNode(value["severity"]) &&
+    "sourceConstraintComponent" in value &&
+    $NamedNode.isNamedNode(value["sourceConstraintComponent"]) &&
+    "sourceShape" in value &&
+    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["sourceShape"]) &&
+    "value" in value &&
+    $Maybe.isMaybeOf($Term.isTerm)(value["value"]);
 
   export const schema = {
     kind: "Object",
@@ -1306,7 +1531,7 @@ export namespace ValidationReport {
       }),
       results: $shaclPropertyFromRdf<
         readonly ValidationResult[],
-        $CollectionSchema<ValidationResult.Schema>
+        $Collection.Schema<ValidationResult.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -1319,14 +1544,14 @@ export namespace ValidationReport {
       }),
       shapesGraphWellFormed: $shaclPropertyFromRdf<
         Maybe<boolean>,
-        $MaybeSchema<$Boolean.Schema<boolean>>
+        $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           ValidationReport.schema.properties.shapesGraphWellFormed,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
@@ -1344,33 +1569,31 @@ export namespace ValidationReport {
     parameters: ValidationReport.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, ValidationReport.Discriminated> = (parameters) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("ValidationReport" as const),
       conforms: Either.of(parameters.conforms),
-      results: $convertToScalarSet($identityFromJsFunction)(
-        parameters.results,
-        {
+      results: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.results, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          ValidationReport.schema.properties.results.type,
-          value,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            ValidationReport.schema.properties.results.type,
+            value,
+          ),
         ),
-      ),
-      shapesGraphWellFormed: $convertToMaybe($identityFromJsFunction)(
-        parameters.shapesGraphWellFormed,
-        {
+      shapesGraphWellFormed: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.shapesGraphWellFormed, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          ValidationReport.schema.properties.shapesGraphWellFormed.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            ValidationReport.schema.properties.shapesGraphWellFormed.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: ValidationReport.$toString }),
     );
@@ -1400,6 +1623,15 @@ export namespace ValidationReport {
     readonly $type: "ValidationReport";
   };
 
+  export namespace Discriminated {
+    export const isValidationReportDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      ValidationReport.isValidationReport(value) &&
+      "$type" in value &&
+      value["$type"] === "ValidationReport";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<ValidationReport.Discriminated> =
     $wrap_FromRdfResourceFunction(ValidationReport._fromRdfResource);
 
@@ -1420,10 +1652,20 @@ export namespace ValidationReport {
     export const parse = $Identifier.parse;
   }
 
-  export const isValidationReport: $ObjectTypeGuardFunction<
-    ValidationReport.Discriminated
-  > = (object): object is ValidationReport.Discriminated =>
-    object.$type === "ValidationReport";
+  export const isValidationReport: $TypeGuardFunction<ValidationReport> = (
+    value: unknown,
+  ): value is ValidationReport =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "conforms" in value &&
+    $Boolean.isBoolean(value["conforms"]) &&
+    "results" in value &&
+    $Array.isArrayOf(ValidationResult.isValidationResult)(value["results"]) &&
+    "shapesGraphWellFormed" in value &&
+    $Maybe.isMaybeOf($Boolean.isBoolean)(value["shapesGraphWellFormed"]);
 
   export const schema = {
     kind: "Object",
@@ -1533,35 +1775,35 @@ export namespace PropertyShapeSpecificProperties {
         .chain((values) => values.head()),
       defaultValue: $shaclPropertyFromRdf<
         Maybe<NamedNode | Literal>,
-        $MaybeSchema<$Term.Schema<NamedNode | Literal>>
+        $Maybe.Schema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.defaultValue,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           NamedNode | Literal,
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
       description: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.description,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       disjoint: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -1570,12 +1812,12 @@ export namespace PropertyShapeSpecificProperties {
           PropertyShapeSpecificProperties.schema.properties.disjoint,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       equals: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -1584,12 +1826,12 @@ export namespace PropertyShapeSpecificProperties {
           PropertyShapeSpecificProperties.schema.properties.equals,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       groups: $shaclPropertyFromRdf<
         readonly $Identifier[],
-        $CollectionSchema<$Identifier.Schema>
+        $Collection.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -1603,7 +1845,7 @@ export namespace PropertyShapeSpecificProperties {
       }),
       lessThan: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -1612,12 +1854,12 @@ export namespace PropertyShapeSpecificProperties {
           PropertyShapeSpecificProperties.schema.properties.lessThan,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       lessThanOrEquals: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -1626,61 +1868,61 @@ export namespace PropertyShapeSpecificProperties {
           PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       maxCount: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.maxCount,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       minCount: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.minCount,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       name: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyShapeSpecificProperties.schema.properties.name,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       order: $shaclPropertyFromRdf<
         Maybe<number>,
-        $MaybeSchema<$NumericSchema<number>>
+        $Maybe.Schema<$Numeric.Schema<number>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyShapeSpecificProperties.schema.properties.order,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           number,
-          $NumericSchema<number>
+          $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
       path: $shaclPropertyFromRdf<$PropertyPath, $PropertyPath.Schema>({
@@ -1692,49 +1934,49 @@ export namespace PropertyShapeSpecificProperties {
       }),
       qualifiedMaxCount: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.qualifiedMaxCount,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       qualifiedMinCount: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.qualifiedMinCount,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       qualifiedValueShape: $shaclPropertyFromRdf<
         Maybe<$Identifier>,
-        $MaybeSchema<$Identifier.Schema>
+        $Maybe.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.qualifiedValueShape,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
       qualifiedValueShapesDisjoint: $shaclPropertyFromRdf<
         Maybe<boolean>,
-        $MaybeSchema<$Boolean.Schema<boolean>>
+        $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
         ...options,
         focusResource: resource,
@@ -1742,21 +1984,21 @@ export namespace PropertyShapeSpecificProperties {
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties
             .qualifiedValueShapesDisjoint,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
       uniqueLang: $shaclPropertyFromRdf<
         Maybe<boolean>,
-        $MaybeSchema<$Boolean.Schema<boolean>>
+        $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.uniqueLang,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
@@ -1782,168 +2024,179 @@ export namespace PropertyShapeSpecificProperties {
     parameters,
   ) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("PropertyShapeSpecificProperties" as const),
-      defaultValue: $convertToMaybe($identityFromJsFunction)(
-        parameters.defaultValue,
-        {
+      defaultValue: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.defaultValue, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.defaultValue.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.defaultValue.type,
+            value,
+          ),
         ),
-      ),
-      description: $convertToMaybe($identityFromJsFunction)(
-        parameters.description,
-        {
+      description: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.description, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.description.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.description.type,
+            value,
+          ),
         ),
-      ),
-      disjoint: $convertToScalarSet($convertToIri)(parameters.disjoint, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.disjoint.type,
-          value,
-        ),
-      ),
-      equals: $convertToScalarSet($convertToIri)(parameters.equals, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.equals.type,
-          value,
-        ),
-      ),
-      groups: $convertToScalarSet($Identifier.fromJs)(parameters.groups, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.groups.type,
-          value,
-        ),
-      ),
-      lessThan: $convertToScalarSet($convertToIri)(parameters.lessThan, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.lessThan.type,
-          value,
-        ),
-      ),
-      lessThanOrEquals: $convertToScalarSet($convertToIri)(
-        parameters.lessThanOrEquals,
-        {
+      disjoint: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.disjoint, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals
-            .type,
-          value,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.disjoint.type,
+            value,
+          ),
         ),
-      ),
-      maxCount: $convertToMaybe($BigInt.fromJs)(parameters.maxCount, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.maxCount.type,
-          value,
+      equals: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.equals, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.equals.type,
+            value,
+          ),
         ),
-      ),
-      minCount: $convertToMaybe($BigInt.fromJs)(parameters.minCount, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.minCount.type,
-          value,
+      groups: $Set
+        .fromJsScalar($Identifier.fromJs)(parameters.groups, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.groups.type,
+            value,
+          ),
         ),
-      ),
-      name: $convertToMaybe($identityFromJsFunction)(parameters.name, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.name.type,
-          value,
+      lessThan: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.lessThan, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.lessThan.type,
+            value,
+          ),
         ),
-      ),
-      order: $convertToMaybe($identityFromJsFunction)(parameters.order, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.order.type,
-          value,
+      lessThanOrEquals: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.lessThanOrEquals, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals
+              .type,
+            value,
+          ),
         ),
-      ),
+      maxCount: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.maxCount, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.maxCount.type,
+            value,
+          ),
+        ),
+      minCount: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.minCount, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.minCount.type,
+            value,
+          ),
+        ),
+      name: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.name, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.name.type,
+            value,
+          ),
+        ),
+      order: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.order, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.order.type,
+            value,
+          ),
+        ),
       path: Either.of(parameters.path),
-      qualifiedMaxCount: $convertToMaybe($BigInt.fromJs)(
-        parameters.qualifiedMaxCount,
-        {
+      qualifiedMaxCount: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.qualifiedMaxCount, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.qualifiedMaxCount
-            .type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.qualifiedMaxCount
+              .type,
+            value,
+          ),
         ),
-      ),
-      qualifiedMinCount: $convertToMaybe($BigInt.fromJs)(
-        parameters.qualifiedMinCount,
-        {
+      qualifiedMinCount: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.qualifiedMinCount, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.qualifiedMinCount
-            .type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.qualifiedMinCount
+              .type,
+            value,
+          ),
         ),
-      ),
-      qualifiedValueShape: $convertToMaybe($Identifier.fromJs)(
-        parameters.qualifiedValueShape,
-        {
+      qualifiedValueShape: $Maybe
+        .fromJs($Identifier.fromJs)(parameters.qualifiedValueShape, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.qualifiedValueShape
-            .type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties
+              .qualifiedValueShape.type,
+            value,
+          ),
         ),
-      ),
-      qualifiedValueShapesDisjoint: $convertToMaybe($identityFromJsFunction)(
-        parameters.qualifiedValueShapesDisjoint,
-        {
+      qualifiedValueShapesDisjoint: $Maybe
+        .fromJs($identityFromJsFunction)(
+          parameters.qualifiedValueShapesDisjoint,
+          {
+            defaultNamespace: parameters.$defaultNamespace,
+          },
+        )
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties
+              .qualifiedValueShapesDisjoint.type,
+            value,
+          ),
+        ),
+      uniqueLang: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.uniqueLang, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties
-            .qualifiedValueShapesDisjoint.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.uniqueLang.type,
+            value,
+          ),
         ),
-      ),
-      uniqueLang: $convertToMaybe($identityFromJsFunction)(
-        parameters.uniqueLang,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PropertyShapeSpecificProperties.schema.properties.uniqueLang.type,
-          value,
-        ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, {
         $toString: PropertyShapeSpecificProperties.$toString,
@@ -2014,6 +2267,17 @@ export namespace PropertyShapeSpecificProperties {
     readonly $type: "PropertyShapeSpecificProperties";
   };
 
+  export namespace Discriminated {
+    export const isPropertyShapeSpecificPropertiesDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      PropertyShapeSpecificProperties.isPropertyShapeSpecificProperties(
+        value,
+      ) &&
+      "$type" in value &&
+      value["$type"] === "PropertyShapeSpecificProperties";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<PropertyShapeSpecificProperties.Discriminated> =
     $wrap_FromRdfResourceFunction(
       PropertyShapeSpecificProperties._fromRdfResource,
@@ -2036,10 +2300,56 @@ export namespace PropertyShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyShapeSpecificProperties: $ObjectTypeGuardFunction<
-    PropertyShapeSpecificProperties.Discriminated
-  > = (object): object is PropertyShapeSpecificProperties.Discriminated =>
-    object.$type === "PropertyShapeSpecificProperties";
+  export const isPropertyShapeSpecificProperties: $TypeGuardFunction<
+    PropertyShapeSpecificProperties
+  > = (value: unknown): value is PropertyShapeSpecificProperties =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "defaultValue" in value &&
+    $Maybe.isMaybeOf(
+      ((value) =>
+        $NamedNode.isNamedNode(value) ||
+        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+        NamedNode | Literal
+      >,
+    )(value["defaultValue"]) &&
+    "description" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["description"]) &&
+    "disjoint" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["disjoint"]) &&
+    "equals" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["equals"]) &&
+    "groups" in value &&
+    $Array.isArrayOf($Identifier.isIdentifier)(value["groups"]) &&
+    "lessThan" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["lessThan"]) &&
+    "lessThanOrEquals" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["lessThanOrEquals"]) &&
+    "maxCount" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["maxCount"]) &&
+    "minCount" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["minCount"]) &&
+    "name" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["name"]) &&
+    "order" in value &&
+    $Maybe.isMaybeOf($Float.isFloat)(value["order"]) &&
+    "path" in value &&
+    $PropertyPath.is$PropertyPath(value["path"]) &&
+    "qualifiedMaxCount" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["qualifiedMaxCount"]) &&
+    "qualifiedMinCount" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["qualifiedMinCount"]) &&
+    "qualifiedValueShape" in value &&
+    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["qualifiedValueShape"]) &&
+    "qualifiedValueShapesDisjoint" in value &&
+    $Maybe.isMaybeOf($Boolean.isBoolean)(
+      value["qualifiedValueShapesDisjoint"],
+    ) &&
+    "uniqueLang" in value &&
+    $Maybe.isMaybeOf($Boolean.isBoolean)(value["uniqueLang"]);
 
   export const schema = {
     kind: "Object",
@@ -2286,15 +2596,15 @@ export namespace BaseShape {
         .chain((values) => values.head()),
       and: $shaclPropertyFromRdf<
         Maybe<readonly $Identifier[]>,
-        $MaybeSchema<$CollectionSchema<$Identifier.Schema>>
+        $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.and,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly $Identifier[],
-          $CollectionSchema<$Identifier.Schema>
+          $Collection.Schema<$Identifier.Schema>
         >(
           $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
@@ -2303,7 +2613,7 @@ export namespace BaseShape {
       }),
       classes: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -2311,64 +2621,64 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.classes,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       comment: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       datatype: $shaclPropertyFromRdf<
         Maybe<NamedNode>,
-        $MaybeSchema<$IriSchema<string>>
+        $Maybe.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.datatype,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       deactivated: $shaclPropertyFromRdf<
         Maybe<boolean>,
-        $MaybeSchema<$Boolean.Schema<boolean>>
+        $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.deactivated,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
       flags: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.flags,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       hasValues: $shaclPropertyFromRdf<
         readonly (NamedNode | Literal)[],
-        $CollectionSchema<$Term.Schema<NamedNode | Literal>>
+        $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -2381,15 +2691,15 @@ export namespace BaseShape {
       }),
       in_: $shaclPropertyFromRdf<
         Maybe<readonly (NamedNode | Literal)[]>,
-        $MaybeSchema<$CollectionSchema<$Term.Schema<NamedNode | Literal>>>
+        $Maybe.Schema<$Collection.Schema<$Term.Schema<NamedNode | Literal>>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.in_,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly (NamedNode | Literal)[],
-          $CollectionSchema<$Term.Schema<NamedNode | Literal>>
+          $Collection.Schema<$Term.Schema<NamedNode | Literal>>
         >(
           $List.fromRdfResourceValues<
             NamedNode | Literal,
@@ -2399,147 +2709,147 @@ export namespace BaseShape {
       }),
       isDefinedBy: $shaclPropertyFromRdf<
         Maybe<$Identifier>,
-        $MaybeSchema<$Identifier.Schema>
+        $Maybe.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.isDefinedBy,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
       label: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       languageIn: $shaclPropertyFromRdf<
         Maybe<readonly string[]>,
-        $MaybeSchema<$CollectionSchema<$StringSchema<string>>>
+        $Maybe.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.languageIn,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly string[],
-          $CollectionSchema<$StringSchema<string>>
+          $Collection.Schema<$String.Schema<string>>
         >(
-          $List.fromRdfResourceValues<string, $StringSchema<string>>(
-            $stringFromRdfResourceValues<string>,
+          $List.fromRdfResourceValues<string, $String.Schema<string>>(
+            $String.fromRdfResourceValues<string>,
           ),
         ),
       }),
       maxExclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$Literal.Schema>
+        $Maybe.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.maxExclusive,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
       maxInclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$Literal.Schema>
+        $Maybe.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.maxInclusive,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
       maxLength: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.maxLength,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       message: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.message,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       minExclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$Literal.Schema>
+        $Maybe.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.minExclusive,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
       minInclusive: $shaclPropertyFromRdf<
         Maybe<Literal>,
-        $MaybeSchema<$Literal.Schema>
+        $Maybe.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.minInclusive,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
       minLength: $shaclPropertyFromRdf<
         Maybe<bigint>,
-        $MaybeSchema<$NumericSchema<bigint>>
+        $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.minLength,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
-          $NumericSchema<bigint>
+          $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       node: $shaclPropertyFromRdf<
         Maybe<$Identifier>,
-        $MaybeSchema<$Identifier.Schema>
+        $Maybe.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.node,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
@@ -2555,8 +2865,8 @@ export namespace BaseShape {
             | "http://www.w3.org/ns/shacl#Literal"
           >
         >,
-        $MaybeSchema<
-          $IriSchema<
+        $Maybe.Schema<
+          $NamedNode.Schema<
             | "http://www.w3.org/ns/shacl#BlankNode"
             | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
             | "http://www.w3.org/ns/shacl#BlankNodeOrLiteral"
@@ -2570,7 +2880,7 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.nodeKind,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           NamedNode<
             | "http://www.w3.org/ns/shacl#BlankNode"
             | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
@@ -2579,7 +2889,7 @@ export namespace BaseShape {
             | "http://www.w3.org/ns/shacl#IRIOrLiteral"
             | "http://www.w3.org/ns/shacl#Literal"
           >,
-          $IriSchema<
+          $NamedNode.Schema<
             | "http://www.w3.org/ns/shacl#BlankNode"
             | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
             | "http://www.w3.org/ns/shacl#BlankNodeOrLiteral"
@@ -2588,7 +2898,7 @@ export namespace BaseShape {
             | "http://www.w3.org/ns/shacl#Literal"
           >
         >(
-          $iriFromRdfResourceValues<
+          $NamedNode.fromRdfResourceValues<
             | "http://www.w3.org/ns/shacl#BlankNode"
             | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
             | "http://www.w3.org/ns/shacl#BlankNodeOrLiteral"
@@ -2600,7 +2910,7 @@ export namespace BaseShape {
       }),
       not: $shaclPropertyFromRdf<
         readonly $Identifier[],
-        $CollectionSchema<$Identifier.Schema>
+        $Collection.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -2613,15 +2923,15 @@ export namespace BaseShape {
       }),
       or: $shaclPropertyFromRdf<
         Maybe<readonly $Identifier[]>,
-        $MaybeSchema<$CollectionSchema<$Identifier.Schema>>
+        $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.or,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly $Identifier[],
-          $CollectionSchema<$Identifier.Schema>
+          $Collection.Schema<$Identifier.Schema>
         >(
           $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
@@ -2630,33 +2940,33 @@ export namespace BaseShape {
       }),
       pattern: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.pattern,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       severity: $shaclPropertyFromRdf<
         Maybe<Severity>,
-        $MaybeSchema<$IriSchema<Severity["value"]>>
+        $Maybe.Schema<$NamedNode.Schema<Severity["value"]>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.severity,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           Severity,
-          $IriSchema<Severity["value"]>
-        >($iriFromRdfResourceValues<Severity["value"]>),
+          $NamedNode.Schema<Severity["value"]>
+        >($NamedNode.fromRdfResourceValues<Severity["value"]>),
       }),
       targetClasses: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -2664,12 +2974,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.targetClasses,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       targetNodes: $shaclPropertyFromRdf<
         readonly (NamedNode | Literal)[],
-        $CollectionSchema<$Term.Schema<NamedNode | Literal>>
+        $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
         ...options,
         focusResource: resource,
@@ -2682,7 +2992,7 @@ export namespace BaseShape {
       }),
       targetObjectsOf: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -2690,12 +3000,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.targetObjectsOf,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       targetSubjectsOf: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -2703,12 +3013,12 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.targetSubjectsOf,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       types: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -2716,20 +3026,20 @@ export namespace BaseShape {
         propertySchema: BaseShape.schema.properties.types,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
       xone: $shaclPropertyFromRdf<
         Maybe<readonly $Identifier[]>,
-        $MaybeSchema<$CollectionSchema<$Identifier.Schema>>
+        $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.xone,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly $Identifier[],
-          $CollectionSchema<$Identifier.Schema>
+          $Collection.Schema<$Identifier.Schema>
         >(
           $List.fromRdfResourceValues<$Identifier, $Identifier.Schema>(
             $Identifier.fromRdfResourceValues,
@@ -2749,286 +3059,322 @@ export namespace BaseShape {
     parameters?: BaseShape.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, BaseShape.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("BaseShape" as const),
-      and: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.and, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          BaseShape.schema.properties.and.type,
-          value,
-        ),
-      ),
-      classes: $convertToScalarSet($convertToIri)(parameters.classes, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.classes.type,
-          value,
-        ),
-      ),
-      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.comment.type,
-          value,
-        ),
-      ),
-      datatype: $convertToMaybe($convertToIri)(parameters.datatype, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.datatype.type,
-          value,
-        ),
-      ),
-      deactivated: $convertToMaybe($identityFromJsFunction)(
-        parameters.deactivated,
-        {
+      and: $Maybe
+        .fromJs($List.fromJs($Identifier.fromJs))(parameters.and, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.deactivated.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            BaseShape.schema.properties.and.type,
+            value,
+          ),
         ),
-      ),
-      flags: $convertToMaybe($identityFromJsFunction)(parameters.flags, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.flags.type,
-          value,
-        ),
-      ),
-      hasValues: $convertToScalarSet($identityFromJsFunction)(
-        parameters.hasValues,
-        {
+      classes: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.classes, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.hasValues.type,
-          value,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.classes.type,
+            value,
+          ),
         ),
-      ),
-      in_: $convertToMaybe($List.fromJs($identityFromJsFunction))(
-        parameters.in_,
-        {
+      comment: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.comment, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          BaseShape.schema.properties.in_.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comment.type,
+            value,
+          ),
         ),
-      ),
-      isDefinedBy: $convertToMaybe($Identifier.fromJs)(parameters.isDefinedBy, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.isDefinedBy.type,
-          value,
-        ),
-      ),
-      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.label.type,
-          value,
-        ),
-      ),
-      languageIn: $convertToMaybe($List.fromJs($identityFromJsFunction))(
-        parameters.languageIn,
-        {
+      datatype: $Maybe
+        .fromJs($NamedNode.fromJs)(parameters.datatype, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          BaseShape.schema.properties.languageIn.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.datatype.type,
+            value,
+          ),
         ),
-      ),
-      maxExclusive: $convertToMaybe($Literal.fromJs)(parameters.maxExclusive, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.maxExclusive.type,
-          value,
-        ),
-      ),
-      maxInclusive: $convertToMaybe($Literal.fromJs)(parameters.maxInclusive, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.maxInclusive.type,
-          value,
-        ),
-      ),
-      maxLength: $convertToMaybe($BigInt.fromJs)(parameters.maxLength, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.maxLength.type,
-          value,
-        ),
-      ),
-      message: $convertToMaybe($identityFromJsFunction)(parameters.message, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.message.type,
-          value,
-        ),
-      ),
-      minExclusive: $convertToMaybe($Literal.fromJs)(parameters.minExclusive, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.minExclusive.type,
-          value,
-        ),
-      ),
-      minInclusive: $convertToMaybe($Literal.fromJs)(parameters.minInclusive, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.minInclusive.type,
-          value,
-        ),
-      ),
-      minLength: $convertToMaybe($BigInt.fromJs)(parameters.minLength, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.minLength.type,
-          value,
-        ),
-      ),
-      node: $convertToMaybe($Identifier.fromJs)(parameters.node, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.node.type,
-          value,
-        ),
-      ),
-      nodeKind: $convertToMaybe(
-        $convertToIriLiteral<
-          | "http://www.w3.org/ns/shacl#BlankNode"
-          | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
-          | "http://www.w3.org/ns/shacl#BlankNodeOrLiteral"
-          | "http://www.w3.org/ns/shacl#IRI"
-          | "http://www.w3.org/ns/shacl#IRIOrLiteral"
-          | "http://www.w3.org/ns/shacl#Literal"
-        >,
-      )(parameters.nodeKind, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.nodeKind.type,
-          value,
-        ),
-      ),
-      not: $convertToScalarSet($Identifier.fromJs)(parameters.not, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.not.type,
-          value,
-        ),
-      ),
-      or: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.or, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          BaseShape.schema.properties.or.type,
-          value,
-        ),
-      ),
-      pattern: $convertToMaybe($identityFromJsFunction)(parameters.pattern, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.pattern.type,
-          value,
-        ),
-      ),
-      severity: $convertToMaybe($convertToIriLiteral<Severity["value"]>)(
-        parameters.severity,
-        {
+      deactivated: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.deactivated, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.severity.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.deactivated.type,
+            value,
+          ),
         ),
-      ),
-      targetClasses: $convertToScalarSet($convertToIri)(
-        parameters.targetClasses,
-        {
+      flags: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.flags, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.targetClasses.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.flags.type,
+            value,
+          ),
         ),
-      ),
-      targetNodes: $convertToScalarSet($identityFromJsFunction)(
-        parameters.targetNodes,
-        {
+      hasValues: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.hasValues, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.targetNodes.type,
-          value,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.hasValues.type,
+            value,
+          ),
         ),
-      ),
-      targetObjectsOf: $convertToScalarSet($convertToIri)(
-        parameters.targetObjectsOf,
-        {
+      in_: $Maybe
+        .fromJs($List.fromJs($identityFromJsFunction))(parameters.in_, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.targetObjectsOf.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            BaseShape.schema.properties.in_.type,
+            value,
+          ),
         ),
-      ),
-      targetSubjectsOf: $convertToScalarSet($convertToIri)(
-        parameters.targetSubjectsOf,
-        {
+      isDefinedBy: $Maybe
+        .fromJs($Identifier.fromJs)(parameters.isDefinedBy, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.targetSubjectsOf.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.isDefinedBy.type,
+            value,
+          ),
         ),
-      ),
-      types: $convertToScalarSet($convertToIri)(parameters.types, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          BaseShape.schema.properties.types.type,
-          value,
+      label: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.label, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.label.type,
+            value,
+          ),
         ),
-      ),
-      xone: $convertToMaybe($List.fromJs($Identifier.fromJs))(parameters.xone, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          BaseShape.schema.properties.xone.type,
-          value,
+      languageIn: $Maybe
+        .fromJs($List.fromJs($identityFromJsFunction))(parameters.languageIn, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            BaseShape.schema.properties.languageIn.type,
+            value,
+          ),
         ),
-      ),
+      maxExclusive: $Maybe
+        .fromJs($Literal.fromJs)(parameters.maxExclusive, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.maxExclusive.type,
+            value,
+          ),
+        ),
+      maxInclusive: $Maybe
+        .fromJs($Literal.fromJs)(parameters.maxInclusive, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.maxInclusive.type,
+            value,
+          ),
+        ),
+      maxLength: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.maxLength, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.maxLength.type,
+            value,
+          ),
+        ),
+      message: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.message, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.message.type,
+            value,
+          ),
+        ),
+      minExclusive: $Maybe
+        .fromJs($Literal.fromJs)(parameters.minExclusive, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.minExclusive.type,
+            value,
+          ),
+        ),
+      minInclusive: $Maybe
+        .fromJs($Literal.fromJs)(parameters.minInclusive, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.minInclusive.type,
+            value,
+          ),
+        ),
+      minLength: $Maybe
+        .fromJs($BigInt.fromJs)(parameters.minLength, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.minLength.type,
+            value,
+          ),
+        ),
+      node: $Maybe
+        .fromJs($Identifier.fromJs)(parameters.node, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.node.type,
+            value,
+          ),
+        ),
+      nodeKind: $Maybe
+        .fromJs(
+          $ConstNamedNode.fromJs<
+            | "http://www.w3.org/ns/shacl#BlankNode"
+            | "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
+            | "http://www.w3.org/ns/shacl#BlankNodeOrLiteral"
+            | "http://www.w3.org/ns/shacl#IRI"
+            | "http://www.w3.org/ns/shacl#IRIOrLiteral"
+            | "http://www.w3.org/ns/shacl#Literal"
+          >,
+        )(parameters.nodeKind, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.nodeKind.type,
+            value,
+          ),
+        ),
+      not: $Set
+        .fromJsScalar($Identifier.fromJs)(parameters.not, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.not.type,
+            value,
+          ),
+        ),
+      or: $Maybe
+        .fromJs($List.fromJs($Identifier.fromJs))(parameters.or, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            BaseShape.schema.properties.or.type,
+            value,
+          ),
+        ),
+      pattern: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.pattern, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.pattern.type,
+            value,
+          ),
+        ),
+      severity: $Maybe
+        .fromJs($ConstNamedNode.fromJs<Severity["value"]>)(
+          parameters.severity,
+          {
+            defaultNamespace: parameters.$defaultNamespace,
+          },
+        )
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.severity.type,
+            value,
+          ),
+        ),
+      targetClasses: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.targetClasses, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.targetClasses.type,
+            value,
+          ),
+        ),
+      targetNodes: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.targetNodes, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.targetNodes.type,
+            value,
+          ),
+        ),
+      targetObjectsOf: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.targetObjectsOf, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.targetObjectsOf.type,
+            value,
+          ),
+        ),
+      targetSubjectsOf: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.targetSubjectsOf, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.targetSubjectsOf.type,
+            value,
+          ),
+        ),
+      types: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.types, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.types.type,
+            value,
+          ),
+        ),
+      xone: $Maybe
+        .fromJs($List.fromJs($Identifier.fromJs))(parameters.xone, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            BaseShape.schema.properties.xone.type,
+            value,
+          ),
+        ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: BaseShape.$toString }),
     );
@@ -3199,6 +3545,15 @@ export namespace BaseShape {
 
   export type Discriminated = BaseShape & { readonly $type: "BaseShape" };
 
+  export namespace Discriminated {
+    export const isBaseShapeDiscriminated: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      BaseShape.isBaseShape(value) &&
+      "$type" in value &&
+      value["$type"] === "BaseShape";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<BaseShape.Discriminated> =
     $wrap_FromRdfResourceFunction(BaseShape._fromRdfResource);
 
@@ -3217,10 +3572,96 @@ export namespace BaseShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isBaseShape: $ObjectTypeGuardFunction<
-    BaseShape.Discriminated
-  > = (object): object is BaseShape.Discriminated =>
-    object.$type === "BaseShape";
+  export const isBaseShape: $TypeGuardFunction<BaseShape> = (
+    value: unknown,
+  ): value is BaseShape =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "and" in value &&
+    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(
+      value["and"],
+    ) &&
+    "classes" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["classes"]) &&
+    "comment" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    "datatype" in value &&
+    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["datatype"]) &&
+    "deactivated" in value &&
+    $Maybe.isMaybeOf($Boolean.isBoolean)(value["deactivated"]) &&
+    "flags" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["flags"]) &&
+    "hasValues" in value &&
+    $Array.isArrayOf(
+      ((value) =>
+        $NamedNode.isNamedNode(value) ||
+        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+        NamedNode | Literal
+      >,
+    )(value["hasValues"]) &&
+    "in_" in value &&
+    $Maybe.isMaybeOf(
+      $Array.isArrayOf(
+        ((value) =>
+          $NamedNode.isNamedNode(value) ||
+          $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+          NamedNode | Literal
+        >,
+      ),
+    )(value["in_"]) &&
+    "isDefinedBy" in value &&
+    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["isDefinedBy"]) &&
+    "label" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["label"]) &&
+    "languageIn" in value &&
+    $Maybe.isMaybeOf($Array.isArrayOf($String.isString))(value["languageIn"]) &&
+    "maxExclusive" in value &&
+    $Maybe.isMaybeOf($Literal.isLiteral)(value["maxExclusive"]) &&
+    "maxInclusive" in value &&
+    $Maybe.isMaybeOf($Literal.isLiteral)(value["maxInclusive"]) &&
+    "maxLength" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["maxLength"]) &&
+    "message" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["message"]) &&
+    "minExclusive" in value &&
+    $Maybe.isMaybeOf($Literal.isLiteral)(value["minExclusive"]) &&
+    "minInclusive" in value &&
+    $Maybe.isMaybeOf($Literal.isLiteral)(value["minInclusive"]) &&
+    "minLength" in value &&
+    $Maybe.isMaybeOf($BigInt.isBigInt)(value["minLength"]) &&
+    "node" in value &&
+    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["node"]) &&
+    "nodeKind" in value &&
+    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["nodeKind"]) &&
+    "not" in value &&
+    $Array.isArrayOf($Identifier.isIdentifier)(value["not"]) &&
+    "or" in value &&
+    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(value["or"]) &&
+    "pattern" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["pattern"]) &&
+    "severity" in value &&
+    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["severity"]) &&
+    "targetClasses" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetClasses"]) &&
+    "targetNodes" in value &&
+    $Array.isArrayOf(
+      ((value) =>
+        $NamedNode.isNamedNode(value) ||
+        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+        NamedNode | Literal
+      >,
+    )(value["targetNodes"]) &&
+    "targetObjectsOf" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetObjectsOf"]) &&
+    "targetSubjectsOf" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetSubjectsOf"]) &&
+    "types" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["types"]) &&
+    "xone" in value &&
+    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(value["xone"]);
 
   export const schema = {
     kind: "Object",
@@ -3560,6 +4001,15 @@ export namespace PropertyShape {
     readonly $type: "PropertyShape";
   };
 
+  export namespace Discriminated {
+    export const isPropertyShapeDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      PropertyShape.isPropertyShape(value) &&
+      "$type" in value &&
+      value["$type"] === "PropertyShape";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<PropertyShape.Discriminated> =
     $wrap_FromRdfResourceFunction(PropertyShape._fromRdfResource);
 
@@ -3578,10 +4028,11 @@ export namespace PropertyShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyShape: $ObjectTypeGuardFunction<
-    PropertyShape.Discriminated
-  > = (object): object is PropertyShape.Discriminated =>
-    object.$type === "PropertyShape";
+  export const isPropertyShape: $TypeGuardFunction<PropertyShape> = (
+    value: unknown,
+  ): value is PropertyShape.Discriminated =>
+    BaseShape.isBaseShape(value) &&
+    PropertyShapeSpecificProperties.isPropertyShapeSpecificProperties(value);
 
   export const schema = {
     kind: "ObjectIntersection",
@@ -3622,38 +4073,38 @@ export namespace NodeShapeSpecificProperties {
         .chain((values) => values.head()),
       closed: $shaclPropertyFromRdf<
         Maybe<boolean>,
-        $MaybeSchema<$Boolean.Schema<boolean>>
+        $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: NodeShapeSpecificProperties.schema.properties.closed,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
       ignoredProperties: $shaclPropertyFromRdf<
         Maybe<readonly NamedNode[]>,
-        $MaybeSchema<$CollectionSchema<$IriSchema<string>>>
+        $Maybe.Schema<$Collection.Schema<$NamedNode.Schema<string>>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           NodeShapeSpecificProperties.schema.properties.ignoredProperties,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly NamedNode[],
-          $CollectionSchema<$IriSchema<string>>
+          $Collection.Schema<$NamedNode.Schema<string>>
         >(
-          $List.fromRdfResourceValues<NamedNode, $IriSchema<string>>(
-            $iriFromRdfResourceValues<string>,
+          $List.fromRdfResourceValues<NamedNode, $NamedNode.Schema<string>>(
+            $NamedNode.fromRdfResourceValues<string>,
           ),
         ),
       }),
       properties: $shaclPropertyFromRdf<
         readonly $Identifier[],
-        $CollectionSchema<$Identifier.Schema>
+        $Collection.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
@@ -3667,7 +4118,7 @@ export namespace NodeShapeSpecificProperties {
       }),
       subClassOf: $shaclPropertyFromRdf<
         readonly NamedNode[],
-        $CollectionSchema<$IriSchema<string>>
+        $Collection.Schema<$NamedNode.Schema<string>>
       >({
         ...options,
         focusResource: resource,
@@ -3676,8 +4127,8 @@ export namespace NodeShapeSpecificProperties {
           NodeShapeSpecificProperties.schema.properties.subClassOf,
         typeFromRdfResourceValues: $setFromRdfResourceValues<
           NamedNode,
-          $IriSchema<string>
-        >($iriFromRdfResourceValues<string>),
+          $NamedNode.Schema<string>
+        >($NamedNode.fromRdfResourceValues<string>),
       }),
     }).chain((properties) => NodeShapeSpecificProperties.create(properties));
 
@@ -3696,48 +4147,51 @@ export namespace NodeShapeSpecificProperties {
     parameters = {},
   ) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("NodeShapeSpecificProperties" as const),
-      closed: $convertToMaybe($identityFromJsFunction)(parameters.closed, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          NodeShapeSpecificProperties.schema.properties.closed.type,
-          value,
-        ),
-      ),
-      ignoredProperties: $convertToMaybe($List.fromJs($convertToIri))(
-        parameters.ignoredProperties,
-        {
+      closed: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.closed, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $validateMaybe($Array.validate($identityValidationFunction))(
-          NodeShapeSpecificProperties.schema.properties.ignoredProperties.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            NodeShapeSpecificProperties.schema.properties.closed.type,
+            value,
+          ),
         ),
-      ),
-      properties: $convertToScalarSet($Identifier.fromJs)(
-        parameters.properties,
-        {
+      ignoredProperties: $Maybe
+        .fromJs($List.fromJs($NamedNode.fromJs))(parameters.ignoredProperties, {
           defaultNamespace: parameters.$defaultNamespace,
-        },
-      ).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          NodeShapeSpecificProperties.schema.properties.properties.type,
-          value,
+        })
+        .chain((value) =>
+          $Maybe.validate($Array.validate($identityValidationFunction))(
+            NodeShapeSpecificProperties.schema.properties.ignoredProperties
+              .type,
+            value,
+          ),
         ),
-      ),
-      subClassOf: $convertToScalarSet($convertToIri)(parameters.subClassOf, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $Array.validate($identityValidationFunction)(
-          NodeShapeSpecificProperties.schema.properties.subClassOf.type,
-          value,
+      properties: $Set
+        .fromJsScalar($Identifier.fromJs)(parameters.properties, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            NodeShapeSpecificProperties.schema.properties.properties.type,
+            value,
+          ),
         ),
-      ),
+      subClassOf: $Set
+        .fromJsScalar($NamedNode.fromJs)(parameters.subClassOf, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            NodeShapeSpecificProperties.schema.properties.subClassOf.type,
+            value,
+          ),
+        ),
     }).map((object) =>
       $monkeyPatchObject(object, {
         $toString: NodeShapeSpecificProperties.$toString,
@@ -3784,6 +4238,15 @@ export namespace NodeShapeSpecificProperties {
     readonly $type: "NodeShapeSpecificProperties";
   };
 
+  export namespace Discriminated {
+    export const isNodeShapeSpecificPropertiesDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      NodeShapeSpecificProperties.isNodeShapeSpecificProperties(value) &&
+      "$type" in value &&
+      value["$type"] === "NodeShapeSpecificProperties";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<NodeShapeSpecificProperties.Discriminated> =
     $wrap_FromRdfResourceFunction(NodeShapeSpecificProperties._fromRdfResource);
 
@@ -3804,10 +4267,24 @@ export namespace NodeShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const isNodeShapeSpecificProperties: $ObjectTypeGuardFunction<
-    NodeShapeSpecificProperties.Discriminated
-  > = (object): object is NodeShapeSpecificProperties.Discriminated =>
-    object.$type === "NodeShapeSpecificProperties";
+  export const isNodeShapeSpecificProperties: $TypeGuardFunction<
+    NodeShapeSpecificProperties
+  > = (value: unknown): value is NodeShapeSpecificProperties =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "closed" in value &&
+    $Maybe.isMaybeOf($Boolean.isBoolean)(value["closed"]) &&
+    "ignoredProperties" in value &&
+    $Maybe.isMaybeOf($Array.isArrayOf($NamedNode.isNamedNode))(
+      value["ignoredProperties"],
+    ) &&
+    "properties" in value &&
+    $Array.isArrayOf($Identifier.isIdentifier)(value["properties"]) &&
+    "subClassOf" in value &&
+    $Array.isArrayOf($NamedNode.isNamedNode)(value["subClassOf"]);
 
   export const schema = {
     kind: "Object",
@@ -3916,6 +4393,15 @@ export namespace NodeShape {
 
   export type Discriminated = NodeShape & { readonly $type: "NodeShape" };
 
+  export namespace Discriminated {
+    export const isNodeShapeDiscriminated: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NodeShape.isNodeShape(value) &&
+      "$type" in value &&
+      value["$type"] === "NodeShape";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<NodeShape.Discriminated> =
     $wrap_FromRdfResourceFunction(NodeShape._fromRdfResource);
 
@@ -3934,10 +4420,11 @@ export namespace NodeShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isNodeShape: $ObjectTypeGuardFunction<
-    NodeShape.Discriminated
-  > = (object): object is NodeShape.Discriminated =>
-    object.$type === "NodeShape";
+  export const isNodeShape: $TypeGuardFunction<NodeShape> = (
+    value: unknown,
+  ): value is NodeShape.Discriminated =>
+    BaseShape.isBaseShape(value) &&
+    NodeShapeSpecificProperties.isNodeShapeSpecificProperties(value);
 
   export const schema = {
     kind: "ObjectIntersection",
@@ -4065,10 +4552,11 @@ export namespace Shape {
     export const parse = $Identifier.parse;
   }
 
-  export const isShape: $ObjectTypeGuardFunction<Shape> = (
-    object,
-  ): object is Shape =>
-    NodeShape.isNodeShape(object) || PropertyShape.isPropertyShape(object);
+  export const isShape: $TypeGuardFunction<Shape> = (
+    value: unknown,
+  ): value is Shape =>
+    NodeShape.Discriminated.isNodeShapeDiscriminated(value) ||
+    PropertyShape.Discriminated.isPropertyShapeDiscriminated(value);
 
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
@@ -4125,29 +4613,29 @@ export namespace PropertyGroup {
         .chain((values) => values.head()),
       comment: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       label: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
     }).chain((properties) => PropertyGroup.create(properties));
 
@@ -4162,26 +4650,30 @@ export namespace PropertyGroup {
     parameters?: PropertyGroup.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, PropertyGroup.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("PropertyGroup" as const),
-      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.comment.type,
-          value,
+      comment: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.comment, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comment.type,
+            value,
+          ),
         ),
-      ),
-      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.label.type,
-          value,
+      label: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.label, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.label.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: PropertyGroup.$toString }),
     );
@@ -4210,6 +4702,15 @@ export namespace PropertyGroup {
     readonly $type: "PropertyGroup";
   };
 
+  export namespace Discriminated {
+    export const isPropertyGroupDiscriminated: $TypeGuardFunction<
+      Discriminated
+    > = (value): value is Discriminated =>
+      PropertyGroup.isPropertyGroup(value) &&
+      "$type" in value &&
+      value["$type"] === "PropertyGroup";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<PropertyGroup.Discriminated> =
     $wrap_FromRdfResourceFunction(PropertyGroup._fromRdfResource);
 
@@ -4228,10 +4729,18 @@ export namespace PropertyGroup {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyGroup: $ObjectTypeGuardFunction<
-    PropertyGroup.Discriminated
-  > = (object): object is PropertyGroup.Discriminated =>
-    object.$type === "PropertyGroup";
+  export const isPropertyGroup: $TypeGuardFunction<PropertyGroup> = (
+    value: unknown,
+  ): value is PropertyGroup =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "comment" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    "label" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["label"]);
 
   export const schema = {
     kind: "Object",
@@ -4293,29 +4802,29 @@ export namespace Ontology {
         .chain((values) => values.head()),
       comment: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       label: $shaclPropertyFromRdf<
         Maybe<string>,
-        $MaybeSchema<$StringSchema<string>>
+        $Maybe.Schema<$String.Schema<string>>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $maybeFromRdfResourceValues<
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
-          $StringSchema<string>
-        >($stringFromRdfResourceValues<string>),
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
     }).chain((properties) => Ontology.create(properties));
 
@@ -4329,26 +4838,30 @@ export namespace Ontology {
     parameters?: Ontology.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, Ontology.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
-      $identifier: $convertToIdentifierProperty(parameters.$identifier, {
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Ontology" as const),
-      comment: $convertToMaybe($identityFromJsFunction)(parameters.comment, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.comment.type,
-          value,
+      comment: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.comment, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comment.type,
+            value,
+          ),
         ),
-      ),
-      label: $convertToMaybe($identityFromJsFunction)(parameters.label, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          BaseShape.schema.properties.label.type,
-          value,
+      label: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.label, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            BaseShape.schema.properties.label.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: Ontology.$toString }),
     );
@@ -4375,6 +4888,15 @@ export namespace Ontology {
 
   export type Discriminated = Ontology & { readonly $type: "Ontology" };
 
+  export namespace Discriminated {
+    export const isOntologyDiscriminated: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      Ontology.isOntology(value) &&
+      "$type" in value &&
+      value["$type"] === "Ontology";
+  }
+
   export const fromRdfResource: $FromRdfResourceFunction<Ontology.Discriminated> =
     $wrap_FromRdfResourceFunction(Ontology._fromRdfResource);
 
@@ -4393,9 +4915,18 @@ export namespace Ontology {
     export const parse = $Identifier.parse;
   }
 
-  export const isOntology: $ObjectTypeGuardFunction<Ontology.Discriminated> = (
-    object,
-  ): object is Ontology.Discriminated => object.$type === "Ontology";
+  export const isOntology: $TypeGuardFunction<Ontology> = (
+    value: unknown,
+  ): value is Ontology =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.isIdentifier(value["$identifier"]()) &&
+    "comment" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    "label" in value &&
+    $Maybe.isMaybeOf($String.isString)(value["label"]);
 
   export const schema = {
     kind: "Object",
