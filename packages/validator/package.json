@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@shaclmate/shacl-ast": "4.0.117",
+    "@shaclmate/shacl-ast": "4.0.118",
     "@rdfjs/types": "~2.0.1",
     "@rdfx/collection": "0.0.76",
     "@rdfx/data-factory": "0.0.76",
@@ -63,5 +63,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.117"
+  "version": "4.0.118"
 }
