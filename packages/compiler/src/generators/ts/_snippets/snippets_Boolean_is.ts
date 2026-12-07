@@ -1,14 +1,14 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_Boolean_isBoolean: SnippetFactory = ({
+export const snippets_Boolean_is: SnippetFactory = ({
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}Boolean.isBoolean`,
+    `${syntheticNamePrefix}Boolean.is`,
     code`\
 namespace ${syntheticNamePrefix}Boolean {
-  export const isBoolean: ${snippets.TypeGuardFunction}<boolean> = (value) => typeof value === "boolean";
+  export const is: ${snippets.TypeGuardFunction}<boolean> = (value) => typeof value === "boolean";
 }`,
   );

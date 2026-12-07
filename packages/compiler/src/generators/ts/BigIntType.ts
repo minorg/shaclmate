@@ -11,7 +11,7 @@ import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class BigIntType extends AbstractNumericType<bigint> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.BigInt_isBigInt,
+    this.reusables.snippets.BigInt_is,
   );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeBigIntLiteral(in_).unsafeCoerce(),

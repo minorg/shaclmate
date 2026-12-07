@@ -32,7 +32,7 @@ export abstract class AbstractDateType extends AbstractTypedLiteralType<Date> {
     },
   ] as const;
   override readonly typeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.Date_isDate,
+    this.reusables.snippets.Date_is,
   );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.Date_sparqlWherePatterns,

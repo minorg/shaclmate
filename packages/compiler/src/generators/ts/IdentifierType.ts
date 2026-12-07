@@ -64,7 +64,7 @@ export class IdentifierType extends AbstractIdentifierType<
     this.reusables.snippets.Identifier_toJsonObject,
   );
   override readonly typeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.Identifier_isIdentifier,
+    this.reusables.snippets.Identifier_is,
   );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.Identifier_sparqlWherePatterns,

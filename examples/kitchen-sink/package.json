@@ -21,7 +21,8 @@
     "@types/sparqljs": "3.1.12",
     "js-sha256": "~0.11.0",
     "oxigraph": "0.5.8",
-    "rdf-validate-shacl": "0.6.5"
+    "rdf-validate-shacl": "0.6.5",
+    "ts-invariant": "~0.10.3"
   },
   "files": [
     "dist/**/*.d.ts",

@@ -15,7 +15,7 @@ export class StringType extends AbstractPrimitiveType<string> {
   private readonly languageIn: readonly string[];
 
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.String_isString,
+    this.reusables.snippets.String_is,
   );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeStringLiteral(in_).unsafeCoerce(),

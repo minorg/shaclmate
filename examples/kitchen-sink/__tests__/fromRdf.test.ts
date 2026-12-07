@@ -18,9 +18,9 @@ describe("fromRdf", () => {
     }
 
     it(`${id} round trip`, ({ expect }) => {
-      const fromRdfInstance = harness.staticSide
+      const fromRdfInstance = harness.companionObject
         .fromRdfResource(
-          harness.staticSide.toRdfResource(harness.instance as any),
+          harness.companionObject.toRdfResource(harness.instance as any),
           {
             context: {
               extra: 1,
@@ -28,7 +28,7 @@ describe("fromRdf", () => {
           },
         )
         .unsafeCoerce() as any;
-      const equalsResult = harness.staticSide.equals(
+      const equalsResult = harness.companionObject.equals(
         harness.instance as any,
         fromRdfInstance,
       );
@@ -117,7 +117,7 @@ describe("fromRdf", () => {
     it("ignore extraneous RDF type", ({ expect }) => {
       const expectedInstance = harnesses.explicitRdfTypeStruct.instance;
       const actualResource =
-        harnesses.explicitRdfTypeStruct.staticSide.toRdfResource(
+        harnesses.explicitRdfTypeStruct.companionObject.toRdfResource(
           expectedInstance,
         );
       expect(

@@ -62,7 +62,7 @@ export class LangStringType extends AbstractLiteralType {
   );
   override readonly toJsonValueFunction = this.toJsonObjectFunction;
   override readonly typeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.LangString_isLangString,
+    this.reusables.snippets.LangString_is,
   );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.LangString_sparqlWherePatterns,

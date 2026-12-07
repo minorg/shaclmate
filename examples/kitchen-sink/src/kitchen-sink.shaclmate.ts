@@ -209,7 +209,7 @@ namespace $Array {
 }
 
 namespace $Array {
-  export function isArrayOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<readonly ItemT[]> {
     return (value): value is readonly ItemT[] =>
@@ -341,7 +341,7 @@ namespace $BigDecimal {
 }
 
 namespace $BigDecimal {
-  export const isBigDecimal: $TypeGuardFunction<BigDecimal> = (value) =>
+  export const is: $TypeGuardFunction<BigDecimal> = (value) =>
     BigDecimal.isDecimal(value);
 }
 
@@ -551,7 +551,7 @@ namespace $BigInt {
 }
 
 namespace $BigInt {
-  export const isBigInt: $TypeGuardFunction<bigint> = (value) =>
+  export const is: $TypeGuardFunction<bigint> = (value) =>
     typeof value === "bigint";
 }
 
@@ -624,7 +624,7 @@ namespace $BlankNode {
 }
 
 namespace $BlankNode {
-  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+  export const is: $TypeGuardFunction<BlankNode> = (
     value,
   ): value is BlankNode =>
     typeof value === "object" &&
@@ -753,7 +753,7 @@ namespace $Boolean {
 }
 
 namespace $Boolean {
-  export const isBoolean: $TypeGuardFunction<boolean> = (value) =>
+  export const is: $TypeGuardFunction<boolean> = (value) =>
     typeof value === "boolean";
 }
 
@@ -1015,8 +1015,7 @@ namespace $Date {
 }
 
 namespace $Date {
-  export const isDate: $TypeGuardFunction<Date> = (value) =>
-    value instanceof Date;
+  export const is: $TypeGuardFunction<Date> = (value) => value instanceof Date;
 }
 
 namespace $Date {
@@ -1446,7 +1445,7 @@ namespace $Float {
 }
 
 namespace $Float {
-  export const isFloat: $TypeGuardFunction<number> = (value) =>
+  export const is: $TypeGuardFunction<number> = (value) =>
     typeof value === "number";
 }
 
@@ -1613,8 +1612,8 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
-  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
-    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.is(value) || $NamedNode.is(value);
 }
 
 namespace $Identifier {
@@ -1844,10 +1843,8 @@ namespace $LangString {
 }
 
 namespace $LangString {
-  export const isLangString: $TypeGuardFunction<Literal> = (
-    value,
-  ): value is Literal =>
-    $Literal.isLiteral(value) &&
+  export const is: $TypeGuardFunction<Literal> = (value): value is Literal =>
+    $Literal.is(value) &&
     value.datatype.equals($rdf_langString) &&
     value.language.length > 0;
 }
@@ -2514,15 +2511,13 @@ namespace $Literal {
 }
 
 namespace $Literal {
-  export const isLiteral: $TypeGuardFunction<Literal> = (
-    value,
-  ): value is Literal =>
+  export const is: $TypeGuardFunction<Literal> = (value): value is Literal =>
     typeof value === "object" &&
     value !== null &&
     "termType" in value &&
     value["termType"] === "Literal" &&
     "datatype" in value &&
-    $NamedNode.isNamedNode(value["datatype"]) &&
+    $NamedNode.is(value["datatype"]) &&
     "equals" in value &&
     typeof value["equals"] === "function" &&
     "language" in value &&
@@ -2801,7 +2796,7 @@ namespace $Maybe {
 }
 
 namespace $Maybe {
-  export function isMaybeOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<Maybe<ItemT>> {
     return (value): value is Maybe<ItemT> =>
@@ -3110,7 +3105,7 @@ namespace $NamedNode {
 }
 
 namespace $NamedNode {
-  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+  export const is: $TypeGuardFunction<NamedNode> = (
     value,
   ): value is NamedNode =>
     typeof value === "object" &&
@@ -3580,6 +3575,38 @@ export namespace $PropertyPath {
   ];
 
   export const $toString = RdfxResourcePropertyPath.toString;
+
+  export const is: $TypeGuardFunction<$PropertyPath> = (
+    value,
+  ): value is $PropertyPath => {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("termType" in value) ||
+      typeof value["termType"] !== "string"
+    ) {
+      return false;
+    }
+
+    switch (value["termType"]) {
+      case "AlternativePath":
+      case "SequencePath":
+        return (
+          "members" in value &&
+          Array.isArray(value["members"]) &&
+          (value["members"] as readonly unknown[]).every(is)
+        );
+      case "InversePath":
+      case "OneOrMorePath":
+      case "ZeroOrMorePath":
+      case "ZeroOrOnePath":
+        return "path" in value && is(value["path"]);
+      case "NamedNode":
+        return "value" in value && typeof value["value"] === "string";
+      default:
+        return false;
+    }
+  };
 }
 
 const $rdf_first = dataFactory.namedNode(
@@ -4379,7 +4406,7 @@ namespace $String {
 }
 
 namespace $String {
-  export const isString: $TypeGuardFunction<string> = (value) =>
+  export const is: $TypeGuardFunction<string> = (value) =>
     typeof value === "string";
 }
 
@@ -4708,10 +4735,8 @@ namespace $Term {
 }
 
 namespace $Term {
-  export const isTerm: $TypeGuardFunction<$Term> = (value) =>
-    $BlankNode.isBlankNode(value) ||
-    $Literal.isLiteral(value) ||
-    $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Term> = (value) =>
+    $BlankNode.is(value) || $Literal.is(value) || $NamedNode.is(value);
 }
 
 namespace $Term {
@@ -7766,10 +7791,10 @@ export namespace UnionDiscriminantsStruct {
   };
 
   export namespace Discriminated {
-    export const isUnionDiscriminantsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      UnionDiscriminantsStruct.isUnionDiscriminantsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      UnionDiscriminantsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "UnionDiscriminantsStruct";
   }
@@ -10870,24 +10895,23 @@ export namespace UnionDiscriminantsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isUnionDiscriminantsStruct: $TypeGuardFunction<
-    UnionDiscriminantsStruct
-  > = (value: unknown): value is UnionDiscriminantsStruct =>
+  export const is: $TypeGuardFunction<UnionDiscriminantsStruct> = (
+    value: unknown,
+  ): value is UnionDiscriminantsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "optionalIriOrString" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((value: unknown): value is NamedNode | string =>
-        $NamedNode.isNamedNode(value) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<
+        $NamedNode.is(value) || $String.is(value)) satisfies $TypeGuardFunction<
         NamedNode | string
       >,
     )(value["optionalIriOrString"]) &&
     "optionalNodeOrLiteral" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((
         value: unknown,
       ): value is
@@ -10896,9 +10920,8 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember1;
           }
         | Literal =>
-        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-          value,
-        ) || $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<
         | {
             termType: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -10907,7 +10930,7 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["optionalNodeOrLiteral"]) &&
     "optionalNodeOrNodeOrString" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((
         value: unknown,
       ): value is
@@ -10920,13 +10943,9 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember2;
           }
         | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-          value,
-        ) ||
-        StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
-          value,
-        ) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<
+        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+        StructDiscriminatedUnionMember2.Discriminated.is(value) ||
+        $String.is(value)) satisfies $TypeGuardFunction<
         | {
             $type: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -10939,16 +10958,14 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["optionalNodeOrNodeOrString"]) &&
     "optionalTerm" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((value: unknown): value is $Identifier | Literal =>
-        $Identifier.isIdentifier(value) ||
-        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-        $Identifier | Literal
-      >,
+        $Identifier.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<$Identifier | Literal>,
     )(value["optionalTerm"]) &&
     "requiredIriOrString" in value &&
     ((value: unknown): value is NamedNode | string =>
-      $NamedNode.isNamedNode(value) || $String.isString(value))(
+      $NamedNode.is(value) || $String.is(value))(
       value["requiredIriOrString"],
     ) &&
     "requiredNodeOrLiteral" in value &&
@@ -10960,9 +10977,8 @@ export namespace UnionDiscriminantsStruct {
           value: StructDiscriminatedUnionMember1;
         }
       | Literal =>
-      StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-        value,
-      ) || $Literal.isLiteral(value))(value["requiredNodeOrLiteral"]) &&
+      StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+      $Literal.is(value))(value["requiredNodeOrLiteral"]) &&
     "requiredNodeOrNodeOrString" in value &&
     ((
       value: unknown,
@@ -10976,28 +10992,21 @@ export namespace UnionDiscriminantsStruct {
           value: StructDiscriminatedUnionMember2;
         }
       | { $type: "string"; value: string } =>
-      StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-        value,
-      ) ||
-      StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
-        value,
-      ) ||
-      $String.isString(value))(value["requiredNodeOrNodeOrString"]) &&
+      StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+      StructDiscriminatedUnionMember2.Discriminated.is(value) ||
+      $String.is(value))(value["requiredNodeOrNodeOrString"]) &&
     "requiredTerm" in value &&
     ((value: unknown): value is $Identifier | Literal =>
-      $Identifier.isIdentifier(value) || $Literal.isLiteral(value))(
-      value["requiredTerm"],
-    ) &&
+      $Identifier.is(value) || $Literal.is(value))(value["requiredTerm"]) &&
     "setIriOrString" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((value: unknown): value is NamedNode | string =>
-        $NamedNode.isNamedNode(value) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<
+        $NamedNode.is(value) || $String.is(value)) satisfies $TypeGuardFunction<
         NamedNode | string
       >,
     )(value["setIriOrString"]) &&
     "setNodeOrLiteral" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((
         value: unknown,
       ): value is
@@ -11006,9 +11015,8 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember1;
           }
         | Literal =>
-        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-          value,
-        ) || $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
+        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<
         | {
             termType: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -11017,7 +11025,7 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["setNodeOrLiteral"]) &&
     "setNodeOrNodeOrString" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((
         value: unknown,
       ): value is
@@ -11030,13 +11038,9 @@ export namespace UnionDiscriminantsStruct {
             value: StructDiscriminatedUnionMember2;
           }
         | { $type: "string"; value: string } =>
-        StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-          value,
-        ) ||
-        StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
-          value,
-        ) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<
+        StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+        StructDiscriminatedUnionMember2.Discriminated.is(value) ||
+        $String.is(value)) satisfies $TypeGuardFunction<
         | {
             $type: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -11049,12 +11053,10 @@ export namespace UnionDiscriminantsStruct {
       >,
     )(value["setNodeOrNodeOrString"]) &&
     "setTerm" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((value: unknown): value is $Identifier | Literal =>
-        $Identifier.isIdentifier(value) ||
-        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-        $Identifier | Literal
-      >,
+        $Identifier.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<$Identifier | Literal>,
     )(value["setTerm"]);
 
   export type Json = {
@@ -12697,10 +12699,10 @@ export namespace TermsStruct {
   export type Discriminated = TermsStruct & { readonly $type: "TermsStruct" };
 
   export namespace Discriminated {
-    export const isTermsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      TermsStruct.isTermsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      TermsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "TermsStruct";
   }
@@ -13502,36 +13504,36 @@ export namespace TermsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isTermsStruct: $TypeGuardFunction<TermsStruct> = (
+  export const is: $TypeGuardFunction<TermsStruct> = (
     value: unknown,
   ): value is TermsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "blankNodeTerm" in value &&
-    $Maybe.isMaybeOf($BlankNode.isBlankNode)(value["blankNodeTerm"]) &&
+    $Maybe.is($BlankNode.is)(value["blankNodeTerm"]) &&
     "booleanTerm" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(value["booleanTerm"]) &&
+    $Maybe.is($Boolean.is)(value["booleanTerm"]) &&
     "dateTerm" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["dateTerm"]) &&
+    $Maybe.is($Date.is)(value["dateTerm"]) &&
     "dateTimeTerm" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["dateTimeTerm"]) &&
+    $Maybe.is($Date.is)(value["dateTimeTerm"]) &&
     "doubleTerm" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["doubleTerm"]) &&
+    $Maybe.is($Float.is)(value["doubleTerm"]) &&
     "identifierTerm" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["identifierTerm"]) &&
+    $Maybe.is($Identifier.is)(value["identifierTerm"]) &&
     "iriTerm" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["iriTerm"]) &&
+    $Maybe.is($NamedNode.is)(value["iriTerm"]) &&
     "langStringTerm" in value &&
-    $Maybe.isMaybeOf($LangString.isLangString)(value["langStringTerm"]) &&
+    $Maybe.is($LangString.is)(value["langStringTerm"]) &&
     "literalTerm" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["literalTerm"]) &&
+    $Maybe.is($Literal.is)(value["literalTerm"]) &&
     "stringTerm" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["stringTerm"]) &&
+    $Maybe.is($String.is)(value["stringTerm"]) &&
     "term" in value &&
-    $Maybe.isMaybeOf($Term.isTerm)(value["term"]);
+    $Maybe.is($Term.is)(value["term"]);
 
   export type Json = {
     "@id": string;
@@ -14032,10 +14034,10 @@ export namespace TargetClassStruct {
   };
 
   export namespace Discriminated {
-    export const isTargetClassStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      TargetClassStruct.isTargetClassStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      TargetClassStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "TargetClassStruct";
   }
@@ -14244,16 +14246,16 @@ export namespace TargetClassStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isTargetClassStruct: $TypeGuardFunction<TargetClassStruct> = (
+  export const is: $TypeGuardFunction<TargetClassStruct> = (
     value: unknown,
   ): value is TargetClassStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "targetClassString" in value &&
-    $String.isString(value["targetClassString"]);
+    $String.is(value["targetClassString"]);
 
   export type Json = {
     "@id": string;
@@ -14597,10 +14599,10 @@ export namespace StructIntersectionMember2 {
   };
 
   export namespace Discriminated {
-    export const isStructIntersectionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructIntersectionMember2.isStructIntersectionMember2(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructIntersectionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "StructIntersectionMember2";
   }
@@ -14890,18 +14892,18 @@ export namespace StructIntersectionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructIntersectionMember2: $TypeGuardFunction<
-    StructIntersectionMember2
-  > = (value: unknown): value is StructIntersectionMember2 =>
+  export const is: $TypeGuardFunction<StructIntersectionMember2> = (
+    value: unknown,
+  ): value is StructIntersectionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "structIntersectionMember2Distinct" in value &&
-    $String.isString(value["structIntersectionMember2Distinct"]) &&
+    $String.is(value["structIntersectionMember2Distinct"]) &&
     "structIntersectionMemberCommon" in value &&
-    $String.isString(value["structIntersectionMemberCommon"]);
+    $String.is(value["structIntersectionMemberCommon"]);
 
   export type Json = {
     "@id": string;
@@ -15274,10 +15276,10 @@ export namespace StructIntersectionMember1 {
   };
 
   export namespace Discriminated {
-    export const isStructIntersectionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructIntersectionMember1.isStructIntersectionMember1(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructIntersectionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "StructIntersectionMember1";
   }
@@ -15567,18 +15569,18 @@ export namespace StructIntersectionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructIntersectionMember1: $TypeGuardFunction<
-    StructIntersectionMember1
-  > = (value: unknown): value is StructIntersectionMember1 =>
+  export const is: $TypeGuardFunction<StructIntersectionMember1> = (
+    value: unknown,
+  ): value is StructIntersectionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "structIntersectionMember1Distinct" in value &&
-    $String.isString(value["structIntersectionMember1Distinct"]) &&
+    $String.is(value["structIntersectionMember1Distinct"]) &&
     "structIntersectionMemberCommon" in value &&
-    $String.isString(value["structIntersectionMemberCommon"]);
+    $String.is(value["structIntersectionMemberCommon"]);
 
   export type Json = {
     "@id": string;
@@ -15878,10 +15880,10 @@ export namespace StructIntersection {
   };
 
   export namespace Discriminated {
-    export const isStructIntersectionDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructIntersection.isStructIntersection(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructIntersection.is(value) &&
       "$type" in value &&
       value["$type"] === "StructIntersection";
   }
@@ -15964,11 +15966,10 @@ export namespace StructIntersection {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructIntersection: $TypeGuardFunction<StructIntersection> = (
+  export const is: $TypeGuardFunction<StructIntersection> = (
     value: unknown,
   ): value is StructIntersection.Discriminated =>
-    StructIntersectionMember1.isStructIntersectionMember1(value) &&
-    StructIntersectionMember2.isStructIntersectionMember2(value);
+    StructIntersectionMember1.is(value) && StructIntersectionMember2.is(value);
 
   export type Json = StructIntersectionMember1.Json &
     StructIntersectionMember2.Json;
@@ -16287,12 +16288,10 @@ export namespace StructDiscriminatedUnionMember2 {
   };
 
   export namespace Discriminated {
-    export const isStructDiscriminatedUnionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructDiscriminatedUnionMember2.isStructDiscriminatedUnionMember2(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructDiscriminatedUnionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "StructDiscriminatedUnionMember2";
   }
@@ -16586,18 +16585,18 @@ export namespace StructDiscriminatedUnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructDiscriminatedUnionMember2: $TypeGuardFunction<
-    StructDiscriminatedUnionMember2
-  > = (value: unknown): value is StructDiscriminatedUnionMember2 =>
+  export const is: $TypeGuardFunction<StructDiscriminatedUnionMember2> = (
+    value: unknown,
+  ): value is StructDiscriminatedUnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "structDiscriminatedUnionMember2Distinct" in value &&
-    $String.isString(value["structDiscriminatedUnionMember2Distinct"]) &&
+    $String.is(value["structDiscriminatedUnionMember2Distinct"]) &&
     "structDiscriminatedUnionMemberCommon" in value &&
-    $String.isString(value["structDiscriminatedUnionMemberCommon"]);
+    $String.is(value["structDiscriminatedUnionMemberCommon"]);
 
   export type Json = {
     "@id": string;
@@ -16983,12 +16982,10 @@ export namespace StructDiscriminatedUnionMember1 {
   };
 
   export namespace Discriminated {
-    export const isStructDiscriminatedUnionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructDiscriminatedUnionMember1.isStructDiscriminatedUnionMember1(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructDiscriminatedUnionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "StructDiscriminatedUnionMember1";
   }
@@ -17282,18 +17279,18 @@ export namespace StructDiscriminatedUnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructDiscriminatedUnionMember1: $TypeGuardFunction<
-    StructDiscriminatedUnionMember1
-  > = (value: unknown): value is StructDiscriminatedUnionMember1 =>
+  export const is: $TypeGuardFunction<StructDiscriminatedUnionMember1> = (
+    value: unknown,
+  ): value is StructDiscriminatedUnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "structDiscriminatedUnionMember1Distinct" in value &&
-    $String.isString(value["structDiscriminatedUnionMember1Distinct"]) &&
+    $String.is(value["structDiscriminatedUnionMember1Distinct"]) &&
     "structDiscriminatedUnionMemberCommon" in value &&
-    $String.isString(value["structDiscriminatedUnionMemberCommon"]);
+    $String.is(value["structDiscriminatedUnionMemberCommon"]);
 
   export type Json = {
     "@id": string;
@@ -17937,16 +17934,12 @@ export namespace StructIntersectionDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructIntersectionDiscriminatedUnion: $TypeGuardFunction<
-    StructIntersectionDiscriminatedUnion
-  > = (value: unknown): value is StructIntersectionDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
-      value,
-    ) ||
-    StructIntersection.Discriminated.isStructIntersectionDiscriminated(value);
+  export const is: $TypeGuardFunction<StructIntersectionDiscriminatedUnion> = (
+    value: unknown,
+  ): value is StructIntersectionDiscriminatedUnion =>
+    StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+    StructDiscriminatedUnionMember2.Discriminated.is(value) ||
+    StructIntersection.Discriminated.is(value);
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -18307,10 +18300,10 @@ export namespace StructInheritance1 {
   };
 
   export namespace Discriminated {
-    export const isStructInheritance1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructInheritance1.isStructInheritance1(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructInheritance1.is(value) &&
       "$type" in value &&
       value["$type"] === "StructInheritance1";
   }
@@ -18452,16 +18445,16 @@ export namespace StructInheritance1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructInheritance1: $TypeGuardFunction<StructInheritance1> = (
+  export const is: $TypeGuardFunction<StructInheritance1> = (
     value: unknown,
   ): value is StructInheritance1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "structInheritance1" in value &&
-    $String.isString(value["structInheritance1"]);
+    $String.is(value["structInheritance1"]);
 
   export type Json = { "@id": string; structInheritance1: string };
 
@@ -18862,10 +18855,10 @@ export namespace StructInheritance2 {
   };
 
   export namespace Discriminated {
-    export const isStructInheritance2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructInheritance2.isStructInheritance2(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructInheritance2.is(value) &&
       "$type" in value &&
       value["$type"] === "StructInheritance2";
   }
@@ -19139,10 +19132,10 @@ export namespace StructInheritance2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructInheritance2: $TypeGuardFunction<StructInheritance2> = (
+  export const is: $TypeGuardFunction<StructInheritance2> = (
     value: unknown,
   ): value is StructInheritance2.Discriminated =>
-    StructInheritance1.isStructInheritance1(value) &&
+    StructInheritance1.is(value) &&
     ((
       value: unknown,
     ): value is {
@@ -19153,9 +19146,9 @@ export namespace StructInheritance2 {
       value !== null &&
       "$identifier" in value &&
       typeof value["$identifier"] === "function" &&
-      $Identifier.isIdentifier(value["$identifier"]()) &&
+      $Identifier.is(value["$identifier"]()) &&
       "structInheritance2" in value &&
-      $String.isString(value["structInheritance2"]))(value);
+      $String.is(value["structInheritance2"]))(value);
 
   export type Json = StructInheritance1.Json & {
     "@id": string;
@@ -19688,10 +19681,10 @@ export namespace StructInheritance3 {
   };
 
   export namespace Discriminated {
-    export const isStructInheritance3Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      StructInheritance3.isStructInheritance3(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      StructInheritance3.is(value) &&
       "$type" in value &&
       value["$type"] === "StructInheritance3";
   }
@@ -19965,10 +19958,10 @@ export namespace StructInheritance3 {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructInheritance3: $TypeGuardFunction<StructInheritance3> = (
+  export const is: $TypeGuardFunction<StructInheritance3> = (
     value: unknown,
   ): value is StructInheritance3.Discriminated =>
-    StructInheritance2.isStructInheritance2(value) &&
+    StructInheritance2.is(value) &&
     ((
       value: unknown,
     ): value is {
@@ -19979,9 +19972,9 @@ export namespace StructInheritance3 {
       value !== null &&
       "$identifier" in value &&
       typeof value["$identifier"] === "function" &&
-      $Identifier.isIdentifier(value["$identifier"]()) &&
+      $Identifier.is(value["$identifier"]()) &&
       "structInheritance3" in value &&
-      $String.isString(value["structInheritance3"]))(value);
+      $String.is(value["structInheritance3"]))(value);
 
   export type Json = StructInheritance2.Json & {
     "@id": string;
@@ -20629,15 +20622,11 @@ export namespace StructDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isStructDiscriminatedUnion: $TypeGuardFunction<
-    StructDiscriminatedUnion
-  > = (value: unknown): value is StructDiscriminatedUnion =>
-    StructDiscriminatedUnionMember1.Discriminated.isStructDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    StructDiscriminatedUnionMember2.Discriminated.isStructDiscriminatedUnionMember2Discriminated(
-      value,
-    );
+  export const is: $TypeGuardFunction<StructDiscriminatedUnion> = (
+    value: unknown,
+  ): value is StructDiscriminatedUnion =>
+    StructDiscriminatedUnionMember1.Discriminated.is(value) ||
+    StructDiscriminatedUnionMember2.Discriminated.is(value);
 
   export type Json =
     | (StructDiscriminatedUnionMember1.Json & {
@@ -21007,12 +20996,10 @@ export namespace RecursiveDiscriminatedUnionMember2 {
   };
 
   export namespace Discriminated {
-    export const isRecursiveDiscriminatedUnionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      RecursiveDiscriminatedUnionMember2.isRecursiveDiscriminatedUnionMember2(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      RecursiveDiscriminatedUnionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "RecursiveDiscriminatedUnionMember2";
   }
@@ -21222,16 +21209,16 @@ export namespace RecursiveDiscriminatedUnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isRecursiveDiscriminatedUnionMember2: $TypeGuardFunction<
-    RecursiveDiscriminatedUnionMember2
-  > = (value: unknown): value is RecursiveDiscriminatedUnionMember2 =>
+  export const is: $TypeGuardFunction<RecursiveDiscriminatedUnionMember2> = (
+    value: unknown,
+  ): value is RecursiveDiscriminatedUnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "recursiveDiscriminatedUnionMember2Property" in value &&
-    $Maybe.isMaybeOf(RecursiveDiscriminatedUnion.isRecursiveDiscriminatedUnion)(
+    $Maybe.is(RecursiveDiscriminatedUnion.is)(
       value["recursiveDiscriminatedUnionMember2Property"],
     );
 
@@ -21611,12 +21598,10 @@ export namespace RecursiveDiscriminatedUnionMember1 {
   };
 
   export namespace Discriminated {
-    export const isRecursiveDiscriminatedUnionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      RecursiveDiscriminatedUnionMember1.isRecursiveDiscriminatedUnionMember1(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      RecursiveDiscriminatedUnionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "RecursiveDiscriminatedUnionMember1";
   }
@@ -21826,16 +21811,16 @@ export namespace RecursiveDiscriminatedUnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isRecursiveDiscriminatedUnionMember1: $TypeGuardFunction<
-    RecursiveDiscriminatedUnionMember1
-  > = (value: unknown): value is RecursiveDiscriminatedUnionMember1 =>
+  export const is: $TypeGuardFunction<RecursiveDiscriminatedUnionMember1> = (
+    value: unknown,
+  ): value is RecursiveDiscriminatedUnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "recursiveDiscriminatedUnionMember1Property" in value &&
-    $Maybe.isMaybeOf(RecursiveDiscriminatedUnion.isRecursiveDiscriminatedUnion)(
+    $Maybe.is(RecursiveDiscriminatedUnion.is)(
       value["recursiveDiscriminatedUnionMember1Property"],
     );
 
@@ -22398,15 +22383,11 @@ export namespace RecursiveDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isRecursiveDiscriminatedUnion: $TypeGuardFunction<
-    RecursiveDiscriminatedUnion
-  > = (value: unknown): value is RecursiveDiscriminatedUnion =>
-    RecursiveDiscriminatedUnionMember1.Discriminated.isRecursiveDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    RecursiveDiscriminatedUnionMember2.Discriminated.isRecursiveDiscriminatedUnionMember2Discriminated(
-      value,
-    );
+  export const is: $TypeGuardFunction<RecursiveDiscriminatedUnion> = (
+    value: unknown,
+  ): value is RecursiveDiscriminatedUnion =>
+    RecursiveDiscriminatedUnionMember1.Discriminated.is(value) ||
+    RecursiveDiscriminatedUnionMember2.Discriminated.is(value);
 
   export type Json =
     | (RecursiveDiscriminatedUnionMember1.Json & {
@@ -22784,10 +22765,10 @@ export namespace PropertyPathsStruct {
   };
 
   export namespace Discriminated {
-    export const isPropertyPathsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyPathsStruct.isPropertyPathsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyPathsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyPathsStruct";
   }
@@ -23069,18 +23050,18 @@ export namespace PropertyPathsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyPathsStruct: $TypeGuardFunction<
-    PropertyPathsStruct
-  > = (value: unknown): value is PropertyPathsStruct =>
+  export const is: $TypeGuardFunction<PropertyPathsStruct> = (
+    value: unknown,
+  ): value is PropertyPathsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "inversePath" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["inversePath"]) &&
+    $Maybe.is($NamedNode.is)(value["inversePath"]) &&
     "predicatePath" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["predicatePath"]);
+    $Maybe.is($String.is)(value["predicatePath"]);
 
   export type Json = {
     "@id": string;
@@ -23493,10 +23474,10 @@ export namespace PropertyNamesStruct {
   };
 
   export namespace Discriminated {
-    export const isPropertyNamesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyNamesStruct.isPropertyNamesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyNamesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyNamesStruct";
   }
@@ -23872,24 +23853,24 @@ export namespace PropertyNamesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyNamesStruct: $TypeGuardFunction<
-    PropertyNamesStruct
-  > = (value: unknown): value is PropertyNamesStruct =>
+  export const is: $TypeGuardFunction<PropertyNamesStruct> = (
+    value: unknown,
+  ): value is PropertyNamesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "actualName1" in value &&
-    $String.isString(value["actualName1"]) &&
+    $String.is(value["actualName1"]) &&
     "actualName2" in value &&
-    $String.isString(value["actualName2"]) &&
+    $String.is(value["actualName2"]) &&
     "actualName3" in value &&
-    $String.isString(value["actualName3"]) &&
+    $String.is(value["actualName3"]) &&
     "actualName4" in value &&
-    $String.isString(value["actualName4"]) &&
+    $String.is(value["actualName4"]) &&
     "actualName5" in value &&
-    $String.isString(value["actualName5"]);
+    $String.is(value["actualName5"]);
 
   export type Json = {
     "@id": string;
@@ -24375,10 +24356,10 @@ export namespace PropertyCardinalitiesStruct {
   };
 
   export namespace Discriminated {
-    export const isPropertyCardinalitiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyCardinalitiesStruct.isPropertyCardinalitiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyCardinalitiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyCardinalitiesStruct";
   }
@@ -24699,22 +24680,22 @@ export namespace PropertyCardinalitiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyCardinalitiesStruct: $TypeGuardFunction<
-    PropertyCardinalitiesStruct
-  > = (value: unknown): value is PropertyCardinalitiesStruct =>
+  export const is: $TypeGuardFunction<PropertyCardinalitiesStruct> = (
+    value: unknown,
+  ): value is PropertyCardinalitiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "emptySet" in value &&
-    $Array.isArrayOf($String.isString)(value["emptySet"]) &&
+    $Array.is($String.is)(value["emptySet"]) &&
     "nonEmptySet" in value &&
-    $Array.isArrayOf($String.isString)(value["nonEmptySet"]) &&
+    $Array.is($String.is)(value["nonEmptySet"]) &&
     "optional" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["optional"]) &&
+    $Maybe.is($String.is)(value["optional"]) &&
     "required" in value &&
-    $String.isString(value["required"]);
+    $String.is(value["required"]);
 
   export type Json = {
     "@id": string;
@@ -25069,10 +25050,10 @@ export namespace PartialStruct {
   };
 
   export namespace Discriminated {
-    export const isPartialStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PartialStruct.isPartialStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PartialStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "PartialStruct";
   }
@@ -25212,16 +25193,16 @@ export namespace PartialStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isPartialStruct: $TypeGuardFunction<PartialStruct> = (
+  export const is: $TypeGuardFunction<PartialStruct> = (
     value: unknown,
   ): value is PartialStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; lazilyResolved: string };
 
@@ -25521,12 +25502,10 @@ export namespace PartialDiscriminatedUnionMember2 {
   };
 
   export namespace Discriminated {
-    export const isPartialDiscriminatedUnionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PartialDiscriminatedUnionMember2.isPartialDiscriminatedUnionMember2(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PartialDiscriminatedUnionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "PartialDiscriminatedUnionMember2";
   }
@@ -25748,16 +25727,16 @@ export namespace PartialDiscriminatedUnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isPartialDiscriminatedUnionMember2: $TypeGuardFunction<
-    PartialDiscriminatedUnionMember2
-  > = (value: unknown): value is PartialDiscriminatedUnionMember2 =>
+  export const is: $TypeGuardFunction<PartialDiscriminatedUnionMember2> = (
+    value: unknown,
+  ): value is PartialDiscriminatedUnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; "@type": string; lazilyResolved: string };
 
@@ -26079,12 +26058,10 @@ export namespace PartialDiscriminatedUnionMember1 {
   };
 
   export namespace Discriminated {
-    export const isPartialDiscriminatedUnionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PartialDiscriminatedUnionMember1.isPartialDiscriminatedUnionMember1(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PartialDiscriminatedUnionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "PartialDiscriminatedUnionMember1";
   }
@@ -26306,16 +26283,16 @@ export namespace PartialDiscriminatedUnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isPartialDiscriminatedUnionMember1: $TypeGuardFunction<
-    PartialDiscriminatedUnionMember1
-  > = (value: unknown): value is PartialDiscriminatedUnionMember1 =>
+  export const is: $TypeGuardFunction<PartialDiscriminatedUnionMember1> = (
+    value: unknown,
+  ): value is PartialDiscriminatedUnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; "@type": string; lazilyResolved: string };
 
@@ -26849,15 +26826,11 @@ export namespace PartialDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isPartialDiscriminatedUnion: $TypeGuardFunction<
-    PartialDiscriminatedUnion
-  > = (value: unknown): value is PartialDiscriminatedUnion =>
-    PartialDiscriminatedUnionMember1.Discriminated.isPartialDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    PartialDiscriminatedUnionMember2.Discriminated.isPartialDiscriminatedUnionMember2Discriminated(
-      value,
-    );
+  export const is: $TypeGuardFunction<PartialDiscriminatedUnion> = (
+    value: unknown,
+  ): value is PartialDiscriminatedUnion =>
+    PartialDiscriminatedUnionMember1.Discriminated.is(value) ||
+    PartialDiscriminatedUnionMember2.Discriminated.is(value);
 
   export type Json =
     | (PartialDiscriminatedUnionMember1.Json & {
@@ -27200,10 +27173,10 @@ export namespace OrderedStruct {
   };
 
   export namespace Discriminated {
-    export const isOrderedStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      OrderedStruct.isOrderedStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      OrderedStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "OrderedStruct";
   }
@@ -27425,20 +27398,20 @@ export namespace OrderedStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isOrderedStruct: $TypeGuardFunction<OrderedStruct> = (
+  export const is: $TypeGuardFunction<OrderedStruct> = (
     value: unknown,
   ): value is OrderedStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "orderedC" in value &&
-    $String.isString(value["orderedC"]) &&
+    $String.is(value["orderedC"]) &&
     "orderedB" in value &&
-    $String.isString(value["orderedB"]) &&
+    $String.is(value["orderedB"]) &&
     "orderedA" in value &&
-    $String.isString(value["orderedA"]);
+    $String.is(value["orderedA"]);
 
   export type Json = {
     "@id": string;
@@ -28287,10 +28260,10 @@ export namespace NumericsStruct {
   };
 
   export namespace Discriminated {
-    export const isNumericsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NumericsStruct.isNumericsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NumericsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "NumericsStruct";
   }
@@ -29384,46 +29357,46 @@ export namespace NumericsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isNumericsStruct: $TypeGuardFunction<NumericsStruct> = (
+  export const is: $TypeGuardFunction<NumericsStruct> = (
     value: unknown,
   ): value is NumericsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "byteNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["byteNumeric"]) &&
+    $Maybe.is($Int.isInt)(value["byteNumeric"]) &&
     "decimalNumeric" in value &&
-    $Maybe.isMaybeOf($BigDecimal.isBigDecimal)(value["decimalNumeric"]) &&
+    $Maybe.is($BigDecimal.is)(value["decimalNumeric"]) &&
     "doubleNumeric" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["doubleNumeric"]) &&
+    $Maybe.is($Float.is)(value["doubleNumeric"]) &&
     "floatNumeric" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["floatNumeric"]) &&
+    $Maybe.is($Float.is)(value["floatNumeric"]) &&
     "integerNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["integerNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["integerNumeric"]) &&
     "intNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["intNumeric"]) &&
+    $Maybe.is($Int.isInt)(value["intNumeric"]) &&
     "longNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["longNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["longNumeric"]) &&
     "negativeIntegerNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["negativeIntegerNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["negativeIntegerNumeric"]) &&
     "nonNegativeIntegerNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["nonNegativeIntegerNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["nonNegativeIntegerNumeric"]) &&
     "nonPositiveIntegerNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["nonPositiveIntegerNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["nonPositiveIntegerNumeric"]) &&
     "positiveIntegerNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["positiveIntegerNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["positiveIntegerNumeric"]) &&
     "shortNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["shortNumeric"]) &&
+    $Maybe.is($Int.isInt)(value["shortNumeric"]) &&
     "unsignedByteNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["unsignedByteNumeric"]) &&
+    $Maybe.is($Int.isInt)(value["unsignedByteNumeric"]) &&
     "unsignedIntNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["unsignedIntNumeric"]) &&
+    $Maybe.is($Int.isInt)(value["unsignedIntNumeric"]) &&
     "unsignedLongNumeric" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["unsignedLongNumeric"]) &&
+    $Maybe.is($BigInt.is)(value["unsignedLongNumeric"]) &&
     "unsignedShortNumeric" in value &&
-    $Maybe.isMaybeOf($Int.isInt)(value["unsignedShortNumeric"]);
+    $Maybe.is($Int.isInt)(value["unsignedShortNumeric"]);
 
   export type Json = {
     "@id": string;
@@ -30018,10 +29991,10 @@ export namespace NonClassStruct {
   };
 
   export namespace Discriminated {
-    export const isNonClassStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NonClassStruct.isNonClassStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NonClassStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "NonClassStruct";
   }
@@ -30161,16 +30134,16 @@ export namespace NonClassStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isNonClassStruct: $TypeGuardFunction<NonClassStruct> = (
+  export const is: $TypeGuardFunction<NonClassStruct> = (
     value: unknown,
   ): value is NonClassStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "nonClassString" in value &&
-    $String.isString(value["nonClassString"]);
+    $String.is(value["nonClassString"]);
 
   export type Json = { "@id": string; nonClassString: string };
 
@@ -30577,10 +30550,10 @@ export namespace NodeKindsStruct {
   };
 
   export namespace Discriminated {
-    export const isNodeKindsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NodeKindsStruct.isNodeKindsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NodeKindsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "NodeKindsStruct";
   }
@@ -31020,30 +30993,30 @@ export namespace NodeKindsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isNodeKindsStruct: $TypeGuardFunction<NodeKindsStruct> = (
+  export const is: $TypeGuardFunction<NodeKindsStruct> = (
     value: unknown,
   ): value is NodeKindsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "blankNodeKind" in value &&
-    $BlankNode.isBlankNode(value["blankNodeKind"]) &&
+    $BlankNode.is(value["blankNodeKind"]) &&
     "blankNodeOrIriNodeKind" in value &&
-    $Identifier.isIdentifier(value["blankNodeOrIriNodeKind"]) &&
+    $Identifier.is(value["blankNodeOrIriNodeKind"]) &&
     "blankNodeOrLiteralNodeKind" in value &&
-    ((value) => $BlankNode.isBlankNode(value) || $Literal.isLiteral(value))(
+    ((value) => $BlankNode.is(value) || $Literal.is(value))(
       value["blankNodeOrLiteralNodeKind"],
     ) &&
     "iriNodeKind" in value &&
-    $NamedNode.isNamedNode(value["iriNodeKind"]) &&
+    $NamedNode.is(value["iriNodeKind"]) &&
     "iriOrLiteralNodeKind" in value &&
-    ((value) => $NamedNode.isNamedNode(value) || $Literal.isLiteral(value))(
+    ((value) => $NamedNode.is(value) || $Literal.is(value))(
       value["iriOrLiteralNodeKind"],
     ) &&
     "literalNodeKind" in value &&
-    $Literal.isLiteral(value["literalNodeKind"]);
+    $Literal.is(value["literalNodeKind"]);
 
   export type Json = {
     "@id": string;
@@ -31443,12 +31416,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
   };
 
   export namespace Discriminated {
-    export const isNoRdfTypeDiscriminatedUnionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NoRdfTypeDiscriminatedUnionMember2.isNoRdfTypeDiscriminatedUnionMember2(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NoRdfTypeDiscriminatedUnionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "NoRdfTypeDiscriminatedUnionMember2";
   }
@@ -31613,16 +31584,16 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isNoRdfTypeDiscriminatedUnionMember2: $TypeGuardFunction<
-    NoRdfTypeDiscriminatedUnionMember2
-  > = (value: unknown): value is NoRdfTypeDiscriminatedUnionMember2 =>
+  export const is: $TypeGuardFunction<NoRdfTypeDiscriminatedUnionMember2> = (
+    value: unknown,
+  ): value is NoRdfTypeDiscriminatedUnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "noRdfTypeDiscriminatedUnionMember2String" in value &&
-    $String.isString(value["noRdfTypeDiscriminatedUnionMember2String"]);
+    $String.is(value["noRdfTypeDiscriminatedUnionMember2String"]);
 
   export type Json = {
     "@id": string;
@@ -31928,12 +31899,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
   };
 
   export namespace Discriminated {
-    export const isNoRdfTypeDiscriminatedUnionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NoRdfTypeDiscriminatedUnionMember1.isNoRdfTypeDiscriminatedUnionMember1(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NoRdfTypeDiscriminatedUnionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "NoRdfTypeDiscriminatedUnionMember1";
   }
@@ -32098,16 +32067,16 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isNoRdfTypeDiscriminatedUnionMember1: $TypeGuardFunction<
-    NoRdfTypeDiscriminatedUnionMember1
-  > = (value: unknown): value is NoRdfTypeDiscriminatedUnionMember1 =>
+  export const is: $TypeGuardFunction<NoRdfTypeDiscriminatedUnionMember1> = (
+    value: unknown,
+  ): value is NoRdfTypeDiscriminatedUnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "noRdfTypeDiscriminatedUnionMember1String" in value &&
-    $String.isString(value["noRdfTypeDiscriminatedUnionMember1String"]);
+    $String.is(value["noRdfTypeDiscriminatedUnionMember1String"]);
 
   export type Json = {
     "@id": string;
@@ -32636,15 +32605,11 @@ export namespace NoRdfTypeDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isNoRdfTypeDiscriminatedUnion: $TypeGuardFunction<
-    NoRdfTypeDiscriminatedUnion
-  > = (value: unknown): value is NoRdfTypeDiscriminatedUnion =>
-    NoRdfTypeDiscriminatedUnionMember1.Discriminated.isNoRdfTypeDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    NoRdfTypeDiscriminatedUnionMember2.Discriminated.isNoRdfTypeDiscriminatedUnionMember2Discriminated(
-      value,
-    );
+  export const is: $TypeGuardFunction<NoRdfTypeDiscriminatedUnion> = (
+    value: unknown,
+  ): value is NoRdfTypeDiscriminatedUnion =>
+    NoRdfTypeDiscriminatedUnionMember1.Discriminated.is(value) ||
+    NoRdfTypeDiscriminatedUnionMember2.Discriminated.is(value);
 
   export type Json =
     | (NoRdfTypeDiscriminatedUnionMember1.Json & {
@@ -32982,12 +32947,10 @@ export namespace NewName {
   export type Discriminated = NewName & { readonly $type: "NewName" };
 
   export namespace Discriminated {
-    export const isNewNameDiscriminated: $TypeGuardFunction<Discriminated> = (
+    export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      NewName.isNewName(value) &&
-      "$type" in value &&
-      value["$type"] === "NewName";
+      NewName.is(value) && "$type" in value && value["$type"] === "NewName";
   }
 
   export const equals: $EqualsFunction<NewName> = (left, right) =>
@@ -33205,16 +33168,16 @@ export namespace NewName {
     export const parse = $Identifier.parse;
   }
 
-  export const isNewName: $TypeGuardFunction<NewName> = (
+  export const is: $TypeGuardFunction<NewName> = (
     value: unknown,
   ): value is NewName =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "newNameString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["newNameString"]);
+    $Maybe.is($String.is)(value["newNameString"]);
 
   export type Json = { "@id": string; "@type": string; newNameString?: string };
 
@@ -33553,10 +33516,10 @@ export namespace NamedTypesStruct {
   };
 
   export namespace Discriminated {
-    export const isNamedTypesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NamedTypesStruct.isNamedTypesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NamedTypesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "NamedTypesStruct";
   }
@@ -33853,24 +33816,24 @@ export namespace NamedTypesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isNamedTypesStruct: $TypeGuardFunction<NamedTypesStruct> = (
+  export const is: $TypeGuardFunction<NamedTypesStruct> = (
     value: unknown,
   ): value is NamedTypesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "inIri" in value &&
-    $NamedNode.isNamedNode(value["inIri"]) &&
+    $NamedNode.is(value["inIri"]) &&
     "inLiteral" in value &&
-    ((value) =>
+    ((value): value is InLiteral =>
       typeof value === "string" &&
       (InLiteral.schema["in"] as readonly string[]).includes(value))(
       value["inLiteral"],
     ) &&
     "namedDatatype" in value &&
-    $String.isString(value["namedDatatype"]);
+    $String.is(value["namedDatatype"]);
 
   export type Json = {
     "@id": string;
@@ -34368,10 +34331,10 @@ export namespace MutablePropertiesStruct {
   };
 
   export namespace Discriminated {
-    export const isMutablePropertiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      MutablePropertiesStruct.isMutablePropertiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      MutablePropertiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "MutablePropertiesStruct";
   }
@@ -34728,22 +34691,20 @@ export namespace MutablePropertiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isMutablePropertiesStruct: $TypeGuardFunction<
-    MutablePropertiesStruct
-  > = (value: unknown): value is MutablePropertiesStruct =>
+  export const is: $TypeGuardFunction<MutablePropertiesStruct> = (
+    value: unknown,
+  ): value is MutablePropertiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "mutableList" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($String.isString))(
-      value["mutableList"],
-    ) &&
+    $Maybe.is($Array.is($String.is))(value["mutableList"]) &&
     "mutableSet" in value &&
-    $Array.isArrayOf($String.isString)(value["mutableSet"]) &&
+    $Array.is($String.is)(value["mutableSet"]) &&
     "mutableString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["mutableString"]);
+    $Maybe.is($String.is)(value["mutableString"]);
 
   export type Json = {
     "@id": string;
@@ -35515,10 +35476,10 @@ export namespace ListsStruct {
   export type Discriminated = ListsStruct & { readonly $type: "ListsStruct" };
 
   export namespace Discriminated {
-    export const isListsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ListsStruct.isListsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ListsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ListsStruct";
   }
@@ -35995,28 +35956,22 @@ export namespace ListsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isListsStruct: $TypeGuardFunction<ListsStruct> = (
+  export const is: $TypeGuardFunction<ListsStruct> = (
     value: unknown,
   ): value is ListsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "iriList" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($NamedNode.isNamedNode))(
-      value["iriList"],
-    ) &&
+    $Maybe.is($Array.is($NamedNode.is))(value["iriList"]) &&
     "stringList" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($String.isString))(value["stringList"]) &&
+    $Maybe.is($Array.is($String.is))(value["stringList"]) &&
     "stringListList" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($Array.isArrayOf($String.isString)))(
-      value["stringListList"],
-    ) &&
+    $Maybe.is($Array.is($Array.is($String.is)))(value["stringListList"]) &&
     "structList" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf(NonClassStruct.isNonClassStruct))(
-      value["structList"],
-    );
+    $Maybe.is($Array.is(NonClassStruct.is))(value["structList"]);
 
   export type Json = {
     "@id": string;
@@ -36864,10 +36819,10 @@ export namespace ListSetsStruct {
   };
 
   export namespace Discriminated {
-    export const isListSetsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ListSetsStruct.isListSetsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ListSetsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ListSetsStruct";
   }
@@ -37419,28 +37374,26 @@ export namespace ListSetsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isListSetsStruct: $TypeGuardFunction<ListSetsStruct> = (
+  export const is: $TypeGuardFunction<ListSetsStruct> = (
     value: unknown,
   ): value is ListSetsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "listDiscriminatedUnionSet" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((value: unknown): value is readonly string[] | string =>
-        $Array.isArrayOf($String.isString)(value) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<
+        $Array.is($String.is)(value) ||
+        $String.is(value)) satisfies $TypeGuardFunction<
         readonly string[] | string
       >,
     )(value["listDiscriminatedUnionSet"]) &&
     "listListSet" in value &&
-    $Array.isArrayOf($Array.isArrayOf($Array.isArrayOf($String.isString)))(
-      value["listListSet"],
-    ) &&
+    $Array.is($Array.is($Array.is($String.is)))(value["listListSet"]) &&
     "listSet" in value &&
-    $Array.isArrayOf($Array.isArrayOf($String.isString))(value["listSet"]);
+    $Array.is($Array.is($String.is))(value["listSet"]);
 
   export type Json = {
     "@id": string;
@@ -38633,10 +38586,10 @@ export namespace LazyPropertiesStruct {
   };
 
   export namespace Discriminated {
-    export const isLazyPropertiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LazyPropertiesStruct.isLazyPropertiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazyPropertiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "LazyPropertiesStruct";
   }
@@ -39807,73 +39760,114 @@ export namespace LazyPropertiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazyPropertiesStruct: $TypeGuardFunction<
-    LazyPropertiesStruct
-  > = (value: unknown): value is LazyPropertiesStruct =>
+  export const is: $TypeGuardFunction<LazyPropertiesStruct> = (
+    value: unknown,
+  ): value is LazyPropertiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "optionalLazyToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<
+      $DefaultPartial,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf($DefaultPartial.is$DefaultPartial)(value.partial))(
+      $Maybe.is($DefaultPartial.is)(value.partial))(
       value["optionalLazyToResolvedBlankNodeOrIriIdentifier"],
     ) &&
     "optionalLazyToResolvedDiscriminatedUnion" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<
+      $DefaultPartial,
+      LazilyResolvedDiscriminatedUnion
+    > =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf($DefaultPartial.is$DefaultPartial)(value.partial))(
+      $Maybe.is($DefaultPartial.is)(value.partial))(
       value["optionalLazyToResolvedDiscriminatedUnion"],
     ) &&
     "optionalLazyToResolvedIriIdentifier" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<
+      $NamedDefaultPartial,
+      LazilyResolvedIriIdentifierStruct
+    > =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf($NamedDefaultPartial.is$NamedDefaultPartial)(
-        value.partial,
-      ))(value["optionalLazyToResolvedIriIdentifier"]) &&
+      $Maybe.is($NamedDefaultPartial.is)(value.partial))(
+      value["optionalLazyToResolvedIriIdentifier"],
+    ) &&
     "optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<
+      PartialDiscriminatedUnion,
+      LazilyResolvedDiscriminatedUnion
+    > =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf(PartialDiscriminatedUnion.isPartialDiscriminatedUnion)(
-        value.partial,
-      ))(
+      $Maybe.is(PartialDiscriminatedUnion.is)(value.partial))(
       value["optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion"],
     ) &&
     "optionalPartialToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<
+      PartialStruct,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf(PartialStruct.isPartialStruct)(value.partial))(
+      $Maybe.is(PartialStruct.is)(value.partial))(
       value["optionalPartialToResolvedBlankNodeOrIriIdentifier"],
     ) &&
     "optionalPartialToResolvedDiscriminatedUnion" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazyOption<PartialStruct, LazilyResolvedDiscriminatedUnion> =>
       value instanceof $LazyOption &&
-      $Maybe.isMaybeOf(PartialStruct.isPartialStruct)(value.partial))(
+      $Maybe.is(PartialStruct.is)(value.partial))(
       value["optionalPartialToResolvedDiscriminatedUnion"],
     ) &&
     "requiredLazyToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
-      value instanceof $Lazy &&
-      $DefaultPartial.is$DefaultPartial(value.partial))(
+    ((
+      value,
+    ): value is $Lazy<
+      $DefaultPartial,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > => value instanceof $Lazy && $DefaultPartial.is(value.partial))(
       value["requiredLazyToResolvedBlankNodeOrIriIdentifier"],
     ) &&
     "requiredPartialToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
-      value instanceof $Lazy && PartialStruct.isPartialStruct(value.partial))(
+    ((
+      value,
+    ): value is $Lazy<
+      PartialStruct,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > => value instanceof $Lazy && PartialStruct.is(value.partial))(
       value["requiredPartialToResolvedBlankNodeOrIriIdentifier"],
     ) &&
     "setLazyToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
+    ((
+      value,
+    ): value is $LazySet<
+      $DefaultPartial,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > =>
       value instanceof $LazySet &&
-      $Array.isArrayOf($DefaultPartial.is$DefaultPartial)(value.partials))(
+      $Array.is($DefaultPartial.is)(value.partials))(
       value["setLazyToResolvedBlankNodeOrIriIdentifier"],
     ) &&
     "setPartialToResolvedBlankNodeOrIriIdentifier" in value &&
-    ((value) =>
-      value instanceof $LazySet &&
-      $Array.isArrayOf(PartialStruct.isPartialStruct)(value.partials))(
+    ((
+      value,
+    ): value is $LazySet<
+      PartialStruct,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct
+    > =>
+      value instanceof $LazySet && $Array.is(PartialStruct.is)(value.partials))(
       value["setPartialToResolvedBlankNodeOrIriIdentifier"],
     );
 
@@ -40488,12 +40482,10 @@ export namespace LazilyResolvedIriIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isLazilyResolvedIriIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LazilyResolvedIriIdentifierStruct.isLazilyResolvedIriIdentifierStruct(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazilyResolvedIriIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "LazilyResolvedIriIdentifierStruct";
   }
@@ -40647,16 +40639,16 @@ export namespace LazilyResolvedIriIdentifierStruct {
     export const parse = $NamedNode.parse;
   }
 
-  export const isLazilyResolvedIriIdentifierStruct: $TypeGuardFunction<
-    LazilyResolvedIriIdentifierStruct
-  > = (value: unknown): value is LazilyResolvedIriIdentifierStruct =>
+  export const is: $TypeGuardFunction<LazilyResolvedIriIdentifierStruct> = (
+    value: unknown,
+  ): value is LazilyResolvedIriIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $NamedNode.isNamedNode(value["$identifier"]()) &&
+    $NamedNode.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; lazilyResolved: string };
 
@@ -40958,12 +40950,10 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
   };
 
   export namespace Discriminated {
-    export const isLazilyResolvedDiscriminatedUnionMember2Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LazilyResolvedDiscriminatedUnionMember2.isLazilyResolvedDiscriminatedUnionMember2(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazilyResolvedDiscriminatedUnionMember2.is(value) &&
       "$type" in value &&
       value["$type"] === "LazilyResolvedDiscriminatedUnionMember2";
   }
@@ -41196,16 +41186,16 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazilyResolvedDiscriminatedUnionMember2: $TypeGuardFunction<
+  export const is: $TypeGuardFunction<
     LazilyResolvedDiscriminatedUnionMember2
   > = (value: unknown): value is LazilyResolvedDiscriminatedUnionMember2 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; "@type": string; lazilyResolved: string };
 
@@ -41533,12 +41523,10 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
   };
 
   export namespace Discriminated {
-    export const isLazilyResolvedDiscriminatedUnionMember1Discriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LazilyResolvedDiscriminatedUnionMember1.isLazilyResolvedDiscriminatedUnionMember1(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazilyResolvedDiscriminatedUnionMember1.is(value) &&
       "$type" in value &&
       value["$type"] === "LazilyResolvedDiscriminatedUnionMember1";
   }
@@ -41771,16 +41759,16 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazilyResolvedDiscriminatedUnionMember1: $TypeGuardFunction<
+  export const is: $TypeGuardFunction<
     LazilyResolvedDiscriminatedUnionMember1
   > = (value: unknown): value is LazilyResolvedDiscriminatedUnionMember1 =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; "@type": string; lazilyResolved: string };
 
@@ -42324,15 +42312,11 @@ export namespace LazilyResolvedDiscriminatedUnion {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazilyResolvedDiscriminatedUnion: $TypeGuardFunction<
-    LazilyResolvedDiscriminatedUnion
-  > = (value: unknown): value is LazilyResolvedDiscriminatedUnion =>
-    LazilyResolvedDiscriminatedUnionMember1.Discriminated.isLazilyResolvedDiscriminatedUnionMember1Discriminated(
-      value,
-    ) ||
-    LazilyResolvedDiscriminatedUnionMember2.Discriminated.isLazilyResolvedDiscriminatedUnionMember2Discriminated(
-      value,
-    );
+  export const is: $TypeGuardFunction<LazilyResolvedDiscriminatedUnion> = (
+    value: unknown,
+  ): value is LazilyResolvedDiscriminatedUnion =>
+    LazilyResolvedDiscriminatedUnionMember1.Discriminated.is(value) ||
+    LazilyResolvedDiscriminatedUnionMember2.Discriminated.is(value);
 
   export type Json =
     | (LazilyResolvedDiscriminatedUnionMember1.Json & {
@@ -42692,12 +42676,10 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isLazilyResolvedBlankNodeOrIriIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.isLazilyResolvedBlankNodeOrIriIdentifierStruct(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "LazilyResolvedBlankNodeOrIriIdentifierStruct";
   }
@@ -42930,16 +42912,16 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isLazilyResolvedBlankNodeOrIriIdentifierStruct: $TypeGuardFunction<
+  export const is: $TypeGuardFunction<
     LazilyResolvedBlankNodeOrIriIdentifierStruct
   > = (value: unknown): value is LazilyResolvedBlankNodeOrIriIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "lazilyResolved" in value &&
-    $String.isString(value["lazilyResolved"]);
+    $String.is(value["lazilyResolved"]);
 
   export type Json = { "@id": string; "@type": string; lazilyResolved: string };
 
@@ -43263,10 +43245,10 @@ export namespace LanguageInStruct {
   };
 
   export namespace Discriminated {
-    export const isLanguageInStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LanguageInStruct.isLanguageInStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LanguageInStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "LanguageInStruct";
   }
@@ -43421,16 +43403,16 @@ export namespace LanguageInStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isLanguageInStruct: $TypeGuardFunction<LanguageInStruct> = (
+  export const is: $TypeGuardFunction<LanguageInStruct> = (
     value: unknown,
   ): value is LanguageInStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "languageIn" in value &&
-    $Array.isArrayOf($LangString.isLangString)(value["languageIn"]);
+    $Array.is($LangString.is)(value["languageIn"]);
 
   export type Json = { "@id": string; languageIn: $LangString.JsonObject[] };
 
@@ -44054,10 +44036,10 @@ export namespace LangStringStruct {
   };
 
   export namespace Discriminated {
-    export const isLangStringStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      LangStringStruct.isLangStringStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LangStringStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "LangStringStruct";
   }
@@ -44702,29 +44684,27 @@ export namespace LangStringStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isLangStringStruct: $TypeGuardFunction<LangStringStruct> = (
+  export const is: $TypeGuardFunction<LangStringStruct> = (
     value: unknown,
   ): value is LangStringStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "langString" in value &&
-    $Maybe.isMaybeOf($LangString.isLangString)(value["langString"]) &&
+    $Maybe.is($LangString.is)(value["langString"]) &&
     "langStringOrString" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((value: unknown): value is Literal | string =>
-        $LangString.isLangString(value) ||
-        $String.isString(value)) satisfies $TypeGuardFunction<Literal | string>,
+        $LangString.is(value) ||
+        $String.is(value)) satisfies $TypeGuardFunction<Literal | string>,
     )(value["langStringOrString"]) &&
     "stringOrLangString" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((value: unknown): value is string | Literal =>
-        $String.isString(value) ||
-        $LangString.isLangString(value)) satisfies $TypeGuardFunction<
-        string | Literal
-      >,
+        $String.is(value) ||
+        $LangString.is(value)) satisfies $TypeGuardFunction<string | Literal>,
     )(value["stringOrLangString"]);
 
   export type Json = {
@@ -45189,10 +45169,10 @@ export namespace IriIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isIriIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      IriIdentifierStruct.isIriIdentifierStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      IriIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "IriIdentifierStruct";
   }
@@ -45418,16 +45398,16 @@ export namespace IriIdentifierStruct {
     export const parse = $NamedNode.parse;
   }
 
-  export const isIriIdentifierStruct: $TypeGuardFunction<
-    IriIdentifierStruct
-  > = (value: unknown): value is IriIdentifierStruct =>
+  export const is: $TypeGuardFunction<IriIdentifierStruct> = (
+    value: unknown,
+  ): value is IriIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $NamedNode.isNamedNode(value["$identifier"]()) &&
+    $NamedNode.is(value["$identifier"]()) &&
     "iriIdentifierString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["iriIdentifierString"]);
+    $Maybe.is($String.is)(value["iriIdentifierString"]);
 
   export type Json = {
     "@id": string;
@@ -45740,10 +45720,10 @@ export namespace IntersectionPropertiesStruct {
   };
 
   export namespace Discriminated {
-    export const isIntersectionPropertiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      IntersectionPropertiesStruct.isIntersectionPropertiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      IntersectionPropertiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "IntersectionPropertiesStruct";
   }
@@ -45907,16 +45887,16 @@ export namespace IntersectionPropertiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isIntersectionPropertiesStruct: $TypeGuardFunction<
-    IntersectionPropertiesStruct
-  > = (value: unknown): value is IntersectionPropertiesStruct =>
+  export const is: $TypeGuardFunction<IntersectionPropertiesStruct> = (
+    value: unknown,
+  ): value is IntersectionPropertiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "namedStructIntersection" in value &&
-    StructIntersection.isStructIntersection(value["namedStructIntersection"]);
+    StructIntersection.is(value["namedStructIntersection"]);
 
   export type Json = {
     "@id": string;
@@ -46257,10 +46237,10 @@ export namespace IndirectRecursiveStructHelper {
   };
 
   export namespace Discriminated {
-    export const isIndirectRecursiveStructHelperDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      IndirectRecursiveStructHelper.isIndirectRecursiveStructHelper(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      IndirectRecursiveStructHelper.is(value) &&
       "$type" in value &&
       value["$type"] === "IndirectRecursiveStructHelper";
   }
@@ -46466,18 +46446,16 @@ export namespace IndirectRecursiveStructHelper {
     export const parse = $Identifier.parse;
   }
 
-  export const isIndirectRecursiveStructHelper: $TypeGuardFunction<
-    IndirectRecursiveStructHelper
-  > = (value: unknown): value is IndirectRecursiveStructHelper =>
+  export const is: $TypeGuardFunction<IndirectRecursiveStructHelper> = (
+    value: unknown,
+  ): value is IndirectRecursiveStructHelper =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "indirectRecursive" in value &&
-    $Maybe.isMaybeOf(IndirectRecursiveStruct.isIndirectRecursiveStruct)(
-      value["indirectRecursive"],
-    );
+    $Maybe.is(IndirectRecursiveStruct.is)(value["indirectRecursive"]);
 
   export type Json = {
     "@id": string;
@@ -46833,10 +46811,10 @@ export namespace IndirectRecursiveStruct {
   };
 
   export namespace Discriminated {
-    export const isIndirectRecursiveStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      IndirectRecursiveStruct.isIndirectRecursiveStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      IndirectRecursiveStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "IndirectRecursiveStruct";
   }
@@ -47040,18 +47018,18 @@ export namespace IndirectRecursiveStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isIndirectRecursiveStruct: $TypeGuardFunction<
-    IndirectRecursiveStruct
-  > = (value: unknown): value is IndirectRecursiveStruct =>
+  export const is: $TypeGuardFunction<IndirectRecursiveStruct> = (
+    value: unknown,
+  ): value is IndirectRecursiveStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "indirectRecursiveHelper" in value &&
-    $Maybe.isMaybeOf(
-      IndirectRecursiveStructHelper.isIndirectRecursiveStructHelper,
-    )(value["indirectRecursiveHelper"]);
+    $Maybe.is(IndirectRecursiveStructHelper.is)(
+      value["indirectRecursiveHelper"],
+    );
 
   export type Json = {
     "@id": string;
@@ -47580,10 +47558,10 @@ export namespace InPropertiesStruct {
   };
 
   export namespace Discriminated {
-    export const isInPropertiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      InPropertiesStruct.isInPropertiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      InPropertiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "InPropertiesStruct";
   }
@@ -48100,37 +48078,36 @@ export namespace InPropertiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isInPropertiesStruct: $TypeGuardFunction<InPropertiesStruct> = (
+  export const is: $TypeGuardFunction<InPropertiesStruct> = (
     value: unknown,
   ): value is InPropertiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "inBooleans" in value &&
-    $Maybe.isMaybeOf(
-      ((value) => value === true) satisfies $TypeGuardFunction<true>,
+    $Maybe.is(
+      ((value): value is true =>
+        value === true) satisfies $TypeGuardFunction<true>,
     )(value["inBooleans"]) &&
     "inDateTimes" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["inDateTimes"]) &&
+    $Maybe.is($Date.is)(value["inDateTimes"]) &&
     "inDoubles" in value &&
-    $Maybe.isMaybeOf(
-      ((value) => value === 1 || value === 2) satisfies $TypeGuardFunction<
-        1 | 2
-      >,
+    $Maybe.is(
+      ((value): value is 1 | 2 =>
+        value === 1 || value === 2) satisfies $TypeGuardFunction<1 | 2>,
     )(value["inDoubles"]) &&
     "inIntegers" in value &&
-    $Maybe.isMaybeOf(
-      ((value) => value === 1n || value === 2n) satisfies $TypeGuardFunction<
-        1n | 2n
-      >,
+    $Maybe.is(
+      ((value): value is 1n | 2n =>
+        value === 1n || value === 2n) satisfies $TypeGuardFunction<1n | 2n>,
     )(value["inIntegers"]) &&
     "inIris" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["inIris"]) &&
+    $Maybe.is($NamedNode.is)(value["inIris"]) &&
     "inStrings" in value &&
-    $Maybe.isMaybeOf(
-      ((value) =>
+    $Maybe.is(
+      ((value): value is "text" | "html" =>
         value === "text" || value === "html") satisfies $TypeGuardFunction<
         "text" | "html"
       >,
@@ -48625,10 +48602,10 @@ export namespace InIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isInIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      InIdentifierStruct.isInIdentifierStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      InIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "InIdentifierStruct";
   }
@@ -48881,16 +48858,16 @@ export namespace InIdentifierStruct {
       });
   }
 
-  export const isInIdentifierStruct: $TypeGuardFunction<InIdentifierStruct> = (
+  export const is: $TypeGuardFunction<InIdentifierStruct> = (
     value: unknown,
   ): value is InIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $NamedNode.isNamedNode(value["$identifier"]()) &&
+    $NamedNode.is(value["$identifier"]()) &&
     "inIdentifierString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["inIdentifierString"]);
+    $Maybe.is($String.is)(value["inIdentifierString"]);
 
   export type Json = {
     "@id":
@@ -49256,10 +49233,10 @@ export namespace IgnoredPropertiesStruct {
   };
 
   export namespace Discriminated {
-    export const isIgnoredPropertiesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      IgnoredPropertiesStruct.isIgnoredPropertiesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      IgnoredPropertiesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "IgnoredPropertiesStruct";
   }
@@ -49521,20 +49498,20 @@ export namespace IgnoredPropertiesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isIgnoredPropertiesStruct: $TypeGuardFunction<
-    IgnoredPropertiesStruct
-  > = (value: unknown): value is IgnoredPropertiesStruct =>
+  export const is: $TypeGuardFunction<IgnoredPropertiesStruct> = (
+    value: unknown,
+  ): value is IgnoredPropertiesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "severityDefaultProperty" in value &&
-    $String.isString(value["severityDefaultProperty"]) &&
+    $String.is(value["severityDefaultProperty"]) &&
     "severityViolationProperty" in value &&
-    $String.isString(value["severityViolationProperty"]) &&
+    $String.is(value["severityViolationProperty"]) &&
     "shaclmateIgnoreFalseProperty" in value &&
-    $String.isString(value["shaclmateIgnoreFalseProperty"]);
+    $String.is(value["shaclmateIgnoreFalseProperty"]);
 
   export type Json = {
     "@id": string;
@@ -49882,10 +49859,10 @@ export namespace HasValuesStruct {
   };
 
   export namespace Discriminated {
-    export const isHasValuesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      HasValuesStruct.isHasValuesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      HasValuesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "HasValuesStruct";
   }
@@ -50070,18 +50047,18 @@ export namespace HasValuesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isHasValuesStruct: $TypeGuardFunction<HasValuesStruct> = (
+  export const is: $TypeGuardFunction<HasValuesStruct> = (
     value: unknown,
   ): value is HasValuesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "hasIriValue" in value &&
-    $NamedNode.isNamedNode(value["hasIriValue"]) &&
+    $NamedNode.is(value["hasIriValue"]) &&
     "hasLiteralValue" in value &&
-    $String.isString(value["hasLiteralValue"]);
+    $String.is(value["hasLiteralValue"]);
 
   export type Json = {
     "@id": string;
@@ -50397,10 +50374,10 @@ export namespace ExplicitToRdfTypeStruct {
   };
 
   export namespace Discriminated {
-    export const isExplicitToRdfTypeStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ExplicitToRdfTypeStruct.isExplicitToRdfTypeStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ExplicitToRdfTypeStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ExplicitToRdfTypeStruct";
   }
@@ -50615,16 +50592,16 @@ export namespace ExplicitToRdfTypeStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isExplicitToRdfTypeStruct: $TypeGuardFunction<
-    ExplicitToRdfTypeStruct
-  > = (value: unknown): value is ExplicitToRdfTypeStruct =>
+  export const is: $TypeGuardFunction<ExplicitToRdfTypeStruct> = (
+    value: unknown,
+  ): value is ExplicitToRdfTypeStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "explicitToRdfTypeString" in value &&
-    $String.isString(value["explicitToRdfTypeString"]);
+    $String.is(value["explicitToRdfTypeString"]);
 
   export type Json = {
     "@id": string;
@@ -50939,10 +50916,10 @@ export namespace ExplicitRdfTypeStruct {
   };
 
   export namespace Discriminated {
-    export const isExplicitRdfTypeStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ExplicitRdfTypeStruct.isExplicitRdfTypeStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ExplicitRdfTypeStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ExplicitRdfTypeStruct";
   }
@@ -51155,16 +51132,16 @@ export namespace ExplicitRdfTypeStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isExplicitRdfTypeStruct: $TypeGuardFunction<
-    ExplicitRdfTypeStruct
-  > = (value: unknown): value is ExplicitRdfTypeStruct =>
+  export const is: $TypeGuardFunction<ExplicitRdfTypeStruct> = (
+    value: unknown,
+  ): value is ExplicitRdfTypeStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "explicitRdfTypeString" in value &&
-    $String.isString(value["explicitRdfTypeString"]);
+    $String.is(value["explicitRdfTypeString"]);
 
   export type Json = {
     "@id": string;
@@ -51491,10 +51468,10 @@ export namespace ExplicitFromToRdfTypesStruct {
   };
 
   export namespace Discriminated {
-    export const isExplicitFromToRdfTypesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ExplicitFromToRdfTypesStruct.isExplicitFromToRdfTypesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ExplicitFromToRdfTypesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ExplicitFromToRdfTypesStruct";
   }
@@ -51723,16 +51700,16 @@ export namespace ExplicitFromToRdfTypesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isExplicitFromToRdfTypesStruct: $TypeGuardFunction<
-    ExplicitFromToRdfTypesStruct
-  > = (value: unknown): value is ExplicitFromToRdfTypesStruct =>
+  export const is: $TypeGuardFunction<ExplicitFromToRdfTypesStruct> = (
+    value: unknown,
+  ): value is ExplicitFromToRdfTypesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "explicitFromToRdfTypesString" in value &&
-    $String.isString(value["explicitFromToRdfTypesString"]);
+    $String.is(value["explicitFromToRdfTypesString"]);
 
   export type Json = {
     "@id": string;
@@ -52067,10 +52044,10 @@ export namespace ExplicitFromRdfTypeStruct {
   };
 
   export namespace Discriminated {
-    export const isExplicitFromRdfTypeStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ExplicitFromRdfTypeStruct.isExplicitFromRdfTypeStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ExplicitFromRdfTypeStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ExplicitFromRdfTypeStruct";
   }
@@ -52291,16 +52268,16 @@ export namespace ExplicitFromRdfTypeStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isExplicitFromRdfTypeStruct: $TypeGuardFunction<
-    ExplicitFromRdfTypeStruct
-  > = (value: unknown): value is ExplicitFromRdfTypeStruct =>
+  export const is: $TypeGuardFunction<ExplicitFromRdfTypeStruct> = (
+    value: unknown,
+  ): value is ExplicitFromRdfTypeStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "explicitFromRdfTypeString" in value &&
-    $String.isString(value["explicitFromRdfTypeString"]);
+    $String.is(value["explicitFromRdfTypeString"]);
 
   export type Json = {
     "@id": string;
@@ -52660,10 +52637,10 @@ export namespace DisplayStruct {
   };
 
   export namespace Discriminated {
-    export const isDisplayStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      DisplayStruct.isDisplayStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      DisplayStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "DisplayStruct";
   }
@@ -52961,20 +52938,20 @@ export namespace DisplayStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isDisplayStruct: $TypeGuardFunction<DisplayStruct> = (
+  export const is: $TypeGuardFunction<DisplayStruct> = (
     value: unknown,
   ): value is DisplayStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "explicitFalseDisplay" in value &&
-    $String.isString(value["explicitFalseDisplay"]) &&
+    $String.is(value["explicitFalseDisplay"]) &&
     "explicitTrueDisplay" in value &&
-    $String.isString(value["explicitTrueDisplay"]) &&
+    $String.is(value["explicitTrueDisplay"]) &&
     "implicitFalseDisplay" in value &&
-    $String.isString(value["implicitFalseDisplay"]);
+    $String.is(value["implicitFalseDisplay"]);
 
   export type Json = {
     "@id": string;
@@ -53337,10 +53314,10 @@ export namespace DirectRecursiveStruct {
   };
 
   export namespace Discriminated {
-    export const isDirectRecursiveStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      DirectRecursiveStruct.isDirectRecursiveStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      DirectRecursiveStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "DirectRecursiveStruct";
   }
@@ -53536,18 +53513,16 @@ export namespace DirectRecursiveStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isDirectRecursiveStruct: $TypeGuardFunction<
-    DirectRecursiveStruct
-  > = (value: unknown): value is DirectRecursiveStruct =>
+  export const is: $TypeGuardFunction<DirectRecursiveStruct> = (
+    value: unknown,
+  ): value is DirectRecursiveStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "directRecursive" in value &&
-    $Maybe.isMaybeOf(DirectRecursiveStruct.isDirectRecursiveStruct)(
-      value["directRecursive"],
-    );
+    $Maybe.is(DirectRecursiveStruct.is)(value["directRecursive"]);
 
   export type Json = {
     "@id": string;
@@ -54062,10 +54037,10 @@ export namespace DefaultValuesStruct {
   };
 
   export namespace Discriminated {
-    export const isDefaultValuesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      DefaultValuesStruct.isDefaultValuesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      DefaultValuesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "DefaultValuesStruct";
   }
@@ -54537,26 +54512,26 @@ export namespace DefaultValuesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isDefaultValuesStruct: $TypeGuardFunction<
-    DefaultValuesStruct
-  > = (value: unknown): value is DefaultValuesStruct =>
+  export const is: $TypeGuardFunction<DefaultValuesStruct> = (
+    value: unknown,
+  ): value is DefaultValuesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "dateDefaultValue" in value &&
-    $Date.isDate(value["dateDefaultValue"]) &&
+    $Date.is(value["dateDefaultValue"]) &&
     "dateTimeDefaultValue" in value &&
-    $Date.isDate(value["dateTimeDefaultValue"]) &&
+    $Date.is(value["dateTimeDefaultValue"]) &&
     "falseBooleanDefaultValue" in value &&
-    $Boolean.isBoolean(value["falseBooleanDefaultValue"]) &&
+    $Boolean.is(value["falseBooleanDefaultValue"]) &&
     "numberDefaultValue" in value &&
-    $Float.isFloat(value["numberDefaultValue"]) &&
+    $Float.is(value["numberDefaultValue"]) &&
     "stringDefaultValue" in value &&
-    $String.isString(value["stringDefaultValue"]) &&
+    $String.is(value["stringDefaultValue"]) &&
     "trueBooleanDefaultValue" in value &&
-    $Boolean.isBoolean(value["trueBooleanDefaultValue"]);
+    $Boolean.is(value["trueBooleanDefaultValue"]);
 
   export type Json = {
     "@id": string;
@@ -55049,10 +55024,10 @@ export namespace DatesStruct {
   export type Discriminated = DatesStruct & { readonly $type: "DatesStruct" };
 
   export namespace Discriminated {
-    export const isDatesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      DatesStruct.isDatesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      DatesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "DatesStruct";
   }
@@ -55383,20 +55358,20 @@ export namespace DatesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isDatesStruct: $TypeGuardFunction<DatesStruct> = (
+  export const is: $TypeGuardFunction<DatesStruct> = (
     value: unknown,
   ): value is DatesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "date" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["date"]) &&
+    $Maybe.is($Date.is)(value["date"]) &&
     "dateTime" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["dateTime"]) &&
+    $Maybe.is($Date.is)(value["dateTime"]) &&
     "dateTimeStamp" in value &&
-    $Maybe.isMaybeOf($Date.isDate)(value["dateTimeStamp"]);
+    $Maybe.is($Date.is)(value["dateTimeStamp"]);
 
   export type Json = {
     "@id": string;
@@ -57418,12 +57393,10 @@ export namespace DatatypeDiscriminatedUnionsStruct {
   };
 
   export namespace Discriminated {
-    export const isDatatypeDiscriminatedUnionsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      DatatypeDiscriminatedUnionsStruct.isDatatypeDiscriminatedUnionsStruct(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      DatatypeDiscriminatedUnionsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "DatatypeDiscriminatedUnionsStruct";
   }
@@ -59665,78 +59638,65 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isDatatypeDiscriminatedUnionsStruct: $TypeGuardFunction<
-    DatatypeDiscriminatedUnionsStruct
-  > = (value: unknown): value is DatatypeDiscriminatedUnionsStruct =>
+  export const is: $TypeGuardFunction<DatatypeDiscriminatedUnionsStruct> = (
+    value: unknown,
+  ): value is DatatypeDiscriminatedUnionsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "dateOrDateTime" in value &&
     ((
       value: unknown,
     ): value is
       | { $type: "date"; value: Date }
       | { $type: "dateTime"; value: Date } =>
-      $Date.isDate(value) || $Date.isDate(value))(value["dateOrDateTime"]) &&
+      $Date.is(value) || $Date.is(value))(value["dateOrDateTime"]) &&
     "dateOrString" in value &&
     ((value: unknown): value is Date | string =>
-      $Date.isDate(value) || $String.isString(value))(value["dateOrString"]) &&
+      $Date.is(value) || $String.is(value))(value["dateOrString"]) &&
     "dateTimeOrDate" in value &&
     ((
       value: unknown,
     ): value is
       | { $type: "dateTime"; value: Date }
-      | { $type: "date"; value: Date } =>
-      $Date.isDate(value) || $Date.isDate(value))(value["dateTimeOrDate"]) &&
+      | { $type: "date"; value: Date } => $Date.is(value) || $Date.is(value))(
+      value["dateTimeOrDate"],
+    ) &&
     "decimalOrString" in value &&
     ((value: unknown): value is BigDecimal | string =>
-      $BigDecimal.isBigDecimal(value) || $String.isString(value))(
-      value["decimalOrString"],
-    ) &&
+      $BigDecimal.is(value) || $String.is(value))(value["decimalOrString"]) &&
     "integerOrString" in value &&
     ((value: unknown): value is bigint | string =>
-      $BigInt.isBigInt(value) || $String.isString(value))(
-      value["integerOrString"],
-    ) &&
+      $BigInt.is(value) || $String.is(value))(value["integerOrString"]) &&
     "jsPrimitive" in value &&
     ((value: unknown): value is boolean | number | bigint | string =>
-      $Boolean.isBoolean(value) ||
-      $Float.isFloat(value) ||
-      $BigInt.isBigInt(value) ||
-      $String.isString(value))(value["jsPrimitive"]) &&
+      $Boolean.is(value) ||
+      $Float.is(value) ||
+      $BigInt.is(value) ||
+      $String.is(value))(value["jsPrimitive"]) &&
     "langStringOrString" in value &&
     ((value: unknown): value is Literal | string =>
-      $LangString.isLangString(value) || $String.isString(value))(
+      $LangString.is(value) || $String.is(value))(
       value["langStringOrString"],
     ) &&
     "namedDatatypeDiscriminatedUnion1" in value &&
-    DatatypeDiscriminatedUnion1.isDatatypeDiscriminatedUnion1(
-      value["namedDatatypeDiscriminatedUnion1"],
-    ) &&
+    DatatypeDiscriminatedUnion1.is(value["namedDatatypeDiscriminatedUnion1"]) &&
     "namedDatatypeDiscriminatedUnion2" in value &&
-    DatatypeDiscriminatedUnion2.isDatatypeDiscriminatedUnion2(
-      value["namedDatatypeDiscriminatedUnion2"],
-    ) &&
+    DatatypeDiscriminatedUnion2.is(value["namedDatatypeDiscriminatedUnion2"]) &&
     "stringOrDate" in value &&
     ((value: unknown): value is string | Date =>
-      $String.isString(value) || $Date.isDate(value))(value["stringOrDate"]) &&
+      $String.is(value) || $Date.is(value))(value["stringOrDate"]) &&
     "stringOrDecimal" in value &&
     ((value: unknown): value is string | BigDecimal =>
-      $String.isString(value) || $BigDecimal.isBigDecimal(value))(
-      value["stringOrDecimal"],
-    ) &&
+      $String.is(value) || $BigDecimal.is(value))(value["stringOrDecimal"]) &&
     "stringOrInteger" in value &&
     ((value: unknown): value is string | bigint =>
-      $String.isString(value) || $BigInt.isBigInt(value))(
-      value["stringOrInteger"],
-    ) &&
+      $String.is(value) || $BigInt.is(value))(value["stringOrInteger"]) &&
     "stringOrLangString" in value &&
     ((value: unknown): value is string | Literal =>
-      $String.isString(value) || $LangString.isLangString(value))(
-      value["stringOrLangString"],
-    );
+      $String.is(value) || $LangString.is(value))(value["stringOrLangString"]);
 
   export type Json = {
     "@id": string;
@@ -60872,10 +60832,9 @@ export namespace DatatypeDiscriminatedUnion2 {
     }
   };
 
-  export const isDatatypeDiscriminatedUnion2: $TypeGuardFunction<
-    DatatypeDiscriminatedUnion2
-  > = (value: unknown): value is DatatypeDiscriminatedUnion2 =>
-    $Date.isDate(value) || $Date.isDate(value);
+  export const is: $TypeGuardFunction<DatatypeDiscriminatedUnion2> = (
+    value: unknown,
+  ): value is DatatypeDiscriminatedUnion2 => $Date.is(value) || $Date.is(value);
 
   export type Json =
     | ($TypedLiteralJsonObject & { $type: "date" })
@@ -61200,10 +61159,10 @@ export namespace DatatypeDiscriminatedUnion1 {
     }
   };
 
-  export const isDatatypeDiscriminatedUnion1: $TypeGuardFunction<
-    DatatypeDiscriminatedUnion1
-  > = (value: unknown): value is DatatypeDiscriminatedUnion1 =>
-    $NamedNode.isNamedNode(value) || $String.isString(value);
+  export const is: $TypeGuardFunction<DatatypeDiscriminatedUnion1> = (
+    value: unknown,
+  ): value is DatatypeDiscriminatedUnion1 =>
+    $NamedNode.is(value) || $String.is(value);
 
   export type Json =
     | ($Identifier.JsonObject & { $type: "object" })
@@ -61843,10 +61802,10 @@ export namespace ConvertibleTypesStruct {
   };
 
   export namespace Discriminated {
-    export const isConvertibleTypesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ConvertibleTypesStruct.isConvertibleTypesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ConvertibleTypesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ConvertibleTypesStruct";
   }
@@ -62734,42 +62693,38 @@ export namespace ConvertibleTypesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isConvertibleTypesStruct: $TypeGuardFunction<
-    ConvertibleTypesStruct
-  > = (value: unknown): value is ConvertibleTypesStruct =>
+  export const is: $TypeGuardFunction<ConvertibleTypesStruct> = (
+    value: unknown,
+  ): value is ConvertibleTypesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "convertibleIri" in value &&
-    $NamedNode.isNamedNode(value["convertibleIri"]) &&
+    $NamedNode.is(value["convertibleIri"]) &&
     "convertibleIriNonEmptySet" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(
-      value["convertibleIriNonEmptySet"],
-    ) &&
+    $Array.is($NamedNode.is)(value["convertibleIriNonEmptySet"]) &&
     "convertibleIriOption" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["convertibleIriOption"]) &&
+    $Maybe.is($NamedNode.is)(value["convertibleIriOption"]) &&
     "convertibleIriSet" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["convertibleIriSet"]) &&
+    $Array.is($NamedNode.is)(value["convertibleIriSet"]) &&
     "convertibleLiteral" in value &&
-    $Literal.isLiteral(value["convertibleLiteral"]) &&
+    $Literal.is(value["convertibleLiteral"]) &&
     "convertibleLiteralNonEmptySet" in value &&
-    $Array.isArrayOf($Literal.isLiteral)(
-      value["convertibleLiteralNonEmptySet"],
-    ) &&
+    $Array.is($Literal.is)(value["convertibleLiteralNonEmptySet"]) &&
     "convertibleLiteralOption" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["convertibleLiteralOption"]) &&
+    $Maybe.is($Literal.is)(value["convertibleLiteralOption"]) &&
     "convertibleLiteralSet" in value &&
-    $Array.isArrayOf($Literal.isLiteral)(value["convertibleLiteralSet"]) &&
+    $Array.is($Literal.is)(value["convertibleLiteralSet"]) &&
     "convertibleTerm" in value &&
-    $Term.isTerm(value["convertibleTerm"]) &&
+    $Term.is(value["convertibleTerm"]) &&
     "convertibleTermNonEmptySet" in value &&
-    $Array.isArrayOf($Term.isTerm)(value["convertibleTermNonEmptySet"]) &&
+    $Array.is($Term.is)(value["convertibleTermNonEmptySet"]) &&
     "convertibleTermOption" in value &&
-    $Maybe.isMaybeOf($Term.isTerm)(value["convertibleTermOption"]) &&
+    $Maybe.is($Term.is)(value["convertibleTermOption"]) &&
     "convertibleTermSet" in value &&
-    $Array.isArrayOf($Term.isTerm)(value["convertibleTermSet"]);
+    $Array.is($Term.is)(value["convertibleTermSet"]);
 
   export type Json = {
     "@id": string;
@@ -63533,10 +63488,10 @@ export namespace ClassConstraintsStruct {
   };
 
   export namespace Discriminated {
-    export const isClassConstraintsStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ClassConstraintsStruct.isClassConstraintsStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ClassConstraintsStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "ClassConstraintsStruct";
   }
@@ -63997,24 +63952,24 @@ export namespace ClassConstraintsStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isClassConstraintsStruct: $TypeGuardFunction<
-    ClassConstraintsStruct
-  > = (value: unknown): value is ClassConstraintsStruct =>
+  export const is: $TypeGuardFunction<ClassConstraintsStruct> = (
+    value: unknown,
+  ): value is ClassConstraintsStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "iriClass" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["iriClass"]) &&
+    $Maybe.is($NamedNode.is)(value["iriClass"]) &&
     "multiClass" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["multiClass"]) &&
+    $Maybe.is($Identifier.is)(value["multiClass"]) &&
     "nodeClass1" in value &&
-    $Maybe.isMaybeOf(NonClassStruct.isNonClassStruct)(value["nodeClass1"]) &&
+    $Maybe.is(NonClassStruct.is)(value["nodeClass1"]) &&
     "nodeClass2" in value &&
-    $Maybe.isMaybeOf(PartialStruct.isPartialStruct)(value["nodeClass2"]) &&
+    $Maybe.is(PartialStruct.is)(value["nodeClass2"]) &&
     "singleClass" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["singleClass"]);
+    $Maybe.is($Identifier.is)(value["singleClass"]);
 
   export type Json = {
     "@id": string;
@@ -64472,10 +64427,10 @@ export namespace BlankNodeOrIriIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isBlankNodeOrIriIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      BlankNodeOrIriIdentifierStruct.isBlankNodeOrIriIdentifierStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      BlankNodeOrIriIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "BlankNodeOrIriIdentifierStruct";
   }
@@ -64714,16 +64669,16 @@ export namespace BlankNodeOrIriIdentifierStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isBlankNodeOrIriIdentifierStruct: $TypeGuardFunction<
-    BlankNodeOrIriIdentifierStruct
-  > = (value: unknown): value is BlankNodeOrIriIdentifierStruct =>
+  export const is: $TypeGuardFunction<BlankNodeOrIriIdentifierStruct> = (
+    value: unknown,
+  ): value is BlankNodeOrIriIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "blankNodeOrIriIdentifierString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["blankNodeOrIriIdentifierString"]);
+    $Maybe.is($String.is)(value["blankNodeOrIriIdentifierString"]);
 
   export type Json = {
     "@id": string;
@@ -65052,10 +65007,10 @@ export namespace BlankNodeIdentifierStruct {
   };
 
   export namespace Discriminated {
-    export const isBlankNodeIdentifierStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      BlankNodeIdentifierStruct.isBlankNodeIdentifierStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      BlankNodeIdentifierStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "BlankNodeIdentifierStruct";
   }
@@ -65254,13 +65209,13 @@ export namespace BlankNodeIdentifierStruct {
     export const parse = $BlankNode.parse;
   }
 
-  export const isBlankNodeIdentifierStruct: $TypeGuardFunction<
-    BlankNodeIdentifierStruct
-  > = (value: unknown): value is BlankNodeIdentifierStruct =>
+  export const is: $TypeGuardFunction<BlankNodeIdentifierStruct> = (
+    value: unknown,
+  ): value is BlankNodeIdentifierStruct =>
     typeof value === "object" &&
     value !== null &&
     "blankNodeIdentifierString" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["blankNodeIdentifierString"]);
+    $Maybe.is($String.is)(value["blankNodeIdentifierString"]);
 
   export type Json = { "@type": string; blankNodeIdentifierString?: string };
 
@@ -65818,10 +65773,10 @@ export namespace AnonymousTypesStruct {
   };
 
   export namespace Discriminated {
-    export const isAnonymousTypesStructDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      AnonymousTypesStruct.isAnonymousTypesStruct(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      AnonymousTypesStruct.is(value) &&
       "$type" in value &&
       value["$type"] === "AnonymousTypesStruct";
   }
@@ -66294,16 +66249,16 @@ export namespace AnonymousTypesStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isAnonymousTypesStruct: $TypeGuardFunction<
-    AnonymousTypesStruct
-  > = (value: unknown): value is AnonymousTypesStruct =>
+  export const is: $TypeGuardFunction<AnonymousTypesStruct> = (
+    value: unknown,
+  ): value is AnonymousTypesStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "anonymousStruct" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((
         value: unknown,
       ): value is {
@@ -66314,9 +66269,9 @@ export namespace AnonymousTypesStruct {
         value !== null &&
         "$identifier" in value &&
         typeof value["$identifier"] === "function" &&
-        $Identifier.isIdentifier(value["$identifier"]()) &&
+        $Identifier.is(value["$identifier"]()) &&
         "anonymousStructString" in value &&
-        $String.isString(
+        $String.is(
           value["anonymousStructString"],
         )) satisfies $TypeGuardFunction<{
         readonly $identifier: () => $Identifier;
@@ -66657,10 +66612,10 @@ export namespace $NamedDefaultPartial {
   };
 
   export namespace Discriminated {
-    export const is$NamedDefaultPartialDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      $NamedDefaultPartial.is$NamedDefaultPartial(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      $NamedDefaultPartial.is(value) &&
       "$type" in value &&
       value["$type"] === "NamedDefaultPartial";
   }
@@ -66755,14 +66710,14 @@ export namespace $NamedDefaultPartial {
     export const parse = $NamedNode.parse;
   }
 
-  export const is$NamedDefaultPartial: $TypeGuardFunction<
-    $NamedDefaultPartial
-  > = (value: unknown): value is $NamedDefaultPartial =>
+  export const is: $TypeGuardFunction<$NamedDefaultPartial> = (
+    value: unknown,
+  ): value is $NamedDefaultPartial =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $NamedNode.isNamedNode(value["$identifier"]());
+    $NamedNode.is(value["$identifier"]());
 
   export type Json = { "@id": string };
 
@@ -67001,10 +66956,10 @@ export namespace $DefaultPartial {
   };
 
   export namespace Discriminated {
-    export const is$DefaultPartialDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      $DefaultPartial.is$DefaultPartial(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      $DefaultPartial.is(value) &&
       "$type" in value &&
       value["$type"] === "DefaultPartial";
   }
@@ -67099,14 +67054,14 @@ export namespace $DefaultPartial {
     export const parse = $Identifier.parse;
   }
 
-  export const is$DefaultPartial: $TypeGuardFunction<$DefaultPartial> = (
+  export const is: $TypeGuardFunction<$DefaultPartial> = (
     value: unknown,
   ): value is $DefaultPartial =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]());
+    $Identifier.is(value["$identifier"]());
 
   export type Json = { "@id": string };
 

@@ -11,7 +11,7 @@ import { type Code, code } from "./ts-poet-wrapper.js";
 
 export class FloatType extends AbstractNumericType<number> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.Float_isFloat,
+    this.reusables.snippets.Float_is,
   );
   protected override readonly decodedIn = this.in_.map((in_) =>
     LiteralDecoder.decodeFloatLiteral(in_).unsafeCoerce(),

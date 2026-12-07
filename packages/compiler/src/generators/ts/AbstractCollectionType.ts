@@ -83,7 +83,7 @@ export abstract class AbstractCollectionType<
   @Memoize()
   override get typeGuardFunction(): Callable {
     return new InlineCallable(
-      code`${this.reusables.snippets.Array_isArrayOf}(${this.itemType.typeGuardFunction.annotatedUsage})`,
+      code`${this.reusables.snippets.Array_is}(${this.itemType.typeGuardFunction.annotatedUsage})`,
     );
   }
 

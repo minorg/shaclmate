@@ -10,7 +10,7 @@ describe("equals", () => {
       expect,
     }) => {
       expect(
-        harness.staticSide
+        harness.companionObject
           .equals(harness.instance as any, harness.instance as any)
           .extract(),
       ).toStrictEqual(true);

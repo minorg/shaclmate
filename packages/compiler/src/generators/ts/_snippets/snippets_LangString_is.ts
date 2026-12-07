@@ -2,18 +2,18 @@ import { rdf } from "@tpluscode/rdf-ns-builders";
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_LangString_isLangString: SnippetFactory = ({
+export const snippets_LangString_is: SnippetFactory = ({
   imports,
   rdfjsTermExpression,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}LangString.isLangString`,
+    `${syntheticNamePrefix}LangString.is`,
     code`\
 namespace ${syntheticNamePrefix}LangString {   
-  export const isLangString: ${snippets.TypeGuardFunction}<${imports.Literal}> = (value): value is ${imports.Literal} =>
-    ${snippets.Literal_isLiteral}(value) &&
+  export const is: ${snippets.TypeGuardFunction}<${imports.Literal}> = (value): value is ${imports.Literal} =>
+    ${snippets.Literal_is}(value) &&
     value.datatype.equals(${rdfjsTermExpression(rdf.langString)}) &&
     value.language.length > 0;
 }`,

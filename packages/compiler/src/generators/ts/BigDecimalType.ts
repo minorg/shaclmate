@@ -69,7 +69,7 @@ export class BigDecimalType extends AbstractTypedLiteralType<Decimal> {
     this.reusables.snippets.BigDecimal_toJsonString,
   );
   override readonly typeGuardFunction = new BuiltinCallable(
-    this.reusables.snippets.BigDecimal_isBigDecimal,
+    this.reusables.snippets.BigDecimal_is,
   );
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.BigDecimal_sparqlWherePatterns,

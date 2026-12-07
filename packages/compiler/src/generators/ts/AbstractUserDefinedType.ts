@@ -36,7 +36,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
     return this._function({
       type: () => this.typeGuardFunctionType(),
       unannotatedExpression: () => this.typeGuardFunctionExpression(),
-      unqualifiedName: this.name.map((name) => `is${name}`).orDefault("is"), // Won't be used if there's no name
+      unqualifiedName: "is",
     });
   }
 

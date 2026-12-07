@@ -70,9 +70,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
         values: [name],
       },
       expression: code`${name}.Discriminated`,
-      typeGuardFunction: new BuiltinCallable(
-        code`${name}.Discriminated.is${name}Discriminated`,
-      ),
+      typeGuardFunction: new BuiltinCallable(code`${name}.Discriminated.is`),
     }));
     this.identifierType = identifierType;
   }
@@ -221,7 +219,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
 export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
 
 export namespace Discriminated {
-  export const is${name}Discriminated: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
+  export const is: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
     ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
 }`;
       });
