@@ -25,6 +25,7 @@ export class Harness<
       fromJson: $FromJsonFunction<any, T, undefined>;
       fromRdfResource: $FromRdfResourceFunction<T>;
       hash: $HashFunction<T>;
+      // Causes compilation issues in toRdf???
       // is: (value: unknown) => value is T;
       sparqlConstructQueryString: (parameters: {
         subject: NamedNode | Variable;
