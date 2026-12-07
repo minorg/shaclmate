@@ -3333,6 +3333,52 @@ export type $Object =
   | UnionMember2.Discriminated;
 
 export namespace $Object {
+  export function is$DefaultPartial(
+    object: $Object,
+  ): object is $DefaultPartial.Discriminated {
+    return object.$type === "DefaultPartial";
+  }
+
+  export function isAnonymousObject(
+    object: $Object,
+  ): object is AnonymousObject.Discriminated {
+    return object.$type === "AnonymousObject";
+  }
+
+  export function isLazyObject(
+    object: $Object,
+  ): object is LazyObject.Discriminated {
+    return object.$type === "LazyObject";
+  }
+
+  export function isRootObject(
+    object: $Object,
+  ): object is RootObject.Discriminated {
+    return object.$type === "RootObject";
+  }
+
+  export function isUnionMember1(
+    object: $Object,
+  ): object is UnionMember1.Discriminated {
+    return object.$type === "UnionMember1";
+  }
+
+  export function isUnionMember2(
+    object: $Object,
+  ): object is UnionMember2.Discriminated {
+    return object.$type === "UnionMember2";
+  }
+
+  export function isUnion(object: $Object): object is Union {
+    switch (object.$type) {
+      case "UnionMember1":
+      case "UnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
   export const toRdfResource: $ToRdfResourceFunction<
     Resource.Identifier,
     $Object

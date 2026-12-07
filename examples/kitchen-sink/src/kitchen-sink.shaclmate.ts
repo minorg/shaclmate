@@ -67849,6 +67849,443 @@ export namespace $Object {
     }
   };
 
+  export function is$DefaultPartial(
+    object: $Object,
+  ): object is $DefaultPartial.Discriminated {
+    return object.$type === "DefaultPartial";
+  }
+
+  export function is$NamedDefaultPartial(
+    object: $Object,
+  ): object is $NamedDefaultPartial.Discriminated {
+    return object.$type === "NamedDefaultPartial";
+  }
+
+  export function isAnonymousTypesStruct(
+    object: $Object,
+  ): object is AnonymousTypesStruct.Discriminated {
+    return object.$type === "AnonymousTypesStruct";
+  }
+
+  export function isBlankNodeIdentifierStruct(
+    object: $Object,
+  ): object is BlankNodeIdentifierStruct.Discriminated {
+    return object.$type === "BlankNodeIdentifierStruct";
+  }
+
+  export function isBlankNodeOrIriIdentifierStruct(
+    object: $Object,
+  ): object is BlankNodeOrIriIdentifierStruct.Discriminated {
+    return object.$type === "BlankNodeOrIriIdentifierStruct";
+  }
+
+  export function isClassConstraintsStruct(
+    object: $Object,
+  ): object is ClassConstraintsStruct.Discriminated {
+    return object.$type === "ClassConstraintsStruct";
+  }
+
+  export function isConvertibleTypesStruct(
+    object: $Object,
+  ): object is ConvertibleTypesStruct.Discriminated {
+    return object.$type === "ConvertibleTypesStruct";
+  }
+
+  export function isDatatypeDiscriminatedUnionsStruct(
+    object: $Object,
+  ): object is DatatypeDiscriminatedUnionsStruct.Discriminated {
+    return object.$type === "DatatypeDiscriminatedUnionsStruct";
+  }
+
+  export function isDatesStruct(
+    object: $Object,
+  ): object is DatesStruct.Discriminated {
+    return object.$type === "DatesStruct";
+  }
+
+  export function isDefaultValuesStruct(
+    object: $Object,
+  ): object is DefaultValuesStruct.Discriminated {
+    return object.$type === "DefaultValuesStruct";
+  }
+
+  export function isDirectRecursiveStruct(
+    object: $Object,
+  ): object is DirectRecursiveStruct.Discriminated {
+    return object.$type === "DirectRecursiveStruct";
+  }
+
+  export function isDisplayStruct(
+    object: $Object,
+  ): object is DisplayStruct.Discriminated {
+    return object.$type === "DisplayStruct";
+  }
+
+  export function isExplicitFromRdfTypeStruct(
+    object: $Object,
+  ): object is ExplicitFromRdfTypeStruct.Discriminated {
+    return object.$type === "ExplicitFromRdfTypeStruct";
+  }
+
+  export function isExplicitFromToRdfTypesStruct(
+    object: $Object,
+  ): object is ExplicitFromToRdfTypesStruct.Discriminated {
+    return object.$type === "ExplicitFromToRdfTypesStruct";
+  }
+
+  export function isExplicitRdfTypeStruct(
+    object: $Object,
+  ): object is ExplicitRdfTypeStruct.Discriminated {
+    return object.$type === "ExplicitRdfTypeStruct";
+  }
+
+  export function isExplicitToRdfTypeStruct(
+    object: $Object,
+  ): object is ExplicitToRdfTypeStruct.Discriminated {
+    return object.$type === "ExplicitToRdfTypeStruct";
+  }
+
+  export function isHasValuesStruct(
+    object: $Object,
+  ): object is HasValuesStruct.Discriminated {
+    return object.$type === "HasValuesStruct";
+  }
+
+  export function isIgnoredPropertiesStruct(
+    object: $Object,
+  ): object is IgnoredPropertiesStruct.Discriminated {
+    return object.$type === "IgnoredPropertiesStruct";
+  }
+
+  export function isIndirectRecursiveStruct(
+    object: $Object,
+  ): object is IndirectRecursiveStruct.Discriminated {
+    return object.$type === "IndirectRecursiveStruct";
+  }
+
+  export function isIndirectRecursiveStructHelper(
+    object: $Object,
+  ): object is IndirectRecursiveStructHelper.Discriminated {
+    return object.$type === "IndirectRecursiveStructHelper";
+  }
+
+  export function isInIdentifierStruct(
+    object: $Object,
+  ): object is InIdentifierStruct.Discriminated {
+    return object.$type === "InIdentifierStruct";
+  }
+
+  export function isInPropertiesStruct(
+    object: $Object,
+  ): object is InPropertiesStruct.Discriminated {
+    return object.$type === "InPropertiesStruct";
+  }
+
+  export function isIntersectionPropertiesStruct(
+    object: $Object,
+  ): object is IntersectionPropertiesStruct.Discriminated {
+    return object.$type === "IntersectionPropertiesStruct";
+  }
+
+  export function isIriIdentifierStruct(
+    object: $Object,
+  ): object is IriIdentifierStruct.Discriminated {
+    return object.$type === "IriIdentifierStruct";
+  }
+
+  export function isLangStringStruct(
+    object: $Object,
+  ): object is LangStringStruct.Discriminated {
+    return object.$type === "LangStringStruct";
+  }
+
+  export function isLanguageInStruct(
+    object: $Object,
+  ): object is LanguageInStruct.Discriminated {
+    return object.$type === "LanguageInStruct";
+  }
+
+  export function isLazilyResolvedBlankNodeOrIriIdentifierStruct(
+    object: $Object,
+  ): object is LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated {
+    return object.$type === "LazilyResolvedBlankNodeOrIriIdentifierStruct";
+  }
+
+  export function isLazilyResolvedDiscriminatedUnionMember1(
+    object: $Object,
+  ): object is LazilyResolvedDiscriminatedUnionMember1.Discriminated {
+    return object.$type === "LazilyResolvedDiscriminatedUnionMember1";
+  }
+
+  export function isLazilyResolvedDiscriminatedUnionMember2(
+    object: $Object,
+  ): object is LazilyResolvedDiscriminatedUnionMember2.Discriminated {
+    return object.$type === "LazilyResolvedDiscriminatedUnionMember2";
+  }
+
+  export function isLazilyResolvedIriIdentifierStruct(
+    object: $Object,
+  ): object is LazilyResolvedIriIdentifierStruct.Discriminated {
+    return object.$type === "LazilyResolvedIriIdentifierStruct";
+  }
+
+  export function isLazyPropertiesStruct(
+    object: $Object,
+  ): object is LazyPropertiesStruct.Discriminated {
+    return object.$type === "LazyPropertiesStruct";
+  }
+
+  export function isListSetsStruct(
+    object: $Object,
+  ): object is ListSetsStruct.Discriminated {
+    return object.$type === "ListSetsStruct";
+  }
+
+  export function isListsStruct(
+    object: $Object,
+  ): object is ListsStruct.Discriminated {
+    return object.$type === "ListsStruct";
+  }
+
+  export function isMutablePropertiesStruct(
+    object: $Object,
+  ): object is MutablePropertiesStruct.Discriminated {
+    return object.$type === "MutablePropertiesStruct";
+  }
+
+  export function isNamedTypesStruct(
+    object: $Object,
+  ): object is NamedTypesStruct.Discriminated {
+    return object.$type === "NamedTypesStruct";
+  }
+
+  export function isNewName(object: $Object): object is NewName.Discriminated {
+    return object.$type === "NewName";
+  }
+
+  export function isNodeKindsStruct(
+    object: $Object,
+  ): object is NodeKindsStruct.Discriminated {
+    return object.$type === "NodeKindsStruct";
+  }
+
+  export function isNonClassStruct(
+    object: $Object,
+  ): object is NonClassStruct.Discriminated {
+    return object.$type === "NonClassStruct";
+  }
+
+  export function isNoRdfTypeDiscriminatedUnionMember1(
+    object: $Object,
+  ): object is NoRdfTypeDiscriminatedUnionMember1.Discriminated {
+    return object.$type === "NoRdfTypeDiscriminatedUnionMember1";
+  }
+
+  export function isNoRdfTypeDiscriminatedUnionMember2(
+    object: $Object,
+  ): object is NoRdfTypeDiscriminatedUnionMember2.Discriminated {
+    return object.$type === "NoRdfTypeDiscriminatedUnionMember2";
+  }
+
+  export function isNumericsStruct(
+    object: $Object,
+  ): object is NumericsStruct.Discriminated {
+    return object.$type === "NumericsStruct";
+  }
+
+  export function isOrderedStruct(
+    object: $Object,
+  ): object is OrderedStruct.Discriminated {
+    return object.$type === "OrderedStruct";
+  }
+
+  export function isPartialDiscriminatedUnionMember1(
+    object: $Object,
+  ): object is PartialDiscriminatedUnionMember1.Discriminated {
+    return object.$type === "PartialDiscriminatedUnionMember1";
+  }
+
+  export function isPartialDiscriminatedUnionMember2(
+    object: $Object,
+  ): object is PartialDiscriminatedUnionMember2.Discriminated {
+    return object.$type === "PartialDiscriminatedUnionMember2";
+  }
+
+  export function isPartialStruct(
+    object: $Object,
+  ): object is PartialStruct.Discriminated {
+    return object.$type === "PartialStruct";
+  }
+
+  export function isPropertyCardinalitiesStruct(
+    object: $Object,
+  ): object is PropertyCardinalitiesStruct.Discriminated {
+    return object.$type === "PropertyCardinalitiesStruct";
+  }
+
+  export function isPropertyNamesStruct(
+    object: $Object,
+  ): object is PropertyNamesStruct.Discriminated {
+    return object.$type === "PropertyNamesStruct";
+  }
+
+  export function isPropertyPathsStruct(
+    object: $Object,
+  ): object is PropertyPathsStruct.Discriminated {
+    return object.$type === "PropertyPathsStruct";
+  }
+
+  export function isRecursiveDiscriminatedUnionMember1(
+    object: $Object,
+  ): object is RecursiveDiscriminatedUnionMember1.Discriminated {
+    return object.$type === "RecursiveDiscriminatedUnionMember1";
+  }
+
+  export function isRecursiveDiscriminatedUnionMember2(
+    object: $Object,
+  ): object is RecursiveDiscriminatedUnionMember2.Discriminated {
+    return object.$type === "RecursiveDiscriminatedUnionMember2";
+  }
+
+  export function isStructDiscriminatedUnionMember1(
+    object: $Object,
+  ): object is StructDiscriminatedUnionMember1.Discriminated {
+    return object.$type === "StructDiscriminatedUnionMember1";
+  }
+
+  export function isStructDiscriminatedUnionMember2(
+    object: $Object,
+  ): object is StructDiscriminatedUnionMember2.Discriminated {
+    return object.$type === "StructDiscriminatedUnionMember2";
+  }
+
+  export function isStructInheritance1(
+    object: $Object,
+  ): object is StructInheritance1.Discriminated {
+    return object.$type === "StructInheritance1";
+  }
+
+  export function isStructIntersectionMember1(
+    object: $Object,
+  ): object is StructIntersectionMember1.Discriminated {
+    return object.$type === "StructIntersectionMember1";
+  }
+
+  export function isStructIntersectionMember2(
+    object: $Object,
+  ): object is StructIntersectionMember2.Discriminated {
+    return object.$type === "StructIntersectionMember2";
+  }
+
+  export function isTargetClassStruct(
+    object: $Object,
+  ): object is TargetClassStruct.Discriminated {
+    return object.$type === "TargetClassStruct";
+  }
+
+  export function isTermsStruct(
+    object: $Object,
+  ): object is TermsStruct.Discriminated {
+    return object.$type === "TermsStruct";
+  }
+
+  export function isUnionDiscriminantsStruct(
+    object: $Object,
+  ): object is UnionDiscriminantsStruct.Discriminated {
+    return object.$type === "UnionDiscriminantsStruct";
+  }
+
+  export function isLazilyResolvedDiscriminatedUnion(
+    object: $Object,
+  ): object is LazilyResolvedDiscriminatedUnion {
+    switch (object.$type) {
+      case "LazilyResolvedDiscriminatedUnionMember1":
+      case "LazilyResolvedDiscriminatedUnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isNoRdfTypeDiscriminatedUnion(
+    object: $Object,
+  ): object is NoRdfTypeDiscriminatedUnion {
+    switch (object.$type) {
+      case "NoRdfTypeDiscriminatedUnionMember1":
+      case "NoRdfTypeDiscriminatedUnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isPartialDiscriminatedUnion(
+    object: $Object,
+  ): object is PartialDiscriminatedUnion {
+    switch (object.$type) {
+      case "PartialDiscriminatedUnionMember1":
+      case "PartialDiscriminatedUnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isRecursiveDiscriminatedUnion(
+    object: $Object,
+  ): object is RecursiveDiscriminatedUnion {
+    switch (object.$type) {
+      case "RecursiveDiscriminatedUnionMember1":
+      case "RecursiveDiscriminatedUnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isStructDiscriminatedUnion(
+    object: $Object,
+  ): object is StructDiscriminatedUnion {
+    switch (object.$type) {
+      case "StructDiscriminatedUnionMember1":
+      case "StructDiscriminatedUnionMember2":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isStructIntersectionDiscriminatedUnion(
+    object: $Object,
+  ): object is StructIntersectionDiscriminatedUnion {
+    switch (object.$type) {
+      case "StructDiscriminatedUnionMember1":
+      case "StructDiscriminatedUnionMember2":
+      case "StructIntersection":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isStructInheritance2(
+    object: $Object,
+  ): object is StructInheritance2.Discriminated {
+    return object.$type === "StructInheritance2";
+  }
+
+  export function isStructInheritance3(
+    object: $Object,
+  ): object is StructInheritance3.Discriminated {
+    return object.$type === "StructInheritance3";
+  }
+
+  export function isStructIntersection(
+    object: $Object,
+  ): object is StructIntersection.Discriminated {
+    return object.$type === "StructIntersection";
+  }
+
   export function toJson(object: $Object) {
     switch (object.$type) {
       case "DefaultPartial":

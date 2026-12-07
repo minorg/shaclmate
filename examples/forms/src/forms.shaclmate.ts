@@ -57,7 +57,7 @@ namespace $Array {
 }
 
 namespace $Array {
-  export function isArrayOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<readonly ItemT[]> {
     return (value): value is readonly ItemT[] =>
@@ -109,7 +109,7 @@ namespace $BlankNode {
 }
 
 namespace $BlankNode {
-  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+  export const is: $TypeGuardFunction<BlankNode> = (
     value,
   ): value is BlankNode =>
     typeof value === "object" &&
@@ -198,8 +198,8 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
-  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
-    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.is(value) || $NamedNode.is(value);
 }
 
 namespace $Identifier {
@@ -331,7 +331,7 @@ namespace $Maybe {
 }
 
 namespace $Maybe {
-  export function isMaybeOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<Maybe<ItemT>> {
     return (value): value is Maybe<ItemT> =>
@@ -409,7 +409,7 @@ namespace $NamedNode {
 }
 
 namespace $NamedNode {
-  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+  export const is: $TypeGuardFunction<NamedNode> = (
     value,
   ): value is NamedNode =>
     typeof value === "object" &&
@@ -460,6 +460,38 @@ export namespace $PropertyPath {
   ];
 
   export const $toString = RdfxResourcePropertyPath.toString;
+
+  export const is: $TypeGuardFunction<$PropertyPath> = (
+    value,
+  ): value is $PropertyPath => {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("termType" in value) ||
+      typeof value["termType"] !== "string"
+    ) {
+      return false;
+    }
+
+    switch (value["termType"]) {
+      case "AlternativePath":
+      case "SequencePath":
+        return (
+          "members" in value &&
+          Array.isArray(value["members"]) &&
+          (value["members"] as readonly unknown[]).every(is)
+        );
+      case "InversePath":
+      case "OneOrMorePath":
+      case "ZeroOrMorePath":
+      case "ZeroOrOnePath":
+        return "path" in value && is(value["path"]);
+      case "NamedNode":
+        return "value" in value && typeof value["value"] === "string";
+      default:
+        return false;
+    }
+  };
 }
 
 function $sequenceRecord<T extends Record<string, unknown>>(
@@ -520,7 +552,7 @@ namespace $String {
 }
 
 namespace $String {
-  export const isString: $TypeGuardFunction<string> = (value) =>
+  export const is: $TypeGuardFunction<string> = (value) =>
     typeof value === "string";
 }
 
@@ -899,6 +931,15 @@ export namespace FormStruct {
 
   export type Discriminated = FormStruct & { readonly $type: "FormStruct" };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      FormStruct.is(value) &&
+      "$type" in value &&
+      value["$type"] === "FormStruct";
+  }
+
   export const fromJson: $FromJsonFunction<
     FormStruct.Json,
     FormStruct.Discriminated,
@@ -1044,21 +1085,19 @@ export namespace FormStruct {
     export const parse = $Identifier.parse;
   }
 
-  export const isFormStruct: $TypeGuardFunction<FormStruct.Discriminated> = (
-    value,
-  ): value is FormStruct.Discriminated =>
+  export const is: $TypeGuardFunction<FormStruct> = (
+    value: unknown,
+  ): value is FormStruct =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
-    "$type" in value &&
-    value["$type"] === "FormStruct" &&
+    $Identifier.is(value["$identifier"]()) &&
     "emptyStringSetProperty" in value &&
-    $Array.isArrayOf($String.isString)(value["emptyStringSetProperty"]) &&
+    $Array.is($String.is)(value["emptyStringSetProperty"]) &&
     "nestedStructProperty" in value &&
     ((
-      value,
+      value: unknown,
     ): value is {
       readonly $identifier: () => $Identifier;
 
@@ -1071,19 +1110,19 @@ export namespace FormStruct {
       value !== null &&
       "$identifier" in value &&
       typeof value["$identifier"] === "function" &&
-      $Identifier.isIdentifier(value["$identifier"]()) &&
+      $Identifier.is(value["$identifier"]()) &&
       "requiredStringProperty" in value &&
-      $String.isString(value["requiredStringProperty"]))(
+      $String.is(value["requiredStringProperty"]))(
       value["nestedStructProperty"],
     ) &&
     "nonEmptyStringSetProperty" in value &&
-    $Array.isArrayOf($String.isString)(value["nonEmptyStringSetProperty"]) &&
+    $Array.is($String.is)(value["nonEmptyStringSetProperty"]) &&
     "optionalStringProperty" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["optionalStringProperty"]) &&
+    $Maybe.is($String.is)(value["optionalStringProperty"]) &&
     "requiredIntProperty" in value &&
     $Int.isInt(value["requiredIntProperty"]) &&
     "requiredStringProperty" in value &&
-    $String.isString(value["requiredStringProperty"]);
+    $String.is(value["requiredStringProperty"]);
 
   export type Json = {
     "@id": string;
@@ -1340,6 +1379,12 @@ export namespace FormStruct {
 export type $Object = FormStruct.Discriminated;
 
 export namespace $Object {
+  export function isFormStruct(
+    object: $Object,
+  ): object is FormStruct.Discriminated {
+    return object.$type === "FormStruct";
+  }
+
   export const toJson = FormStruct.toJson;
 
   export const toRdfResource = FormStruct.toRdfResource;
