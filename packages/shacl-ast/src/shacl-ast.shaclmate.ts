@@ -28,7 +28,7 @@ type $_FromRdfResourceFunction<T> = (
 ) => Either<Error, T>;
 
 namespace $Array {
-  export function isArrayOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<readonly ItemT[]> {
     return (value): value is readonly ItemT[] =>
@@ -89,12 +89,12 @@ namespace $BigInt {
 }
 
 namespace $BigInt {
-  export const isBigInt: $TypeGuardFunction<bigint> = (value) =>
+  export const is: $TypeGuardFunction<bigint> = (value) =>
     typeof value === "bigint";
 }
 
 namespace $BlankNode {
-  export const isBlankNode: $TypeGuardFunction<BlankNode> = (
+  export const is: $TypeGuardFunction<BlankNode> = (
     value,
   ): value is BlankNode =>
     typeof value === "object" &&
@@ -127,7 +127,7 @@ namespace $Boolean {
 }
 
 namespace $Boolean {
-  export const isBoolean: $TypeGuardFunction<boolean> = (value) =>
+  export const is: $TypeGuardFunction<boolean> = (value) =>
     typeof value === "boolean";
 }
 
@@ -232,7 +232,7 @@ namespace $Float {
 }
 
 namespace $Float {
-  export const isFloat: $TypeGuardFunction<number> = (value) =>
+  export const is: $TypeGuardFunction<number> = (value) =>
     typeof value === "number";
 }
 
@@ -301,8 +301,8 @@ namespace $Identifier {
 }
 
 namespace $Identifier {
-  export const isIdentifier: $TypeGuardFunction<$Identifier> = (value) =>
-    $BlankNode.isBlankNode(value) || $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Identifier> = (value) =>
+    $BlankNode.is(value) || $NamedNode.is(value);
 }
 
 namespace $Identifier {
@@ -444,15 +444,13 @@ namespace $Literal {
 }
 
 namespace $Literal {
-  export const isLiteral: $TypeGuardFunction<Literal> = (
-    value,
-  ): value is Literal =>
+  export const is: $TypeGuardFunction<Literal> = (value): value is Literal =>
     typeof value === "object" &&
     value !== null &&
     "termType" in value &&
     value["termType"] === "Literal" &&
     "datatype" in value &&
-    $NamedNode.isNamedNode(value["datatype"]) &&
+    $NamedNode.is(value["datatype"]) &&
     "equals" in value &&
     typeof value["equals"] === "function" &&
     "language" in value &&
@@ -525,7 +523,7 @@ namespace $Maybe {
 }
 
 namespace $Maybe {
-  export function isMaybeOf<ItemT>(
+  export function is<ItemT>(
     itemTypeGuard: $TypeGuardFunction<ItemT>,
   ): $TypeGuardFunction<Maybe<ItemT>> {
     return (value): value is Maybe<ItemT> =>
@@ -621,7 +619,7 @@ namespace $NamedNode {
 }
 
 namespace $NamedNode {
-  export const isNamedNode: $TypeGuardFunction<NamedNode> = (
+  export const is: $TypeGuardFunction<NamedNode> = (
     value,
   ): value is NamedNode =>
     typeof value === "object" &&
@@ -686,7 +684,7 @@ export namespace $PropertyPath {
 
   export const $toString = RdfxResourcePropertyPath.toString;
 
-  export const is$PropertyPath: $TypeGuardFunction<$PropertyPath> = (
+  export const is: $TypeGuardFunction<$PropertyPath> = (
     value,
   ): value is $PropertyPath => {
     if (
@@ -704,13 +702,13 @@ export namespace $PropertyPath {
         return (
           "members" in value &&
           Array.isArray(value["members"]) &&
-          (value["members"] as readonly unknown[]).every(is$PropertyPath)
+          (value["members"] as readonly unknown[]).every(is)
         );
       case "InversePath":
       case "OneOrMorePath":
       case "ZeroOrMorePath":
       case "ZeroOrOnePath":
-        return "path" in value && is$PropertyPath(value["path"]);
+        return "path" in value && is(value["path"]);
       case "NamedNode":
         return "value" in value && typeof value["value"] === "string";
       default:
@@ -870,7 +868,7 @@ namespace $String {
 }
 
 namespace $String {
-  export const isString: $TypeGuardFunction<string> = (value) =>
+  export const is: $TypeGuardFunction<string> = (value) =>
     typeof value === "string";
 }
 
@@ -931,10 +929,8 @@ namespace $Term {
 }
 
 namespace $Term {
-  export const isTerm: $TypeGuardFunction<$Term> = (value) =>
-    $BlankNode.isBlankNode(value) ||
-    $Literal.isLiteral(value) ||
-    $NamedNode.isNamedNode(value);
+  export const is: $TypeGuardFunction<$Term> = (value) =>
+    $BlankNode.is(value) || $Literal.is(value) || $NamedNode.is(value);
 }
 
 namespace $Term {
@@ -1336,10 +1332,10 @@ export namespace ValidationResult {
   };
 
   export namespace Discriminated {
-    export const isValidationResultDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ValidationResult.isValidationResult(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ValidationResult.is(value) &&
       "$type" in value &&
       value["$type"] === "ValidationResult";
   }
@@ -1364,30 +1360,30 @@ export namespace ValidationResult {
     export const parse = $Identifier.parse;
   }
 
-  export const isValidationResult: $TypeGuardFunction<ValidationResult> = (
+  export const is: $TypeGuardFunction<ValidationResult> = (
     value: unknown,
   ): value is ValidationResult =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "details" in value &&
-    $Array.isArrayOf($Term.isTerm)(value["details"]) &&
+    $Array.is($Term.is)(value["details"]) &&
     "focusNode" in value &&
-    $Term.isTerm(value["focusNode"]) &&
+    $Term.is(value["focusNode"]) &&
     "message" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["message"]) &&
+    $Maybe.is($String.is)(value["message"]) &&
     "path" in value &&
-    $Maybe.isMaybeOf($PropertyPath.is$PropertyPath)(value["path"]) &&
+    $Maybe.is($PropertyPath.is)(value["path"]) &&
     "severity" in value &&
-    $NamedNode.isNamedNode(value["severity"]) &&
+    $NamedNode.is(value["severity"]) &&
     "sourceConstraintComponent" in value &&
-    $NamedNode.isNamedNode(value["sourceConstraintComponent"]) &&
+    $NamedNode.is(value["sourceConstraintComponent"]) &&
     "sourceShape" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["sourceShape"]) &&
+    $Maybe.is($Identifier.is)(value["sourceShape"]) &&
     "value" in value &&
-    $Maybe.isMaybeOf($Term.isTerm)(value["value"]);
+    $Maybe.is($Term.is)(value["value"]);
 
   export const schema = {
     kind: "Object",
@@ -1624,10 +1620,10 @@ export namespace ValidationReport {
   };
 
   export namespace Discriminated {
-    export const isValidationReportDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      ValidationReport.isValidationReport(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ValidationReport.is(value) &&
       "$type" in value &&
       value["$type"] === "ValidationReport";
   }
@@ -1652,20 +1648,20 @@ export namespace ValidationReport {
     export const parse = $Identifier.parse;
   }
 
-  export const isValidationReport: $TypeGuardFunction<ValidationReport> = (
+  export const is: $TypeGuardFunction<ValidationReport> = (
     value: unknown,
   ): value is ValidationReport =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "conforms" in value &&
-    $Boolean.isBoolean(value["conforms"]) &&
+    $Boolean.is(value["conforms"]) &&
     "results" in value &&
-    $Array.isArrayOf(ValidationResult.isValidationResult)(value["results"]) &&
+    $Array.is(ValidationResult.is)(value["results"]) &&
     "shapesGraphWellFormed" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(value["shapesGraphWellFormed"]);
+    $Maybe.is($Boolean.is)(value["shapesGraphWellFormed"]);
 
   export const schema = {
     kind: "Object",
@@ -2268,12 +2264,10 @@ export namespace PropertyShapeSpecificProperties {
   };
 
   export namespace Discriminated {
-    export const isPropertyShapeSpecificPropertiesDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyShapeSpecificProperties.isPropertyShapeSpecificProperties(
-        value,
-      ) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyShapeSpecificProperties.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyShapeSpecificProperties";
   }
@@ -2300,56 +2294,52 @@ export namespace PropertyShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyShapeSpecificProperties: $TypeGuardFunction<
-    PropertyShapeSpecificProperties
-  > = (value: unknown): value is PropertyShapeSpecificProperties =>
+  export const is: $TypeGuardFunction<PropertyShapeSpecificProperties> = (
+    value: unknown,
+  ): value is PropertyShapeSpecificProperties =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "defaultValue" in value &&
-    $Maybe.isMaybeOf(
+    $Maybe.is(
       ((value) =>
-        $NamedNode.isNamedNode(value) ||
-        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-        NamedNode | Literal
-      >,
+        $NamedNode.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
     )(value["defaultValue"]) &&
     "description" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["description"]) &&
+    $Maybe.is($String.is)(value["description"]) &&
     "disjoint" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["disjoint"]) &&
+    $Array.is($NamedNode.is)(value["disjoint"]) &&
     "equals" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["equals"]) &&
+    $Array.is($NamedNode.is)(value["equals"]) &&
     "groups" in value &&
-    $Array.isArrayOf($Identifier.isIdentifier)(value["groups"]) &&
+    $Array.is($Identifier.is)(value["groups"]) &&
     "lessThan" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["lessThan"]) &&
+    $Array.is($NamedNode.is)(value["lessThan"]) &&
     "lessThanOrEquals" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["lessThanOrEquals"]) &&
+    $Array.is($NamedNode.is)(value["lessThanOrEquals"]) &&
     "maxCount" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["maxCount"]) &&
+    $Maybe.is($BigInt.is)(value["maxCount"]) &&
     "minCount" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["minCount"]) &&
+    $Maybe.is($BigInt.is)(value["minCount"]) &&
     "name" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["name"]) &&
+    $Maybe.is($String.is)(value["name"]) &&
     "order" in value &&
-    $Maybe.isMaybeOf($Float.isFloat)(value["order"]) &&
+    $Maybe.is($Float.is)(value["order"]) &&
     "path" in value &&
-    $PropertyPath.is$PropertyPath(value["path"]) &&
+    $PropertyPath.is(value["path"]) &&
     "qualifiedMaxCount" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["qualifiedMaxCount"]) &&
+    $Maybe.is($BigInt.is)(value["qualifiedMaxCount"]) &&
     "qualifiedMinCount" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["qualifiedMinCount"]) &&
+    $Maybe.is($BigInt.is)(value["qualifiedMinCount"]) &&
     "qualifiedValueShape" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["qualifiedValueShape"]) &&
+    $Maybe.is($Identifier.is)(value["qualifiedValueShape"]) &&
     "qualifiedValueShapesDisjoint" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(
-      value["qualifiedValueShapesDisjoint"],
-    ) &&
+    $Maybe.is($Boolean.is)(value["qualifiedValueShapesDisjoint"]) &&
     "uniqueLang" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(value["uniqueLang"]);
+    $Maybe.is($Boolean.is)(value["uniqueLang"]);
 
   export const schema = {
     kind: "Object",
@@ -3546,12 +3536,10 @@ export namespace BaseShape {
   export type Discriminated = BaseShape & { readonly $type: "BaseShape" };
 
   export namespace Discriminated {
-    export const isBaseShapeDiscriminated: $TypeGuardFunction<Discriminated> = (
+    export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      BaseShape.isBaseShape(value) &&
-      "$type" in value &&
-      value["$type"] === "BaseShape";
+      BaseShape.is(value) && "$type" in value && value["$type"] === "BaseShape";
   }
 
   export const fromRdfResource: $FromRdfResourceFunction<BaseShape.Discriminated> =
@@ -3572,96 +3560,88 @@ export namespace BaseShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isBaseShape: $TypeGuardFunction<BaseShape> = (
+  export const is: $TypeGuardFunction<BaseShape> = (
     value: unknown,
   ): value is BaseShape =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "and" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(
-      value["and"],
-    ) &&
+    $Maybe.is($Array.is($Identifier.is))(value["and"]) &&
     "classes" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["classes"]) &&
+    $Array.is($NamedNode.is)(value["classes"]) &&
     "comment" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    $Maybe.is($String.is)(value["comment"]) &&
     "datatype" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["datatype"]) &&
+    $Maybe.is($NamedNode.is)(value["datatype"]) &&
     "deactivated" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(value["deactivated"]) &&
+    $Maybe.is($Boolean.is)(value["deactivated"]) &&
     "flags" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["flags"]) &&
+    $Maybe.is($String.is)(value["flags"]) &&
     "hasValues" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((value) =>
-        $NamedNode.isNamedNode(value) ||
-        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-        NamedNode | Literal
-      >,
+        $NamedNode.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
     )(value["hasValues"]) &&
     "in_" in value &&
-    $Maybe.isMaybeOf(
-      $Array.isArrayOf(
+    $Maybe.is(
+      $Array.is(
         ((value) =>
-          $NamedNode.isNamedNode(value) ||
-          $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-          NamedNode | Literal
-        >,
+          $NamedNode.is(value) ||
+          $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
       ),
     )(value["in_"]) &&
     "isDefinedBy" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["isDefinedBy"]) &&
+    $Maybe.is($Identifier.is)(value["isDefinedBy"]) &&
     "label" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["label"]) &&
+    $Maybe.is($String.is)(value["label"]) &&
     "languageIn" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($String.isString))(value["languageIn"]) &&
+    $Maybe.is($Array.is($String.is))(value["languageIn"]) &&
     "maxExclusive" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["maxExclusive"]) &&
+    $Maybe.is($Literal.is)(value["maxExclusive"]) &&
     "maxInclusive" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["maxInclusive"]) &&
+    $Maybe.is($Literal.is)(value["maxInclusive"]) &&
     "maxLength" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["maxLength"]) &&
+    $Maybe.is($BigInt.is)(value["maxLength"]) &&
     "message" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["message"]) &&
+    $Maybe.is($String.is)(value["message"]) &&
     "minExclusive" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["minExclusive"]) &&
+    $Maybe.is($Literal.is)(value["minExclusive"]) &&
     "minInclusive" in value &&
-    $Maybe.isMaybeOf($Literal.isLiteral)(value["minInclusive"]) &&
+    $Maybe.is($Literal.is)(value["minInclusive"]) &&
     "minLength" in value &&
-    $Maybe.isMaybeOf($BigInt.isBigInt)(value["minLength"]) &&
+    $Maybe.is($BigInt.is)(value["minLength"]) &&
     "node" in value &&
-    $Maybe.isMaybeOf($Identifier.isIdentifier)(value["node"]) &&
+    $Maybe.is($Identifier.is)(value["node"]) &&
     "nodeKind" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["nodeKind"]) &&
+    $Maybe.is($NamedNode.is)(value["nodeKind"]) &&
     "not" in value &&
-    $Array.isArrayOf($Identifier.isIdentifier)(value["not"]) &&
+    $Array.is($Identifier.is)(value["not"]) &&
     "or" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(value["or"]) &&
+    $Maybe.is($Array.is($Identifier.is))(value["or"]) &&
     "pattern" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["pattern"]) &&
+    $Maybe.is($String.is)(value["pattern"]) &&
     "severity" in value &&
-    $Maybe.isMaybeOf($NamedNode.isNamedNode)(value["severity"]) &&
+    $Maybe.is($NamedNode.is)(value["severity"]) &&
     "targetClasses" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetClasses"]) &&
+    $Array.is($NamedNode.is)(value["targetClasses"]) &&
     "targetNodes" in value &&
-    $Array.isArrayOf(
+    $Array.is(
       ((value) =>
-        $NamedNode.isNamedNode(value) ||
-        $Literal.isLiteral(value)) satisfies $TypeGuardFunction<
-        NamedNode | Literal
-      >,
+        $NamedNode.is(value) ||
+        $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
     )(value["targetNodes"]) &&
     "targetObjectsOf" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetObjectsOf"]) &&
+    $Array.is($NamedNode.is)(value["targetObjectsOf"]) &&
     "targetSubjectsOf" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["targetSubjectsOf"]) &&
+    $Array.is($NamedNode.is)(value["targetSubjectsOf"]) &&
     "types" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["types"]) &&
+    $Array.is($NamedNode.is)(value["types"]) &&
     "xone" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($Identifier.isIdentifier))(value["xone"]);
+    $Maybe.is($Array.is($Identifier.is))(value["xone"]);
 
   export const schema = {
     kind: "Object",
@@ -4002,10 +3982,10 @@ export namespace PropertyShape {
   };
 
   export namespace Discriminated {
-    export const isPropertyShapeDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyShape.isPropertyShape(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyShape.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyShape";
   }
@@ -4028,11 +4008,10 @@ export namespace PropertyShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyShape: $TypeGuardFunction<PropertyShape> = (
+  export const is: $TypeGuardFunction<PropertyShape> = (
     value: unknown,
   ): value is PropertyShape.Discriminated =>
-    BaseShape.isBaseShape(value) &&
-    PropertyShapeSpecificProperties.isPropertyShapeSpecificProperties(value);
+    BaseShape.is(value) && PropertyShapeSpecificProperties.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
@@ -4239,10 +4218,10 @@ export namespace NodeShapeSpecificProperties {
   };
 
   export namespace Discriminated {
-    export const isNodeShapeSpecificPropertiesDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      NodeShapeSpecificProperties.isNodeShapeSpecificProperties(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      NodeShapeSpecificProperties.is(value) &&
       "$type" in value &&
       value["$type"] === "NodeShapeSpecificProperties";
   }
@@ -4267,24 +4246,22 @@ export namespace NodeShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const isNodeShapeSpecificProperties: $TypeGuardFunction<
-    NodeShapeSpecificProperties
-  > = (value: unknown): value is NodeShapeSpecificProperties =>
+  export const is: $TypeGuardFunction<NodeShapeSpecificProperties> = (
+    value: unknown,
+  ): value is NodeShapeSpecificProperties =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "closed" in value &&
-    $Maybe.isMaybeOf($Boolean.isBoolean)(value["closed"]) &&
+    $Maybe.is($Boolean.is)(value["closed"]) &&
     "ignoredProperties" in value &&
-    $Maybe.isMaybeOf($Array.isArrayOf($NamedNode.isNamedNode))(
-      value["ignoredProperties"],
-    ) &&
+    $Maybe.is($Array.is($NamedNode.is))(value["ignoredProperties"]) &&
     "properties" in value &&
-    $Array.isArrayOf($Identifier.isIdentifier)(value["properties"]) &&
+    $Array.is($Identifier.is)(value["properties"]) &&
     "subClassOf" in value &&
-    $Array.isArrayOf($NamedNode.isNamedNode)(value["subClassOf"]);
+    $Array.is($NamedNode.is)(value["subClassOf"]);
 
   export const schema = {
     kind: "Object",
@@ -4394,12 +4371,10 @@ export namespace NodeShape {
   export type Discriminated = NodeShape & { readonly $type: "NodeShape" };
 
   export namespace Discriminated {
-    export const isNodeShapeDiscriminated: $TypeGuardFunction<Discriminated> = (
+    export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      NodeShape.isNodeShape(value) &&
-      "$type" in value &&
-      value["$type"] === "NodeShape";
+      NodeShape.is(value) && "$type" in value && value["$type"] === "NodeShape";
   }
 
   export const fromRdfResource: $FromRdfResourceFunction<NodeShape.Discriminated> =
@@ -4420,11 +4395,10 @@ export namespace NodeShape {
     export const parse = $Identifier.parse;
   }
 
-  export const isNodeShape: $TypeGuardFunction<NodeShape> = (
+  export const is: $TypeGuardFunction<NodeShape> = (
     value: unknown,
   ): value is NodeShape.Discriminated =>
-    BaseShape.isBaseShape(value) &&
-    NodeShapeSpecificProperties.isNodeShapeSpecificProperties(value);
+    BaseShape.is(value) && NodeShapeSpecificProperties.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
@@ -4552,11 +4526,9 @@ export namespace Shape {
     export const parse = $Identifier.parse;
   }
 
-  export const isShape: $TypeGuardFunction<Shape> = (
+  export const is: $TypeGuardFunction<Shape> = (
     value: unknown,
-  ): value is Shape =>
-    NodeShape.Discriminated.isNodeShapeDiscriminated(value) ||
-    PropertyShape.Discriminated.isPropertyShapeDiscriminated(value);
+  ): value is Shape => NodeShape.is(value) || PropertyShape.is(value);
 
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
@@ -4703,10 +4675,10 @@ export namespace PropertyGroup {
   };
 
   export namespace Discriminated {
-    export const isPropertyGroupDiscriminated: $TypeGuardFunction<
-      Discriminated
-    > = (value): value is Discriminated =>
-      PropertyGroup.isPropertyGroup(value) &&
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PropertyGroup.is(value) &&
       "$type" in value &&
       value["$type"] === "PropertyGroup";
   }
@@ -4729,18 +4701,18 @@ export namespace PropertyGroup {
     export const parse = $Identifier.parse;
   }
 
-  export const isPropertyGroup: $TypeGuardFunction<PropertyGroup> = (
+  export const is: $TypeGuardFunction<PropertyGroup> = (
     value: unknown,
   ): value is PropertyGroup =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "comment" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    $Maybe.is($String.is)(value["comment"]) &&
     "label" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["label"]);
+    $Maybe.is($String.is)(value["label"]);
 
   export const schema = {
     kind: "Object",
@@ -4889,12 +4861,10 @@ export namespace Ontology {
   export type Discriminated = Ontology & { readonly $type: "Ontology" };
 
   export namespace Discriminated {
-    export const isOntologyDiscriminated: $TypeGuardFunction<Discriminated> = (
+    export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      Ontology.isOntology(value) &&
-      "$type" in value &&
-      value["$type"] === "Ontology";
+      Ontology.is(value) && "$type" in value && value["$type"] === "Ontology";
   }
 
   export const fromRdfResource: $FromRdfResourceFunction<Ontology.Discriminated> =
@@ -4915,18 +4885,18 @@ export namespace Ontology {
     export const parse = $Identifier.parse;
   }
 
-  export const isOntology: $TypeGuardFunction<Ontology> = (
+  export const is: $TypeGuardFunction<Ontology> = (
     value: unknown,
   ): value is Ontology =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
-    $Identifier.isIdentifier(value["$identifier"]()) &&
+    $Identifier.is(value["$identifier"]()) &&
     "comment" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["comment"]) &&
+    $Maybe.is($String.is)(value["comment"]) &&
     "label" in value &&
-    $Maybe.isMaybeOf($String.isString)(value["label"]);
+    $Maybe.is($String.is)(value["label"]);
 
   export const schema = {
     kind: "Object",
@@ -4977,6 +4947,70 @@ export type $Object =
   | PropertyShape.Discriminated;
 
 export namespace $Object {
+  export function isBaseShape(
+    object: $Object,
+  ): object is BaseShape.Discriminated {
+    return object.$type === "BaseShape";
+  }
+
+  export function isNodeShapeSpecificProperties(
+    object: $Object,
+  ): object is NodeShapeSpecificProperties.Discriminated {
+    return object.$type === "NodeShapeSpecificProperties";
+  }
+
+  export function isOntology(
+    object: $Object,
+  ): object is Ontology.Discriminated {
+    return object.$type === "Ontology";
+  }
+
+  export function isPropertyGroup(
+    object: $Object,
+  ): object is PropertyGroup.Discriminated {
+    return object.$type === "PropertyGroup";
+  }
+
+  export function isPropertyShapeSpecificProperties(
+    object: $Object,
+  ): object is PropertyShapeSpecificProperties.Discriminated {
+    return object.$type === "PropertyShapeSpecificProperties";
+  }
+
+  export function isValidationReport(
+    object: $Object,
+  ): object is ValidationReport.Discriminated {
+    return object.$type === "ValidationReport";
+  }
+
+  export function isValidationResult(
+    object: $Object,
+  ): object is ValidationResult.Discriminated {
+    return object.$type === "ValidationResult";
+  }
+
+  export function isShape(object: $Object): object is Shape {
+    switch (object.$type) {
+      case "NodeShape":
+      case "PropertyShape":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  export function isNodeShape(
+    object: $Object,
+  ): object is NodeShape.Discriminated {
+    return object.$type === "NodeShape";
+  }
+
+  export function isPropertyShape(
+    object: $Object,
+  ): object is PropertyShape.Discriminated {
+    return object.$type === "PropertyShape";
+  }
+
   export function $toString(object: $Object) {
     switch (object.$type) {
       case "BaseShape":
