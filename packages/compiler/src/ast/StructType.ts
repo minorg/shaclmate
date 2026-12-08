@@ -5,13 +5,13 @@ import type { NodeKind } from "@shaclmate/shacl-ast";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
+import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
-import type { LabelsByType } from "./LabelsByType.js";
+import { LabelsByType } from "./LabelsByType.js";
 import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
@@ -153,7 +153,7 @@ export class StructType extends AbstractType {
 const nodeKinds: ReadonlySet<NodeKind> = new Set(["BlankNode", "IRI"]);
 
 export namespace StructType {
-  abstract class AbstractField {
+  abstract class AbstractField extends AbstractConstruct {
     /**
      * Type discriminant.
      */
@@ -174,18 +174,21 @@ export namespace StructType {
      */
     readonly structType: StructType;
 
-    constructor({ structType }: { structType: StructType }) {
+    constructor({
+      structType,
+      ...superParameters
+    }: { structType: StructType } & ConstructorParameters<
+      typeof AbstractConstruct
+    >[0]) {
+      super(superParameters);
       this.structType = structType;
     }
 
-    toJSON() {
+    override toJSON() {
       return {
+        ...super.toJSON(),
         kind: this.kind,
       };
-    }
-
-    toString(): string {
-      return JSON.stringify(this.toJSON());
     }
   }
 
@@ -204,18 +207,16 @@ export namespace StructType {
       ...superParameters
     }: {
       type: BlankNodeType | IdentifierType | IriType;
-    } & ConstructorParameters<typeof AbstractField>[0]) {
-      super(superParameters);
+    } & Omit<
+      ConstructorParameters<typeof AbstractField>[0],
+      "comments" | "labels"
+    >) {
+      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
       this.type = type;
     }
   }
 
   export class ShaclField extends AbstractField {
-    /**
-     * Documentation comments from rdfs:comment.
-     */
-    readonly comments: readonly Literal[];
-
     /**
      * Descriptions from sh:description.
      */
@@ -230,11 +231,6 @@ export namespace StructType {
      * Type discriminant.
      */
     override readonly kind = "Shacl";
-
-    /**
-     * Human-readable labels from various sources.
-     */
-    readonly labels: LabelsByType;
 
     /**
      * Minimum cardinality of this field, derived from sh:minCount.
@@ -273,10 +269,8 @@ export namespace StructType {
     readonly type: Type;
 
     constructor({
-      comments,
       descriptions,
       display,
-      labels,
       minCount,
       mutable,
       name,
@@ -286,10 +280,8 @@ export namespace StructType {
       type,
       ...superParameters
     }: {
-      comments: readonly Literal[];
       descriptions: readonly Literal[];
       display: boolean;
-      labels: LabelsByType;
       minCount: bigint;
       mutable: boolean;
       name: string;
@@ -299,10 +291,8 @@ export namespace StructType {
       type: Type;
     } & ConstructorParameters<typeof AbstractField>[0]) {
       super(superParameters);
-      this.comments = comments;
       this.descriptions = descriptions;
       this.display = display;
-      this.labels = labels;
       this.minCount = minCount;
       this.mutable = mutable;
       this.name = name;
@@ -312,7 +302,7 @@ export namespace StructType {
       this.type = type;
     }
 
-    equals(other: ShaclField): boolean {
+    override equals(other: ShaclField): boolean {
       return this.shapeIdentifier.equals(other.shapeIdentifier);
     }
 

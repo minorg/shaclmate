@@ -31,11 +31,11 @@ export function synthesizePartialAstStructType(
   }
 
   partialAstStructType = new ast.StructType({
-    comment: Maybe.empty(),
+    comments: [],
     extern: false,
     fromRdfType: Maybe.empty(),
     identifierType,
-    label: Maybe.empty(),
+    labels: ast.LabelsByType.empty,
     name: Maybe.of(syntheticName),
     shapeIdentifier: dataFactory.namedNode(
       `urn:shaclmate:synthetic:${syntheticName}`,

@@ -8,16 +8,17 @@ import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
 import { isNodeShape } from "./isNodeShape.js";
 import type { ShapeStack } from "./ShapeStack.js";
+import { shapeLabels } from "./shapeLabels.js";
 import { shapeNodeKinds } from "./shapeNodeKinds.js";
 import { transformPropertyShapeToAstStructTypeField } from "./transformPropertyShapeToAstStructTypeField.js";
 
 const listPropertiesStructType = new ast.StructType({
   extern: false,
-  comment: Maybe.empty(),
-  label: Maybe.empty(),
+  comments: [],
+  labels: ast.LabelsByType.empty,
   identifierType: new ast.IdentifierType({
-    comment: Maybe.empty(),
-    label: Maybe.empty(),
+    comments: [],
+    labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: dataFactory.blankNode(),
   }),
@@ -30,8 +31,8 @@ const listPropertiesStructType = new ast.StructType({
 });
 
 const astListTypePlaceholderItemType = new ast.BlankNodeType({
-  comment: Maybe.empty(),
-  label: Maybe.empty(),
+  comments: [],
+  labels: ast.LabelsByType.empty,
   name: Maybe.empty(),
   shapeIdentifier: dataFactory.blankNode(),
 });
@@ -65,10 +66,10 @@ export function transformShapeToAstListType(
       // Put a placeholder in the cache to deal with cyclic references
       // Remove the placeholder if the transformation fails.
       const listType = new ast.ListType<ast.ListType.ItemType>({
-        comment: nodeShape.comment,
+        comments: nodeShape.comments,
         identifierNodeKind: nodeKinds.has("BlankNode") ? "BlankNode" : "IRI",
         itemType: astListTypePlaceholderItemType,
-        label: nodeShape.label,
+        labels: shapeLabels(nodeShape),
         mutable: nodeShape.mutable.orDefault(false),
         // name: shapeAstTypeName(nodeShape),
         // List types don't need names currently

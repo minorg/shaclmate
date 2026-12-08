@@ -41,6 +41,23 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
     this.unqualified = options?.unqualified ?? [];
   }
 
+  // filter({
+  //   preferredLanguages,
+  // }: {
+  //   preferredLanguages: readonly string[];
+  // }): LabelsByType {
+  //   const constructorParameters: ConstructorParameters<typeof LabelsByType>[0] =
+  //     {};
+  // }
+  get isEmpty(): boolean {
+    return (
+      this.alternative.length === 0 &&
+      this.hidden.length === 0 &&
+      this.preferred.length === 0 &&
+      this.unqualified.length === 0
+    );
+  }
+
   equals(other: LabelsByType): boolean {
     const literalArrayEquals = arrayEquals(termEquals);
 
@@ -61,24 +78,6 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
     }
 
     return true;
-  }
-
-  // filter({
-  //   preferredLanguages,
-  // }: {
-  //   preferredLanguages: readonly string[];
-  // }): LabelsByType {
-  //   const constructorParameters: ConstructorParameters<typeof LabelsByType>[0] =
-  //     {};
-  // }
-
-  get isEmpty(): boolean {
-    return (
-      this.alternative.length === 0 &&
-      this.hidden.length === 0 &&
-      this.preferred.length === 0 &&
-      this.unqualified.length === 0
-    );
   }
 
   toJSON() {

@@ -36,12 +36,13 @@ export class ObjectType_DiscriminantProperty extends ObjectType_AbstractProperty
     value: string;
   } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
-    "comments" | "labels" | "name"
+    "comments" | "descriptions" | "labels" | "name"
   >) {
     super({
       ...superParameters,
       comments: [],
       configuration,
+      descriptions: [],
       labels: LabelsByType.empty,
       name: configuration.objectDiscriminantProperty.name,
     });

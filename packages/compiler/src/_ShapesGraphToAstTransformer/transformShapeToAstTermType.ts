@@ -1,4 +1,4 @@
-import { Either, Left, Maybe } from "purify-ts";
+import { Either, Left } from "purify-ts";
 import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
@@ -31,10 +31,13 @@ export function transformShapeToAstTermType(
       const hasValues = shapeStack.constraints.hasValues;
       const in_ = shapeStack.constraints.in_;
 
-      const astAbstractTypeProperties = {
-        comment: Maybe.empty(),
+      const astAbstractTypeProperties: Pick<
+        ConstructorParameters<typeof ast.AbstractType>[0],
+        "comments" | "name" | "labels" | "shapeIdentifier"
+      > = {
+        comments: [],
         name: shapeAstTypeName.call(this, shape),
-        label: Maybe.empty(),
+        labels: ast.LabelsByType.empty,
         shapeIdentifier: shape.$identifier(),
       };
 

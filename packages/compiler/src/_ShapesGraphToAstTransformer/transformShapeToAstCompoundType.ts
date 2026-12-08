@@ -7,6 +7,7 @@ import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer
 import { isNodeShape } from "./isNodeShape.js";
 import type { ShapeStack } from "./ShapeStack.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
+import { shapeLabels } from "./shapeLabels.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
 /**
@@ -56,8 +57,8 @@ export function transformShapeToAstCompoundType(
             ? ast.IntersectionType
             : ast.DiscriminatedUnionType
         )({
-          comment: shape.comment,
-          label: shape.label,
+          comments: shape.comments,
+          labels: shapeLabels(shape),
           name: shapeAstTypeName.call(this, shape),
           shapeIdentifier: shape.$identifier(),
           synthetic: false,

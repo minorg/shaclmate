@@ -1,5 +1,7 @@
 import type { Literal } from "@rdfjs/types";
 import type { Logger } from "@rdfx/logger";
+import { Maybe } from "purify-ts";
+import { Memoize } from "typescript-memoize";
 import type { LabelsByType } from "../../ast/LabelsByType.js";
 import type { Reusables } from "./Reusables.js";
 import { rdfjsTermExpression } from "./rdfjsTermExpression.js";
@@ -15,9 +17,14 @@ export abstract class AbstractConstruct {
   protected readonly reusables: Reusables;
 
   /**
-   * Comment from rdfs:comments.
+   * Comments from rdfs:comments.
    */
   readonly comments: readonly Literal[];
+
+  /**
+   * Descriptions from sh:description.
+   */
+  readonly descriptions: readonly Literal[];
 
   /**
    * LabelsByType from various sources.
@@ -27,18 +34,21 @@ export abstract class AbstractConstruct {
   constructor({
     comments,
     configuration,
+    descriptions,
     labels,
     logger,
     reusables,
   }: {
     comments: readonly Literal[];
     configuration: TsGenerator.Configuration;
+    descriptions: readonly Literal[];
     labels: LabelsByType;
     logger: Logger;
     reusables: Reusables;
   }) {
     this.comments = comments;
     this.configuration = configuration;
+    this.descriptions = descriptions;
     this.labels = labels;
     this.logger = logger;
     this.reusables = reusables;
@@ -52,4 +62,74 @@ export abstract class AbstractConstruct {
   protected readonly rdfjsTermExpression: (
     parameters: Parameters<typeof rdfjsTermExpression>[0],
   ) => Code;
+
+  @Memoize()
+  protected get comment(): Maybe<string> {
+    for (const candidateLiterals of [
+      this.comments,
+      this.descriptions,
+      this.labels.preferred,
+      this.labels.unqualified,
+    ]) {
+      let commentString: string | undefined;
+      for (const language of this.configuration.preferredLanguages) {
+        const languageLiterals = candidateLiterals.filter(
+          (comment) => comment.language === language,
+        );
+        if (languageLiterals.length === 0) {
+          continue;
+        }
+        commentString = languageLiterals
+          .map((comment) => comment.value)
+          .join("\n");
+        break;
+      }
+      if (!commentString) {
+        commentString = candidateLiterals[0].value;
+      }
+      return Maybe.of(
+        `/**\n${commentString
+          .trim()
+          .split(/\r?\n|\r|\n/g)
+          .map((line) => ` * ${line}`)
+          .join("\n")}\n **/\n`,
+      );
+    }
+    return Maybe.empty();
+  }
+
+  @Memoize()
+  protected get description(): Maybe<string> {
+    for (const candidateLiterals of [
+      this.descriptions,
+      this.labels.preferred,
+      this.labels.unqualified,
+    ]) {
+      for (const language of this.configuration.preferredLanguages) {
+        for (const candidateLiteral of candidateLiterals) {
+          if (candidateLiteral.language === language) {
+            return Maybe.of(candidateLiteral.value);
+          }
+        }
+      }
+    }
+    return Maybe.empty();
+  }
+
+  @Memoize()
+  protected get label(): Maybe<string> {
+    for (const candidateLiterals of [
+      this.labels.preferred,
+      this.labels.unqualified,
+    ]) {
+      for (const language of this.configuration.preferredLanguages) {
+        for (const candidateLiteral of candidateLiterals) {
+          if (candidateLiteral.language === language) {
+            return Maybe.of(candidateLiteral.value);
+          }
+        }
+      }
+    }
+    return Maybe.empty();
+  }
 }

@@ -1,6 +1,5 @@
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
 import { AbstractType } from "./AbstractType.js";
 import type { Callable } from "./Callable.js";
 import type { CodeThunk } from "./CodeThunk.js";
@@ -43,9 +42,16 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   @Memoize()
   override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
     const properties = { ...super.schema.properties };
-    this.label.ifJust((label) => {
-      properties["label"] = code`label: ${literalOf(label)}`;
-    });
+
+    // if (!this.labels.isEmpty) {
+    //   for (const labelType of labelTypes) {
+    //     // this.labels.byType(labelType).
+    //   }
+    // }
+
+    // this.label.ifJust((label) => {
+    //   properties["label"] = code`label: ${literalOf(label)}`;
+    // });
 
     return new SchemaObject({
       properties,

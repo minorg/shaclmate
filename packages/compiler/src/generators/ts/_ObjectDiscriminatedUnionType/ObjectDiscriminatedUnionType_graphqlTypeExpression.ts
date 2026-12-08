@@ -7,7 +7,7 @@ export function ObjectDiscriminatedUnionType_graphqlTypeExpression(
   const name = this.name.unsafeCoerce();
 
   return code`new ${this.reusables.imports.GraphQLUnionType}(${{
-    description: this.comment.map(JSON.stringify).extract(),
+    description: this.description.map(JSON.stringify).extract(),
     name: name,
     resolveType: code`(value: ${name}) => value.${this.configuration.syntheticNamePrefix}type`,
     types: code`[${joinCode(

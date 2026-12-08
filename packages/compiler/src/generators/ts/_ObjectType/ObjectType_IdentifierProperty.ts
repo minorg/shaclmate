@@ -23,9 +23,14 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
     ...superParameters
   }: { type: BlankNodeType | IdentifierType | IriType } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
-    "comments" | "labels"
+    "comments" | "descriptions" | "labels"
   >) {
-    super({ ...superParameters, comments: [], labels: LabelsByType.empty });
+    super({
+      ...superParameters,
+      comments: [],
+      descriptions: [],
+      labels: LabelsByType.empty,
+    });
     this.type = type;
   }
 

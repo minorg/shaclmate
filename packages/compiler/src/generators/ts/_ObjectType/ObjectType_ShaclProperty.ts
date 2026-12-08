@@ -1,22 +1,16 @@
-import type { Literal } from "@rdfjs/types";
 import type { PropertyPath } from "@rdfx/resource";
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
-import type { LabelsByType } from "../../../ast/LabelsByType.js";
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
 import { type Code, code, joinCode, literalOf } from "../ts-poet-wrapper.js";
-import { tsComment } from "../tsComment.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
 export class ObjectType_ShaclProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
-  private readonly comments: readonly Literal[];
-  private readonly descriptions: readonly Literal[];
   private readonly display: boolean;
-  private readonly labels: LabelsByType;
   private readonly minCount: bigint;
 
   override readonly kind = "Shacl";
@@ -26,10 +20,7 @@ export class ObjectType_ShaclProperty<
   readonly type: TypeT;
 
   constructor({
-    comments,
-    descriptions,
     display,
-    labels,
     minCount,
     mutable,
     path,
@@ -37,10 +28,7 @@ export class ObjectType_ShaclProperty<
     type,
     ...superParameters
   }: {
-    comments: readonly Literal[];
-    descriptions: readonly Literal[];
     display: boolean;
-    labels: LabelsByType;
     minCount: bigint;
     mutable: boolean;
     path: PropertyPath;
@@ -48,10 +36,7 @@ export class ObjectType_ShaclProperty<
     type: TypeT;
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
-    this.comments = comments;
-    this.descriptions = descriptions;
     this.display = display;
-    this.labels = labels;
     this.minCount = minCount;
     this.mutable = mutable;
     this.path = path;
@@ -93,13 +78,9 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   override get declaration(): Maybe<Code> {
     let declaration = code`${!this.mutable ? "readonly " : ""}${this.name}: ${this.type.expression};`;
-    this.comments
-      .alt(this.description)
-      .alt(this.label)
-      .map(tsComment)
-      .ifJust((comments) => {
-        declaration = code`${comments}${declaration}`;
-      });
+    this.comment.ifJust((comment) => {
+      declaration = code`${comment}${declaration}`;
+    });
     return Maybe.of(declaration);
   }
 
@@ -117,7 +98,7 @@ export class ObjectType_ShaclProperty<
     const argsVariable = args.isJust() ? code`args` : code`_args`;
     return Maybe.of({
       args,
-      description: this.comments.map(JSON.stringify),
+      description: this.description,
       name: this.name,
       resolve: code`(source, ${argsVariable}) => ${this.type.graphqlResolveExpression({ variables: { args: argsVariable, value: code`source.${this.name}` } })}`,
       type: this.type.graphqlType.expression,
@@ -131,7 +112,7 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   get jsonObjectMember(): ObjectType_AbstractProperty["jsonObjectMember"] {
     return Maybe.of({
-      description: this.description.alt(this.comments),
+      description: this.description,
       label: this.label,
       name: this.name,
       optional: this.minCount === 0n && this.type.kind !== "DefaultValue",

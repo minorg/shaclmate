@@ -43,12 +43,13 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
     toRdfTypes: readonly NamedNode[];
   } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
-    "comments" | "labels" | "name"
+    "comments" | "descriptions" | "labels" | "name"
   >) {
     super({
       ...superParameters,
       comments: [],
       configuration,
+      descriptions: [],
       labels: LabelsByType.empty,
       name: `${configuration.syntheticNamePrefix}rdfType`,
     });

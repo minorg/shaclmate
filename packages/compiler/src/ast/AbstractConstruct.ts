@@ -1,5 +1,4 @@
 import type { Literal } from "@rdfjs/types";
-import type { Comment } from "./Comment.js";
 import { arrayEquals, termEquals } from "./equals.js";
 import type { LabelsByType } from "./LabelsByType.js";
 import { literalToJson } from "./literalToJson.js";
@@ -11,7 +10,7 @@ export abstract class AbstractConstruct {
   /**
    * Documentation comments from rdfs:comments.
    */
-  readonly comments: readonly Comment[];
+  readonly comments: readonly Literal[];
 
   /**
    * Human-readable labels from rdfs:labels.

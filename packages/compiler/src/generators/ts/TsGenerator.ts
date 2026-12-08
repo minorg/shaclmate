@@ -308,6 +308,7 @@ export namespace TsGenerator {
       readonly jsonName: string;
       readonly name: string;
     };
+    readonly preferredLanguages: readonly string[];
     readonly syntheticNamePrefix: string;
   }
 
@@ -325,6 +326,8 @@ export namespace TsGenerator {
         jsonName: "$type",
         name: "$type",
       },
+
+      preferredLanguages: ["en", "mul", ""],
 
       syntheticNamePrefix: "$",
     };
@@ -369,6 +372,7 @@ export namespace TsGenerator {
         objectDiscriminantProperty:
           partialConfiguration?.objectDiscriminantProperty ??
           default_.objectDiscriminantProperty,
+        preferredLanguages: default_.preferredLanguages,
         syntheticNamePrefix:
           partialConfiguration?.syntheticNamePrefix ??
           default_.syntheticNamePrefix!,

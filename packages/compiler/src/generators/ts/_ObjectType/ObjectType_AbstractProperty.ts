@@ -2,7 +2,6 @@ import type { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
 import { AbstractConstruct } from "../AbstractConstruct.js";
 import type { AbstractType } from "../AbstractType.js";
-import { rdfjsTermExpression } from "../rdfjsTermExpression.js";
 import type { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
 import { type Code, code } from "../ts-poet-wrapper.js";
@@ -111,11 +110,6 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
     this.jsonTypeFactory = jsonTypeFactory;
     this.name = name;
     this.objectType = objectType;
-    this.rdfjsTermExpression = rdfjsTermExpression.bind({
-      imports: this.reusables.imports,
-      logger: this.logger,
-      snippets: this.reusables.snippets,
-    });
   }
 
   @Memoize()
@@ -269,8 +263,4 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
   abstract typeGuardExpression(parameters: {
     variables: { object: Code };
   }): Maybe<Code>;
-
-  protected readonly rdfjsTermExpression: (
-    parameters: Parameters<typeof rdfjsTermExpression>[0],
-  ) => Code;
 }

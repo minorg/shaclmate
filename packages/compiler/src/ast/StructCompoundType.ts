@@ -6,6 +6,7 @@ import { invariant } from "ts-invariant";
 import { BlankNodeType } from "./BlankNodeType.js";
 import { IdentifierType } from "./IdentifierType.js";
 import { IriType } from "./IriType.js";
+import { LabelsByType } from "./LabelsByType.js";
 import type { StructDiscriminatedUnionType } from "./StructDiscriminatedUnionType.js";
 import type { StructIntersectionType } from "./StructIntersectionType.js";
 import type { StructType } from "./StructType.js";
@@ -56,8 +57,8 @@ export namespace StructCompoundType {
     if (memberIdentifierTypeNodeKinds.size === 2) {
       return Either.of(
         new IdentifierType({
-          comment: Maybe.empty(),
-          label: Maybe.empty(),
+          comments: [],
+          labels: LabelsByType.empty,
           name: Maybe.empty(),
           shapeIdentifier: structCompoundType.shapeIdentifier,
         }),
@@ -69,8 +70,8 @@ export namespace StructCompoundType {
       case "BlankNode":
         return Either.of(
           new BlankNodeType({
-            comment: Maybe.empty(),
-            label: Maybe.empty(),
+            comments: [],
+            labels: LabelsByType.empty,
             name: Maybe.empty(),
             shapeIdentifier: structCompoundType.shapeIdentifier,
           }),
@@ -78,10 +79,10 @@ export namespace StructCompoundType {
       case "IRI":
         return Either.of(
           new IriType({
-            comment: Maybe.empty(),
+            comments: [],
             hasValues: [],
             in_: [...memberIdentifierTypesIn],
-            label: Maybe.empty(),
+            labels: LabelsByType.empty,
             name: Maybe.empty(),
             shapeIdentifier: structCompoundType.shapeIdentifier,
           }),

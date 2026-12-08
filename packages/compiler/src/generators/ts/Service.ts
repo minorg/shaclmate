@@ -15,8 +15,11 @@ export class Service extends AbstractConstruct {
   }: {
     name: string;
     operations: readonly Operation[];
-  } & ConstructorParameters<typeof AbstractConstruct>[0]) {
-    super(superParameters);
+  } & Omit<
+    ConstructorParameters<typeof AbstractConstruct>[0],
+    "descriptions"
+  >) {
+    super({ ...superParameters, descriptions: [] });
     this.name = name;
     this.operations = operations;
   }
