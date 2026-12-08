@@ -24059,6 +24059,7 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
+        label: "ignoreName2",
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -24069,6 +24070,7 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName4: {
         kind: "Shacl",
+        label: "actualName4",
         path: dataFactory.namedNode("http://example.com/ignoreName4"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -45116,6 +45118,473 @@ export namespace LangStringStruct {
   }) =>
     (propertyPatterns as readonly $SparqlPattern[]).concat(
       LangStringStruct.focusSparqlWherePatterns({
+        filter,
+        focusIdentifier: valueVariable,
+        ignoreRdfType,
+        preferredLanguages,
+        variablePrefix,
+      }),
+    );
+}
+
+/**
+ * Struct node shape that's labeled and commented
+ */
+export type LabelStruct = {
+  readonly $identifier: () => LabelStruct.Identifier;
+
+  /**
+   * Property comment
+   */
+  readonly labelStructString: readonly string[];
+};
+
+export namespace LabelStruct {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    LabelStruct.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: LabelStruct.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      labelStructString: $shaclPropertyFromRdf<
+        readonly string[],
+        $Collection.Schema<$String.Schema<string>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeFromRdfResourceValues: $setFromRdfResourceValues<
+          string,
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
+      }),
+    }).chain((properties) => LabelStruct.create(properties));
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    LabelStruct.Identifier,
+    LabelStruct
+  > = (parameters) => {
+    parameters.resource.add(
+      LabelStruct.schema.properties.labelStructString.path,
+      parameters.object.labelStructString.flatMap((item) => [
+        $literalFactory.string(item),
+      ]),
+      parameters.graph,
+    );
+    return parameters.resource;
+  };
+
+  export const $toString: $ToStringFunction<
+    Pick<LabelStruct, "$identifier">
+  > = (_labelStruct) =>
+    `LabelStruct(${JSON.stringify(LabelStruct.toStringRecord(_labelStruct))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: LabelStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, LabelStruct.Discriminated> = (parameters = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("LabelStruct" as const),
+      labelStructString: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.labelStructString, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            LabelStruct.schema.properties.labelStructString.type,
+            value,
+          ),
+        ),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        toJson: LabelStruct.toJson,
+        $toString: LabelStruct.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => LabelStruct.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly labelStructString?: string | readonly string[];
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: LabelStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => LabelStruct.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = LabelStruct & { readonly $type: "LabelStruct" };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LabelStruct.is(value) &&
+      "$type" in value &&
+      value["$type"] === "LabelStruct";
+  }
+
+  export const equals: $EqualsFunction<LabelStruct> = (left, right) =>
+    $propertyEquals(
+      { equalsFunction: $booleanEquals, name: "$identifier" },
+      [left, left.$identifier()],
+      [right, right.$identifier()],
+    ).chain(() =>
+      $propertyEquals(
+        {
+          equalsFunction: (left, right) =>
+            $Array.equals(left, right, $strictEquals),
+          name: "labelStructString",
+        },
+        [left, left.labelStructString],
+        [right, right.labelStructString],
+      ),
+    );
+
+  export const filter: $FilterFunction<LabelStruct.Filter, LabelStruct> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    if (
+      filter.labelStructString !== undefined &&
+      !$Array.filter<string, $String.Filter>($String.filter)(
+        filter.labelStructString,
+        value.labelStructString,
+      )
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  export type Filter = {
+    readonly $identifier?: $Identifier.Filter;
+    readonly labelStructString?: $Collection.Filter<$String.Filter>;
+  };
+
+  export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
+    LabelStruct.Filter
+  > = (parameters) => {
+    let triples: sparqljs.Triple[] = [];
+    triples = triples.concat(
+      $shaclPropertySparqlConstructTriples({
+        filter: parameters.filter?.labelStructString,
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: true,
+        propertyName: "labelStructString",
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeSparqlConstructTriples: $setSparqlConstructTriples<
+          $String.Filter,
+          $String.Schema<string>
+        >((_: object) => []),
+        variablePrefix: parameters.variablePrefix,
+      }),
+    );
+    return triples;
+  };
+
+  export const focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<
+    LabelStruct.Filter
+  > = (parameters) => {
+    let patterns: $SparqlPattern[] = [];
+    if (parameters.focusIdentifier.termType === "Variable") {
+      patterns = patterns.concat(
+        $Identifier.sparqlWherePatterns({
+          filter: parameters.filter?.$identifier,
+          ignoreRdfType: true,
+          preferredLanguages: parameters.preferredLanguages,
+          propertyPatterns: [],
+          schema: LabelStruct.schema.properties.$identifier.type,
+          valueVariable: parameters.focusIdentifier,
+          variablePrefix: parameters.variablePrefix,
+        }),
+      );
+    }
+    patterns = patterns.concat(
+      $shaclPropertySparqlWherePatterns({
+        filter: parameters.filter?.labelStructString,
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: true,
+        preferredLanguages: parameters.preferredLanguages,
+        propertyName: "labelStructString",
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeSparqlWherePatterns: $setSparqlWherePatterns<
+          $String.Filter,
+          $String.Schema<string>
+        >($String.sparqlWherePatterns),
+        variablePrefix: parameters.variablePrefix,
+      }),
+    );
+    return patterns;
+  };
+
+  export const fromJson: $FromJsonFunction<
+    LabelStruct.Json,
+    LabelStruct.Discriminated,
+    undefined
+  > = (jsonObject, options = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.fromJsonString(jsonObject["@id"], {
+        ...options,
+        schema: LabelStruct.schema.properties.$identifier.type,
+      }),
+      labelStructString: $Array.fromJson($String.fromJsonString<string>)(
+        jsonObject["labelStructString"],
+        {
+          ...options,
+          schema: LabelStruct.schema.properties.labelStructString.type,
+        },
+      ),
+    }).chain(LabelStruct.create);
+
+  export const fromRdfResource: $FromRdfResourceFunction<LabelStruct.Discriminated> =
+    $wrap_FromRdfResourceFunction(LabelStruct._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    LabelStruct.Discriminated,
+    LabelStruct.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) => LabelStruct.fromRdfResource(resource, options)),
+    );
+
+  export const hash: $HashFunction<
+    Omit<LabelStruct, "$identifier"> & {
+      readonly $identifier?: () => LabelStruct.Identifier;
+    }
+  > = (hasher, _labelStruct) => {
+    if (_labelStruct.$identifier) {
+      hasher.update(_labelStruct.$identifier().value);
+    }
+    $Array.hash($String.hash)(hasher, _labelStruct.labelStructString);
+  };
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<LabelStruct> = (
+    value: unknown,
+  ): value is LabelStruct =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]()) &&
+    "labelStructString" in value &&
+    $Array.is($String.is)(value["labelStructString"]);
+
+  export type Json = { "@id": string; labelStructString?: string[] };
+
+  export namespace Json {
+    export function parse(json: unknown): Either<Error, Json> {
+      const jsonSafeParseResult = schema().safeParse(json);
+      if (!jsonSafeParseResult.success) {
+        return Left(jsonSafeParseResult.error);
+      }
+      return Right(jsonSafeParseResult.data);
+    }
+
+    export function schema() {
+      return z.object({
+        "@id": z
+          .string()
+          .min(1)
+          .default(() => `_:${dataFactory.blankNode().value}`),
+        labelStructString: z
+          .preprocess(
+            (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
+            z.array(z.string()),
+          )
+          .optional()
+          .meta({ description: "Property comment", title: "Property label" }),
+      }) satisfies z.ZodType<Json>;
+    }
+
+    export const uiSchema = (_options?: { scopePrefix?: string }): any => {
+      return {
+        elements: [
+          {
+            label: "Identifier",
+            scope: `${_options?.scopePrefix ?? "#"}/properties/@id`,
+            type: "Control",
+          },
+          {
+            label: "Property label",
+            scope: `${_options?.scopePrefix ?? "#"}/properties/labelStructString`,
+            type: "Control",
+          },
+        ],
+        type: "Group",
+        label: "LabelStruct",
+      };
+    };
+  }
+
+  export const schema = {
+    kind: "Object",
+    label: "Label struct",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      labelStructString: {
+        kind: "Shacl",
+        label: "Property label",
+        path: dataFactory.namedNode("http://example.com/labelStructString"),
+        type: {
+          itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Set",
+        } as const,
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const sparqlConstructQuery: $SparqlConstructQueryFunction<
+    LabelStruct.Filter
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    prefixes,
+    subject,
+    ...queryParameters
+  }) => {
+    const variablePrefix =
+      subject.termType === "Variable" ? subject.value : "labelStruct";
+
+    return {
+      ...queryParameters,
+      prefixes: prefixes ?? {},
+      queryType: "CONSTRUCT",
+      template: (queryParameters.template ?? []).concat(
+        LabelStruct.focusSparqlConstructTriples({
+          filter,
+          focusIdentifier: subject,
+          ignoreRdfType: !!ignoreRdfType,
+          variablePrefix,
+        }),
+      ),
+      type: "query",
+      where: (queryParameters.where ?? []).concat(
+        $normalizeSparqlWherePatterns(
+          LabelStruct.focusSparqlWherePatterns({
+            filter,
+            focusIdentifier: subject,
+            ignoreRdfType: !!ignoreRdfType,
+            preferredLanguages,
+            variablePrefix,
+          }),
+        ),
+      ),
+    };
+  };
+
+  export const sparqlConstructQueryString: $SparqlConstructQueryStringFunction<
+    LabelStruct.Filter
+  > = (parameters) =>
+    new sparqljs.Generator(parameters).stringify(
+      LabelStruct.sparqlConstructQuery(parameters),
+    );
+
+  export const toJson: $ToJsonFunction<LabelStruct, LabelStruct.Json> = (
+    _labelStruct,
+  ) =>
+    JSON.parse(
+      JSON.stringify({
+        "@id":
+          _labelStruct.$identifier().termType === "BlankNode"
+            ? `_:${_labelStruct.$identifier().value}`
+            : _labelStruct.$identifier().value,
+        labelStructString: $Array.toJson($primitiveToJsonValue<string>)(
+          _labelStruct.labelStructString,
+        ),
+      }),
+    );
+
+  export const toLoggable: $ToLoggableFunction<LabelStruct> = (_labelStruct) =>
+    $compactRecord({
+      $identifier: _labelStruct.$identifier().value,
+      labelStructString: _labelStruct.labelStructString.map((item) => item),
+    });
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    LabelStruct.Identifier,
+    LabelStruct
+  > = $wrap_ToRdfResourceFunction<LabelStruct.Identifier, LabelStruct>(
+    LabelStruct._toRdfResource,
+  );
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    LabelStruct,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    LabelStruct.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<LabelStruct, "$identifier">
+  > = (_labelStruct) =>
+    $compactRecord({ $identifier: _labelStruct.$identifier().toString() });
+
+  export const valueSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
+    LabelStruct.Filter,
+    LabelStruct.Schema
+  > = ({ filter, ignoreRdfType, valueVariable, variablePrefix }) =>
+    LabelStruct.focusSparqlConstructTriples({
+      filter,
+      focusIdentifier: valueVariable,
+      ignoreRdfType,
+      variablePrefix,
+    });
+
+  export const valueSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    LabelStruct.Filter,
+    LabelStruct.Schema
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    propertyPatterns,
+    valueVariable,
+    variablePrefix,
+  }) =>
+    (propertyPatterns as readonly $SparqlPattern[]).concat(
+      LabelStruct.focusSparqlWherePatterns({
         filter,
         focusIdentifier: valueVariable,
         ignoreRdfType,
@@ -67382,6 +67851,7 @@ export type $Object =
   | InPropertiesStruct.Discriminated
   | IntersectionPropertiesStruct.Discriminated
   | IriIdentifierStruct.Discriminated
+  | LabelStruct.Discriminated
   | LangStringStruct.Discriminated
   | LanguageInStruct.Discriminated
   | LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated
@@ -67527,6 +67997,8 @@ export namespace $Object {
         );
       case "IriIdentifierStruct":
         return IriIdentifierStruct.equals(left, right as IriIdentifierStruct);
+      case "LabelStruct":
+        return LabelStruct.equals(left, right as LabelStruct);
       case "LangStringStruct":
         return LangStringStruct.equals(left, right as LangStringStruct);
       case "LanguageInStruct":
@@ -67731,6 +68203,9 @@ export namespace $Object {
         break;
       case "IriIdentifierStruct":
         IriIdentifierStruct.hash(hasher, object);
+        break;
+      case "LabelStruct":
+        LabelStruct.hash(hasher, object);
         break;
       case "LangStringStruct":
         LangStringStruct.hash(hasher, object);
@@ -67991,6 +68466,12 @@ export namespace $Object {
     object: $Object,
   ): object is IriIdentifierStruct.Discriminated {
     return object.$type === "IriIdentifierStruct";
+  }
+
+  export function isLabelStruct(
+    object: $Object,
+  ): object is LabelStruct.Discriminated {
+    return object.$type === "LabelStruct";
   }
 
   export function isLangStringStruct(
@@ -68405,6 +68886,8 @@ export namespace $Object {
           ...IriIdentifierStruct.toJson(object),
           $type: "IriIdentifierStruct" as const,
         };
+      case "LabelStruct":
+        return { ...LabelStruct.toJson(object), $type: "LabelStruct" as const };
       case "LangStringStruct":
         return {
           ...LangStringStruct.toJson(object),
@@ -68640,6 +69123,8 @@ export namespace $Object {
         return IntersectionPropertiesStruct.toRdfResource(object, options);
       case "IriIdentifierStruct":
         return IriIdentifierStruct.toRdfResource(object, options);
+      case "LabelStruct":
+        return LabelStruct.toRdfResource(object, options);
       case "LangStringStruct":
         return LangStringStruct.toRdfResource(object, options);
       case "LanguageInStruct":
@@ -68791,6 +69276,8 @@ export namespace $Object {
         return IntersectionPropertiesStruct.$toString(object);
       case "IriIdentifierStruct":
         return IriIdentifierStruct.$toString(object);
+      case "LabelStruct":
+        return LabelStruct.$toString(object);
       case "LangStringStruct":
         return LangStringStruct.$toString(object);
       case "LanguageInStruct":
@@ -69741,6 +70228,26 @@ export interface $ObjectSet {
       IriIdentifierStruct.Identifier
     >,
   ): Promise<Either<Error, readonly IriIdentifierStruct.Discriminated[]>>;
+
+  labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>>;
+
+  labelStructCount(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>>;
+
+  labelStructIdentifiers(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>>;
+
+  labelStructs(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>>;
 
   langStringStruct(
     identifier: LangStringStruct.Identifier,
@@ -73580,6 +74087,78 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
         fromRdfTypes: [
           IriIdentifierStruct.schema.properties.$rdfType.fromRdfType,
         ],
+      },
+      query,
+    );
+  }
+
+  async labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>> {
+    return this.labelStructSync(identifier, options);
+  }
+
+  labelStructSync(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Either<Error, LabelStruct.Discriminated> {
+    return this.labelStructsSync({
+      identifiers: [identifier],
+      preferredLanguages: options?.preferredLanguages,
+    }).map((objects) => objects[0]);
+  }
+
+  async labelStructCount(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.labelStructCountSync(query);
+  }
+
+  labelStructCountSync(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Either<Error, number> {
+    return this.labelStructsSync(query).map((objects) => objects.length);
+  }
+
+  async labelStructIdentifiers(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
+    return this.labelStructIdentifiersSync(query);
+  }
+
+  labelStructIdentifiersSync(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Either<Error, readonly LabelStruct.Identifier[]> {
+    return this.labelStructsSync(query).map((objects) =>
+      objects.map((object) => object.$identifier()),
+    );
+  }
+
+  async labelStructs(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
+    return this.labelStructsSync(query);
+  }
+
+  labelStructsSync(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Either<Error, readonly LabelStruct.Discriminated[]> {
+    return this.#objectsSync<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    >(
+      {
+        filter: LabelStruct.filter,
+        fromRdfResource: LabelStruct.fromRdfResource,
+        fromRdfTypes: [],
       },
       query,
     );
@@ -78551,6 +79130,49 @@ export class $SparqlObjectSet implements $ObjectSet {
       IriIdentifierStruct.Filter,
       IriIdentifierStruct.Identifier
     >(IriIdentifierStruct, query);
+  }
+
+  async labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>> {
+    return (
+      await this.labelStructs({
+        identifiers: [identifier],
+        preferredLanguages: options?.preferredLanguages,
+      })
+    ).map((objects) => objects[0]);
+  }
+
+  async labelStructCount(
+    query?: Pick<
+      $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.#objectCount<LabelStruct.Filter, LabelStruct.Identifier>(
+      LabelStruct,
+      query,
+    );
+  }
+
+  async labelStructIdentifiers(
+    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
+    return this.#objectIdentifiers<LabelStruct.Filter, LabelStruct.Identifier>(
+      LabelStruct,
+      query,
+    );
+  }
+
+  async labelStructs(
+    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
+    return this.#objects<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    >(LabelStruct, query);
   }
 
   async langStringStruct(

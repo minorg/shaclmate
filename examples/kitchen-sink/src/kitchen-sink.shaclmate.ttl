@@ -664,7 +664,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     sh:property [
         rdfs:comment "Property comment" ;
         rdfs:label "Property label" ;
-        sh:datatype xsd:string 
+        sh:name "labelStructString" ;
+        sh:datatype xsd:string ;
         sh:path :labelStructString ;
     ] .
 
