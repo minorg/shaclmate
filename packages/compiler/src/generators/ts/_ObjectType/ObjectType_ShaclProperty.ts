@@ -169,6 +169,9 @@ export class ObjectType_ShaclProperty<
     const properties: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
     };
+    this.label.ifJust((label) => {
+      properties["label"] = code`label: ${literalOf(label)}`;
+    });
     const typeMembers: Record<string, CodeThunk> = {
       kind: code`readonly kind: ${literalOf(this.kind)}`,
     };
