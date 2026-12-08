@@ -1,19 +1,19 @@
 {
   "dependencies": {
     "@rdfjs/types": "~2.0.1",
-    "@rdfx/data-factory": "0.0.77",
-    "@rdfx/iri": "0.0.77",
-    "@rdfx/resource": "0.0.77",
-    "@rdfx/string": "0.0.77",
+    "@rdfx/data-factory": "0.0.78",
+    "@rdfx/iri": "0.0.78",
+    "@rdfx/resource": "0.0.78",
+    "@rdfx/string": "0.0.78",
     "@tpluscode/rdf-ns-builders": "~7.0.0",
     "purify-ts": "~2.1.4"
   },
   "devDependencies": {
     "@rdfjs/namespace": "~2.0.1",
-    "@rdfx/collection": "0.0.77",
-    "@rdfx/fs": "0.0.77",
-    "@rdfx/literal": "0.0.77",
-    "@rdfx/testing": "0.0.77",
+    "@rdfx/collection": "0.0.78",
+    "@rdfx/fs": "0.0.78",
+    "@rdfx/literal": "0.0.78",
+    "@rdfx/testing": "0.0.78",
     "@types/rdfjs__namespace": "~2.0.10",
     "ts-invariant": "~0.10.3"
   },

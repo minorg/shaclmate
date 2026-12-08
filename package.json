@@ -1,7 +1,7 @@
 {
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@rdfx/testing": "0.0.77",
+    "@rdfx/testing": "0.0.78",
     "@tsconfig/node22": "^22",
     "@tsconfig/strictest": "~2.0.8",
     "@types/node": "^22",

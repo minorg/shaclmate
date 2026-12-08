@@ -3,7 +3,7 @@
   "devDependencies": {
     "@shaclmate/compiler": "4.0.120",
     "@rdfjs/namespace": "~2.0.1",
-    "@rdfx/logger": "0.0.77",
+    "@rdfx/logger": "0.0.78",
     "@tpluscode/rdf-ns-builders": "~7.0.0",
     "@types/rdfjs__namespace": "~2.0.10"
   },
