@@ -10,6 +10,7 @@ export const snippets_ShaclPropertySchema: SnippetFactory = ({
     code`\
 export interface ${syntheticNamePrefix}ShaclPropertySchema<TypeSchemaT> {
   readonly kind: "Shacl";
+  readonly label?: string;
   readonly path: ${snippets.PropertyPath};
   readonly type: TypeSchemaT;
 }`,

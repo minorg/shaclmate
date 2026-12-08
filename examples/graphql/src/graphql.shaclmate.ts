@@ -1029,6 +1029,7 @@ function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
 
 export interface $ShaclPropertySchema<TypeSchemaT> {
   readonly kind: "Shacl";
+  readonly label?: string;
   readonly path: $PropertyPath;
   readonly type: TypeSchemaT;
 }
