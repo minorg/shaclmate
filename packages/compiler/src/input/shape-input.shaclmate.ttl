@@ -7,7 +7,17 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 shaclmate:BaseShape
-    sh:property shaclmate:Shape-ignore, shaclmate:Shape-mutable, shaclmate:Shape-shaclmateName .
+    sh:property shaclmate:Shape-ignore, shaclmate:Shape-mutable, shaclmate:Shape-shaclmateName, shaclmate:Shape-altLabel, shaclmate:Shape-prefLabel, shaclmate:Shape-hiddenLabel .
+
+shaclmate:LangStringOrString
+    a sh:NodeShape ;
+    sh:xone ([
+            sh:datatype xsd:string
+        ]
+        [
+            sh:datatype rdf:langString
+        ]
+    ) .
 
 shaclmate:NodeShape-discriminantValue
     a sh:PropertyShape ;
@@ -112,4 +122,22 @@ shaclmate:Shape-shaclmateName
     sh:maxCount 1 ;
     sh:name "shaclmateName" ;
     sh:path shaclmate:name .
+
+shaclmate:Shape-altLabel
+    a sh:PropertyShape ;
+    sh:name "altLabels" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:altLabel .
+
+shaclmate:Shape-hiddenLabel
+    a sh:PropertyShape ;
+    sh:name "hiddenLabels" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:hiddenLabel .
+
+shaclmate:Shape-prefLabel
+    a sh:PropertyShape ;
+    sh:name "prefLabel" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:prefLabel .
 
