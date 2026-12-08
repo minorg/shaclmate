@@ -71,6 +71,10 @@ export abstract class AbstractConstruct {
       this.labels.preferred,
       this.labels.unqualified,
     ]) {
+      if (candidateLiterals.length === 0) {
+        continue;
+      }
+
       let commentString: string | undefined;
       for (const language of this.configuration.preferredLanguages) {
         const languageLiterals = candidateLiterals.filter(
