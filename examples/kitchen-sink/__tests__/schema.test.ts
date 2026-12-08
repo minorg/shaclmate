@@ -2,6 +2,10 @@ import { describe, it } from "vitest";
 import * as kitchenSink from "../src/index.js";
 
 describe("schema", () => {
+  it("label", ({ expect }) => {
+    expect(kitchenSink.LabelStruct.schema.label).toStrictEqual("Label struct");
+  });
+
   describe("properties", () => {
     // it("union properties should have a common parent property", ({
     //   expect,
@@ -86,6 +90,14 @@ describe("schema", () => {
             ),
           ).toStrictEqual(["http://example.com/RdfType"]);
         });
+      });
+    });
+
+    describe("SHACL property", () => {
+      it("label", ({ expect }) => {
+        expect(
+          kitchenSink.LabelStruct.schema.properties.labelStructString.label,
+        ).toStrictEqual("Property label");
       });
     });
   });
