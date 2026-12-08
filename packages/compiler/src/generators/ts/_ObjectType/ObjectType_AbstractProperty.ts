@@ -1,22 +1,15 @@
-import type { Logger } from "@rdfx/logger";
-
 import type { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
-
+import { AbstractConstruct } from "../AbstractConstruct.js";
 import type { AbstractType } from "../AbstractType.js";
-import type { Reusables } from "../Reusables.js";
 import { rdfjsTermExpression } from "../rdfjsTermExpression.js";
 import type { SchemaObject } from "../SchemaObject.js";
-import type { TsGenerator } from "../TsGenerator.js";
 import type { Type } from "../Type.js";
 import { type Code, code } from "../ts-poet-wrapper.js";
 
-export abstract class ObjectType_AbstractProperty {
-  protected readonly configuration: TsGenerator.Configuration;
+export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
   protected readonly jsonTypeFactory: AbstractType.JsonTypeFactory;
-  protected readonly logger: Logger;
   protected readonly objectType: { readonly name: Maybe<string> };
-  protected readonly reusables: Reusables;
 
   /**
    * Optional parameter to include in the parameters object of constructor function.
@@ -105,26 +98,19 @@ export abstract class ObjectType_AbstractProperty {
   abstract readonly schema: Maybe<SchemaObject<SchemaObject.UserDefinedType>>;
 
   constructor({
-    configuration,
     jsonTypeFactory,
-    logger,
     name,
     objectType,
-    reusables,
+    ...superParameters
   }: {
-    configuration: TsGenerator.Configuration;
     jsonTypeFactory: AbstractType.JsonTypeFactory;
-    logger: Logger;
     name: string;
     objectType: { readonly name: Maybe<string> };
-    reusables: Reusables;
-  }) {
-    this.configuration = configuration;
+  } & ConstructorParameters<typeof AbstractConstruct>[0]) {
+    super(superParameters);
     this.jsonTypeFactory = jsonTypeFactory;
-    this.logger = logger;
     this.name = name;
     this.objectType = objectType;
-    this.reusables = reusables;
     this.rdfjsTermExpression = rdfjsTermExpression.bind({
       imports: this.reusables.imports,
       logger: this.logger,

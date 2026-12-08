@@ -8,11 +8,11 @@ import { Memoize } from "typescript-memoize";
 
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
-import type { Comment } from "./Comment.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import type { LabelsByType } from "./LabelsByType.js";
+import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
@@ -214,12 +214,12 @@ export namespace StructType {
     /**
      * Documentation comments from rdfs:comment.
      */
-    readonly comments: readonly Comment[];
+    readonly comments: readonly Literal[];
 
     /**
      * Descriptions from sh:description.
      */
-    readonly description: readonly Literal[];
+    readonly descriptions: readonly Literal[];
 
     /**
      * Should the field and its value be displayed in a toString()-type representation?
@@ -248,7 +248,7 @@ export namespace StructType {
     readonly mutable: boolean;
 
     /**
-     * Name of this field, derived from sh:name or shaclmate:name.
+     * Name of this field, derived from shaclmate:name, sh:name, sh:path, or a label.
      */
     readonly name: string;
 
@@ -274,7 +274,7 @@ export namespace StructType {
 
     constructor({
       comments,
-      description,
+      descriptions,
       display,
       labels,
       minCount,
@@ -287,7 +287,7 @@ export namespace StructType {
       ...superParameters
     }: {
       comments: readonly Literal[];
-      description: Maybe<string>;
+      descriptions: readonly Literal[];
       display: boolean;
       labels: LabelsByType;
       minCount: bigint;
@@ -300,7 +300,7 @@ export namespace StructType {
     } & ConstructorParameters<typeof AbstractField>[0]) {
       super(superParameters);
       this.comments = comments;
-      this.description = description;
+      this.descriptions = descriptions;
       this.display = display;
       this.labels = labels;
       this.minCount = minCount;
@@ -486,9 +486,15 @@ export namespace StructType {
     override toJSON() {
       return {
         ...super.toJSON(),
-        comments: this.comments.extract(),
-        description: this.description.extract(),
-        labels: this.labels.extract(),
+        comments:
+          this.comments.length > 0
+            ? this.comments.map(literalToJson)
+            : undefined,
+        descriptions:
+          this.descriptions.length > 0
+            ? this.descriptions.map(literalToJson)
+            : undefined,
+        labels: !this.labels.isEmpty ? this.labels.toJSON() : undefined,
         mutable: this.mutable ? true : undefined,
         name: this.name,
         order: this.order,

@@ -7,7 +7,7 @@ import type { TsGenerator } from "./TsGenerator.js";
 import type { Code } from "./ts-poet-wrapper.js";
 
 /**
- * Abstract base class for operations, services, and types.
+ * Abstract base class for operations, properties, services, and types.
  */
 export abstract class AbstractConstruct {
   protected readonly configuration: TsGenerator.Configuration;

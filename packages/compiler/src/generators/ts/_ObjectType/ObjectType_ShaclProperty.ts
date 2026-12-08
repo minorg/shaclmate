@@ -1,7 +1,8 @@
+import type { Literal } from "@rdfjs/types";
 import type { PropertyPath } from "@rdfx/resource";
-
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+import type { LabelsByType } from "../../../ast/LabelsByType.js";
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
@@ -12,10 +13,10 @@ import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 export class ObjectType_ShaclProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
-  private readonly comment: Maybe<string>;
-  private readonly description: Maybe<string>;
+  private readonly comments: readonly Literal[];
+  private readonly descriptions: readonly Literal[];
   private readonly display: boolean;
-  private readonly label: Maybe<string>;
+  private readonly labels: LabelsByType;
   private readonly minCount: bigint;
 
   override readonly kind = "Shacl";
@@ -25,10 +26,10 @@ export class ObjectType_ShaclProperty<
   readonly type: TypeT;
 
   constructor({
-    comment,
-    description,
+    comments,
+    descriptions,
     display,
-    label,
+    labels,
     minCount,
     mutable,
     path,
@@ -36,10 +37,10 @@ export class ObjectType_ShaclProperty<
     type,
     ...superParameters
   }: {
-    comment: Maybe<string>;
-    description: Maybe<string>;
+    comments: readonly Literal[];
+    descriptions: readonly Literal[];
     display: boolean;
-    label: Maybe<string>;
+    labels: LabelsByType;
     minCount: bigint;
     mutable: boolean;
     path: PropertyPath;
@@ -47,10 +48,10 @@ export class ObjectType_ShaclProperty<
     type: TypeT;
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
-    this.comment = comment;
-    this.description = description;
+    this.comments = comments;
+    this.descriptions = descriptions;
     this.display = display;
-    this.label = label;
+    this.labels = labels;
     this.minCount = minCount;
     this.mutable = mutable;
     this.path = path;
@@ -92,12 +93,12 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   override get declaration(): Maybe<Code> {
     let declaration = code`${!this.mutable ? "readonly " : ""}${this.name}: ${this.type.expression};`;
-    this.comment
+    this.comments
       .alt(this.description)
       .alt(this.label)
       .map(tsComment)
-      .ifJust((comment) => {
-        declaration = code`${comment}${declaration}`;
+      .ifJust((comments) => {
+        declaration = code`${comments}${declaration}`;
       });
     return Maybe.of(declaration);
   }
@@ -116,7 +117,7 @@ export class ObjectType_ShaclProperty<
     const argsVariable = args.isJust() ? code`args` : code`_args`;
     return Maybe.of({
       args,
-      description: this.comment.map(JSON.stringify),
+      description: this.comments.map(JSON.stringify),
       name: this.name,
       resolve: code`(source, ${argsVariable}) => ${this.type.graphqlResolveExpression({ variables: { args: argsVariable, value: code`source.${this.name}` } })}`,
       type: this.type.graphqlType.expression,
@@ -130,7 +131,7 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   get jsonObjectMember(): ObjectType_AbstractProperty["jsonObjectMember"] {
     return Maybe.of({
-      description: this.description.alt(this.comment),
+      description: this.description.alt(this.comments),
       label: this.label,
       name: this.name,
       optional: this.minCount === 0n && this.type.kind !== "DefaultValue",
