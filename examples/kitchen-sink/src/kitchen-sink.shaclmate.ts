@@ -3017,7 +3017,7 @@ namespace $MutableSet {
       ItemSchemaT
     >,
   ): $FromRdfResourceValuesFunction<ItemT[], $Collection.Schema<ItemSchemaT>> {
-    const immutableSetFromRdfResourceValues = $setFromRdfResourceValues(
+    const immutableSetFromRdfResourceValues = $Set.fromRdfResourceValues(
       itemFromRdfResourceValues,
     );
     return (values, options) =>
@@ -3717,72 +3717,81 @@ namespace $Set {
   }
 }
 
-function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $Collection.Schema<ItemSchemaT>
-> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    })
-      .map((values) => values.toArray())
-      .map((valuesArray) =>
-        Resource.Values.fromValue({
-          focusResource: options.focusResource,
-          propertyPath: options.propertyPath,
-          value: valuesArray,
-        }),
-      );
+namespace $Set {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      })
+        .map((values) => values.toArray())
+        .map((valuesArray) =>
+          Resource.Values.fromValue({
+            focusResource: options.focusResource,
+            propertyPath: options.propertyPath,
+            value: valuesArray,
+          }),
+        );
+  }
 }
 
-function $setSparqlConstructTriples<ItemFilterT, ItemSchemaT>(
-  itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlConstructTriplesFunction<
-  $Collection.Filter<ItemFilterT>,
-  $Collection.Schema<ItemSchemaT>
-> {
-  return ({ schema, ...otherParameters }) =>
-    itemSparqlConstructTriplesFunction({
-      ...otherParameters,
-      schema: schema.itemType,
-    });
+namespace $Set {
+  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(
+    itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlConstructTriplesFunction<
+    $Collection.Filter<ItemFilterT>,
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return ({ schema, ...otherParameters }) =>
+      itemSparqlConstructTriplesFunction({
+        ...otherParameters,
+        schema: schema.itemType,
+      });
+  }
 }
 
-function $setSparqlWherePatterns<ItemFilterT, ItemSchemaT>(
-  itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlWherePatternsFunction<
-  $Collection.Filter<ItemFilterT>,
-  $Collection.Schema<ItemSchemaT>
-> {
-  return ({ filter, schema, ...otherParameters }) => {
-    const itemSparqlWherePatterns = itemSparqlWherePatternsFunction({
-      ...otherParameters,
-      filter,
-      schema: schema.itemType,
-    });
+namespace $Set {
+  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(
+    itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlWherePatternsFunction<
+    $Collection.Filter<ItemFilterT>,
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return ({ filter, schema, ...otherParameters }) => {
+      const itemSparqlWherePatterns = itemSparqlWherePatternsFunction({
+        ...otherParameters,
+        filter,
+        schema: schema.itemType,
+      });
 
-    const minCount = filter?.$minCount ?? schema.minCount ?? 0;
-    if (minCount > 0) {
-      // Required
-      return itemSparqlWherePatterns;
-    }
+      const minCount = filter?.$minCount ?? schema.minCount ?? 0;
+      if (minCount > 0) {
+        // Required
+        return itemSparqlWherePatterns;
+      }
 
-    const [optionalSparqlWherePatterns, liftSparqlPatterns] =
-      $liftSparqlPatterns(itemSparqlWherePatterns);
-    return [
-      { patterns: optionalSparqlWherePatterns.concat(), type: "optional" },
-      ...liftSparqlPatterns,
-    ];
-  };
+      const [optionalSparqlWherePatterns, liftSparqlPatterns] =
+        $liftSparqlPatterns(itemSparqlWherePatterns);
+      return [
+        { patterns: optionalSparqlWherePatterns.concat(), type: "optional" },
+        ...liftSparqlPatterns,
+      ];
+    };
+  }
 }
 
 function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
@@ -6544,7 +6553,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode | string,
           {
             kind: "DiscriminatedUnion";
@@ -6667,7 +6676,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           | {
               termType: "StructDiscriminatedUnionMember1";
               value: StructDiscriminatedUnionMember1;
@@ -6835,7 +6844,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           | {
               $type: "StructDiscriminatedUnionMember1";
               value: StructDiscriminatedUnionMember1;
@@ -7071,7 +7080,7 @@ export namespace UnionDiscriminantsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier | Literal,
           {
             kind: "DiscriminatedUnion";
@@ -9231,7 +9240,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setIriOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly object?: $NamedNode.Filter;
@@ -9284,7 +9293,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrLiteral",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -9337,7 +9346,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrNodeOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -9402,7 +9411,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertyName: "setTerm",
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
@@ -9889,7 +9898,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setIriOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly object?: $NamedNode.Filter;
@@ -9949,7 +9958,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrLiteral",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -10007,7 +10016,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrNodeOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -10078,7 +10087,7 @@ export namespace UnionDiscriminantsStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "setTerm",
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
@@ -24284,7 +24293,7 @@ export namespace PropertyCardinalitiesStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
@@ -24298,7 +24307,7 @@ export namespace PropertyCardinalitiesStruct {
         ignoreRdfType: true,
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
@@ -24565,7 +24574,7 @@ export namespace PropertyCardinalitiesStruct {
         ignoreRdfType: true,
         propertyName: "emptySet",
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -24580,7 +24589,7 @@ export namespace PropertyCardinalitiesStruct {
         propertyName: "nonEmptySet",
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -24641,7 +24650,7 @@ export namespace PropertyCardinalitiesStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "emptySet",
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -24657,7 +24666,7 @@ export namespace PropertyCardinalitiesStruct {
         propertyName: "nonEmptySet",
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -34572,7 +34581,7 @@ export namespace MutablePropertiesStruct {
         ignoreRdfType: true,
         propertyName: "mutableSet",
         propertySchema: MutablePropertiesStruct.schema.properties.mutableSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -34686,7 +34695,7 @@ export namespace MutablePropertiesStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "mutableSet",
         propertySchema: MutablePropertiesStruct.schema.properties.mutableSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -36425,7 +36434,7 @@ export namespace ListSetsStruct {
         ignoreRdfType: true,
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly string[] | string,
           {
             kind: "DiscriminatedUnion";
@@ -36536,7 +36545,7 @@ export namespace ListSetsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly (readonly string[])[],
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -36558,7 +36567,7 @@ export namespace ListSetsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly string[],
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -37101,7 +37110,7 @@ export namespace ListSetsStruct {
         propertyName: "listDiscriminatedUnionSet",
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly object?: $Collection.Filter<$String.Filter>;
@@ -37156,7 +37165,7 @@ export namespace ListSetsStruct {
         ignoreRdfType: true,
         propertyName: "listListSet",
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Collection.Filter<$Collection.Filter<$String.Filter>>,
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -37180,7 +37189,7 @@ export namespace ListSetsStruct {
         ignoreRdfType: true,
         propertyName: "listSet",
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Collection.Filter<$String.Filter>,
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -37265,7 +37274,7 @@ export namespace ListSetsStruct {
         propertyName: "listDiscriminatedUnionSet",
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly object?: $Collection.Filter<$String.Filter>;
@@ -37326,7 +37335,7 @@ export namespace ListSetsStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "listListSet",
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Collection.Filter<$Collection.Filter<$String.Filter>>,
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -37350,7 +37359,7 @@ export namespace ListSetsStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "listSet",
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Collection.Filter<$String.Filter>,
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -38232,36 +38241,38 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $setFromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
-            $DefaultPartial.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partials) =>
-                new $LazySet<
-                  $DefaultPartial,
-                  LazilyResolvedBlankNodeOrIriIdentifierStruct
-                >({
-                  partials,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                      {
-                        identifiers: partial.map((partial) =>
-                          partial.$identifier(),
-                        ),
-                        ...resolverOptions,
-                      },
-                    );
-                  },
-                }),
+          $Set
+            .fromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
+              $DefaultPartial.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partials) =>
+                  new $LazySet<
+                    $DefaultPartial,
+                    LazilyResolvedBlankNodeOrIriIdentifierStruct
+                  >({
+                    partials,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
+                        {
+                          identifiers: partial.map((partial) =>
+                            partial.$identifier(),
+                          ),
+                          ...resolverOptions,
+                        },
+                      );
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
       setPartialToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
         $LazySet<PartialStruct, LazilyResolvedBlankNodeOrIriIdentifierStruct>,
@@ -38274,36 +38285,38 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $setFromRdfResourceValues<PartialStruct, PartialStruct.Schema>(
-            PartialStruct.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partials) =>
-                new $LazySet<
-                  PartialStruct,
-                  LazilyResolvedBlankNodeOrIriIdentifierStruct
-                >({
-                  partials,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                      {
-                        identifiers: partial.map((partial) =>
-                          partial.$identifier(),
-                        ),
-                        ...resolverOptions,
-                      },
-                    );
-                  },
-                }),
+          $Set
+            .fromRdfResourceValues<PartialStruct, PartialStruct.Schema>(
+              PartialStruct.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partials) =>
+                  new $LazySet<
+                    PartialStruct,
+                    LazilyResolvedBlankNodeOrIriIdentifierStruct
+                  >({
+                    partials,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
+                        {
+                          identifiers: partial.map((partial) =>
+                            partial.$identifier(),
+                          ),
+                          ...resolverOptions,
+                        },
+                      );
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
     }).chain((properties) => LazyPropertiesStruct.create(properties));
 
@@ -39161,7 +39174,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeSparqlConstructTriples: ({ schema, ...otherParameters }) =>
-          $setSparqlConstructTriples<
+          $Set.sparqlConstructTriples<
             $DefaultPartial.Filter,
             $DefaultPartial.Schema
           >($DefaultPartial.valueSparqlConstructTriples)({
@@ -39181,7 +39194,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeSparqlConstructTriples: ({ schema, ...otherParameters }) =>
-          $setSparqlConstructTriples<
+          $Set.sparqlConstructTriples<
             PartialStruct.Filter,
             PartialStruct.Schema
           >(PartialStruct.valueSparqlConstructTriples)({
@@ -39391,7 +39404,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeSparqlWherePatterns: ({ schema, ...otherParameters }) =>
-          $setSparqlWherePatterns<
+          $Set.sparqlWherePatterns<
             $DefaultPartial.Filter,
             $DefaultPartial.Schema
           >($DefaultPartial.valueSparqlWherePatterns)({
@@ -39412,7 +39425,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeSparqlWherePatterns: ({ schema, ...otherParameters }) =>
-          $setSparqlWherePatterns<PartialStruct.Filter, PartialStruct.Schema>(
+          $Set.sparqlWherePatterns<PartialStruct.Filter, PartialStruct.Schema>(
             PartialStruct.valueSparqlWherePatterns,
           )({
             ...otherParameters,
@@ -43258,7 +43271,7 @@ export namespace LanguageInStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $LangString.Schema
         >($LangString.fromRdfResourceValues),
@@ -43396,7 +43409,7 @@ export namespace LanguageInStruct {
         ignoreRdfType: true,
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $LangString.Schema
         >((_: object) => []),
@@ -43431,7 +43444,7 @@ export namespace LanguageInStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $LangString.Schema
         >($LangString.sparqlWherePatterns),
@@ -45176,7 +45189,7 @@ export namespace LabelStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: LabelStruct.schema.properties.labelStructString,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
@@ -45343,7 +45356,7 @@ export namespace LabelStruct {
         ignoreRdfType: true,
         propertyName: "labelStructString",
         propertySchema: LabelStruct.schema.properties.labelStructString,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -45423,7 +45436,7 @@ export namespace LabelStruct {
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "labelStructString",
         propertySchema: LabelStruct.schema.properties.labelStructString,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -62071,7 +62084,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
@@ -62099,7 +62112,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
@@ -62122,7 +62135,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
@@ -62150,7 +62163,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
@@ -62177,7 +62190,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
@@ -62205,7 +62218,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
@@ -62813,7 +62826,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >((_: object) => []),
@@ -62843,7 +62856,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >((_: object) => []),
@@ -62871,7 +62884,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $Literal.Schema
         >((_: object) => []),
@@ -62901,7 +62914,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleLiteralSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $Literal.Schema
         >((_: object) => []),
@@ -62928,7 +62941,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
@@ -62958,7 +62971,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
@@ -63052,7 +63065,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >($NamedNode.sparqlWherePatterns),
@@ -63084,7 +63097,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >($NamedNode.sparqlWherePatterns),
@@ -63114,7 +63127,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $Literal.Schema
         >($Literal.sparqlWherePatterns),
@@ -63146,7 +63159,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleLiteralSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $Literal.Schema
         >($Literal.sparqlWherePatterns),
@@ -63175,7 +63188,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.sparqlWherePatterns),
@@ -63207,7 +63220,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.sparqlWherePatterns),

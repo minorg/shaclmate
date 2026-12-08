@@ -981,25 +981,30 @@ function $sequenceRecord<T extends Record<string, unknown>>(
   return Right(result as T);
 }
 
-function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $Collection.Schema<ItemSchemaT>
-> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    })
-      .map((values) => values.toArray())
-      .map((valuesArray) =>
-        Resource.Values.fromValue({
-          focusResource: options.focusResource,
-          propertyPath: options.propertyPath,
-          value: valuesArray,
-        }),
-      );
+namespace $Set {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      })
+        .map((values) => values.toArray())
+        .map((valuesArray) =>
+          Resource.Values.fromValue({
+            focusResource: options.focusResource,
+            propertyPath: options.propertyPath,
+            value: valuesArray,
+          }),
+        );
+  }
 }
 
 function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
@@ -2085,31 +2090,33 @@ export namespace RootObject {
         ignoreRdfType: true,
         propertySchema: RootObject.schema.properties.lazyObjectSetProperty,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $setFromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
-            $DefaultPartial.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partials) =>
-                new $LazySet<$DefaultPartial, LazyObject>({
-                  partials,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazyObjects({
-                      identifiers: partial.map((partial) =>
-                        partial.$identifier(),
-                      ),
-                      ...resolverOptions,
-                    });
-                  },
-                }),
+          $Set
+            .fromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
+              $DefaultPartial.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partials) =>
+                  new $LazySet<$DefaultPartial, LazyObject>({
+                    partials,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazyObjects({
+                        identifiers: partial.map((partial) =>
+                          partial.$identifier(),
+                        ),
+                        ...resolverOptions,
+                      });
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
       optionalLazyProperty: $shaclPropertyFromRdf<
         $LazyOption<$DefaultPartial, LazyObject>,
