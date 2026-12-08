@@ -76,6 +76,16 @@ shaclmate:IriList
         ]
     ) .
 
+shaclmate:LangStringOrString
+    a sh:NodeShape ;
+    sh:xone ([
+            sh:datatype xsd:string
+        ]
+        [
+            sh:datatype rdf:langString
+        ]
+    ) .
+
 shaclmate:NodeShape
     shaclmate:name "NodeShape" ;
     a sh:NodeShape ;
@@ -141,8 +151,8 @@ shaclmate:PropertyShape-defaultValue
 
 shaclmate:PropertyShape-description
     a sh:PropertyShape ;
-    sh:datatype xsd:string ;
-    sh:maxCount 1 ;
+    sh:name "descriptions" ;
+    sh:node shaclmate:LangStringOrString ;
     sh:path sh:description .
 
 shaclmate:PropertyShape-disjoint
@@ -184,10 +194,9 @@ shaclmate:PropertyShape-minCount
     sh:path sh:minCount .
 
 shaclmate:PropertyShape-name
-    shaclmate:display true ;
     a sh:PropertyShape ;
-    sh:datatype xsd:string ;
-    sh:maxCount 1 ;
+    sh:name "names" ;
+    sh:node shaclmate:LangStringOrString ;
     sh:path sh:name .
 
 shaclmate:PropertyShape-order
@@ -528,15 +537,13 @@ shaclmate:ValidationResult-value
 
 shaclmate:comment
     a sh:PropertyShape ;
-    sh:datatype xsd:string ;
-    sh:maxCount 1 ;
-    sh:name "comment" ;
+    sh:name "comments" ;
+    sh:nodeKind sh:Literal ;
     sh:path rdfs:comment .
 
 shaclmate:label
-    shaclmate:display true ;
     a sh:PropertyShape ;
-    sh:datatype xsd:string ;
-    sh:maxCount 1 ;
+    sh:name "labels" ;
+    sh:nodeKind sh:Literal ;
     sh:path rdfs:label .
 

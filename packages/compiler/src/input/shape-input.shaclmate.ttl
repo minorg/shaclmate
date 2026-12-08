@@ -10,16 +10,6 @@
 shaclmate:BaseShape
     sh:property shaclmate:Shape-altLabel, shaclmate:Shape-hiddenLabel, shaclmate:Shape-ignore, shaclmate:Shape-mutable, shaclmate:Shape-prefLabel, shaclmate:Shape-shaclmateName .
 
-shaclmate:LangStringOrString
-    a sh:NodeShape ;
-    sh:xone ([
-            sh:datatype xsd:string
-        ]
-        [
-            sh:datatype rdf:langString
-        ]
-    ) .
-
 shaclmate:NodeShape-discriminantValue
     a sh:PropertyShape ;
     rdfs:comment """The type discriminant value to use when a type in a discriminated union needs to be wrapped in a discriminant envelope.
@@ -129,7 +119,7 @@ shaclmate:Shape-mutable
 
 shaclmate:Shape-prefLabel
     a sh:PropertyShape ;
-    sh:name "prefLabel" ;
+    sh:name "prefLabels" ;
     sh:node shaclmate:LangStringOrString ;
     sh:path skos:prefLabel .
 
