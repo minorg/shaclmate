@@ -169,6 +169,9 @@ export class ObjectType_ShaclProperty<
     const properties: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
     };
+    this.label.ifJust((label) => {
+      properties["label"] = code`label: ${literalOf(label)}`;
+    });
     const typeMembers: Record<string, CodeThunk> = {
       kind: code`readonly kind: ${literalOf(this.kind)}`,
     };
@@ -275,7 +278,7 @@ export class ObjectType_ShaclProperty<
   >[0]): Maybe<Code> {
     return Maybe.of(
       code`${this.name}:
-        ${this.reusables.snippets.shaclPropertyFromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
+        ${this.reusables.snippets.ShaclProperty_fromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
           ...${variables.options},
           focusResource: ${variables.focusResource},
           ignoreRdfType: true,
@@ -301,7 +304,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlConstructTriplesExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.reusables.snippets.shaclPropertySparqlConstructTriples}(${{
+      code`${this.reusables.snippets.ShaclProperty_sparqlConstructTriples}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),
@@ -324,7 +327,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlWherePatternsExpression"]
   > {
     return Maybe.of({
-      patterns: code`${this.reusables.snippets.shaclPropertySparqlWherePatterns}(${{
+      patterns: code`${this.reusables.snippets.ShaclProperty_sparqlWherePatterns}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),

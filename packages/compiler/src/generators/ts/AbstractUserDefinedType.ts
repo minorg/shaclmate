@@ -42,8 +42,13 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 
   @Memoize()
   override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
+    const properties = { ...super.schema.properties };
+    this.label.ifJust((label) => {
+      properties["label"] = code`label: ${literalOf(label)}`;
+    });
+
     return new SchemaObject({
-      properties: super.schema.properties,
+      properties,
       type: new SchemaObject.UserDefinedType({
         members: { kind: code`kind: ${literalOf(this.kind)}` },
         name: this.name.map((name) => code`${name}.Schema`),

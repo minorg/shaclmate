@@ -796,56 +796,69 @@ namespace $Set {
   }
 }
 
-function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $Collection.Schema<ItemSchemaT>
-> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    })
-      .map((values) => values.toArray())
-      .map((valuesArray) =>
-        Resource.Values.fromValue({
-          focusResource: options.focusResource,
-          propertyPath: options.propertyPath,
-          value: valuesArray,
-        }),
-      );
+namespace $Set {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      })
+        .map((values) => values.toArray())
+        .map((valuesArray) =>
+          Resource.Values.fromValue({
+            focusResource: options.focusResource,
+            propertyPath: options.propertyPath,
+            value: valuesArray,
+          }),
+        );
+  }
 }
 
-function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
-  focusResource,
-  graph,
-  propertySchema,
-  typeFromRdfResourceValues,
-  ...otherParameters
-}: {
-  propertySchema: $ShaclPropertySchema<TypeSchemaT>;
-  typeFromRdfResourceValues: $FromRdfResourceValuesFunction<TypeT, TypeSchemaT>;
-} & Omit<
-  Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
-  "propertyPath" | "schema"
->): Either<Error, TypeT> {
-  return typeFromRdfResourceValues(
-    focusResource.values(propertySchema.path, { graph, unique: true }),
-    {
-      ...otherParameters,
-      focusResource,
-      graph,
-      propertyPath: propertySchema.path,
-      schema: propertySchema.type,
-    },
-  ).chain((values) => values.head());
+namespace $ShaclProperty {
+  export function fromRdf<TypeT, TypeSchemaT>({
+    focusResource,
+    graph,
+    propertySchema,
+    typeFromRdfResourceValues,
+    ...otherParameters
+  }: {
+    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
+    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      TypeT,
+      TypeSchemaT
+    >;
+  } & Omit<
+    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
+    "propertyPath" | "schema"
+  >): Either<Error, TypeT> {
+    return typeFromRdfResourceValues(
+      focusResource.values(propertySchema.path, { graph, unique: true }),
+      {
+        ...otherParameters,
+        focusResource,
+        graph,
+        propertyPath: propertySchema.path,
+        schema: propertySchema.type,
+      },
+    ).chain((values) => values.head());
+  }
 }
 
-export interface $ShaclPropertySchema<TypeSchemaT> {
-  readonly kind: "Shacl";
-  readonly path: $PropertyPath;
-  readonly type: TypeSchemaT;
+namespace $ShaclProperty {
+  export interface Schema<TypeSchemaT> {
+    readonly kind: "Shacl";
+    readonly label?: string;
+    readonly path: $PropertyPath;
+    readonly type: TypeSchemaT;
+  }
 }
 
 namespace $String {
@@ -1110,7 +1123,7 @@ export namespace ValidationResult {
             },
           )
         : Right(true as const),
-      details: $shaclPropertyFromRdf<
+      details: $ShaclProperty.fromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -1118,12 +1131,12 @@ export namespace ValidationResult {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationResult.schema.properties.details,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
-      focusNode: $shaclPropertyFromRdf<
+      focusNode: $ShaclProperty.fromRdf<
         BlankNode | NamedNode | Literal,
         $Term.Schema<BlankNode | NamedNode | Literal>
       >({
@@ -1135,7 +1148,7 @@ export namespace ValidationResult {
           BlankNode | NamedNode | Literal
         >,
       }),
-      message: $shaclPropertyFromRdf<
+      message: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1148,7 +1161,7 @@ export namespace ValidationResult {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      path: $shaclPropertyFromRdf<
+      path: $ShaclProperty.fromRdf<
         Maybe<$PropertyPath>,
         $Maybe.Schema<$PropertyPath.Schema>
       >({
@@ -1161,7 +1174,7 @@ export namespace ValidationResult {
           $PropertyPath.Schema
         >($PropertyPath.fromRdfResourceValues),
       }),
-      severity: $shaclPropertyFromRdf<
+      severity: $ShaclProperty.fromRdf<
         Severity,
         $NamedNode.Schema<Severity["value"]>
       >({
@@ -1173,7 +1186,7 @@ export namespace ValidationResult {
           Severity["value"]
         >,
       }),
-      sourceConstraintComponent: $shaclPropertyFromRdf<
+      sourceConstraintComponent: $ShaclProperty.fromRdf<
         NamedNode,
         $NamedNode.Schema<string>
       >({
@@ -1184,7 +1197,7 @@ export namespace ValidationResult {
           ValidationResult.schema.properties.sourceConstraintComponent,
         typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
       }),
-      sourceShape: $shaclPropertyFromRdf<
+      sourceShape: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -1197,7 +1210,7 @@ export namespace ValidationResult {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      value: $shaclPropertyFromRdf<
+      value: $ShaclProperty.fromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -1518,14 +1531,14 @@ export namespace ValidationReport {
             },
           )
         : Right(true as const),
-      conforms: $shaclPropertyFromRdf<boolean, $Boolean.Schema<boolean>>({
+      conforms: $ShaclProperty.fromRdf<boolean, $Boolean.Schema<boolean>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationReport.schema.properties.conforms,
         typeFromRdfResourceValues: $Boolean.fromRdfResourceValues<boolean>,
       }),
-      results: $shaclPropertyFromRdf<
+      results: $ShaclProperty.fromRdf<
         readonly ValidationResult[],
         $Collection.Schema<ValidationResult.Schema>
       >({
@@ -1533,12 +1546,12 @@ export namespace ValidationReport {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationReport.schema.properties.results,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           ValidationResult,
           ValidationResult.Schema
         >(ValidationResult.fromRdfResourceValues),
       }),
-      shapesGraphWellFormed: $shaclPropertyFromRdf<
+      shapesGraphWellFormed: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -1769,7 +1782,7 @@ export namespace PropertyShapeSpecificProperties {
             PropertyShapeSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      defaultValue: $shaclPropertyFromRdf<
+      defaultValue: $ShaclProperty.fromRdf<
         Maybe<NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -1783,7 +1796,7 @@ export namespace PropertyShapeSpecificProperties {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      description: $shaclPropertyFromRdf<
+      description: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1797,7 +1810,7 @@ export namespace PropertyShapeSpecificProperties {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      disjoint: $shaclPropertyFromRdf<
+      disjoint: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1806,12 +1819,12 @@ export namespace PropertyShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.disjoint,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      equals: $shaclPropertyFromRdf<
+      equals: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1820,12 +1833,12 @@ export namespace PropertyShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.equals,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      groups: $shaclPropertyFromRdf<
+      groups: $ShaclProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -1834,12 +1847,12 @@ export namespace PropertyShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.groups,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      lessThan: $shaclPropertyFromRdf<
+      lessThan: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1848,12 +1861,12 @@ export namespace PropertyShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.lessThan,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      lessThanOrEquals: $shaclPropertyFromRdf<
+      lessThanOrEquals: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1862,12 +1875,12 @@ export namespace PropertyShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      maxCount: $shaclPropertyFromRdf<
+      maxCount: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -1881,7 +1894,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      minCount: $shaclPropertyFromRdf<
+      minCount: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -1895,7 +1908,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      name: $shaclPropertyFromRdf<
+      name: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1908,7 +1921,7 @@ export namespace PropertyShapeSpecificProperties {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      order: $shaclPropertyFromRdf<
+      order: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -1921,14 +1934,14 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      path: $shaclPropertyFromRdf<$PropertyPath, $PropertyPath.Schema>({
+      path: $ShaclProperty.fromRdf<$PropertyPath, $PropertyPath.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyShapeSpecificProperties.schema.properties.path,
         typeFromRdfResourceValues: $PropertyPath.fromRdfResourceValues,
       }),
-      qualifiedMaxCount: $shaclPropertyFromRdf<
+      qualifiedMaxCount: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -1942,7 +1955,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      qualifiedMinCount: $shaclPropertyFromRdf<
+      qualifiedMinCount: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -1956,7 +1969,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      qualifiedValueShape: $shaclPropertyFromRdf<
+      qualifiedValueShape: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -1970,7 +1983,7 @@ export namespace PropertyShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      qualifiedValueShapesDisjoint: $shaclPropertyFromRdf<
+      qualifiedValueShapesDisjoint: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -1985,7 +1998,7 @@ export namespace PropertyShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      uniqueLang: $shaclPropertyFromRdf<
+      uniqueLang: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2584,7 +2597,7 @@ export namespace BaseShape {
           schema: BaseShape.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      and: $shaclPropertyFromRdf<
+      and: $ShaclProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -2601,7 +2614,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      classes: $shaclPropertyFromRdf<
+      classes: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -2609,12 +2622,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.classes,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      comment: $shaclPropertyFromRdf<
+      comment: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2627,7 +2640,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      datatype: $shaclPropertyFromRdf<
+      datatype: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -2640,7 +2653,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      deactivated: $shaclPropertyFromRdf<
+      deactivated: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2653,7 +2666,7 @@ export namespace BaseShape {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      flags: $shaclPropertyFromRdf<
+      flags: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2666,7 +2679,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      hasValues: $shaclPropertyFromRdf<
+      hasValues: $ShaclProperty.fromRdf<
         readonly (NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -2674,12 +2687,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.hasValues,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode | Literal,
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      in_: $shaclPropertyFromRdf<
+      in_: $ShaclProperty.fromRdf<
         Maybe<readonly (NamedNode | Literal)[]>,
         $Maybe.Schema<$Collection.Schema<$Term.Schema<NamedNode | Literal>>>
       >({
@@ -2697,7 +2710,7 @@ export namespace BaseShape {
           >($Term.fromRdfResourceValues<NamedNode | Literal>),
         ),
       }),
-      isDefinedBy: $shaclPropertyFromRdf<
+      isDefinedBy: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -2710,7 +2723,7 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      label: $shaclPropertyFromRdf<
+      label: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2723,7 +2736,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      languageIn: $shaclPropertyFromRdf<
+      languageIn: $ShaclProperty.fromRdf<
         Maybe<readonly string[]>,
         $Maybe.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
@@ -2740,7 +2753,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      maxExclusive: $shaclPropertyFromRdf<
+      maxExclusive: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -2753,7 +2766,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      maxInclusive: $shaclPropertyFromRdf<
+      maxInclusive: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -2766,7 +2779,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      maxLength: $shaclPropertyFromRdf<
+      maxLength: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2779,7 +2792,7 @@ export namespace BaseShape {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      message: $shaclPropertyFromRdf<
+      message: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2792,7 +2805,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      minExclusive: $shaclPropertyFromRdf<
+      minExclusive: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -2805,7 +2818,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      minInclusive: $shaclPropertyFromRdf<
+      minInclusive: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -2818,7 +2831,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      minLength: $shaclPropertyFromRdf<
+      minLength: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2831,7 +2844,7 @@ export namespace BaseShape {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      node: $shaclPropertyFromRdf<
+      node: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -2844,7 +2857,7 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      nodeKind: $shaclPropertyFromRdf<
+      nodeKind: $ShaclProperty.fromRdf<
         Maybe<
           NamedNode<
             | "http://www.w3.org/ns/shacl#BlankNode"
@@ -2898,7 +2911,7 @@ export namespace BaseShape {
           >,
         ),
       }),
-      not: $shaclPropertyFromRdf<
+      not: $ShaclProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -2906,12 +2919,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.not,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      or: $shaclPropertyFromRdf<
+      or: $ShaclProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -2928,7 +2941,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      pattern: $shaclPropertyFromRdf<
+      pattern: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2941,7 +2954,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      severity: $shaclPropertyFromRdf<
+      severity: $ShaclProperty.fromRdf<
         Maybe<Severity>,
         $Maybe.Schema<$NamedNode.Schema<Severity["value"]>>
       >({
@@ -2954,7 +2967,7 @@ export namespace BaseShape {
           $NamedNode.Schema<Severity["value"]>
         >($NamedNode.fromRdfResourceValues<Severity["value"]>),
       }),
-      targetClasses: $shaclPropertyFromRdf<
+      targetClasses: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -2962,12 +2975,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.targetClasses,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      targetNodes: $shaclPropertyFromRdf<
+      targetNodes: $ShaclProperty.fromRdf<
         readonly (NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -2975,12 +2988,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.targetNodes,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode | Literal,
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      targetObjectsOf: $shaclPropertyFromRdf<
+      targetObjectsOf: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -2988,12 +3001,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.targetObjectsOf,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      targetSubjectsOf: $shaclPropertyFromRdf<
+      targetSubjectsOf: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3001,12 +3014,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.targetSubjectsOf,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      types: $shaclPropertyFromRdf<
+      types: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3014,12 +3027,12 @@ export namespace BaseShape {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.types,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      xone: $shaclPropertyFromRdf<
+      xone: $ShaclProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -4050,7 +4063,7 @@ export namespace NodeShapeSpecificProperties {
             NodeShapeSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      closed: $shaclPropertyFromRdf<
+      closed: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -4063,7 +4076,7 @@ export namespace NodeShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      ignoredProperties: $shaclPropertyFromRdf<
+      ignoredProperties: $ShaclProperty.fromRdf<
         Maybe<readonly NamedNode[]>,
         $Maybe.Schema<$Collection.Schema<$NamedNode.Schema<string>>>
       >({
@@ -4081,7 +4094,7 @@ export namespace NodeShapeSpecificProperties {
           ),
         ),
       }),
-      properties: $shaclPropertyFromRdf<
+      properties: $ShaclProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -4090,12 +4103,12 @@ export namespace NodeShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           NodeShapeSpecificProperties.schema.properties.properties,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      subClassOf: $shaclPropertyFromRdf<
+      subClassOf: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -4104,7 +4117,7 @@ export namespace NodeShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           NodeShapeSpecificProperties.schema.properties.subClassOf,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
@@ -4583,7 +4596,7 @@ export namespace PropertyGroup {
           schema: PropertyGroup.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comment: $shaclPropertyFromRdf<
+      comment: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -4596,7 +4609,7 @@ export namespace PropertyGroup {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      label: $shaclPropertyFromRdf<
+      label: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -4772,7 +4785,7 @@ export namespace Ontology {
           schema: Ontology.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comment: $shaclPropertyFromRdf<
+      comment: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -4785,7 +4798,7 @@ export namespace Ontology {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      label: $shaclPropertyFromRdf<
+      label: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({

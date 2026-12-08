@@ -3017,7 +3017,7 @@ namespace $MutableSet {
       ItemSchemaT
     >,
   ): $FromRdfResourceValuesFunction<ItemT[], $Collection.Schema<ItemSchemaT>> {
-    const immutableSetFromRdfResourceValues = $setFromRdfResourceValues(
+    const immutableSetFromRdfResourceValues = $Set.fromRdfResourceValues(
       itemFromRdfResourceValues,
     );
     return (values, options) =>
@@ -3479,6 +3479,23 @@ namespace $Numeric {
 
 type $Primitive = bigint | boolean | number | string;
 
+namespace $Primitive {
+  export function toJsonObject<PrimitiveT extends boolean | number | string>(
+    datatype: NamedNode,
+  ): $ToJsonFunction<PrimitiveT, $TypedLiteralJsonObject> {
+    return (primitive) =>
+      $typedLiteralToJsonObject($literalFactory.primitive(primitive, datatype));
+  }
+}
+
+namespace $Primitive {
+  export function toJsonValue<PrimitiveT extends boolean | number | string>(
+    primitive: PrimitiveT,
+  ): PrimitiveT {
+    return primitive;
+  }
+}
+
 export type $PrimitiveLiteral<
   T extends W,
   W extends $Primitive = $Primitive,
@@ -3489,19 +3506,6 @@ export type $PrimitiveLiteral<
   | (string extends W ? ([string] extends [T] ? true : false) : false)
   ? never
   : T;
-
-function $primitiveToJsonObject<PrimitiveT extends boolean | number | string>(
-  datatype: NamedNode,
-): $ToJsonFunction<PrimitiveT, $TypedLiteralJsonObject> {
-  return (primitive) =>
-    $typedLiteralToJsonObject($literalFactory.primitive(primitive, datatype));
-}
-
-function $primitiveToJsonValue<PrimitiveT extends boolean | number | string>(
-  primitive: PrimitiveT,
-): PrimitiveT {
-  return primitive;
-}
 
 function $propertyEquals<ObjectT, PropertyValueT>(
   property: Readonly<{
@@ -3713,387 +3717,412 @@ namespace $Set {
   }
 }
 
-function $setFromRdfResourceValues<ItemT, ItemSchemaT>(
-  itemFromRdfResourceValues: $FromRdfResourceValuesFunction<ItemT, ItemSchemaT>,
-): $FromRdfResourceValuesFunction<
-  readonly ItemT[],
-  $Collection.Schema<ItemSchemaT>
-> {
-  return (values, options) =>
-    itemFromRdfResourceValues(values, {
-      ...options,
-      schema: options.schema.itemType,
-    })
-      .map((values) => values.toArray())
-      .map((valuesArray) =>
-        Resource.Values.fromValue({
-          focusResource: options.focusResource,
-          propertyPath: options.propertyPath,
-          value: valuesArray,
-        }),
-      );
-}
-
-function $setSparqlConstructTriples<ItemFilterT, ItemSchemaT>(
-  itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlConstructTriplesFunction<
-  $Collection.Filter<ItemFilterT>,
-  $Collection.Schema<ItemSchemaT>
-> {
-  return ({ schema, ...otherParameters }) =>
-    itemSparqlConstructTriplesFunction({
-      ...otherParameters,
-      schema: schema.itemType,
-    });
-}
-
-function $setSparqlWherePatterns<ItemFilterT, ItemSchemaT>(
-  itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
-    ItemFilterT,
-    ItemSchemaT
-  >,
-): $ValueSparqlWherePatternsFunction<
-  $Collection.Filter<ItemFilterT>,
-  $Collection.Schema<ItemSchemaT>
-> {
-  return ({ filter, schema, ...otherParameters }) => {
-    const itemSparqlWherePatterns = itemSparqlWherePatternsFunction({
-      ...otherParameters,
-      filter,
-      schema: schema.itemType,
-    });
-
-    const minCount = filter?.$minCount ?? schema.minCount ?? 0;
-    if (minCount > 0) {
-      // Required
-      return itemSparqlWherePatterns;
-    }
-
-    const [optionalSparqlWherePatterns, liftSparqlPatterns] =
-      $liftSparqlPatterns(itemSparqlWherePatterns);
-    return [
-      { patterns: optionalSparqlWherePatterns.concat(), type: "optional" },
-      ...liftSparqlPatterns,
-    ];
-  };
-}
-
-function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
-  focusResource,
-  graph,
-  propertySchema,
-  typeFromRdfResourceValues,
-  ...otherParameters
-}: {
-  propertySchema: $ShaclPropertySchema<TypeSchemaT>;
-  typeFromRdfResourceValues: $FromRdfResourceValuesFunction<TypeT, TypeSchemaT>;
-} & Omit<
-  Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
-  "propertyPath" | "schema"
->): Either<Error, TypeT> {
-  return typeFromRdfResourceValues(
-    focusResource.values(propertySchema.path, { graph, unique: true }),
-    {
-      ...otherParameters,
-      focusResource,
-      graph,
-      propertyPath: propertySchema.path,
-      schema: propertySchema.type,
-    },
-  ).chain((values) => values.head());
-}
-
-export interface $ShaclPropertySchema<TypeSchemaT> {
-  readonly kind: "Shacl";
-  readonly path: $PropertyPath;
-  readonly type: TypeSchemaT;
-}
-
-function $shaclPropertySparqlConstructTriples<FilterT, TypeSchemaT>({
-  filter,
-  focusIdentifier,
-  ignoreRdfType,
-  propertyName,
-  propertySchema,
-  typeSparqlConstructTriples,
-  variablePrefix,
-}: {
-  filter: FilterT | undefined;
-  focusIdentifier: NamedNode | Variable;
-  ignoreRdfType: boolean;
-  propertySchema: $ShaclPropertySchema<TypeSchemaT>;
-  propertyName: string;
-  typeSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
-    FilterT,
-    TypeSchemaT
-  >;
-  variablePrefix: string;
-}): readonly sparqljs.Triple[] {
-  const propertyPathSparqlConstructTriples = ({
-    end,
-    propertyPath,
-    start,
-    variableCounter,
-  }: {
-    variableCounter: { value: number };
-    end: Literal | NamedNode | Variable;
-    propertyPath: $PropertyPath;
-    start: NamedNode | Variable;
-  }): readonly sparqljs.Triple[] => {
-    switch (propertyPath.termType) {
-      case "AlternativePath": {
-        return propertyPath.members.flatMap((member) =>
-          propertyPathSparqlConstructTriples({
-            end,
-            propertyPath: member,
-            start,
-            variableCounter,
+namespace $Set {
+  export function fromRdfResourceValues<ItemT, ItemSchemaT>(
+    itemFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      ItemT,
+      ItemSchemaT
+    >,
+  ): $FromRdfResourceValuesFunction<
+    readonly ItemT[],
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return (values, options) =>
+      itemFromRdfResourceValues(values, {
+        ...options,
+        schema: options.schema.itemType,
+      })
+        .map((values) => values.toArray())
+        .map((valuesArray) =>
+          Resource.Values.fromValue({
+            focusResource: options.focusResource,
+            propertyPath: options.propertyPath,
+            value: valuesArray,
           }),
         );
+  }
+}
+
+namespace $Set {
+  export function sparqlConstructTriples<ItemFilterT, ItemSchemaT>(
+    itemSparqlConstructTriplesFunction: $ValueSparqlConstructTriplesFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlConstructTriplesFunction<
+    $Collection.Filter<ItemFilterT>,
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return ({ schema, ...otherParameters }) =>
+      itemSparqlConstructTriplesFunction({
+        ...otherParameters,
+        schema: schema.itemType,
+      });
+  }
+}
+
+namespace $Set {
+  export function sparqlWherePatterns<ItemFilterT, ItemSchemaT>(
+    itemSparqlWherePatternsFunction: $ValueSparqlWherePatternsFunction<
+      ItemFilterT,
+      ItemSchemaT
+    >,
+  ): $ValueSparqlWherePatternsFunction<
+    $Collection.Filter<ItemFilterT>,
+    $Collection.Schema<ItemSchemaT>
+  > {
+    return ({ filter, schema, ...otherParameters }) => {
+      const itemSparqlWherePatterns = itemSparqlWherePatternsFunction({
+        ...otherParameters,
+        filter,
+        schema: schema.itemType,
+      });
+
+      const minCount = filter?.$minCount ?? schema.minCount ?? 0;
+      if (minCount > 0) {
+        // Required
+        return itemSparqlWherePatterns;
       }
 
-      case "InversePath": {
-        if (end.termType === "Literal") {
-          throw new Error(
-            `invalid term type for inverse path: ${end.termType}`,
+      const [optionalSparqlWherePatterns, liftSparqlPatterns] =
+        $liftSparqlPatterns(itemSparqlWherePatterns);
+      return [
+        { patterns: optionalSparqlWherePatterns.concat(), type: "optional" },
+        ...liftSparqlPatterns,
+      ];
+    };
+  }
+}
+
+namespace $ShaclProperty {
+  export function fromRdf<TypeT, TypeSchemaT>({
+    focusResource,
+    graph,
+    propertySchema,
+    typeFromRdfResourceValues,
+    ...otherParameters
+  }: {
+    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
+    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      TypeT,
+      TypeSchemaT
+    >;
+  } & Omit<
+    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
+    "propertyPath" | "schema"
+  >): Either<Error, TypeT> {
+    return typeFromRdfResourceValues(
+      focusResource.values(propertySchema.path, { graph, unique: true }),
+      {
+        ...otherParameters,
+        focusResource,
+        graph,
+        propertyPath: propertySchema.path,
+        schema: propertySchema.type,
+      },
+    ).chain((values) => values.head());
+  }
+}
+
+namespace $ShaclProperty {
+  export interface Schema<TypeSchemaT> {
+    readonly kind: "Shacl";
+    readonly label?: string;
+    readonly path: $PropertyPath;
+    readonly type: TypeSchemaT;
+  }
+}
+
+namespace $ShaclProperty {
+  export function sparqlConstructTriples<FilterT, TypeSchemaT>({
+    filter,
+    focusIdentifier,
+    ignoreRdfType,
+    propertyName,
+    propertySchema,
+    typeSparqlConstructTriples,
+    variablePrefix,
+  }: {
+    filter: FilterT | undefined;
+    focusIdentifier: NamedNode | Variable;
+    ignoreRdfType: boolean;
+    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
+    propertyName: string;
+    typeSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
+      FilterT,
+      TypeSchemaT
+    >;
+    variablePrefix: string;
+  }): readonly sparqljs.Triple[] {
+    const propertyPathSparqlConstructTriples = ({
+      end,
+      propertyPath,
+      start,
+      variableCounter,
+    }: {
+      variableCounter: { value: number };
+      end: Literal | NamedNode | Variable;
+      propertyPath: $PropertyPath;
+      start: NamedNode | Variable;
+    }): readonly sparqljs.Triple[] => {
+      switch (propertyPath.termType) {
+        case "AlternativePath": {
+          return propertyPath.members.flatMap((member) =>
+            propertyPathSparqlConstructTriples({
+              end,
+              propertyPath: member,
+              start,
+              variableCounter,
+            }),
           );
         }
 
-        return propertyPathSparqlConstructTriples({
-          end: start,
-          propertyPath: propertyPath.path,
-          start: end,
-          variableCounter,
-        });
-      }
+        case "InversePath": {
+          if (end.termType === "Literal") {
+            throw new Error(
+              `invalid term type for inverse path: ${end.termType}`,
+            );
+          }
 
-      case "NamedNode": {
-        return [
-          { subject: start, predicate: propertyPath as NamedNode, object: end },
-        ];
-      }
-
-      case "SequencePath": {
-        if (propertyPath.members.length === 0) {
-          return [];
-        }
-
-        if (propertyPath.members.length === 1) {
           return propertyPathSparqlConstructTriples({
-            end,
-            propertyPath: propertyPath.members[0],
-            start,
+            end: start,
+            propertyPath: propertyPath.path,
+            start: end,
             variableCounter,
           });
         }
 
-        let triples: sparqljs.Triple[] = [];
-        let current: NamedNode | Variable = start;
-        for (
-          let memberI = 0;
-          memberI < propertyPath.members.length;
-          memberI++
-        ) {
-          const next: NamedNode | Literal | Variable =
-            memberI === propertyPath.members.length - 1
-              ? end
-              : dataFactory.variable(
-                  `${variablePrefix}${variableCounter.value++}`,
-                );
-          triples = triples.concat(
-            propertyPathSparqlConstructTriples({
-              end: next,
-              propertyPath: propertyPath.members[memberI],
-              start: current,
-              variableCounter,
-            }),
-          );
-          current = next as NamedNode | Variable;
+        case "NamedNode": {
+          return [
+            {
+              subject: start,
+              predicate: propertyPath as NamedNode,
+              object: end,
+            },
+          ];
         }
 
-        return triples;
+        case "SequencePath": {
+          if (propertyPath.members.length === 0) {
+            return [];
+          }
+
+          if (propertyPath.members.length === 1) {
+            return propertyPathSparqlConstructTriples({
+              end,
+              propertyPath: propertyPath.members[0],
+              start,
+              variableCounter,
+            });
+          }
+
+          let triples: sparqljs.Triple[] = [];
+          let current: NamedNode | Variable = start;
+          for (
+            let memberI = 0;
+            memberI < propertyPath.members.length;
+            memberI++
+          ) {
+            const next: NamedNode | Literal | Variable =
+              memberI === propertyPath.members.length - 1
+                ? end
+                : dataFactory.variable(
+                    `${variablePrefix}${variableCounter.value++}`,
+                  );
+            triples = triples.concat(
+              propertyPathSparqlConstructTriples({
+                end: next,
+                propertyPath: propertyPath.members[memberI],
+                start: current,
+                variableCounter,
+              }),
+            );
+            current = next as NamedNode | Variable;
+          }
+
+          return triples;
+        }
+
+        case "OneOrMorePath":
+        case "ZeroOrMorePath":
+        case "ZeroOrOnePath": {
+          throw new Error(
+            `${propertyName}: ${propertyPath.termType} property path cannot be represented as SPARQL CONSTRUCT triples`,
+          );
+        }
+
+        default: {
+          propertyPath satisfies never;
+          throw new Error(
+            `${propertyName}: unhandled property path termType: ${(propertyPath as any).termType}`,
+          );
+        }
       }
+    };
 
-      case "OneOrMorePath":
-      case "ZeroOrMorePath":
-      case "ZeroOrOnePath": {
-        throw new Error(
-          `${propertyName}: ${propertyPath.termType} property path cannot be represented as SPARQL CONSTRUCT triples`,
-        );
+    const valueString = `${variablePrefix}${propertyName[0].toUpperCase()}${propertyName.slice(1)}`;
+    const valueVariable = dataFactory.variable!(valueString);
+
+    const variableCounter = { value: 0 };
+    return propertyPathSparqlConstructTriples({
+      end: valueVariable,
+      propertyPath: propertySchema.path,
+      start: focusIdentifier,
+      variableCounter,
+    }).concat(
+      typeSparqlConstructTriples({
+        filter,
+        ignoreRdfType,
+        schema: propertySchema.type,
+        valueVariable,
+        variablePrefix: valueString,
+      }),
+    );
+  }
+}
+
+namespace $ShaclProperty {
+  export function sparqlWherePatterns<FilterT, TypeSchemaT>({
+    filter,
+    focusIdentifier,
+    ignoreRdfType,
+    preferredLanguages,
+    propertyName,
+    propertySchema,
+    typeSparqlWherePatterns,
+    variablePrefix,
+  }: {
+    filter: FilterT | undefined;
+    focusIdentifier: NamedNode | Variable;
+    ignoreRdfType: boolean;
+    preferredLanguages: readonly string[] | undefined;
+    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
+    propertyName: string;
+    typeSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+      FilterT,
+      TypeSchemaT
+    >;
+    variablePrefix: string;
+  }): readonly $SparqlPattern[] {
+    const propertyPathSparqlWherePatterns = ({
+      end,
+      propertyPath,
+      start,
+      variableCounter,
+    }: {
+      end: Literal | NamedNode | Variable;
+      propertyPath: $PropertyPath;
+      start: NamedNode | Variable;
+      variableCounter: { value: number };
+    }): $SparqlPattern[] => {
+      switch (propertyPath.termType) {
+        case "AlternativePath": {
+          return [
+            {
+              patterns: propertyPath.members.map((member) => ({
+                patterns: propertyPathSparqlWherePatterns({
+                  end,
+                  propertyPath: member,
+                  start,
+                  variableCounter,
+                }),
+                type: "group" as const,
+              })),
+              type: "union",
+            },
+          ];
+        }
+
+        case "InversePath":
+        case "NamedNode":
+        case "OneOrMorePath":
+        case "ZeroOrMorePath":
+        case "ZeroOrOnePath": {
+          return [
+            {
+              triples: [
+                {
+                  subject: start,
+                  predicate: $sparqlPropertyPath(propertyPath),
+                  object: end,
+                },
+              ],
+              type: "bgp",
+            },
+          ];
+        }
+
+        case "SequencePath": {
+          if (propertyPath.members.length === 0) {
+            return [];
+          }
+
+          if (propertyPath.members.length === 1) {
+            return propertyPathSparqlWherePatterns({
+              end,
+              propertyPath: propertyPath.members[0],
+              start,
+              variableCounter,
+            });
+          }
+
+          let patterns: $SparqlPattern[] = [];
+          let current: NamedNode | Variable = start;
+          for (
+            let memberI = 0;
+            memberI < propertyPath.members.length;
+            memberI++
+          ) {
+            const next: NamedNode | Literal | Variable =
+              memberI === propertyPath.members.length - 1
+                ? end
+                : dataFactory.variable(
+                    `${variablePrefix}${variableCounter.value++}`,
+                  );
+            patterns = patterns.concat(
+              propertyPathSparqlWherePatterns({
+                end: next,
+                propertyPath: propertyPath.members[memberI],
+                start: current,
+                variableCounter,
+              }),
+            );
+            current = next as NamedNode | Variable;
+          }
+
+          return patterns;
+        }
+
+        default: {
+          propertyPath satisfies never;
+          throw new Error(
+            `${propertyName}: unhandled property path termType: ${(propertyPath as any).termType}`,
+          );
+        }
       }
+    };
 
-      default: {
-        propertyPath satisfies never;
-        throw new Error(
-          `${propertyName}: unhandled property path termType: ${(propertyPath as any).termType}`,
-        );
-      }
-    }
-  };
+    const valueString = `${variablePrefix}${propertyName[0].toUpperCase()}${propertyName.slice(1)}`;
+    const valueVariable = dataFactory.variable!(valueString);
 
-  const valueString = `${variablePrefix}${propertyName[0].toUpperCase()}${propertyName.slice(1)}`;
-  const valueVariable = dataFactory.variable!(valueString);
+    const variableCounter = { value: 0 };
+    const propertyPatterns = propertyPathSparqlWherePatterns({
+      end: valueVariable,
+      propertyPath: propertySchema.path,
+      start: focusIdentifier,
+      variableCounter,
+    });
 
-  const variableCounter = { value: 0 };
-  return propertyPathSparqlConstructTriples({
-    end: valueVariable,
-    propertyPath: propertySchema.path,
-    start: focusIdentifier,
-    variableCounter,
-  }).concat(
-    typeSparqlConstructTriples({
+    return typeSparqlWherePatterns({
       filter,
       ignoreRdfType,
+      preferredLanguages,
+      propertyPatterns,
       schema: propertySchema.type,
       valueVariable,
       variablePrefix: valueString,
-    }),
-  );
-}
-
-function $shaclPropertySparqlWherePatterns<FilterT, TypeSchemaT>({
-  filter,
-  focusIdentifier,
-  ignoreRdfType,
-  preferredLanguages,
-  propertyName,
-  propertySchema,
-  typeSparqlWherePatterns,
-  variablePrefix,
-}: {
-  filter: FilterT | undefined;
-  focusIdentifier: NamedNode | Variable;
-  ignoreRdfType: boolean;
-  preferredLanguages: readonly string[] | undefined;
-  propertySchema: $ShaclPropertySchema<TypeSchemaT>;
-  propertyName: string;
-  typeSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
-    FilterT,
-    TypeSchemaT
-  >;
-  variablePrefix: string;
-}): readonly $SparqlPattern[] {
-  const propertyPathSparqlWherePatterns = ({
-    end,
-    propertyPath,
-    start,
-    variableCounter,
-  }: {
-    end: Literal | NamedNode | Variable;
-    propertyPath: $PropertyPath;
-    start: NamedNode | Variable;
-    variableCounter: { value: number };
-  }): $SparqlPattern[] => {
-    switch (propertyPath.termType) {
-      case "AlternativePath": {
-        return [
-          {
-            patterns: propertyPath.members.map((member) => ({
-              patterns: propertyPathSparqlWherePatterns({
-                end,
-                propertyPath: member,
-                start,
-                variableCounter,
-              }),
-              type: "group" as const,
-            })),
-            type: "union",
-          },
-        ];
-      }
-
-      case "InversePath":
-      case "NamedNode":
-      case "OneOrMorePath":
-      case "ZeroOrMorePath":
-      case "ZeroOrOnePath": {
-        return [
-          {
-            triples: [
-              {
-                subject: start,
-                predicate: $sparqlPropertyPath(propertyPath),
-                object: end,
-              },
-            ],
-            type: "bgp",
-          },
-        ];
-      }
-
-      case "SequencePath": {
-        if (propertyPath.members.length === 0) {
-          return [];
-        }
-
-        if (propertyPath.members.length === 1) {
-          return propertyPathSparqlWherePatterns({
-            end,
-            propertyPath: propertyPath.members[0],
-            start,
-            variableCounter,
-          });
-        }
-
-        let patterns: $SparqlPattern[] = [];
-        let current: NamedNode | Variable = start;
-        for (
-          let memberI = 0;
-          memberI < propertyPath.members.length;
-          memberI++
-        ) {
-          const next: NamedNode | Literal | Variable =
-            memberI === propertyPath.members.length - 1
-              ? end
-              : dataFactory.variable(
-                  `${variablePrefix}${variableCounter.value++}`,
-                );
-          patterns = patterns.concat(
-            propertyPathSparqlWherePatterns({
-              end: next,
-              propertyPath: propertyPath.members[memberI],
-              start: current,
-              variableCounter,
-            }),
-          );
-          current = next as NamedNode | Variable;
-        }
-
-        return patterns;
-      }
-
-      default: {
-        propertyPath satisfies never;
-        throw new Error(
-          `${propertyName}: unhandled property path termType: ${(propertyPath as any).termType}`,
-        );
-      }
-    }
-  };
-
-  const valueString = `${variablePrefix}${propertyName[0].toUpperCase()}${propertyName.slice(1)}`;
-  const valueVariable = dataFactory.variable!(valueString);
-
-  const variableCounter = { value: 0 };
-  const propertyPatterns = propertyPathSparqlWherePatterns({
-    end: valueVariable,
-    propertyPath: propertySchema.path,
-    start: focusIdentifier,
-    variableCounter,
-  });
-
-  return typeSparqlWherePatterns({
-    filter,
-    ignoreRdfType,
-    preferredLanguages,
-    propertyPatterns,
-    schema: propertySchema.type,
-    valueVariable,
-    variablePrefix: valueString,
-  });
+    });
+  }
 }
 
 function $sortSparqlPatterns(
@@ -5302,7 +5331,7 @@ export namespace UnionDiscriminantsStruct {
           schema: UnionDiscriminantsStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      optionalIriOrString: $shaclPropertyFromRdf<
+      optionalIriOrString: $ShaclProperty.fromRdf<
         Maybe<NamedNode | string>,
         $Maybe.Schema<{
           kind: "DiscriminatedUnion";
@@ -5419,7 +5448,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      optionalNodeOrLiteral: $shaclPropertyFromRdf<
+      optionalNodeOrLiteral: $ShaclProperty.fromRdf<
         Maybe<
           | {
               termType: "StructDiscriminatedUnionMember1";
@@ -5579,7 +5608,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      optionalNodeOrNodeOrString: $shaclPropertyFromRdf<
+      optionalNodeOrNodeOrString: $ShaclProperty.fromRdf<
         Maybe<
           | {
               $type: "StructDiscriminatedUnionMember1";
@@ -5830,7 +5859,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      optionalTerm: $shaclPropertyFromRdf<
+      optionalTerm: $ShaclProperty.fromRdf<
         Maybe<$Identifier | Literal>,
         $Maybe.Schema<{
           kind: "DiscriminatedUnion";
@@ -5950,7 +5979,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      requiredIriOrString: $shaclPropertyFromRdf<
+      requiredIriOrString: $ShaclProperty.fromRdf<
         NamedNode | string,
         {
           kind: "DiscriminatedUnion";
@@ -6052,7 +6081,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      requiredNodeOrLiteral: $shaclPropertyFromRdf<
+      requiredNodeOrLiteral: $ShaclProperty.fromRdf<
         | {
             termType: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -6191,7 +6220,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      requiredNodeOrNodeOrString: $shaclPropertyFromRdf<
+      requiredNodeOrNodeOrString: $ShaclProperty.fromRdf<
         | {
             $type: "StructDiscriminatedUnionMember1";
             value: StructDiscriminatedUnionMember1;
@@ -6413,7 +6442,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      requiredTerm: $shaclPropertyFromRdf<
+      requiredTerm: $ShaclProperty.fromRdf<
         $Identifier | Literal,
         {
           kind: "DiscriminatedUnion";
@@ -6518,7 +6547,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      setIriOrString: $shaclPropertyFromRdf<
+      setIriOrString: $ShaclProperty.fromRdf<
         readonly (NamedNode | string)[],
         $Collection.Schema<{
           kind: "DiscriminatedUnion";
@@ -6539,7 +6568,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode | string,
           {
             kind: "DiscriminatedUnion";
@@ -6635,7 +6664,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      setNodeOrLiteral: $shaclPropertyFromRdf<
+      setNodeOrLiteral: $ShaclProperty.fromRdf<
         readonly (
           | {
               termType: "StructDiscriminatedUnionMember1";
@@ -6662,7 +6691,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           | {
               termType: "StructDiscriminatedUnionMember1";
               value: StructDiscriminatedUnionMember1;
@@ -6795,7 +6824,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      setNodeOrNodeOrString: $shaclPropertyFromRdf<
+      setNodeOrNodeOrString: $ShaclProperty.fromRdf<
         readonly (
           | {
               $type: "StructDiscriminatedUnionMember1";
@@ -6830,7 +6859,7 @@ export namespace UnionDiscriminantsStruct {
         ignoreRdfType: true,
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           | {
               $type: "StructDiscriminatedUnionMember1";
               value: StructDiscriminatedUnionMember1;
@@ -7046,7 +7075,7 @@ export namespace UnionDiscriminantsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      setTerm: $shaclPropertyFromRdf<
+      setTerm: $ShaclProperty.fromRdf<
         readonly ($Identifier | Literal)[],
         $Collection.Schema<{
           kind: "DiscriminatedUnion";
@@ -7066,7 +7095,7 @@ export namespace UnionDiscriminantsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier | Literal,
           {
             kind: "DiscriminatedUnion";
@@ -8836,7 +8865,7 @@ export namespace UnionDiscriminantsStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -8889,7 +8918,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -8942,7 +8971,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9008,7 +9037,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9060,7 +9089,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.requiredIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9098,7 +9127,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.requiredNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9136,7 +9165,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.requiredNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9182,7 +9211,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.requiredTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9219,14 +9248,14 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "setIriOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly object?: $NamedNode.Filter;
@@ -9272,14 +9301,14 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "setNodeOrLiteral",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -9325,14 +9354,14 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "setNodeOrNodeOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -9391,13 +9420,13 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "setTerm",
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
@@ -9463,7 +9492,7 @@ export namespace UnionDiscriminantsStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9523,7 +9552,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9581,7 +9610,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9653,7 +9682,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9712,7 +9741,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.requiredIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9752,7 +9781,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.requiredNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9790,7 +9819,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.requiredNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9837,7 +9866,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.requiredTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9876,7 +9905,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setIriOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9884,7 +9913,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setIriOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setIriOrString,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly object?: $NamedNode.Filter;
@@ -9936,7 +9965,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setNodeOrLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -9944,7 +9973,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrLiteral",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrLiteral,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -9994,7 +10023,7 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setNodeOrNodeOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -10002,7 +10031,7 @@ export namespace UnionDiscriminantsStruct {
         propertyName: "setNodeOrNodeOrString",
         propertySchema:
           UnionDiscriminantsStruct.schema.properties.setNodeOrNodeOrString,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly StructDiscriminatedUnionMember1?: StructDiscriminatedUnionMember1.Filter;
@@ -10066,14 +10095,14 @@ export namespace UnionDiscriminantsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "setTerm",
         propertySchema: UnionDiscriminantsStruct.schema.properties.setTerm,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly BlankNode?: $Identifier.Filter;
@@ -11813,7 +11842,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -11862,7 +11891,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -11912,7 +11941,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -11947,7 +11976,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -11976,7 +12005,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -12025,7 +12054,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -12375,7 +12404,7 @@ export namespace TermsStruct {
             },
           )
         : Right(true as const),
-      blankNodeTerm: $shaclPropertyFromRdf<
+      blankNodeTerm: $ShaclProperty.fromRdf<
         Maybe<BlankNode>,
         $Maybe.Schema<$BlankNode.Schema>
       >({
@@ -12388,7 +12417,7 @@ export namespace TermsStruct {
           $BlankNode.Schema
         >($BlankNode.fromRdfResourceValues),
       }),
-      booleanTerm: $shaclPropertyFromRdf<
+      booleanTerm: $ShaclProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -12401,19 +12430,20 @@ export namespace TermsStruct {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      dateTerm: $shaclPropertyFromRdf<Maybe<Date>, $Maybe.Schema<$Date.Schema>>(
-        {
-          ...options,
-          focusResource: resource,
-          ignoreRdfType: true,
-          propertySchema: TermsStruct.schema.properties.dateTerm,
-          typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-            Date,
-            $Date.Schema
-          >($Date.fromRdfResourceValues),
-        },
-      ),
-      dateTimeTerm: $shaclPropertyFromRdf<
+      dateTerm: $ShaclProperty.fromRdf<
+        Maybe<Date>,
+        $Maybe.Schema<$Date.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: TermsStruct.schema.properties.dateTerm,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          Date,
+          $Date.Schema
+        >($Date.fromRdfResourceValues),
+      }),
+      dateTimeTerm: $ShaclProperty.fromRdf<
         Maybe<Date>,
         $Maybe.Schema<$Date.Schema>
       >({
@@ -12426,7 +12456,7 @@ export namespace TermsStruct {
           $Date.Schema
         >($DateTime.fromRdfResourceValues),
       }),
-      doubleTerm: $shaclPropertyFromRdf<
+      doubleTerm: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -12439,7 +12469,7 @@ export namespace TermsStruct {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      identifierTerm: $shaclPropertyFromRdf<
+      identifierTerm: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -12452,7 +12482,7 @@ export namespace TermsStruct {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      iriTerm: $shaclPropertyFromRdf<
+      iriTerm: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -12465,7 +12495,7 @@ export namespace TermsStruct {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      langStringTerm: $shaclPropertyFromRdf<
+      langStringTerm: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$LangString.Schema>
       >({
@@ -12478,7 +12508,7 @@ export namespace TermsStruct {
           $LangString.Schema
         >($LangString.fromRdfResourceValues),
       }),
-      literalTerm: $shaclPropertyFromRdf<
+      literalTerm: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -12491,7 +12521,7 @@ export namespace TermsStruct {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      stringTerm: $shaclPropertyFromRdf<
+      stringTerm: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -12504,7 +12534,7 @@ export namespace TermsStruct {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      term: $shaclPropertyFromRdf<
+      term: $ShaclProperty.fromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -13070,7 +13100,7 @@ export namespace TermsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13084,7 +13114,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.booleanTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13098,7 +13128,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13112,7 +13142,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTimeTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13126,7 +13156,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.doubleTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13140,7 +13170,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.identifierTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13154,7 +13184,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13168,7 +13198,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.langStringTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13182,7 +13212,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.literalTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13196,7 +13226,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13210,7 +13240,7 @@ export namespace TermsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.term,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13289,7 +13319,7 @@ export namespace TermsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13304,7 +13334,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.booleanTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13319,7 +13349,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13334,7 +13364,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTimeTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13349,7 +13379,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.doubleTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13364,7 +13394,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.identifierTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13379,7 +13409,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13394,7 +13424,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.langStringTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13409,7 +13439,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.literalTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13424,7 +13454,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13439,7 +13469,7 @@ export namespace TermsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.term,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -13889,14 +13919,14 @@ export namespace TermsStruct {
         blankNodeTerm: $Maybe.toJsonValue($BlankNode.toJsonString)(
           _termsStruct.blankNodeTerm,
         ),
-        booleanTerm: $Maybe.toJsonValue($primitiveToJsonValue<boolean>)(
+        booleanTerm: $Maybe.toJsonValue($Primitive.toJsonValue<boolean>)(
           _termsStruct.booleanTerm,
         ),
         dateTerm: $Maybe.toJsonValue($Date.toJsonString)(_termsStruct.dateTerm),
         dateTimeTerm: $Maybe.toJsonValue($DateTime.toJsonString)(
           _termsStruct.dateTimeTerm,
         ),
-        doubleTerm: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        doubleTerm: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _termsStruct.doubleTerm,
         ),
         identifierTerm: $Maybe.toJsonValue($Identifier.toJsonString)(
@@ -13911,7 +13941,7 @@ export namespace TermsStruct {
         literalTerm: $Maybe.toJsonValue($Literal.toJsonObject)(
           _termsStruct.literalTerm,
         ),
-        stringTerm: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        stringTerm: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _termsStruct.stringTerm,
         ),
         term: $Maybe.toJsonValue($Term.toJsonObject)(_termsStruct.term),
@@ -14038,13 +14068,15 @@ export namespace TargetClassStruct {
             },
           )
         : Right(true as const),
-      targetClassString: $shaclPropertyFromRdf<string, $String.Schema<string>>({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: TargetClassStruct.schema.properties.targetClassString,
-        typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
-      }),
+      targetClassString: $ShaclProperty.fromRdf<string, $String.Schema<string>>(
+        {
+          ...options,
+          focusResource: resource,
+          ignoreRdfType: true,
+          propertySchema: TargetClassStruct.schema.properties.targetClassString,
+          typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
+        },
+      ),
     }).chain((properties) => TargetClassStruct.create(properties));
 
   export const _toRdfResource: $_ToRdfResourceFunction<
@@ -14185,7 +14217,7 @@ export namespace TargetClassStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.targetClassString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -14261,7 +14293,7 @@ export namespace TargetClassStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.targetClassString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -14461,7 +14493,7 @@ export namespace TargetClassStruct {
             ? `_:${_targetClassStruct.$identifier().value}`
             : _targetClassStruct.$identifier().value,
         "@type": "http://example.com/RdfType",
-        targetClassString: $primitiveToJsonValue<string>(
+        targetClassString: $Primitive.toJsonValue<string>(
           _targetClassStruct.targetClassString,
         ),
       }),
@@ -14563,7 +14595,7 @@ export namespace StructIntersectionMember2 {
             },
           )
         : Right(true as const),
-      structIntersectionMember2Distinct: $shaclPropertyFromRdf<
+      structIntersectionMember2Distinct: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -14575,7 +14607,7 @@ export namespace StructIntersectionMember2 {
             .structIntersectionMember2Distinct,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      structIntersectionMemberCommon: $shaclPropertyFromRdf<
+      structIntersectionMemberCommon: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -14780,7 +14812,7 @@ export namespace StructIntersectionMember2 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structIntersectionMember2Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -14793,7 +14825,7 @@ export namespace StructIntersectionMember2 {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structIntersectionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -14873,7 +14905,7 @@ export namespace StructIntersectionMember2 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structIntersectionMember2Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -14887,7 +14919,7 @@ export namespace StructIntersectionMember2 {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structIntersectionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -15132,10 +15164,10 @@ export namespace StructIntersectionMember2 {
             ? `_:${_structIntersectionMember2.$identifier().value}`
             : _structIntersectionMember2.$identifier().value,
         "@type": "http://example.com/StructIntersectionMember2",
-        structIntersectionMember2Distinct: $primitiveToJsonValue<string>(
+        structIntersectionMember2Distinct: $Primitive.toJsonValue<string>(
           _structIntersectionMember2.structIntersectionMember2Distinct,
         ),
-        structIntersectionMemberCommon: $primitiveToJsonValue<string>(
+        structIntersectionMemberCommon: $Primitive.toJsonValue<string>(
           _structIntersectionMember2.structIntersectionMemberCommon,
         ),
       }),
@@ -15240,7 +15272,7 @@ export namespace StructIntersectionMember1 {
             },
           )
         : Right(true as const),
-      structIntersectionMember1Distinct: $shaclPropertyFromRdf<
+      structIntersectionMember1Distinct: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -15252,7 +15284,7 @@ export namespace StructIntersectionMember1 {
             .structIntersectionMember1Distinct,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      structIntersectionMemberCommon: $shaclPropertyFromRdf<
+      structIntersectionMemberCommon: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -15457,7 +15489,7 @@ export namespace StructIntersectionMember1 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structIntersectionMember1Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -15470,7 +15502,7 @@ export namespace StructIntersectionMember1 {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structIntersectionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -15550,7 +15582,7 @@ export namespace StructIntersectionMember1 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structIntersectionMember1Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -15564,7 +15596,7 @@ export namespace StructIntersectionMember1 {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structIntersectionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -15809,10 +15841,10 @@ export namespace StructIntersectionMember1 {
             ? `_:${_structIntersectionMember1.$identifier().value}`
             : _structIntersectionMember1.$identifier().value,
         "@type": "http://example.com/StructIntersectionMember1",
-        structIntersectionMember1Distinct: $primitiveToJsonValue<string>(
+        structIntersectionMember1Distinct: $Primitive.toJsonValue<string>(
           _structIntersectionMember1.structIntersectionMember1Distinct,
         ),
-        structIntersectionMemberCommon: $primitiveToJsonValue<string>(
+        structIntersectionMemberCommon: $Primitive.toJsonValue<string>(
           _structIntersectionMember1.structIntersectionMemberCommon,
         ),
       }),
@@ -16246,7 +16278,7 @@ export namespace StructDiscriminatedUnionMember2 {
             },
           )
         : Right(true as const),
-      structDiscriminatedUnionMember2Distinct: $shaclPropertyFromRdf<
+      structDiscriminatedUnionMember2Distinct: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -16258,7 +16290,7 @@ export namespace StructDiscriminatedUnionMember2 {
             .structDiscriminatedUnionMember2Distinct,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      structDiscriminatedUnionMemberCommon: $shaclPropertyFromRdf<
+      structDiscriminatedUnionMemberCommon: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -16469,7 +16501,7 @@ export namespace StructDiscriminatedUnionMember2 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structDiscriminatedUnionMember2Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -16482,7 +16514,7 @@ export namespace StructDiscriminatedUnionMember2 {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structDiscriminatedUnionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -16563,7 +16595,7 @@ export namespace StructDiscriminatedUnionMember2 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structDiscriminatedUnionMember2Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -16577,7 +16609,7 @@ export namespace StructDiscriminatedUnionMember2 {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structDiscriminatedUnionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -16828,10 +16860,10 @@ export namespace StructDiscriminatedUnionMember2 {
             ? `_:${_structDiscriminatedUnionMember2.$identifier().value}`
             : _structDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember2",
-        structDiscriminatedUnionMember2Distinct: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMember2Distinct: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember2.structDiscriminatedUnionMember2Distinct,
         ),
-        structDiscriminatedUnionMemberCommon: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMemberCommon: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember2.structDiscriminatedUnionMemberCommon,
         ),
       }),
@@ -16940,7 +16972,7 @@ export namespace StructDiscriminatedUnionMember1 {
             },
           )
         : Right(true as const),
-      structDiscriminatedUnionMember1Distinct: $shaclPropertyFromRdf<
+      structDiscriminatedUnionMember1Distinct: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -16952,7 +16984,7 @@ export namespace StructDiscriminatedUnionMember1 {
             .structDiscriminatedUnionMember1Distinct,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      structDiscriminatedUnionMemberCommon: $shaclPropertyFromRdf<
+      structDiscriminatedUnionMemberCommon: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -17163,7 +17195,7 @@ export namespace StructDiscriminatedUnionMember1 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structDiscriminatedUnionMember1Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -17176,7 +17208,7 @@ export namespace StructDiscriminatedUnionMember1 {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structDiscriminatedUnionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -17257,7 +17289,7 @@ export namespace StructDiscriminatedUnionMember1 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structDiscriminatedUnionMember1Distinct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -17271,7 +17303,7 @@ export namespace StructDiscriminatedUnionMember1 {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structDiscriminatedUnionMemberCommon,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -17522,10 +17554,10 @@ export namespace StructDiscriminatedUnionMember1 {
             ? `_:${_structDiscriminatedUnionMember1.$identifier().value}`
             : _structDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember1",
-        structDiscriminatedUnionMember1Distinct: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMember1Distinct: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember1.structDiscriminatedUnionMember1Distinct,
         ),
-        structDiscriminatedUnionMemberCommon: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMemberCommon: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember1.structDiscriminatedUnionMemberCommon,
         ),
       }),
@@ -18308,16 +18340,16 @@ export namespace StructInheritance1 {
           schema: StructInheritance1.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      structInheritance1: $shaclPropertyFromRdf<string, $String.Schema<string>>(
-        {
-          ...options,
-          focusResource: resource,
-          ignoreRdfType: true,
-          propertySchema:
-            StructInheritance1.schema.properties.structInheritance1,
-          typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
-        },
-      ),
+      structInheritance1: $ShaclProperty.fromRdf<
+        string,
+        $String.Schema<string>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: StructInheritance1.schema.properties.structInheritance1,
+        typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
+      }),
     }).chain((properties) => StructInheritance1.create(properties));
 
   export const _toRdfResource: $_ToRdfResourceFunction<
@@ -18429,7 +18461,7 @@ export namespace StructInheritance1 {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structInheritance1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -18460,7 +18492,7 @@ export namespace StructInheritance1 {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structInheritance1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -18649,7 +18681,7 @@ export namespace StructInheritance1 {
           _structInheritance1.$identifier().termType === "BlankNode"
             ? `_:${_structInheritance1.$identifier().value}`
             : _structInheritance1.$identifier().value,
-        structInheritance1: $primitiveToJsonValue<string>(
+        structInheritance1: $Primitive.toJsonValue<string>(
           _structInheritance1.structInheritance1,
         ),
       }),
@@ -18745,7 +18777,7 @@ export namespace StructInheritance2 {
               schema: { kind: "Identifier" } as const,
             })
             .chain((values) => values.head()),
-          structInheritance2: $shaclPropertyFromRdf<
+          structInheritance2: $ShaclProperty.fromRdf<
             string,
             $String.Schema<string>
           >({
@@ -18778,7 +18810,7 @@ export namespace StructInheritance2 {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        structInheritance2: $primitiveToJsonValue<string>(
+                        structInheritance2: $Primitive.toJsonValue<string>(
                           _object.structInheritance2,
                         ),
                       }),
@@ -18876,7 +18908,7 @@ export namespace StructInheritance2 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance2: $primitiveToJsonValue<string>(
+                    structInheritance2: $Primitive.toJsonValue<string>(
                       _object.structInheritance2,
                     ),
                   }),
@@ -19010,7 +19042,7 @@ export namespace StructInheritance2 {
       ((parameters) => {
         let triples: sparqljs.Triple[] = [];
         triples = triples.concat(
-          $shaclPropertySparqlConstructTriples({
+          $ShaclProperty.sparqlConstructTriples({
             filter: parameters.filter?.structInheritance2,
             focusIdentifier: parameters.focusIdentifier,
             ignoreRdfType: true,
@@ -19056,7 +19088,7 @@ export namespace StructInheritance2 {
           );
         }
         patterns = patterns.concat(
-          $shaclPropertySparqlWherePatterns({
+          $ShaclProperty.sparqlWherePatterns({
             filter: parameters.filter?.structInheritance2,
             focusIdentifier: parameters.focusIdentifier,
             ignoreRdfType: true,
@@ -19125,7 +19157,7 @@ export namespace StructInheritance2 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance2: $primitiveToJsonValue<string>(
+                    structInheritance2: $Primitive.toJsonValue<string>(
                       _object.structInheritance2,
                     ),
                   }),
@@ -19340,7 +19372,7 @@ export namespace StructInheritance2 {
             _object.$identifier().termType === "BlankNode"
               ? `_:${_object.$identifier().value}`
               : _object.$identifier().value,
-          structInheritance2: $primitiveToJsonValue<string>(
+          structInheritance2: $Primitive.toJsonValue<string>(
             _object.structInheritance2,
           ),
         }),
@@ -19396,7 +19428,7 @@ export namespace StructInheritance2 {
           ((parameters) => {
             let triples: sparqljs.Triple[] = [];
             triples = triples.concat(
-              $shaclPropertySparqlConstructTriples({
+              $ShaclProperty.sparqlConstructTriples({
                 filter: parameters.filter?.structInheritance2,
                 focusIdentifier: parameters.focusIdentifier,
                 ignoreRdfType: true,
@@ -19490,7 +19522,7 @@ export namespace StructInheritance2 {
                 );
               }
               patterns = patterns.concat(
-                $shaclPropertySparqlWherePatterns({
+                $ShaclProperty.sparqlWherePatterns({
                   filter: parameters.filter?.structInheritance2,
                   focusIdentifier: parameters.focusIdentifier,
                   ignoreRdfType: true,
@@ -19571,7 +19603,7 @@ export namespace StructInheritance3 {
               schema: { kind: "Identifier" } as const,
             })
             .chain((values) => values.head()),
-          structInheritance3: $shaclPropertyFromRdf<
+          structInheritance3: $ShaclProperty.fromRdf<
             string,
             $String.Schema<string>
           >({
@@ -19604,7 +19636,7 @@ export namespace StructInheritance3 {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        structInheritance3: $primitiveToJsonValue<string>(
+                        structInheritance3: $Primitive.toJsonValue<string>(
                           _object.structInheritance3,
                         ),
                       }),
@@ -19702,7 +19734,7 @@ export namespace StructInheritance3 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance3: $primitiveToJsonValue<string>(
+                    structInheritance3: $Primitive.toJsonValue<string>(
                       _object.structInheritance3,
                     ),
                   }),
@@ -19836,7 +19868,7 @@ export namespace StructInheritance3 {
       ((parameters) => {
         let triples: sparqljs.Triple[] = [];
         triples = triples.concat(
-          $shaclPropertySparqlConstructTriples({
+          $ShaclProperty.sparqlConstructTriples({
             filter: parameters.filter?.structInheritance3,
             focusIdentifier: parameters.focusIdentifier,
             ignoreRdfType: true,
@@ -19882,7 +19914,7 @@ export namespace StructInheritance3 {
           );
         }
         patterns = patterns.concat(
-          $shaclPropertySparqlWherePatterns({
+          $ShaclProperty.sparqlWherePatterns({
             filter: parameters.filter?.structInheritance3,
             focusIdentifier: parameters.focusIdentifier,
             ignoreRdfType: true,
@@ -19951,7 +19983,7 @@ export namespace StructInheritance3 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance3: $primitiveToJsonValue<string>(
+                    structInheritance3: $Primitive.toJsonValue<string>(
                       _object.structInheritance3,
                     ),
                   }),
@@ -20166,7 +20198,7 @@ export namespace StructInheritance3 {
             _object.$identifier().termType === "BlankNode"
               ? `_:${_object.$identifier().value}`
               : _object.$identifier().value,
-          structInheritance3: $primitiveToJsonValue<string>(
+          structInheritance3: $Primitive.toJsonValue<string>(
             _object.structInheritance3,
           ),
         }),
@@ -20222,7 +20254,7 @@ export namespace StructInheritance3 {
           ((parameters) => {
             let triples: sparqljs.Triple[] = [];
             triples = triples.concat(
-              $shaclPropertySparqlConstructTriples({
+              $ShaclProperty.sparqlConstructTriples({
                 filter: parameters.filter?.structInheritance3,
                 focusIdentifier: parameters.focusIdentifier,
                 ignoreRdfType: true,
@@ -20316,7 +20348,7 @@ export namespace StructInheritance3 {
                 );
               }
               patterns = patterns.concat(
-                $shaclPropertySparqlWherePatterns({
+                $ShaclProperty.sparqlWherePatterns({
                   filter: parameters.filter?.structInheritance3,
                   focusIdentifier: parameters.focusIdentifier,
                   ignoreRdfType: true,
@@ -20957,7 +20989,7 @@ export namespace RecursiveDiscriminatedUnionMember2 {
             { graph: options.graph },
           )
         : Right(true as const),
-      recursiveDiscriminatedUnionMember2Property: $shaclPropertyFromRdf<
+      recursiveDiscriminatedUnionMember2Property: $ShaclProperty.fromRdf<
         Maybe<RecursiveDiscriminatedUnion>,
         $Maybe.Schema<RecursiveDiscriminatedUnion.Schema>
       >({
@@ -21559,7 +21591,7 @@ export namespace RecursiveDiscriminatedUnionMember1 {
             { graph: options.graph },
           )
         : Right(true as const),
-      recursiveDiscriminatedUnionMember1Property: $shaclPropertyFromRdf<
+      recursiveDiscriminatedUnionMember1Property: $ShaclProperty.fromRdf<
         Maybe<RecursiveDiscriminatedUnion>,
         $Maybe.Schema<RecursiveDiscriminatedUnion.Schema>
       >({
@@ -22720,7 +22752,7 @@ export namespace PropertyPathsStruct {
             },
           )
         : Right(true as const),
-      inversePath: $shaclPropertyFromRdf<
+      inversePath: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -22733,7 +22765,7 @@ export namespace PropertyPathsStruct {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      predicatePath: $shaclPropertyFromRdf<
+      predicatePath: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -22945,7 +22977,7 @@ export namespace PropertyPathsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inversePath,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -22959,7 +22991,7 @@ export namespace PropertyPathsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.predicatePath,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23039,7 +23071,7 @@ export namespace PropertyPathsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inversePath,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23054,7 +23086,7 @@ export namespace PropertyPathsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.predicatePath,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23291,7 +23323,7 @@ export namespace PropertyPathsStruct {
         inversePath: $Maybe.toJsonValue($NamedNode.toJsonString<string>)(
           _propertyPathsStruct.inversePath,
         ),
-        predicatePath: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        predicatePath: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _propertyPathsStruct.predicatePath,
         ),
       }),
@@ -23422,35 +23454,35 @@ export namespace PropertyNamesStruct {
             },
           )
         : Right(true as const),
-      actualName1: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      actualName1: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyNamesStruct.schema.properties.actualName1,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      actualName2: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      actualName2: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyNamesStruct.schema.properties.actualName2,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      actualName3: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      actualName3: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyNamesStruct.schema.properties.actualName3,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      actualName4: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      actualName4: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyNamesStruct.schema.properties.actualName4,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      actualName5: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      actualName5: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -23682,7 +23714,7 @@ export namespace PropertyNamesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.actualName1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23693,7 +23725,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.actualName2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23704,7 +23736,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.actualName3,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23715,7 +23747,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.actualName4,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23726,7 +23758,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.actualName5,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23803,7 +23835,7 @@ export namespace PropertyNamesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.actualName1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23815,7 +23847,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.actualName2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23827,7 +23859,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.actualName3,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23839,7 +23871,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.actualName4,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -23851,7 +23883,7 @@ export namespace PropertyNamesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.actualName5,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24059,6 +24091,7 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
+        label: "ignoreName2",
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -24069,6 +24102,7 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName4: {
         kind: "Shacl",
+        label: "actualName4",
         path: dataFactory.namedNode("http://example.com/ignoreName4"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -24140,19 +24174,19 @@ export namespace PropertyNamesStruct {
             ? `_:${_propertyNamesStruct.$identifier().value}`
             : _propertyNamesStruct.$identifier().value,
         "@type": "http://example.com/PropertyNamesStruct",
-        actualName1: $primitiveToJsonValue<string>(
+        actualName1: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName1,
         ),
-        actualName2: $primitiveToJsonValue<string>(
+        actualName2: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName2,
         ),
-        actualName3: $primitiveToJsonValue<string>(
+        actualName3: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName3,
         ),
-        actualName4: $primitiveToJsonValue<string>(
+        actualName4: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName4,
         ),
-        actualName5: $primitiveToJsonValue<string>(
+        actualName5: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName5,
         ),
       }),
@@ -24269,7 +24303,7 @@ export namespace PropertyCardinalitiesStruct {
             PropertyCardinalitiesStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      emptySet: $shaclPropertyFromRdf<
+      emptySet: $ShaclProperty.fromRdf<
         readonly string[],
         $Collection.Schema<$String.Schema<string>>
       >({
@@ -24277,12 +24311,12 @@ export namespace PropertyCardinalitiesStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      nonEmptySet: $shaclPropertyFromRdf<
+      nonEmptySet: $ShaclProperty.fromRdf<
         readonly string[],
         $Collection.Schema<$String.Schema<string>>
       >({
@@ -24291,12 +24325,12 @@ export namespace PropertyCardinalitiesStruct {
         ignoreRdfType: true,
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      optional: $shaclPropertyFromRdf<
+      optional: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -24309,7 +24343,7 @@ export namespace PropertyCardinalitiesStruct {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      required: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      required: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -24552,13 +24586,13 @@ export namespace PropertyCardinalitiesStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.emptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "emptySet",
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -24566,14 +24600,14 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "nonEmptySet",
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -24581,7 +24615,7 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optional,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24595,7 +24629,7 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.required,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24627,14 +24661,14 @@ export namespace PropertyCardinalitiesStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.emptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "emptySet",
         propertySchema: PropertyCardinalitiesStruct.schema.properties.emptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -24642,7 +24676,7 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24650,7 +24684,7 @@ export namespace PropertyCardinalitiesStruct {
         propertyName: "nonEmptySet",
         propertySchema:
           PropertyCardinalitiesStruct.schema.properties.nonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -24658,7 +24692,7 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optional,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24673,7 +24707,7 @@ export namespace PropertyCardinalitiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.required,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -24954,16 +24988,16 @@ export namespace PropertyCardinalitiesStruct {
           _propertyCardinalitiesStruct.$identifier().termType === "BlankNode"
             ? `_:${_propertyCardinalitiesStruct.$identifier().value}`
             : _propertyCardinalitiesStruct.$identifier().value,
-        emptySet: $Array.toJson($primitiveToJsonValue<string>)(
+        emptySet: $Array.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.emptySet,
         ),
-        nonEmptySet: $Array.toJson($primitiveToJsonValue<string>)(
+        nonEmptySet: $Array.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.nonEmptySet,
         ),
-        optional: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        optional: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.optional,
         ),
-        required: $primitiveToJsonValue<string>(
+        required: $Primitive.toJsonValue<string>(
           _propertyCardinalitiesStruct.required,
         ),
       }),
@@ -25061,7 +25095,7 @@ export namespace PartialStruct {
           schema: PartialStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -25179,7 +25213,7 @@ export namespace PartialStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -25210,7 +25244,7 @@ export namespace PartialStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -25396,7 +25430,7 @@ export namespace PartialStruct {
           _partialStruct.$identifier().termType === "BlankNode"
             ? `_:${_partialStruct.$identifier().value}`
             : _partialStruct.$identifier().value,
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialStruct.lazilyResolved,
         ),
       }),
@@ -25497,7 +25531,7 @@ export namespace PartialDiscriminatedUnionMember2 {
             },
           )
         : Right(true as const),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -25656,7 +25690,7 @@ export namespace PartialDiscriminatedUnionMember2 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -25736,7 +25770,7 @@ export namespace PartialDiscriminatedUnionMember2 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -25949,7 +25983,7 @@ export namespace PartialDiscriminatedUnionMember2 {
             ? `_:${_partialDiscriminatedUnionMember2.$identifier().value}`
             : _partialDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember2",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialDiscriminatedUnionMember2.lazilyResolved,
         ),
       }),
@@ -26053,7 +26087,7 @@ export namespace PartialDiscriminatedUnionMember1 {
             },
           )
         : Right(true as const),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -26212,7 +26246,7 @@ export namespace PartialDiscriminatedUnionMember1 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -26292,7 +26326,7 @@ export namespace PartialDiscriminatedUnionMember1 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -26505,7 +26539,7 @@ export namespace PartialDiscriminatedUnionMember1 {
             ? `_:${_partialDiscriminatedUnionMember1.$identifier().value}`
             : _partialDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember1",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialDiscriminatedUnionMember1.lazilyResolved,
         ),
       }),
@@ -27156,21 +27190,21 @@ export namespace OrderedStruct {
           schema: OrderedStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      orderedC: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      orderedC: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: OrderedStruct.schema.properties.orderedC,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      orderedB: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      orderedB: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: OrderedStruct.schema.properties.orderedB,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      orderedA: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      orderedA: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -27331,7 +27365,7 @@ export namespace OrderedStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.orderedC,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27342,7 +27376,7 @@ export namespace OrderedStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.orderedB,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27353,7 +27387,7 @@ export namespace OrderedStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.orderedA,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27384,7 +27418,7 @@ export namespace OrderedStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.orderedC,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27396,7 +27430,7 @@ export namespace OrderedStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.orderedB,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27408,7 +27442,7 @@ export namespace OrderedStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.orderedA,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -27630,9 +27664,9 @@ export namespace OrderedStruct {
           _orderedStruct.$identifier().termType === "BlankNode"
             ? `_:${_orderedStruct.$identifier().value}`
             : _orderedStruct.$identifier().value,
-        orderedC: $primitiveToJsonValue<string>(_orderedStruct.orderedC),
-        orderedB: $primitiveToJsonValue<string>(_orderedStruct.orderedB),
-        orderedA: $primitiveToJsonValue<string>(_orderedStruct.orderedA),
+        orderedC: $Primitive.toJsonValue<string>(_orderedStruct.orderedC),
+        orderedB: $Primitive.toJsonValue<string>(_orderedStruct.orderedB),
+        orderedA: $Primitive.toJsonValue<string>(_orderedStruct.orderedA),
       }),
     );
 
@@ -27762,7 +27796,7 @@ export namespace NumericsStruct {
             },
           )
         : Right(true as const),
-      byteNumeric: $shaclPropertyFromRdf<
+      byteNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27775,7 +27809,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Int.fromRdfResourceValues<number>),
       }),
-      decimalNumeric: $shaclPropertyFromRdf<
+      decimalNumeric: $ShaclProperty.fromRdf<
         Maybe<BigDecimal>,
         $Maybe.Schema<$Numeric.Schema<BigDecimal>>
       >({
@@ -27788,7 +27822,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<BigDecimal>
         >($BigDecimal.fromRdfResourceValues),
       }),
-      doubleNumeric: $shaclPropertyFromRdf<
+      doubleNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27801,7 +27835,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      floatNumeric: $shaclPropertyFromRdf<
+      floatNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27814,7 +27848,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      integerNumeric: $shaclPropertyFromRdf<
+      integerNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27827,7 +27861,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      intNumeric: $shaclPropertyFromRdf<
+      intNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27840,7 +27874,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Int.fromRdfResourceValues<number>),
       }),
-      longNumeric: $shaclPropertyFromRdf<
+      longNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27853,7 +27887,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      negativeIntegerNumeric: $shaclPropertyFromRdf<
+      negativeIntegerNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27866,7 +27900,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      nonNegativeIntegerNumeric: $shaclPropertyFromRdf<
+      nonNegativeIntegerNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27880,7 +27914,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      nonPositiveIntegerNumeric: $shaclPropertyFromRdf<
+      nonPositiveIntegerNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27894,7 +27928,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      positiveIntegerNumeric: $shaclPropertyFromRdf<
+      positiveIntegerNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27907,7 +27941,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      shortNumeric: $shaclPropertyFromRdf<
+      shortNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27920,7 +27954,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Int.fromRdfResourceValues<number>),
       }),
-      unsignedByteNumeric: $shaclPropertyFromRdf<
+      unsignedByteNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27933,7 +27967,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Int.fromRdfResourceValues<number>),
       }),
-      unsignedIntNumeric: $shaclPropertyFromRdf<
+      unsignedIntNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -27946,7 +27980,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<number>
         >($Int.fromRdfResourceValues<number>),
       }),
-      unsignedLongNumeric: $shaclPropertyFromRdf<
+      unsignedLongNumeric: $ShaclProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -27959,7 +27993,7 @@ export namespace NumericsStruct {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      unsignedShortNumeric: $shaclPropertyFromRdf<
+      unsignedShortNumeric: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -28733,7 +28767,7 @@ export namespace NumericsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.byteNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28747,7 +28781,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.decimalNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28761,7 +28795,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.doubleNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28775,7 +28809,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.floatNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28789,7 +28823,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.integerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28803,7 +28837,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.intNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28817,7 +28851,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.longNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28831,7 +28865,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.negativeIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28845,7 +28879,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nonNegativeIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28860,7 +28894,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nonPositiveIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28875,7 +28909,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.positiveIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28889,7 +28923,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.shortNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28903,7 +28937,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.unsignedByteNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28917,7 +28951,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.unsignedIntNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28931,7 +28965,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.unsignedLongNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -28945,7 +28979,7 @@ export namespace NumericsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.unsignedShortNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29024,7 +29058,7 @@ export namespace NumericsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.byteNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29039,7 +29073,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.decimalNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29054,7 +29088,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.doubleNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29069,7 +29103,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.floatNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29084,7 +29118,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.integerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29099,7 +29133,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.intNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29114,7 +29148,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.longNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29129,7 +29163,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.negativeIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29144,7 +29178,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nonNegativeIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29160,7 +29194,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nonPositiveIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29176,7 +29210,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.positiveIntegerNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29191,7 +29225,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.shortNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29206,7 +29240,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.unsignedByteNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29221,7 +29255,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.unsignedIntNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29236,7 +29270,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.unsignedLongNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29251,7 +29285,7 @@ export namespace NumericsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.unsignedShortNumeric,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -29830,22 +29864,22 @@ export namespace NumericsStruct {
             ? `_:${_numericsStruct.$identifier().value}`
             : _numericsStruct.$identifier().value,
         "@type": "http://example.com/NumericsStruct",
-        byteNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        byteNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.byteNumeric,
         ),
         decimalNumeric: $Maybe.toJsonValue($BigDecimal.toJsonString)(
           _numericsStruct.decimalNumeric,
         ),
-        doubleNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        doubleNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.doubleNumeric,
         ),
-        floatNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        floatNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.floatNumeric,
         ),
         integerNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.integerNumeric,
         ),
-        intNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        intNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.intNumeric,
         ),
         longNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
@@ -29863,21 +29897,21 @@ export namespace NumericsStruct {
         positiveIntegerNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.positiveIntegerNumeric,
         ),
-        shortNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        shortNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.shortNumeric,
         ),
-        unsignedByteNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        unsignedByteNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.unsignedByteNumeric,
         ),
-        unsignedIntNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        unsignedIntNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.unsignedIntNumeric,
         ),
         unsignedLongNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.unsignedLongNumeric,
         ),
-        unsignedShortNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
-          _numericsStruct.unsignedShortNumeric,
-        ),
+        unsignedShortNumeric: $Maybe.toJsonValue(
+          $Primitive.toJsonValue<number>,
+        )(_numericsStruct.unsignedShortNumeric),
       }),
     );
 
@@ -30002,7 +30036,7 @@ export namespace NonClassStruct {
           schema: NonClassStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      nonClassString: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      nonClassString: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -30120,7 +30154,7 @@ export namespace NonClassStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nonClassString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30151,7 +30185,7 @@ export namespace NonClassStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nonClassString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30337,7 +30371,7 @@ export namespace NonClassStruct {
           _nonClassStruct.$identifier().termType === "BlankNode"
             ? `_:${_nonClassStruct.$identifier().value}`
             : _nonClassStruct.$identifier().value,
-        nonClassString: $primitiveToJsonValue<string>(
+        nonClassString: $Primitive.toJsonValue<string>(
           _nonClassStruct.nonClassString,
         ),
       }),
@@ -30447,14 +30481,14 @@ export namespace NodeKindsStruct {
             },
           )
         : Right(true as const),
-      blankNodeKind: $shaclPropertyFromRdf<BlankNode, $BlankNode.Schema>({
+      blankNodeKind: $ShaclProperty.fromRdf<BlankNode, $BlankNode.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: NodeKindsStruct.schema.properties.blankNodeKind,
         typeFromRdfResourceValues: $BlankNode.fromRdfResourceValues,
       }),
-      blankNodeOrIriNodeKind: $shaclPropertyFromRdf<
+      blankNodeOrIriNodeKind: $ShaclProperty.fromRdf<
         $Identifier,
         $Identifier.Schema
       >({
@@ -30465,7 +30499,7 @@ export namespace NodeKindsStruct {
           NodeKindsStruct.schema.properties.blankNodeOrIriNodeKind,
         typeFromRdfResourceValues: $Identifier.fromRdfResourceValues,
       }),
-      blankNodeOrLiteralNodeKind: $shaclPropertyFromRdf<
+      blankNodeOrLiteralNodeKind: $ShaclProperty.fromRdf<
         BlankNode | Literal,
         $Term.Schema<BlankNode | Literal>
       >({
@@ -30478,14 +30512,16 @@ export namespace NodeKindsStruct {
           BlankNode | Literal
         >,
       }),
-      iriNodeKind: $shaclPropertyFromRdf<NamedNode, $NamedNode.Schema<string>>({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: NodeKindsStruct.schema.properties.iriNodeKind,
-        typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
-      }),
-      iriOrLiteralNodeKind: $shaclPropertyFromRdf<
+      iriNodeKind: $ShaclProperty.fromRdf<NamedNode, $NamedNode.Schema<string>>(
+        {
+          ...options,
+          focusResource: resource,
+          ignoreRdfType: true,
+          propertySchema: NodeKindsStruct.schema.properties.iriNodeKind,
+          typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
+        },
+      ),
+      iriOrLiteralNodeKind: $ShaclProperty.fromRdf<
         NamedNode | Literal,
         $Term.Schema<NamedNode | Literal>
       >({
@@ -30497,7 +30533,7 @@ export namespace NodeKindsStruct {
           NamedNode | Literal
         >,
       }),
-      literalNodeKind: $shaclPropertyFromRdf<Literal, $Literal.Schema>({
+      literalNodeKind: $ShaclProperty.fromRdf<Literal, $Literal.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -30781,7 +30817,7 @@ export namespace NodeKindsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30792,7 +30828,7 @@ export namespace NodeKindsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeOrIriNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30804,7 +30840,7 @@ export namespace NodeKindsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeOrLiteralNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30816,7 +30852,7 @@ export namespace NodeKindsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30827,7 +30863,7 @@ export namespace NodeKindsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriOrLiteralNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30838,7 +30874,7 @@ export namespace NodeKindsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.literalNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30914,7 +30950,7 @@ export namespace NodeKindsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30926,7 +30962,7 @@ export namespace NodeKindsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeOrIriNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30939,7 +30975,7 @@ export namespace NodeKindsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeOrLiteralNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30952,7 +30988,7 @@ export namespace NodeKindsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30964,7 +31000,7 @@ export namespace NodeKindsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriOrLiteralNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -30976,7 +31012,7 @@ export namespace NodeKindsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.literalNodeKind,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -31407,7 +31443,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
               .type,
         })
         .chain((values) => values.head()),
-      noRdfTypeDiscriminatedUnionMember2String: $shaclPropertyFromRdf<
+      noRdfTypeDiscriminatedUnionMember2String: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -31554,7 +31590,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.noRdfTypeDiscriminatedUnionMember2String,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -31589,7 +31625,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.noRdfTypeDiscriminatedUnionMember2String,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -31796,9 +31832,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
           "BlankNode"
             ? `_:${_noRdfTypeDiscriminatedUnionMember2.$identifier().value}`
             : _noRdfTypeDiscriminatedUnionMember2.$identifier().value,
-        noRdfTypeDiscriminatedUnionMember2String: $primitiveToJsonValue<string>(
-          _noRdfTypeDiscriminatedUnionMember2.noRdfTypeDiscriminatedUnionMember2String,
-        ),
+        noRdfTypeDiscriminatedUnionMember2String:
+          $Primitive.toJsonValue<string>(
+            _noRdfTypeDiscriminatedUnionMember2.noRdfTypeDiscriminatedUnionMember2String,
+          ),
       }),
     );
 
@@ -31890,7 +31927,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
               .type,
         })
         .chain((values) => values.head()),
-      noRdfTypeDiscriminatedUnionMember1String: $shaclPropertyFromRdf<
+      noRdfTypeDiscriminatedUnionMember1String: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -32037,7 +32074,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.noRdfTypeDiscriminatedUnionMember1String,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -32072,7 +32109,7 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.noRdfTypeDiscriminatedUnionMember1String,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -32279,9 +32316,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
           "BlankNode"
             ? `_:${_noRdfTypeDiscriminatedUnionMember1.$identifier().value}`
             : _noRdfTypeDiscriminatedUnionMember1.$identifier().value,
-        noRdfTypeDiscriminatedUnionMember1String: $primitiveToJsonValue<string>(
-          _noRdfTypeDiscriminatedUnionMember1.noRdfTypeDiscriminatedUnionMember1String,
-        ),
+        noRdfTypeDiscriminatedUnionMember1String:
+          $Primitive.toJsonValue<string>(
+            _noRdfTypeDiscriminatedUnionMember1.noRdfTypeDiscriminatedUnionMember1String,
+          ),
       }),
     );
 
@@ -32937,7 +32975,7 @@ export namespace NewName {
             { graph: options.graph },
           )
         : Right(true as const),
-      newNameString: $shaclPropertyFromRdf<
+      newNameString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -33103,7 +33141,7 @@ export namespace NewName {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.newNameString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33182,7 +33220,7 @@ export namespace NewName {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.newNameString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33383,7 +33421,7 @@ export namespace NewName {
             ? `_:${_newName.$identifier().value}`
             : _newName.$identifier().value,
         "@type": "http://example.com/OverrideNameStruct",
-        newNameString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        newNameString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _newName.newNameString,
         ),
       }),
@@ -33485,7 +33523,7 @@ export namespace NamedTypesStruct {
             },
           )
         : Right(true as const),
-      inIri: $shaclPropertyFromRdf<InIri, $NamedNode.Schema<InIri["value"]>>({
+      inIri: $ShaclProperty.fromRdf<InIri, $NamedNode.Schema<InIri["value"]>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -33494,14 +33532,14 @@ export namespace NamedTypesStruct {
           InIri["value"]
         >,
       }),
-      inLiteral: $shaclPropertyFromRdf<InLiteral, $String.Schema<InLiteral>>({
+      inLiteral: $ShaclProperty.fromRdf<InLiteral, $String.Schema<InLiteral>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: NamedTypesStruct.schema.properties.inLiteral,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<InLiteral>,
       }),
-      namedDatatype: $shaclPropertyFromRdf<
+      namedDatatype: $ShaclProperty.fromRdf<
         NamedDatatype,
         $String.Schema<NamedDatatype>
       >({
@@ -33696,7 +33734,7 @@ export namespace NamedTypesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inIri,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33707,7 +33745,7 @@ export namespace NamedTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33718,7 +33756,7 @@ export namespace NamedTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.namedDatatype,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33794,7 +33832,7 @@ export namespace NamedTypesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inIri,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33806,7 +33844,7 @@ export namespace NamedTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -33818,7 +33856,7 @@ export namespace NamedTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.namedDatatype,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -34072,10 +34110,10 @@ export namespace NamedTypesStruct {
             : _namedTypesStruct.$identifier().value,
         "@type": "http://example.com/NamedTypesStruct",
         inIri: $NamedNode.toJsonString<InIri["value"]>(_namedTypesStruct.inIri),
-        inLiteral: $primitiveToJsonValue<InLiteral>(
+        inLiteral: $Primitive.toJsonValue<InLiteral>(
           _namedTypesStruct.inLiteral,
         ),
-        namedDatatype: $primitiveToJsonValue<NamedDatatype>(
+        namedDatatype: $Primitive.toJsonValue<NamedDatatype>(
           _namedTypesStruct.namedDatatype,
         ),
       }),
@@ -34199,7 +34237,7 @@ export namespace MutablePropertiesStruct {
             },
           )
         : Right(true as const),
-      mutableList: $shaclPropertyFromRdf<
+      mutableList: $ShaclProperty.fromRdf<
         Maybe<string[]>,
         $Maybe.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
@@ -34216,7 +34254,7 @@ export namespace MutablePropertiesStruct {
           ),
         ),
       }),
-      mutableSet: $shaclPropertyFromRdf<
+      mutableSet: $ShaclProperty.fromRdf<
         string[],
         $Collection.Schema<$String.Schema<string>>
       >({
@@ -34229,7 +34267,7 @@ export namespace MutablePropertiesStruct {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      mutableString: $shaclPropertyFromRdf<
+      mutableString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -34539,7 +34577,7 @@ export namespace MutablePropertiesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.mutableList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -34557,13 +34595,13 @@ export namespace MutablePropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.mutableSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "mutableSet",
         propertySchema: MutablePropertiesStruct.schema.properties.mutableSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $String.Filter,
           $String.Schema<string>
         >((_: object) => []),
@@ -34571,7 +34609,7 @@ export namespace MutablePropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.mutableString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -34651,7 +34689,7 @@ export namespace MutablePropertiesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.mutableList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -34670,14 +34708,14 @@ export namespace MutablePropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.mutableSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "mutableSet",
         propertySchema: MutablePropertiesStruct.schema.properties.mutableSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $String.Filter,
           $String.Schema<string>
         >($String.sparqlWherePatterns),
@@ -34685,7 +34723,7 @@ export namespace MutablePropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.mutableString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -34973,12 +35011,12 @@ export namespace MutablePropertiesStruct {
             : _mutablePropertiesStruct.$identifier().value,
         "@type": "http://example.com/MutablePropertiesStruct",
         mutableList: $Maybe.toJsonValue(
-          $Array.toJson($primitiveToJsonValue<string>),
+          $Array.toJson($Primitive.toJsonValue<string>),
         )(_mutablePropertiesStruct.mutableList),
-        mutableSet: $Array.toJson($primitiveToJsonValue<string>)(
+        mutableSet: $Array.toJson($Primitive.toJsonValue<string>)(
           _mutablePropertiesStruct.mutableSet,
         ),
-        mutableString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        mutableString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _mutablePropertiesStruct.mutableString,
         ),
       }),
@@ -35093,7 +35131,7 @@ export namespace ListsStruct {
             },
           )
         : Right(true as const),
-      iriList: $shaclPropertyFromRdf<
+      iriList: $ShaclProperty.fromRdf<
         Maybe<readonly NamedNode[]>,
         $Maybe.Schema<$Collection.Schema<$NamedNode.Schema<string>>>
       >({
@@ -35110,7 +35148,7 @@ export namespace ListsStruct {
           ),
         ),
       }),
-      stringList: $shaclPropertyFromRdf<
+      stringList: $ShaclProperty.fromRdf<
         Maybe<readonly string[]>,
         $Maybe.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
@@ -35127,7 +35165,7 @@ export namespace ListsStruct {
           ),
         ),
       }),
-      stringListList: $shaclPropertyFromRdf<
+      stringListList: $ShaclProperty.fromRdf<
         Maybe<readonly (readonly string[])[]>,
         $Maybe.Schema<
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
@@ -35151,7 +35189,7 @@ export namespace ListsStruct {
           ),
         ),
       }),
-      structList: $shaclPropertyFromRdf<
+      structList: $ShaclProperty.fromRdf<
         Maybe<readonly NonClassStruct[]>,
         $Maybe.Schema<$Collection.Schema<NonClassStruct.Schema>>
       >({
@@ -35730,7 +35768,7 @@ export namespace ListsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35749,7 +35787,7 @@ export namespace ListsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35767,7 +35805,7 @@ export namespace ListsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringListList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35791,7 +35829,7 @@ export namespace ListsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.structList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35875,7 +35913,7 @@ export namespace ListsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35895,7 +35933,7 @@ export namespace ListsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35914,7 +35952,7 @@ export namespace ListsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringListList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -35938,7 +35976,7 @@ export namespace ListsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.structList,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -36271,10 +36309,10 @@ export namespace ListsStruct {
           $Array.toJson($NamedNode.toJsonString<string>),
         )(_listsStruct.iriList),
         stringList: $Maybe.toJsonValue(
-          $Array.toJson($primitiveToJsonValue<string>),
+          $Array.toJson($Primitive.toJsonValue<string>),
         )(_listsStruct.stringList),
         stringListList: $Maybe.toJsonValue(
-          $Array.toJson($Array.toJson($primitiveToJsonValue<string>)),
+          $Array.toJson($Array.toJson($Primitive.toJsonValue<string>)),
         )(_listsStruct.stringListList),
         structList: $Maybe.toJsonValue($Array.toJson(NonClassStruct.toJson))(
           _listsStruct.structList,
@@ -36395,7 +36433,7 @@ export namespace ListSetsStruct {
             },
           )
         : Right(true as const),
-      listDiscriminatedUnionSet: $shaclPropertyFromRdf<
+      listDiscriminatedUnionSet: $ShaclProperty.fromRdf<
         readonly (readonly string[] | string)[],
         $Collection.Schema<{
           kind: "DiscriminatedUnion";
@@ -36416,7 +36454,7 @@ export namespace ListSetsStruct {
         ignoreRdfType: true,
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly string[] | string,
           {
             kind: "DiscriminatedUnion";
@@ -36517,7 +36555,7 @@ export namespace ListSetsStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      listListSet: $shaclPropertyFromRdf<
+      listListSet: $ShaclProperty.fromRdf<
         readonly (readonly (readonly string[])[])[],
         $Collection.Schema<
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
@@ -36527,7 +36565,7 @@ export namespace ListSetsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly (readonly string[])[],
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -36541,7 +36579,7 @@ export namespace ListSetsStruct {
           ),
         ),
       }),
-      listSet: $shaclPropertyFromRdf<
+      listSet: $ShaclProperty.fromRdf<
         readonly (readonly string[])[],
         $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
@@ -36549,7 +36587,7 @@ export namespace ListSetsStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           readonly string[],
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -37085,14 +37123,14 @@ export namespace ListSetsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.listDiscriminatedUnionSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "listDiscriminatedUnionSet",
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           {
             readonly on?: {
               readonly object?: $Collection.Filter<$String.Filter>;
@@ -37141,13 +37179,13 @@ export namespace ListSetsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.listListSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "listListSet",
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Collection.Filter<$Collection.Filter<$String.Filter>>,
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -37165,13 +37203,13 @@ export namespace ListSetsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.listSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "listSet",
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Collection.Filter<$String.Filter>,
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -37248,7 +37286,7 @@ export namespace ListSetsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.listDiscriminatedUnionSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -37256,7 +37294,7 @@ export namespace ListSetsStruct {
         propertyName: "listDiscriminatedUnionSet",
         propertySchema:
           ListSetsStruct.schema.properties.listDiscriminatedUnionSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           {
             readonly on?: {
               readonly object?: $Collection.Filter<$String.Filter>;
@@ -37310,14 +37348,14 @@ export namespace ListSetsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.listListSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "listListSet",
         propertySchema: ListSetsStruct.schema.properties.listListSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Collection.Filter<$Collection.Filter<$String.Filter>>,
           $Collection.Schema<$Collection.Schema<$String.Schema<string>>>
         >(
@@ -37334,14 +37372,14 @@ export namespace ListSetsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.listSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "listSet",
         propertySchema: ListSetsStruct.schema.properties.listSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Collection.Filter<$String.Filter>,
           $Collection.Schema<$String.Schema<string>>
         >(
@@ -37710,13 +37748,13 @@ export namespace ListSetsStruct {
         listDiscriminatedUnionSet: $Array.toJson(((value) => {
           if (typeof value === "object") {
             return {
-              ...$List.toJsonObject($primitiveToJsonValue<string>)(value),
+              ...$List.toJsonObject($Primitive.toJsonValue<string>)(value),
               $type: "object",
             };
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -37728,9 +37766,9 @@ export namespace ListSetsStruct {
           | ($TypedLiteralJsonObject & { $type: "string" })
         >)(_listSetsStruct.listDiscriminatedUnionSet),
         listListSet: $Array.toJson(
-          $Array.toJson($Array.toJson($primitiveToJsonValue<string>)),
+          $Array.toJson($Array.toJson($Primitive.toJsonValue<string>)),
         )(_listSetsStruct.listListSet),
-        listSet: $Array.toJson($Array.toJson($primitiveToJsonValue<string>))(
+        listSet: $Array.toJson($Array.toJson($Primitive.toJsonValue<string>))(
           _listSetsStruct.listSet,
         ),
       }),
@@ -37885,7 +37923,7 @@ export namespace LazyPropertiesStruct {
           schema: LazyPropertiesStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      optionalLazyToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      optionalLazyToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $LazyOption<
           $DefaultPartial,
           LazilyResolvedBlankNodeOrIriIdentifierStruct
@@ -37928,7 +37966,7 @@ export namespace LazyPropertiesStruct {
               ),
             ),
       }),
-      optionalLazyToResolvedDiscriminatedUnion: $shaclPropertyFromRdf<
+      optionalLazyToResolvedDiscriminatedUnion: $ShaclProperty.fromRdf<
         $LazyOption<$DefaultPartial, LazilyResolvedDiscriminatedUnion>,
         $LazySchema<$Maybe.Schema<$DefaultPartial.Schema>>
       >({
@@ -37968,7 +38006,7 @@ export namespace LazyPropertiesStruct {
               ),
             ),
       }),
-      optionalLazyToResolvedIriIdentifier: $shaclPropertyFromRdf<
+      optionalLazyToResolvedIriIdentifier: $ShaclProperty.fromRdf<
         $LazyOption<$NamedDefaultPartial, LazilyResolvedIriIdentifierStruct>,
         $LazySchema<$Maybe.Schema<$NamedDefaultPartial.Schema>>
       >({
@@ -38010,7 +38048,7 @@ export namespace LazyPropertiesStruct {
             ),
       }),
       optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion:
-        $shaclPropertyFromRdf<
+        $ShaclProperty.fromRdf<
           $LazyOption<
             PartialDiscriminatedUnion,
             LazilyResolvedDiscriminatedUnion
@@ -38055,7 +38093,7 @@ export namespace LazyPropertiesStruct {
                 ),
               ),
         }),
-      optionalPartialToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      optionalPartialToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $LazyOption<
           PartialStruct,
           LazilyResolvedBlankNodeOrIriIdentifierStruct
@@ -38098,7 +38136,7 @@ export namespace LazyPropertiesStruct {
               ),
             ),
       }),
-      optionalPartialToResolvedDiscriminatedUnion: $shaclPropertyFromRdf<
+      optionalPartialToResolvedDiscriminatedUnion: $ShaclProperty.fromRdf<
         $LazyOption<PartialStruct, LazilyResolvedDiscriminatedUnion>,
         $LazySchema<$Maybe.Schema<PartialStruct.Schema>>
       >({
@@ -38138,7 +38176,7 @@ export namespace LazyPropertiesStruct {
               ),
             ),
       }),
-      requiredLazyToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      requiredLazyToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $Lazy<$DefaultPartial, LazilyResolvedBlankNodeOrIriIdentifierStruct>,
         $LazySchema<$DefaultPartial.Schema>
       >({
@@ -38176,7 +38214,7 @@ export namespace LazyPropertiesStruct {
               ),
             ),
       }),
-      requiredPartialToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      requiredPartialToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $Lazy<PartialStruct, LazilyResolvedBlankNodeOrIriIdentifierStruct>,
         $LazySchema<PartialStruct.Schema>
       >({
@@ -38212,7 +38250,7 @@ export namespace LazyPropertiesStruct {
             ),
           ),
       }),
-      setLazyToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      setLazyToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $LazySet<$DefaultPartial, LazilyResolvedBlankNodeOrIriIdentifierStruct>,
         $LazySchema<$Collection.Schema<$DefaultPartial.Schema>>
       >({
@@ -38223,38 +38261,40 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $setFromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
-            $DefaultPartial.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partials) =>
-                new $LazySet<
-                  $DefaultPartial,
-                  LazilyResolvedBlankNodeOrIriIdentifierStruct
-                >({
-                  partials,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                      {
-                        identifiers: partial.map((partial) =>
-                          partial.$identifier(),
-                        ),
-                        ...resolverOptions,
-                      },
-                    );
-                  },
-                }),
+          $Set
+            .fromRdfResourceValues<$DefaultPartial, $DefaultPartial.Schema>(
+              $DefaultPartial.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partials) =>
+                  new $LazySet<
+                    $DefaultPartial,
+                    LazilyResolvedBlankNodeOrIriIdentifierStruct
+                  >({
+                    partials,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
+                        {
+                          identifiers: partial.map((partial) =>
+                            partial.$identifier(),
+                          ),
+                          ...resolverOptions,
+                        },
+                      );
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
-      setPartialToResolvedBlankNodeOrIriIdentifier: $shaclPropertyFromRdf<
+      setPartialToResolvedBlankNodeOrIriIdentifier: $ShaclProperty.fromRdf<
         $LazySet<PartialStruct, LazilyResolvedBlankNodeOrIriIdentifierStruct>,
         $LazySchema<$Collection.Schema<PartialStruct.Schema>>
       >({
@@ -38265,36 +38305,38 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeFromRdfResourceValues: (values, fromRdfResourceValuesOptions) =>
-          $setFromRdfResourceValues<PartialStruct, PartialStruct.Schema>(
-            PartialStruct.fromRdfResourceValues,
-          )(values, {
-            ...fromRdfResourceValuesOptions,
-            schema: fromRdfResourceValuesOptions.schema.partialType,
-          }).map((values) =>
-            values.map(
-              (partials) =>
-                new $LazySet<
-                  PartialStruct,
-                  LazilyResolvedBlankNodeOrIriIdentifierStruct
-                >({
-                  partials,
-                  resolver: (partial, resolverOptions) => {
-                    const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                    if (!objectSet) {
-                      return $missingResolver();
-                    }
-                    return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                      {
-                        identifiers: partial.map((partial) =>
-                          partial.$identifier(),
-                        ),
-                        ...resolverOptions,
-                      },
-                    );
-                  },
-                }),
+          $Set
+            .fromRdfResourceValues<PartialStruct, PartialStruct.Schema>(
+              PartialStruct.fromRdfResourceValues,
+            )(values, {
+              ...fromRdfResourceValuesOptions,
+              schema: fromRdfResourceValuesOptions.schema.partialType,
+            })
+            .map((values) =>
+              values.map(
+                (partials) =>
+                  new $LazySet<
+                    PartialStruct,
+                    LazilyResolvedBlankNodeOrIriIdentifierStruct
+                  >({
+                    partials,
+                    resolver: (partial, resolverOptions) => {
+                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
+                      if (!objectSet) {
+                        return $missingResolver();
+                      }
+                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
+                        {
+                          identifiers: partial.map((partial) =>
+                            partial.$identifier(),
+                          ),
+                          ...resolverOptions,
+                        },
+                      );
+                    },
+                  }),
+              ),
             ),
-          ),
       }),
     }).chain((properties) => LazyPropertiesStruct.create(properties));
 
@@ -38982,7 +39024,7 @@ export namespace LazyPropertiesStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter:
           parameters.filter?.optionalLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39003,7 +39045,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalLazyToResolvedDiscriminatedUnion,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39023,7 +39065,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalLazyToResolvedIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39043,7 +39085,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter:
           parameters.filter
             ?.optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion,
@@ -39066,7 +39108,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter:
           parameters.filter?.optionalPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39087,7 +39129,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.optionalPartialToResolvedDiscriminatedUnion,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39107,7 +39149,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter:
           parameters.filter?.requiredLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39125,7 +39167,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter:
           parameters.filter?.requiredPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39143,7 +39185,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39152,7 +39194,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeSparqlConstructTriples: ({ schema, ...otherParameters }) =>
-          $setSparqlConstructTriples<
+          $Set.sparqlConstructTriples<
             $DefaultPartial.Filter,
             $DefaultPartial.Schema
           >($DefaultPartial.valueSparqlConstructTriples)({
@@ -39163,7 +39205,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.setPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39172,7 +39214,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeSparqlConstructTriples: ({ schema, ...otherParameters }) =>
-          $setSparqlConstructTriples<
+          $Set.sparqlConstructTriples<
             PartialStruct.Filter,
             PartialStruct.Schema
           >(PartialStruct.valueSparqlConstructTriples)({
@@ -39203,7 +39245,7 @@ export namespace LazyPropertiesStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter:
           parameters.filter?.optionalLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39225,7 +39267,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalLazyToResolvedDiscriminatedUnion,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39246,7 +39288,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalLazyToResolvedIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39267,7 +39309,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter:
           parameters.filter
             ?.optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion,
@@ -39291,7 +39333,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter:
           parameters.filter?.optionalPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39313,7 +39355,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.optionalPartialToResolvedDiscriminatedUnion,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39334,7 +39376,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter:
           parameters.filter?.requiredLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39353,7 +39395,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter:
           parameters.filter?.requiredPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
@@ -39372,7 +39414,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setLazyToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39382,7 +39424,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setLazyToResolvedBlankNodeOrIriIdentifier,
         typeSparqlWherePatterns: ({ schema, ...otherParameters }) =>
-          $setSparqlWherePatterns<
+          $Set.sparqlWherePatterns<
             $DefaultPartial.Filter,
             $DefaultPartial.Schema
           >($DefaultPartial.valueSparqlWherePatterns)({
@@ -39393,7 +39435,7 @@ export namespace LazyPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.setPartialToResolvedBlankNodeOrIriIdentifier,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -39403,7 +39445,7 @@ export namespace LazyPropertiesStruct {
           LazyPropertiesStruct.schema.properties
             .setPartialToResolvedBlankNodeOrIriIdentifier,
         typeSparqlWherePatterns: ({ schema, ...otherParameters }) =>
-          $setSparqlWherePatterns<PartialStruct.Filter, PartialStruct.Schema>(
+          $Set.sparqlWherePatterns<PartialStruct.Filter, PartialStruct.Schema>(
             PartialStruct.valueSparqlWherePatterns,
           )({
             ...otherParameters,
@@ -40485,7 +40527,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
               .type,
         })
         .chain((values) => values.head()),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -40614,7 +40656,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -40648,7 +40690,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -40839,7 +40881,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
     JSON.parse(
       JSON.stringify({
         "@id": _lazilyResolvedIriIdentifierStruct.$identifier().value,
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedIriIdentifierStruct.lazilyResolved,
         ),
       }),
@@ -40942,7 +40984,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
             { graph: options.graph },
           )
         : Right(true as const),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -41103,7 +41145,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -41185,7 +41227,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -41410,7 +41452,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
             ? `_:${_lazilyResolvedDiscriminatedUnionMember2.$identifier().value}`
             : _lazilyResolvedDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/LazilyResolvedDiscriminatedUnionMember2",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedDiscriminatedUnionMember2.lazilyResolved,
         ),
       }),
@@ -41515,7 +41557,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
             { graph: options.graph },
           )
         : Right(true as const),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -41676,7 +41718,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -41758,7 +41800,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -41983,7 +42025,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
             ? `_:${_lazilyResolvedDiscriminatedUnionMember1.$identifier().value}`
             : _lazilyResolvedDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/LazilyResolvedDiscriminatedUnionMember1",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedDiscriminatedUnionMember1.lazilyResolved,
         ),
       }),
@@ -42666,7 +42708,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
             { graph: options.graph },
           )
         : Right(true as const),
-      lazilyResolved: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      lazilyResolved: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -42829,7 +42871,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -42911,7 +42953,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.lazilyResolved,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -43143,7 +43185,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
             : _lazilyResolvedBlankNodeOrIriIdentifierStruct.$identifier().value,
         "@type":
           "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedBlankNodeOrIriIdentifierStruct.lazilyResolved,
         ),
       }),
@@ -43241,7 +43283,7 @@ export namespace LanguageInStruct {
           schema: LanguageInStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      languageIn: $shaclPropertyFromRdf<
+      languageIn: $ShaclProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$LangString.Schema>
       >({
@@ -43249,7 +43291,7 @@ export namespace LanguageInStruct {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $LangString.Schema
         >($LangString.fromRdfResourceValues),
@@ -43381,13 +43423,13 @@ export namespace LanguageInStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.languageIn,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $LangString.Schema
         >((_: object) => []),
@@ -43415,14 +43457,14 @@ export namespace LanguageInStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.languageIn,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         preferredLanguages: parameters.preferredLanguages,
         propertyName: "languageIn",
         propertySchema: LanguageInStruct.schema.properties.languageIn,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $LangString.Schema
         >($LangString.sparqlWherePatterns),
@@ -43721,7 +43763,7 @@ export namespace LangStringStruct {
             },
           )
         : Right(true as const),
-      langString: $shaclPropertyFromRdf<
+      langString: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$LangString.Schema>
       >({
@@ -43734,7 +43776,7 @@ export namespace LangStringStruct {
           $LangString.Schema
         >($LangString.fromRdfResourceValues),
       }),
-      langStringOrString: $shaclPropertyFromRdf<
+      langStringOrString: $ShaclProperty.fromRdf<
         Maybe<Literal | string>,
         $Maybe.Schema<{
           kind: "DiscriminatedUnion";
@@ -43852,7 +43894,7 @@ export namespace LangStringStruct {
           return Right(collectedOutputValues);
         }),
       }),
-      stringOrLangString: $shaclPropertyFromRdf<
+      stringOrLangString: $ShaclProperty.fromRdf<
         Maybe<string | Literal>,
         $Maybe.Schema<{
           kind: "DiscriminatedUnion";
@@ -44321,7 +44363,7 @@ export namespace LangStringStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.langString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -44335,7 +44377,7 @@ export namespace LangStringStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.langStringOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -44387,7 +44429,7 @@ export namespace LangStringStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringOrLangString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -44504,7 +44546,7 @@ export namespace LangStringStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.langString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -44519,7 +44561,7 @@ export namespace LangStringStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.langStringOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -44578,7 +44620,7 @@ export namespace LangStringStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringOrLangString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -45000,7 +45042,7 @@ export namespace LangStringStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -45014,7 +45056,7 @@ export namespace LangStringStruct {
         stringOrLangString: $Maybe.toJsonValue(((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -45126,6 +45168,567 @@ export namespace LangStringStruct {
 }
 
 /**
+ * Struct node shape that's labeled and commented
+ */
+export type LabelStruct = {
+  readonly $identifier: () => LabelStruct.Identifier;
+
+  /**
+   * Property comment
+   */
+  readonly labelStructString: readonly string[];
+};
+
+export namespace LabelStruct {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    LabelStruct.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: LabelStruct.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      $rdfType: !options.ignoreRdfType
+        ? $ensureRdfResourceType(
+            resource,
+            [LabelStruct.schema.properties.$rdfType.fromRdfType],
+            {
+              graph: options.graph,
+            },
+          )
+        : Right(true as const),
+      labelStructString: $ShaclProperty.fromRdf<
+        readonly string[],
+        $Collection.Schema<$String.Schema<string>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          string,
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
+      }),
+    }).chain((properties) => LabelStruct.create(properties));
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    LabelStruct.Identifier,
+    LabelStruct
+  > = (parameters) => {
+    if (!parameters.ignoreRdfType) {
+      parameters.resource.add(
+        $rdf_type,
+        LabelStruct.schema.properties.$rdfType.toRdfTypes,
+        parameters.graph,
+      );
+    }
+    parameters.resource.add(
+      LabelStruct.schema.properties.labelStructString.path,
+      parameters.object.labelStructString.flatMap((item) => [
+        $literalFactory.string(item),
+      ]),
+      parameters.graph,
+    );
+    return parameters.resource;
+  };
+
+  export const $toString: $ToStringFunction<
+    Pick<LabelStruct, "$identifier">
+  > = (_labelStruct) =>
+    `LabelStruct(${JSON.stringify(LabelStruct.toStringRecord(_labelStruct))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: LabelStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, LabelStruct.Discriminated> = (parameters = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("LabelStruct" as const),
+      labelStructString: $Set
+        .fromJsScalar($identityFromJsFunction)(parameters.labelStructString, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            LabelStruct.schema.properties.labelStructString.type,
+            value,
+          ),
+        ),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        toJson: LabelStruct.toJson,
+        $toString: LabelStruct.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => LabelStruct.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly labelStructString?: string | readonly string[];
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: LabelStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => LabelStruct.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = LabelStruct & { readonly $type: "LabelStruct" };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      LabelStruct.is(value) &&
+      "$type" in value &&
+      value["$type"] === "LabelStruct";
+  }
+
+  export const equals: $EqualsFunction<LabelStruct> = (left, right) =>
+    $propertyEquals(
+      { equalsFunction: $booleanEquals, name: "$identifier" },
+      [left, left.$identifier()],
+      [right, right.$identifier()],
+    ).chain(() =>
+      $propertyEquals(
+        {
+          equalsFunction: (left, right) =>
+            $Array.equals(left, right, $strictEquals),
+          name: "labelStructString",
+        },
+        [left, left.labelStructString],
+        [right, right.labelStructString],
+      ),
+    );
+
+  export const filter: $FilterFunction<LabelStruct.Filter, LabelStruct> = (
+    filter,
+    value,
+  ) => {
+    if (
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    if (
+      filter.labelStructString !== undefined &&
+      !$Array.filter<string, $String.Filter>($String.filter)(
+        filter.labelStructString,
+        value.labelStructString,
+      )
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  export type Filter = {
+    readonly $identifier?: $Identifier.Filter;
+    readonly labelStructString?: $Collection.Filter<$String.Filter>;
+  };
+
+  export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
+    LabelStruct.Filter
+  > = (parameters) => {
+    let triples: sparqljs.Triple[] = [];
+    triples = triples.concat(
+      parameters.ignoreRdfType
+        ? []
+        : [
+            {
+              subject: parameters.focusIdentifier,
+              predicate: $rdf_type,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+            },
+            {
+              subject: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+              predicate: $rdfs_subClassOf,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfClass`,
+              ),
+            },
+          ],
+    );
+    triples = triples.concat(
+      $ShaclProperty.sparqlConstructTriples({
+        filter: parameters.filter?.labelStructString,
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: true,
+        propertyName: "labelStructString",
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
+          $String.Filter,
+          $String.Schema<string>
+        >((_: object) => []),
+        variablePrefix: parameters.variablePrefix,
+      }),
+    );
+    return triples;
+  };
+
+  export const focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<
+    LabelStruct.Filter
+  > = (parameters) => {
+    let patterns: $SparqlPattern[] = [];
+    if (parameters.focusIdentifier.termType === "Variable") {
+      patterns = patterns.concat(
+        $Identifier.sparqlWherePatterns({
+          filter: parameters.filter?.$identifier,
+          ignoreRdfType: true,
+          preferredLanguages: parameters.preferredLanguages,
+          propertyPatterns: [],
+          schema: LabelStruct.schema.properties.$identifier.type,
+          valueVariable: parameters.focusIdentifier,
+          variablePrefix: parameters.variablePrefix,
+        }),
+      );
+    }
+    patterns = patterns.concat(
+      parameters.ignoreRdfType
+        ? []
+        : [
+            $sparqlInstancesOfPattern({
+              rdfType: LabelStruct.schema.properties.$rdfType.fromRdfType,
+              subject: parameters.focusIdentifier,
+            }),
+            {
+              triples: [
+                {
+                  subject: parameters.focusIdentifier,
+                  predicate: $rdf_type,
+                  object: dataFactory.variable!(
+                    `${parameters.variablePrefix}RdfType`,
+                  ),
+                },
+              ],
+              type: "bgp" as const,
+            },
+            {
+              patterns: [
+                {
+                  triples: [
+                    {
+                      subject: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfType`,
+                      ),
+                      predicate: {
+                        items: [$rdfs_subClassOf],
+                        pathType: "+" as const,
+                        type: "path" as const,
+                      },
+                      object: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfClass`,
+                      ),
+                    },
+                  ],
+                  type: "bgp" as const,
+                },
+              ],
+              type: "optional" as const,
+            },
+          ],
+    );
+    patterns = patterns.concat(
+      $ShaclProperty.sparqlWherePatterns({
+        filter: parameters.filter?.labelStructString,
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: true,
+        preferredLanguages: parameters.preferredLanguages,
+        propertyName: "labelStructString",
+        propertySchema: LabelStruct.schema.properties.labelStructString,
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
+          $String.Filter,
+          $String.Schema<string>
+        >($String.sparqlWherePatterns),
+        variablePrefix: parameters.variablePrefix,
+      }),
+    );
+    return patterns;
+  };
+
+  export const fromJson: $FromJsonFunction<
+    LabelStruct.Json,
+    LabelStruct.Discriminated,
+    undefined
+  > = (jsonObject, options = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.fromJsonString(jsonObject["@id"], {
+        ...options,
+        schema: LabelStruct.schema.properties.$identifier.type,
+      }),
+      labelStructString: $Array.fromJson($String.fromJsonString<string>)(
+        jsonObject["labelStructString"],
+        {
+          ...options,
+          schema: LabelStruct.schema.properties.labelStructString.type,
+        },
+      ),
+    }).chain(LabelStruct.create);
+
+  export const fromRdfResource: $FromRdfResourceFunction<LabelStruct.Discriminated> =
+    $wrap_FromRdfResourceFunction(LabelStruct._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    LabelStruct.Discriminated,
+    LabelStruct.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) => LabelStruct.fromRdfResource(resource, options)),
+    );
+
+  export const hash: $HashFunction<
+    Omit<LabelStruct, "$identifier"> & {
+      readonly $identifier?: () => LabelStruct.Identifier;
+    }
+  > = (hasher, _labelStruct) => {
+    if (_labelStruct.$identifier) {
+      hasher.update(_labelStruct.$identifier().value);
+    }
+    $Array.hash($String.hash)(hasher, _labelStruct.labelStructString);
+  };
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<LabelStruct> = (
+    value: unknown,
+  ): value is LabelStruct =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]()) &&
+    "labelStructString" in value &&
+    $Array.is($String.is)(value["labelStructString"]);
+
+  export type Json = {
+    "@id": string;
+    "@type": string;
+    labelStructString?: string[];
+  };
+
+  export namespace Json {
+    export function parse(json: unknown): Either<Error, Json> {
+      const jsonSafeParseResult = schema().safeParse(json);
+      if (!jsonSafeParseResult.success) {
+        return Left(jsonSafeParseResult.error);
+      }
+      return Right(jsonSafeParseResult.data);
+    }
+
+    export function schema() {
+      return z.object({
+        "@id": z
+          .string()
+          .min(1)
+          .default(() => `_:${dataFactory.blankNode().value}`),
+        "@type": z.string().default("http://example.com/LabelStruct"),
+        labelStructString: z
+          .preprocess(
+            (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
+            z.array(z.string()),
+          )
+          .optional()
+          .meta({ description: "Property comment", title: "Property label" }),
+      }) satisfies z.ZodType<Json>;
+    }
+
+    export const uiSchema = (_options?: { scopePrefix?: string }): any => {
+      return {
+        elements: [
+          {
+            label: "Identifier",
+            scope: `${_options?.scopePrefix ?? "#"}/properties/@id`,
+            type: "Control",
+          },
+          {
+            label: "Property label",
+            scope: `${_options?.scopePrefix ?? "#"}/properties/labelStructString`,
+            type: "Control",
+          },
+        ],
+        type: "Group",
+        label: "LabelStruct",
+      };
+    };
+  }
+
+  export const schema = {
+    kind: "Object",
+    label: "Label struct",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      $rdfType: {
+        fromRdfType: dataFactory.namedNode("http://example.com/LabelStruct"),
+        kind: "RdfType",
+        toRdfTypes: [dataFactory.namedNode("http://example.com/LabelStruct")],
+      } as const,
+      labelStructString: {
+        kind: "Shacl",
+        label: "Property label",
+        path: dataFactory.namedNode("http://example.com/labelStructString"),
+        type: {
+          itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Set",
+        } as const,
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const sparqlConstructQuery: $SparqlConstructQueryFunction<
+    LabelStruct.Filter
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    prefixes,
+    subject,
+    ...queryParameters
+  }) => {
+    const variablePrefix =
+      subject.termType === "Variable" ? subject.value : "labelStruct";
+
+    return {
+      ...queryParameters,
+      prefixes: prefixes ?? {},
+      queryType: "CONSTRUCT",
+      template: (queryParameters.template ?? []).concat(
+        LabelStruct.focusSparqlConstructTriples({
+          filter,
+          focusIdentifier: subject,
+          ignoreRdfType: !!ignoreRdfType,
+          variablePrefix,
+        }),
+      ),
+      type: "query",
+      where: (queryParameters.where ?? []).concat(
+        $normalizeSparqlWherePatterns(
+          LabelStruct.focusSparqlWherePatterns({
+            filter,
+            focusIdentifier: subject,
+            ignoreRdfType: !!ignoreRdfType,
+            preferredLanguages,
+            variablePrefix,
+          }),
+        ),
+      ),
+    };
+  };
+
+  export const sparqlConstructQueryString: $SparqlConstructQueryStringFunction<
+    LabelStruct.Filter
+  > = (parameters) =>
+    new sparqljs.Generator(parameters).stringify(
+      LabelStruct.sparqlConstructQuery(parameters),
+    );
+
+  export const toJson: $ToJsonFunction<LabelStruct, LabelStruct.Json> = (
+    _labelStruct,
+  ) =>
+    JSON.parse(
+      JSON.stringify({
+        "@id":
+          _labelStruct.$identifier().termType === "BlankNode"
+            ? `_:${_labelStruct.$identifier().value}`
+            : _labelStruct.$identifier().value,
+        "@type": "http://example.com/LabelStruct",
+        labelStructString: $Array.toJson($Primitive.toJsonValue<string>)(
+          _labelStruct.labelStructString,
+        ),
+      }),
+    );
+
+  export const toLoggable: $ToLoggableFunction<LabelStruct> = (_labelStruct) =>
+    $compactRecord({
+      $identifier: _labelStruct.$identifier().value,
+      labelStructString: _labelStruct.labelStructString.map((item) => item),
+    });
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    LabelStruct.Identifier,
+    LabelStruct
+  > = $wrap_ToRdfResourceFunction<LabelStruct.Identifier, LabelStruct>(
+    LabelStruct._toRdfResource,
+  );
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    LabelStruct,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    LabelStruct.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<LabelStruct, "$identifier">
+  > = (_labelStruct) =>
+    $compactRecord({ $identifier: _labelStruct.$identifier().toString() });
+
+  export const valueSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
+    LabelStruct.Filter,
+    LabelStruct.Schema
+  > = ({ filter, ignoreRdfType, valueVariable, variablePrefix }) =>
+    LabelStruct.focusSparqlConstructTriples({
+      filter,
+      focusIdentifier: valueVariable,
+      ignoreRdfType,
+      variablePrefix,
+    });
+
+  export const valueSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    LabelStruct.Filter,
+    LabelStruct.Schema
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    propertyPatterns,
+    valueVariable,
+    variablePrefix,
+  }) =>
+    (propertyPatterns as readonly $SparqlPattern[]).concat(
+      LabelStruct.focusSparqlWherePatterns({
+        filter,
+        focusIdentifier: valueVariable,
+        ignoreRdfType,
+        preferredLanguages,
+        variablePrefix,
+      }),
+    );
+}
+
+/**
  * A node shape that only allows IRI identifiers.
  */
 export type IriIdentifierStruct = {
@@ -45156,7 +45759,7 @@ export namespace IriIdentifierStruct {
             },
           )
         : Right(true as const),
-      iriIdentifierString: $shaclPropertyFromRdf<
+      iriIdentifierString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -45327,7 +45930,7 @@ export namespace IriIdentifierStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -45408,7 +46011,7 @@ export namespace IriIdentifierStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -45614,7 +46217,7 @@ export namespace IriIdentifierStruct {
       JSON.stringify({
         "@id": _iriIdentifierStruct.$identifier().value,
         "@type": "http://example.com/IriIdentifierStruct",
-        iriIdentifierString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        iriIdentifierString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _iriIdentifierStruct.iriIdentifierString,
         ),
       }),
@@ -45708,7 +46311,7 @@ export namespace IntersectionPropertiesStruct {
             IntersectionPropertiesStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      namedStructIntersection: $shaclPropertyFromRdf<
+      namedStructIntersection: $ShaclProperty.fromRdf<
         StructIntersection,
         StructIntersection.Schema
       >({
@@ -45858,7 +46461,7 @@ export namespace IntersectionPropertiesStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.namedStructIntersection,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -45893,7 +46496,7 @@ export namespace IntersectionPropertiesStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.namedStructIntersection,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -46206,7 +46809,7 @@ export namespace IndirectRecursiveStructHelper {
             },
           )
         : Right(true as const),
-      indirectRecursive: $shaclPropertyFromRdf<
+      indirectRecursive: $ShaclProperty.fromRdf<
         Maybe<IndirectRecursiveStruct>,
         $Maybe.Schema<IndirectRecursiveStruct.Schema>
       >({
@@ -46784,7 +47387,7 @@ export namespace IndirectRecursiveStruct {
             },
           )
         : Right(true as const),
-      indirectRecursiveHelper: $shaclPropertyFromRdf<
+      indirectRecursiveHelper: $ShaclProperty.fromRdf<
         Maybe<IndirectRecursiveStructHelper>,
         $Maybe.Schema<IndirectRecursiveStructHelper.Schema>
       >({
@@ -47373,7 +47976,7 @@ export namespace InPropertiesStruct {
             },
           )
         : Right(true as const),
-      inBooleans: $shaclPropertyFromRdf<
+      inBooleans: $ShaclProperty.fromRdf<
         Maybe<true>,
         $Maybe.Schema<$Boolean.Schema<true>>
       >({
@@ -47386,7 +47989,7 @@ export namespace InPropertiesStruct {
           $Boolean.Schema<true>
         >($Boolean.fromRdfResourceValues<true>),
       }),
-      inDateTimes: $shaclPropertyFromRdf<
+      inDateTimes: $ShaclProperty.fromRdf<
         Maybe<Date>,
         $Maybe.Schema<$Date.Schema>
       >({
@@ -47399,7 +48002,7 @@ export namespace InPropertiesStruct {
           $Date.Schema
         >($DateTime.fromRdfResourceValues),
       }),
-      inDoubles: $shaclPropertyFromRdf<
+      inDoubles: $ShaclProperty.fromRdf<
         Maybe<1 | 2>,
         $Maybe.Schema<$Numeric.Schema<1 | 2>>
       >({
@@ -47412,7 +48015,7 @@ export namespace InPropertiesStruct {
           $Numeric.Schema<1 | 2>
         >($Float.fromRdfResourceValues<1 | 2>),
       }),
-      inIntegers: $shaclPropertyFromRdf<
+      inIntegers: $ShaclProperty.fromRdf<
         Maybe<1n | 2n>,
         $Maybe.Schema<$Numeric.Schema<1n | 2n>>
       >({
@@ -47425,7 +48028,7 @@ export namespace InPropertiesStruct {
           $Numeric.Schema<1n | 2n>
         >($BigInt.fromRdfResourceValues<1n | 2n>),
       }),
-      inIris: $shaclPropertyFromRdf<
+      inIris: $ShaclProperty.fromRdf<
         Maybe<
           NamedNode<"http://example.com/InIri1" | "http://example.com/InIri2">
         >,
@@ -47450,7 +48053,7 @@ export namespace InPropertiesStruct {
           >,
         ),
       }),
-      inStrings: $shaclPropertyFromRdf<
+      inStrings: $ShaclProperty.fromRdf<
         Maybe<"text" | "html">,
         $Maybe.Schema<$String.Schema<"text" | "html">>
       >({
@@ -47821,7 +48424,7 @@ export namespace InPropertiesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inBooleans,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47835,7 +48438,7 @@ export namespace InPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inDateTimes,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47849,7 +48452,7 @@ export namespace InPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inDoubles,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47863,7 +48466,7 @@ export namespace InPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inIntegers,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47877,7 +48480,7 @@ export namespace InPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inIris,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47893,7 +48496,7 @@ export namespace InPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inStrings,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47973,7 +48576,7 @@ export namespace InPropertiesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inBooleans,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -47988,7 +48591,7 @@ export namespace InPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inDateTimes,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48003,7 +48606,7 @@ export namespace InPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inDoubles,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48018,7 +48621,7 @@ export namespace InPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inIntegers,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48033,7 +48636,7 @@ export namespace InPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inIris,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48050,7 +48653,7 @@ export namespace InPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inStrings,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48422,13 +49025,13 @@ export namespace InPropertiesStruct {
             ? `_:${_inPropertiesStruct.$identifier().value}`
             : _inPropertiesStruct.$identifier().value,
         "@type": "http://example.com/InPropertiesStruct",
-        inBooleans: $Maybe.toJsonValue($primitiveToJsonValue<true>)(
+        inBooleans: $Maybe.toJsonValue($Primitive.toJsonValue<true>)(
           _inPropertiesStruct.inBooleans,
         ),
         inDateTimes: $Maybe.toJsonValue($DateTime.toJsonString)(
           _inPropertiesStruct.inDateTimes,
         ),
-        inDoubles: $Maybe.toJsonValue($primitiveToJsonValue<1 | 2>)(
+        inDoubles: $Maybe.toJsonValue($Primitive.toJsonValue<1 | 2>)(
           _inPropertiesStruct.inDoubles,
         ),
         inIntegers: $Maybe.toJsonValue($BigInt.toJsonString)(
@@ -48439,7 +49042,7 @@ export namespace InPropertiesStruct {
             "http://example.com/InIri1" | "http://example.com/InIri2"
           >,
         )(_inPropertiesStruct.inIris),
-        inStrings: $Maybe.toJsonValue($primitiveToJsonValue<"text" | "html">)(
+        inStrings: $Maybe.toJsonValue($Primitive.toJsonValue<"text" | "html">)(
           _inPropertiesStruct.inStrings,
         ),
       }),
@@ -48581,7 +49184,7 @@ export namespace InIdentifierStruct {
             },
           )
         : Right(true as const),
-      inIdentifierString: $shaclPropertyFromRdf<
+      inIdentifierString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -48760,7 +49363,7 @@ export namespace InIdentifierStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.inIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -48840,7 +49443,7 @@ export namespace InIdentifierStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.inIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49089,7 +49692,7 @@ export namespace InIdentifierStruct {
       JSON.stringify({
         "@id": _inIdentifierStruct.$identifier().value,
         "@type": "http://example.com/InIdentifierStruct",
-        inIdentifierString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        inIdentifierString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _inIdentifierStruct.inIdentifierString,
         ),
       }),
@@ -49198,7 +49801,7 @@ export namespace IgnoredPropertiesStruct {
           schema: IgnoredPropertiesStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      severityDefaultProperty: $shaclPropertyFromRdf<
+      severityDefaultProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -49209,7 +49812,7 @@ export namespace IgnoredPropertiesStruct {
           IgnoredPropertiesStruct.schema.properties.severityDefaultProperty,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      severityViolationProperty: $shaclPropertyFromRdf<
+      severityViolationProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -49220,7 +49823,7 @@ export namespace IgnoredPropertiesStruct {
           IgnoredPropertiesStruct.schema.properties.severityViolationProperty,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      shaclmateIgnoreFalseProperty: $shaclPropertyFromRdf<
+      shaclmateIgnoreFalseProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -49406,7 +50009,7 @@ export namespace IgnoredPropertiesStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.severityDefaultProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49418,7 +50021,7 @@ export namespace IgnoredPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.severityViolationProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49430,7 +50033,7 @@ export namespace IgnoredPropertiesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.shaclmateIgnoreFalseProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49463,7 +50066,7 @@ export namespace IgnoredPropertiesStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.severityDefaultProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49476,7 +50079,7 @@ export namespace IgnoredPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.severityViolationProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49489,7 +50092,7 @@ export namespace IgnoredPropertiesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.shaclmateIgnoreFalseProperty,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -49748,13 +50351,13 @@ export namespace IgnoredPropertiesStruct {
           _ignoredPropertiesStruct.$identifier().termType === "BlankNode"
             ? `_:${_ignoredPropertiesStruct.$identifier().value}`
             : _ignoredPropertiesStruct.$identifier().value,
-        severityDefaultProperty: $primitiveToJsonValue<string>(
+        severityDefaultProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.severityDefaultProperty,
         ),
-        severityViolationProperty: $primitiveToJsonValue<string>(
+        severityViolationProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.severityViolationProperty,
         ),
-        shaclmateIgnoreFalseProperty: $primitiveToJsonValue<string>(
+        shaclmateIgnoreFalseProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.shaclmateIgnoreFalseProperty,
         ),
       }),
@@ -49854,14 +50457,16 @@ export namespace HasValuesStruct {
           schema: HasValuesStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      hasIriValue: $shaclPropertyFromRdf<NamedNode, $NamedNode.Schema<string>>({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: HasValuesStruct.schema.properties.hasIriValue,
-        typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
-      }),
-      hasLiteralValue: $shaclPropertyFromRdf<string, $String.Schema<string>>({
+      hasIriValue: $ShaclProperty.fromRdf<NamedNode, $NamedNode.Schema<string>>(
+        {
+          ...options,
+          focusResource: resource,
+          ignoreRdfType: true,
+          propertySchema: HasValuesStruct.schema.properties.hasIriValue,
+          typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
+        },
+      ),
+      hasLiteralValue: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -50003,7 +50608,7 @@ export namespace HasValuesStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.hasIriValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50014,7 +50619,7 @@ export namespace HasValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.hasLiteralValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50045,7 +50650,7 @@ export namespace HasValuesStruct {
       );
     }
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.hasIriValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50057,7 +50662,7 @@ export namespace HasValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.hasLiteralValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50279,7 +50884,7 @@ export namespace HasValuesStruct {
         hasIriValue: $NamedNode.toJsonString<string>(
           _hasValuesStruct.hasIriValue,
         ),
-        hasLiteralValue: $primitiveToJsonValue<string>(
+        hasLiteralValue: $Primitive.toJsonValue<string>(
           _hasValuesStruct.hasLiteralValue,
         ),
       }),
@@ -50374,7 +50979,7 @@ export namespace ExplicitToRdfTypeStruct {
           schema: ExplicitToRdfTypeStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      explicitToRdfTypeString: $shaclPropertyFromRdf<
+      explicitToRdfTypeString: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -50531,7 +51136,7 @@ export namespace ExplicitToRdfTypeStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitToRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50604,7 +51209,7 @@ export namespace ExplicitToRdfTypeStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitToRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -50810,7 +51415,7 @@ export namespace ExplicitToRdfTypeStruct {
             ? `_:${_explicitToRdfTypeStruct.$identifier().value}`
             : _explicitToRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/ToRdfType",
-        explicitToRdfTypeString: $primitiveToJsonValue<string>(
+        explicitToRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitToRdfTypeStruct.explicitToRdfTypeString,
         ),
       }),
@@ -50916,7 +51521,7 @@ export namespace ExplicitRdfTypeStruct {
             },
           )
         : Right(true as const),
-      explicitRdfTypeString: $shaclPropertyFromRdf<
+      explicitRdfTypeString: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -51067,7 +51672,7 @@ export namespace ExplicitRdfTypeStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -51145,7 +51750,7 @@ export namespace ExplicitRdfTypeStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -51347,7 +51952,7 @@ export namespace ExplicitRdfTypeStruct {
             ? `_:${_explicitRdfTypeStruct.$identifier().value}`
             : _explicitRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/RdfType",
-        explicitRdfTypeString: $primitiveToJsonValue<string>(
+        explicitRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitRdfTypeStruct.explicitRdfTypeString,
         ),
       }),
@@ -51458,7 +52063,7 @@ export namespace ExplicitFromToRdfTypesStruct {
             },
           )
         : Right(true as const),
-      explicitFromToRdfTypesString: $shaclPropertyFromRdf<
+      explicitFromToRdfTypesString: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -51625,7 +52230,7 @@ export namespace ExplicitFromToRdfTypesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitFromToRdfTypesString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -51706,7 +52311,7 @@ export namespace ExplicitFromToRdfTypesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitFromToRdfTypesString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -51933,7 +52538,7 @@ export namespace ExplicitFromToRdfTypesStruct {
           "http://example.com/ToRdfType",
           "http://example.com/FromRdfType",
         ],
-        explicitFromToRdfTypesString: $primitiveToJsonValue<string>(
+        explicitFromToRdfTypesString: $Primitive.toJsonValue<string>(
           _explicitFromToRdfTypesStruct.explicitFromToRdfTypesString,
         ),
       }),
@@ -52039,7 +52644,7 @@ export namespace ExplicitFromRdfTypeStruct {
             },
           )
         : Right(true as const),
-      explicitFromRdfTypeString: $shaclPropertyFromRdf<
+      explicitFromRdfTypeString: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -52201,7 +52806,7 @@ export namespace ExplicitFromRdfTypeStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitFromRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52280,7 +52885,7 @@ export namespace ExplicitFromRdfTypeStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitFromRdfTypeString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52487,7 +53092,7 @@ export namespace ExplicitFromRdfTypeStruct {
             ? `_:${_explicitFromRdfTypeStruct.$identifier().value}`
             : _explicitFromRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/FromRdfType",
-        explicitFromRdfTypeString: $primitiveToJsonValue<string>(
+        explicitFromRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitFromRdfTypeStruct.explicitFromRdfTypeString,
         ),
       }),
@@ -52604,7 +53209,7 @@ export namespace DisplayStruct {
             },
           )
         : Right(true as const),
-      explicitFalseDisplay: $shaclPropertyFromRdf<
+      explicitFalseDisplay: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -52614,7 +53219,7 @@ export namespace DisplayStruct {
         propertySchema: DisplayStruct.schema.properties.explicitFalseDisplay,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      explicitTrueDisplay: $shaclPropertyFromRdf<
+      explicitTrueDisplay: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -52624,7 +53229,7 @@ export namespace DisplayStruct {
         propertySchema: DisplayStruct.schema.properties.explicitTrueDisplay,
         typeFromRdfResourceValues: $String.fromRdfResourceValues<string>,
       }),
-      implicitFalseDisplay: $shaclPropertyFromRdf<
+      implicitFalseDisplay: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -52817,7 +53422,7 @@ export namespace DisplayStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitFalseDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52828,7 +53433,7 @@ export namespace DisplayStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.explicitTrueDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52839,7 +53444,7 @@ export namespace DisplayStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.implicitFalseDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52915,7 +53520,7 @@ export namespace DisplayStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitFalseDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52927,7 +53532,7 @@ export namespace DisplayStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.explicitTrueDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -52939,7 +53544,7 @@ export namespace DisplayStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.implicitFalseDisplay,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -53184,13 +53789,13 @@ export namespace DisplayStruct {
             ? `_:${_displayStruct.$identifier().value}`
             : _displayStruct.$identifier().value,
         "@type": "http://example.com/DisplayStruct",
-        explicitFalseDisplay: $primitiveToJsonValue<string>(
+        explicitFalseDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.explicitFalseDisplay,
         ),
-        explicitTrueDisplay: $primitiveToJsonValue<string>(
+        explicitTrueDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.explicitTrueDisplay,
         ),
-        implicitFalseDisplay: $primitiveToJsonValue<string>(
+        implicitFalseDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.implicitFalseDisplay,
         ),
       }),
@@ -53292,7 +53897,7 @@ export namespace DirectRecursiveStruct {
             },
           )
         : Right(true as const),
-      directRecursive: $shaclPropertyFromRdf<
+      directRecursive: $ShaclProperty.fromRdf<
         Maybe<DirectRecursiveStruct>,
         $Maybe.Schema<DirectRecursiveStruct.Schema>
       >({
@@ -53858,7 +54463,7 @@ export namespace DefaultValuesStruct {
             },
           )
         : Right(true as const),
-      dateDefaultValue: $shaclPropertyFromRdf<
+      dateDefaultValue: $ShaclProperty.fromRdf<
         Date,
         $DefaultValue.Schema<$Date.Schema>
       >({
@@ -53871,7 +54476,7 @@ export namespace DefaultValuesStruct {
           $Date.Schema
         >($Date.fromRdfResourceValues),
       }),
-      dateTimeDefaultValue: $shaclPropertyFromRdf<
+      dateTimeDefaultValue: $ShaclProperty.fromRdf<
         Date,
         $DefaultValue.Schema<$Date.Schema>
       >({
@@ -53885,7 +54490,7 @@ export namespace DefaultValuesStruct {
           $Date.Schema
         >($DateTime.fromRdfResourceValues),
       }),
-      falseBooleanDefaultValue: $shaclPropertyFromRdf<
+      falseBooleanDefaultValue: $ShaclProperty.fromRdf<
         boolean,
         $DefaultValue.Schema<$Boolean.Schema<boolean>>
       >({
@@ -53899,7 +54504,7 @@ export namespace DefaultValuesStruct {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      numberDefaultValue: $shaclPropertyFromRdf<
+      numberDefaultValue: $ShaclProperty.fromRdf<
         number,
         $DefaultValue.Schema<$Numeric.Schema<number>>
       >({
@@ -53913,7 +54518,7 @@ export namespace DefaultValuesStruct {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      stringDefaultValue: $shaclPropertyFromRdf<
+      stringDefaultValue: $ShaclProperty.fromRdf<
         string,
         $DefaultValue.Schema<$String.Schema<string>>
       >({
@@ -53927,7 +54532,7 @@ export namespace DefaultValuesStruct {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      trueBooleanDefaultValue: $shaclPropertyFromRdf<
+      trueBooleanDefaultValue: $ShaclProperty.fromRdf<
         boolean,
         $DefaultValue.Schema<$Boolean.Schema<boolean>>
       >({
@@ -54268,7 +54873,7 @@ export namespace DefaultValuesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54279,7 +54884,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTimeDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54291,7 +54896,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.falseBooleanDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54303,7 +54908,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.numberDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54315,7 +54920,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54327,7 +54932,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.trueBooleanDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54405,7 +55010,7 @@ export namespace DefaultValuesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54420,7 +55025,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTimeDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54436,7 +55041,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.falseBooleanDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54452,7 +55057,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.numberDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54468,7 +55073,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54484,7 +55089,7 @@ export namespace DefaultValuesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.trueBooleanDefaultValue,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -54833,16 +55438,16 @@ export namespace DefaultValuesStruct {
         dateTimeDefaultValue: $DateTime.toJsonString(
           _defaultValuesStruct.dateTimeDefaultValue,
         ),
-        falseBooleanDefaultValue: $primitiveToJsonValue<boolean>(
+        falseBooleanDefaultValue: $Primitive.toJsonValue<boolean>(
           _defaultValuesStruct.falseBooleanDefaultValue,
         ),
-        numberDefaultValue: $primitiveToJsonValue<number>(
+        numberDefaultValue: $Primitive.toJsonValue<number>(
           _defaultValuesStruct.numberDefaultValue,
         ),
-        stringDefaultValue: $primitiveToJsonValue<string>(
+        stringDefaultValue: $Primitive.toJsonValue<string>(
           _defaultValuesStruct.stringDefaultValue,
         ),
-        trueBooleanDefaultValue: $primitiveToJsonValue<boolean>(
+        trueBooleanDefaultValue: $Primitive.toJsonValue<boolean>(
           _defaultValuesStruct.trueBooleanDefaultValue,
         ),
       }),
@@ -54955,7 +55560,7 @@ export namespace DatesStruct {
             },
           )
         : Right(true as const),
-      date: $shaclPropertyFromRdf<Maybe<Date>, $Maybe.Schema<$Date.Schema>>({
+      date: $ShaclProperty.fromRdf<Maybe<Date>, $Maybe.Schema<$Date.Schema>>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -54965,19 +55570,20 @@ export namespace DatesStruct {
           $Date.Schema
         >($Date.fromRdfResourceValues),
       }),
-      dateTime: $shaclPropertyFromRdf<Maybe<Date>, $Maybe.Schema<$Date.Schema>>(
-        {
-          ...options,
-          focusResource: resource,
-          ignoreRdfType: true,
-          propertySchema: DatesStruct.schema.properties.dateTime,
-          typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-            Date,
-            $Date.Schema
-          >($DateTime.fromRdfResourceValues),
-        },
-      ),
-      dateTimeStamp: $shaclPropertyFromRdf<
+      dateTime: $ShaclProperty.fromRdf<
+        Maybe<Date>,
+        $Maybe.Schema<$Date.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: DatesStruct.schema.properties.dateTime,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          Date,
+          $Date.Schema
+        >($DateTime.fromRdfResourceValues),
+      }),
+      dateTimeStamp: $ShaclProperty.fromRdf<
         Maybe<Date>,
         $Maybe.Schema<$Date.Schema>
       >({
@@ -55222,7 +55828,7 @@ export namespace DatesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.date,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55236,7 +55842,7 @@ export namespace DatesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTime,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55250,7 +55856,7 @@ export namespace DatesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTimeStamp,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55329,7 +55935,7 @@ export namespace DatesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.date,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55344,7 +55950,7 @@ export namespace DatesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTime,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55359,7 +55965,7 @@ export namespace DatesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTimeStamp,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -55787,7 +56393,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
             },
           )
         : Right(true as const),
-      dateOrDateTime: $shaclPropertyFromRdf<
+      dateOrDateTime: $ShaclProperty.fromRdf<
         { $type: "date"; value: Date } | { $type: "dateTime"; value: Date },
         {
           kind: "DiscriminatedUnion";
@@ -55916,7 +56522,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      dateOrString: $shaclPropertyFromRdf<
+      dateOrString: $ShaclProperty.fromRdf<
         Date | string,
         {
           kind: "DiscriminatedUnion";
@@ -56020,7 +56626,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      dateTimeOrDate: $shaclPropertyFromRdf<
+      dateTimeOrDate: $ShaclProperty.fromRdf<
         { $type: "dateTime"; value: Date } | { $type: "date"; value: Date },
         {
           kind: "DiscriminatedUnion";
@@ -56149,7 +56755,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      decimalOrString: $shaclPropertyFromRdf<
+      decimalOrString: $ShaclProperty.fromRdf<
         BigDecimal | string,
         {
           kind: "DiscriminatedUnion";
@@ -56253,7 +56859,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      integerOrString: $shaclPropertyFromRdf<
+      integerOrString: $ShaclProperty.fromRdf<
         bigint | string,
         {
           kind: "DiscriminatedUnion";
@@ -56355,7 +56961,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      jsPrimitive: $shaclPropertyFromRdf<
+      jsPrimitive: $ShaclProperty.fromRdf<
         boolean | number | bigint | string,
         {
           kind: "DiscriminatedUnion";
@@ -56517,7 +57123,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      langStringOrString: $shaclPropertyFromRdf<
+      langStringOrString: $ShaclProperty.fromRdf<
         Literal | string,
         {
           kind: "DiscriminatedUnion";
@@ -56622,7 +57228,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      namedDatatypeDiscriminatedUnion1: $shaclPropertyFromRdf<
+      namedDatatypeDiscriminatedUnion1: $ShaclProperty.fromRdf<
         DatatypeDiscriminatedUnion1,
         DatatypeDiscriminatedUnion1.Schema
       >({
@@ -56635,7 +57241,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         typeFromRdfResourceValues:
           DatatypeDiscriminatedUnion1.fromRdfResourceValues,
       }),
-      namedDatatypeDiscriminatedUnion2: $shaclPropertyFromRdf<
+      namedDatatypeDiscriminatedUnion2: $ShaclProperty.fromRdf<
         DatatypeDiscriminatedUnion2,
         DatatypeDiscriminatedUnion2.Schema
       >({
@@ -56648,7 +57254,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         typeFromRdfResourceValues:
           DatatypeDiscriminatedUnion2.fromRdfResourceValues,
       }),
-      stringOrDate: $shaclPropertyFromRdf<
+      stringOrDate: $ShaclProperty.fromRdf<
         string | Date,
         {
           kind: "DiscriminatedUnion";
@@ -56752,7 +57358,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      stringOrDecimal: $shaclPropertyFromRdf<
+      stringOrDecimal: $ShaclProperty.fromRdf<
         string | BigDecimal,
         {
           kind: "DiscriminatedUnion";
@@ -56856,7 +57462,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      stringOrInteger: $shaclPropertyFromRdf<
+      stringOrInteger: $ShaclProperty.fromRdf<
         string | bigint,
         {
           kind: "DiscriminatedUnion";
@@ -56958,7 +57564,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           return Right(collectedOutputValues);
         },
       }),
-      stringOrLangString: $shaclPropertyFromRdf<
+      stringOrLangString: $ShaclProperty.fromRdf<
         string | Literal,
         {
           kind: "DiscriminatedUnion";
@@ -58201,7 +58807,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateOrDateTime,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58239,7 +58845,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58277,7 +58883,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.dateTimeOrDate,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58315,7 +58921,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.decimalOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58353,7 +58959,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.integerOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58391,7 +58997,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.jsPrimitive,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58445,7 +59051,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.langStringOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58484,7 +59090,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.namedDatatypeDiscriminatedUnion1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58498,7 +59104,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.namedDatatypeDiscriminatedUnion2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58512,7 +59118,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringOrDate,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58550,7 +59156,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringOrDecimal,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58588,7 +59194,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringOrInteger,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58626,7 +59232,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.stringOrLangString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58734,7 +59340,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateOrDateTime,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58774,7 +59380,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58814,7 +59420,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.dateTimeOrDate,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58854,7 +59460,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.decimalOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58894,7 +59500,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.integerOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58934,7 +59540,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.jsPrimitive,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -58996,7 +59602,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.langStringOrString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59037,7 +59643,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.namedDatatypeDiscriminatedUnion1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59052,7 +59658,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.namedDatatypeDiscriminatedUnion2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59067,7 +59673,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringOrDate,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59107,7 +59713,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringOrDecimal,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59147,7 +59753,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringOrInteger,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -59187,7 +59793,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.stringOrLangString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -60406,7 +61012,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60438,7 +61044,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60454,7 +61060,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60464,13 +61070,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         jsPrimitive: ((value) => {
           if (typeof value === "boolean") {
             return {
-              ...$primitiveToJsonObject<boolean>($xsd_boolean)(value),
+              ...$Primitive.toJsonObject<boolean>($xsd_boolean)(value),
               $type: "boolean",
             };
           }
           if (typeof value === "number") {
             return {
-              ...$primitiveToJsonObject<number>($xsd_double)(value),
+              ...$Primitive.toJsonObject<number>($xsd_double)(value),
               $type: "number",
             };
           }
@@ -60482,7 +61088,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60495,7 +61101,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60511,7 +61117,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrDate: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60524,7 +61130,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrDecimal: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60540,7 +61146,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrInteger: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -60556,7 +61162,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrLangString: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61331,7 +61937,7 @@ export namespace DatatypeDiscriminatedUnion1 {
     }
     if (typeof value === "string") {
       return {
-        ...$primitiveToJsonObject<string>($xsd_string)(value),
+        ...$Primitive.toJsonObject<string>($xsd_string)(value),
         $type: "string",
       };
     }
@@ -61482,7 +62088,7 @@ export namespace ConvertibleTypesStruct {
             },
           )
         : Right(true as const),
-      convertibleIri: $shaclPropertyFromRdf<
+      convertibleIri: $ShaclProperty.fromRdf<
         NamedNode,
         $NamedNode.Schema<string>
       >({
@@ -61492,7 +62098,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema: ConvertibleTypesStruct.schema.properties.convertibleIri,
         typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
       }),
-      convertibleIriNonEmptySet: $shaclPropertyFromRdf<
+      convertibleIriNonEmptySet: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -61501,12 +62107,12 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      convertibleIriOption: $shaclPropertyFromRdf<
+      convertibleIriOption: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -61520,7 +62126,7 @@ export namespace ConvertibleTypesStruct {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      convertibleIriSet: $shaclPropertyFromRdf<
+      convertibleIriSet: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -61529,12 +62135,12 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      convertibleLiteral: $shaclPropertyFromRdf<Literal, $Literal.Schema>({
+      convertibleLiteral: $ShaclProperty.fromRdf<Literal, $Literal.Schema>({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -61542,7 +62148,7 @@ export namespace ConvertibleTypesStruct {
           ConvertibleTypesStruct.schema.properties.convertibleLiteral,
         typeFromRdfResourceValues: $Literal.fromRdfResourceValues,
       }),
-      convertibleLiteralNonEmptySet: $shaclPropertyFromRdf<
+      convertibleLiteralNonEmptySet: $ShaclProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -61552,12 +62158,12 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      convertibleLiteralOption: $shaclPropertyFromRdf<
+      convertibleLiteralOption: $ShaclProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -61571,7 +62177,7 @@ export namespace ConvertibleTypesStruct {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      convertibleLiteralSet: $shaclPropertyFromRdf<
+      convertibleLiteralSet: $ShaclProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -61580,12 +62186,12 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           Literal,
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      convertibleTerm: $shaclPropertyFromRdf<
+      convertibleTerm: $ShaclProperty.fromRdf<
         BlankNode | NamedNode | Literal,
         $Term.Schema<BlankNode | NamedNode | Literal>
       >({
@@ -61598,7 +62204,7 @@ export namespace ConvertibleTypesStruct {
           BlankNode | NamedNode | Literal
         >,
       }),
-      convertibleTermNonEmptySet: $shaclPropertyFromRdf<
+      convertibleTermNonEmptySet: $ShaclProperty.fromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -61607,12 +62213,12 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
-      convertibleTermOption: $shaclPropertyFromRdf<
+      convertibleTermOption: $ShaclProperty.fromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -61626,7 +62232,7 @@ export namespace ConvertibleTypesStruct {
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
-      convertibleTermSet: $shaclPropertyFromRdf<
+      convertibleTermSet: $ShaclProperty.fromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -61635,7 +62241,7 @@ export namespace ConvertibleTypesStruct {
         ignoreRdfType: true,
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeFromRdfResourceValues: $setFromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           BlankNode | NamedNode | Literal,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
@@ -62225,7 +62831,7 @@ export namespace ConvertibleTypesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleIri,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62236,14 +62842,14 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleIriNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "convertibleIriNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >((_: object) => []),
@@ -62251,7 +62857,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleIriOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62266,14 +62872,14 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleIriSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "convertibleIriSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >((_: object) => []),
@@ -62281,7 +62887,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62293,7 +62899,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleLiteralNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62301,7 +62907,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $Literal.Schema
         >((_: object) => []),
@@ -62309,7 +62915,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleLiteralOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62324,14 +62930,14 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleLiteralSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "convertibleLiteralSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Literal.Filter,
           $Literal.Schema
         >((_: object) => []),
@@ -62339,7 +62945,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62351,14 +62957,14 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleTermNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "convertibleTermNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
@@ -62366,7 +62972,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleTermOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62381,14 +62987,14 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.convertibleTermSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
         propertyName: "convertibleTermSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeSparqlConstructTriples: $setSparqlConstructTriples<
+        typeSparqlConstructTriples: $Set.sparqlConstructTriples<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >((_: object) => []),
@@ -62462,7 +63068,7 @@ export namespace ConvertibleTypesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleIri,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62474,7 +63080,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleIriNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62482,7 +63088,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >($NamedNode.sparqlWherePatterns),
@@ -62490,7 +63096,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleIriOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62506,7 +63112,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleIriSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62514,7 +63120,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleIriSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleIriSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $NamedNode.Filter,
           $NamedNode.Schema<string>
         >($NamedNode.sparqlWherePatterns),
@@ -62522,7 +63128,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleLiteral,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62535,7 +63141,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleLiteralNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62544,7 +63150,7 @@ export namespace ConvertibleTypesStruct {
         propertySchema:
           ConvertibleTypesStruct.schema.properties
             .convertibleLiteralNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $Literal.Schema
         >($Literal.sparqlWherePatterns),
@@ -62552,7 +63158,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleLiteralOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62568,7 +63174,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleLiteralSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62576,7 +63182,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleLiteralSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleLiteralSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Literal.Filter,
           $Literal.Schema
         >($Literal.sparqlWherePatterns),
@@ -62584,7 +63190,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleTerm,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62597,7 +63203,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleTermNonEmptySet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62605,7 +63211,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermNonEmptySet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermNonEmptySet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.sparqlWherePatterns),
@@ -62613,7 +63219,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleTermOption,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62629,7 +63235,7 @@ export namespace ConvertibleTypesStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.convertibleTermSet,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -62637,7 +63243,7 @@ export namespace ConvertibleTypesStruct {
         propertyName: "convertibleTermSet",
         propertySchema:
           ConvertibleTypesStruct.schema.properties.convertibleTermSet,
-        typeSparqlWherePatterns: $setSparqlWherePatterns<
+        typeSparqlWherePatterns: $Set.sparqlWherePatterns<
           $Term.Filter<BlankNode | NamedNode | Literal>,
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.sparqlWherePatterns),
@@ -63372,7 +63978,7 @@ export namespace ClassConstraintsStruct {
             },
           )
         : Right(true as const),
-      iriClass: $shaclPropertyFromRdf<
+      iriClass: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -63385,7 +63991,7 @@ export namespace ClassConstraintsStruct {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      multiClass: $shaclPropertyFromRdf<
+      multiClass: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -63398,7 +64004,7 @@ export namespace ClassConstraintsStruct {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      nodeClass1: $shaclPropertyFromRdf<
+      nodeClass1: $ShaclProperty.fromRdf<
         Maybe<NonClassStruct>,
         $Maybe.Schema<NonClassStruct.Schema>
       >({
@@ -63411,7 +64017,7 @@ export namespace ClassConstraintsStruct {
           NonClassStruct.Schema
         >(NonClassStruct.fromRdfResourceValues),
       }),
-      nodeClass2: $shaclPropertyFromRdf<
+      nodeClass2: $ShaclProperty.fromRdf<
         Maybe<PartialStruct>,
         $Maybe.Schema<PartialStruct.Schema>
       >({
@@ -63424,7 +64030,7 @@ export namespace ClassConstraintsStruct {
           PartialStruct.Schema
         >(PartialStruct.fromRdfResourceValues),
       }),
-      singleClass: $shaclPropertyFromRdf<
+      singleClass: $ShaclProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -63775,7 +64381,7 @@ export namespace ClassConstraintsStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.iriClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63789,7 +64395,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.multiClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63803,7 +64409,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nodeClass1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63817,7 +64423,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.nodeClass2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63831,7 +64437,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.singleClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63911,7 +64517,7 @@ export namespace ClassConstraintsStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.iriClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63926,7 +64532,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.multiClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63941,7 +64547,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nodeClass1,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63956,7 +64562,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.nodeClass2,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -63971,7 +64577,7 @@ export namespace ClassConstraintsStruct {
       }),
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.singleClass,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -64445,7 +65051,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
             },
           )
         : Right(true as const),
-      blankNodeOrIriIdentifierString: $shaclPropertyFromRdf<
+      blankNodeOrIriIdentifierString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -64630,7 +65236,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeOrIriIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -64714,7 +65320,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeOrIriIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -64942,7 +65548,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
             : _blankNodeOrIriIdentifierStruct.$identifier().value,
         "@type": "http://example.com/BlankNodeOrIriIdentifierStruct",
         blankNodeOrIriIdentifierString: $Maybe.toJsonValue(
-          $primitiveToJsonValue<string>,
+          $Primitive.toJsonValue<string>,
         )(_blankNodeOrIriIdentifierStruct.blankNodeOrIriIdentifierString),
       }),
     );
@@ -65037,7 +65643,7 @@ export namespace BlankNodeIdentifierStruct {
             },
           )
         : Right(true as const),
-      blankNodeIdentifierString: $shaclPropertyFromRdf<
+      blankNodeIdentifierString: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -65197,7 +65803,7 @@ export namespace BlankNodeIdentifierStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.blankNodeIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -65266,7 +65872,7 @@ export namespace BlankNodeIdentifierStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.blankNodeIdentifierString,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -65456,7 +66062,7 @@ export namespace BlankNodeIdentifierStruct {
       JSON.stringify({
         "@type": "http://example.com/BlankNodeIdentifierStruct",
         blankNodeIdentifierString: $Maybe.toJsonValue(
-          $primitiveToJsonValue<string>,
+          $Primitive.toJsonValue<string>,
         )(_blankNodeIdentifierStruct.blankNodeIdentifierString),
       }),
     );
@@ -65563,7 +66169,7 @@ export namespace AnonymousTypesStruct {
             },
           )
         : Right(true as const),
-      anonymousStruct: $shaclPropertyFromRdf<
+      anonymousStruct: $ShaclProperty.fromRdf<
         Maybe<{
           readonly $identifier: () => $Identifier;
           readonly anonymousStructString: string;
@@ -65623,7 +66229,7 @@ export namespace AnonymousTypesStruct {
                         },
                       )
                       .chain((values) => values.head()),
-                    anonymousStructString: $shaclPropertyFromRdf<
+                    anonymousStructString: $ShaclProperty.fromRdf<
                       string,
                       $String.Schema<string>
                     >({
@@ -65667,7 +66273,7 @@ export namespace AnonymousTypesStruct {
                                       ? `_:${_object.$identifier().value}`
                                       : _object.$identifier().value,
                                   anonymousStructString:
-                                    $primitiveToJsonValue<string>(
+                                    $Primitive.toJsonValue<string>(
                                       _object.anonymousStructString,
                                     ),
                                 }),
@@ -65820,7 +66426,7 @@ export namespace AnonymousTypesStruct {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        anonymousStructString: $primitiveToJsonValue<string>(
+                        anonymousStructString: $Primitive.toJsonValue<string>(
                           _object.anonymousStructString,
                         ),
                       }),
@@ -66016,7 +66622,7 @@ export namespace AnonymousTypesStruct {
           ],
     );
     triples = triples.concat(
-      $shaclPropertySparqlConstructTriples({
+      $ShaclProperty.sparqlConstructTriples({
         filter: parameters.filter?.anonymousStruct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -66045,7 +66651,7 @@ export namespace AnonymousTypesStruct {
           ((parameters) => {
             let triples: sparqljs.Triple[] = [];
             triples = triples.concat(
-              $shaclPropertySparqlConstructTriples({
+              $ShaclProperty.sparqlConstructTriples({
                 filter: parameters.filter?.anonymousStructString,
                 focusIdentifier: parameters.focusIdentifier,
                 ignoreRdfType: true,
@@ -66139,7 +66745,7 @@ export namespace AnonymousTypesStruct {
           ],
     );
     patterns = patterns.concat(
-      $shaclPropertySparqlWherePatterns({
+      $ShaclProperty.sparqlWherePatterns({
         filter: parameters.filter?.anonymousStruct,
         focusIdentifier: parameters.focusIdentifier,
         ignoreRdfType: true,
@@ -66191,7 +66797,7 @@ export namespace AnonymousTypesStruct {
                   );
                 }
                 patterns = patterns.concat(
-                  $shaclPropertySparqlWherePatterns({
+                  $ShaclProperty.sparqlWherePatterns({
                     filter: parameters.filter?.anonymousStructString,
                     focusIdentifier: parameters.focusIdentifier,
                     ignoreRdfType: true,
@@ -66274,7 +66880,7 @@ export namespace AnonymousTypesStruct {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    anonymousStructString: $primitiveToJsonValue<string>(
+                    anonymousStructString: $Primitive.toJsonValue<string>(
                       _object.anonymousStructString,
                     ),
                   }),
@@ -66575,7 +67181,7 @@ export namespace AnonymousTypesStruct {
                 _object.$identifier().termType === "BlankNode"
                   ? `_:${_object.$identifier().value}`
                   : _object.$identifier().value,
-              anonymousStructString: $primitiveToJsonValue<string>(
+              anonymousStructString: $Primitive.toJsonValue<string>(
                 _object.anonymousStructString,
               ),
             }),
@@ -67382,6 +67988,7 @@ export type $Object =
   | InPropertiesStruct.Discriminated
   | IntersectionPropertiesStruct.Discriminated
   | IriIdentifierStruct.Discriminated
+  | LabelStruct.Discriminated
   | LangStringStruct.Discriminated
   | LanguageInStruct.Discriminated
   | LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated
@@ -67527,6 +68134,8 @@ export namespace $Object {
         );
       case "IriIdentifierStruct":
         return IriIdentifierStruct.equals(left, right as IriIdentifierStruct);
+      case "LabelStruct":
+        return LabelStruct.equals(left, right as LabelStruct);
       case "LangStringStruct":
         return LangStringStruct.equals(left, right as LangStringStruct);
       case "LanguageInStruct":
@@ -67731,6 +68340,9 @@ export namespace $Object {
         break;
       case "IriIdentifierStruct":
         IriIdentifierStruct.hash(hasher, object);
+        break;
+      case "LabelStruct":
+        LabelStruct.hash(hasher, object);
         break;
       case "LangStringStruct":
         LangStringStruct.hash(hasher, object);
@@ -67991,6 +68603,12 @@ export namespace $Object {
     object: $Object,
   ): object is IriIdentifierStruct.Discriminated {
     return object.$type === "IriIdentifierStruct";
+  }
+
+  export function isLabelStruct(
+    object: $Object,
+  ): object is LabelStruct.Discriminated {
+    return object.$type === "LabelStruct";
   }
 
   export function isLangStringStruct(
@@ -68405,6 +69023,8 @@ export namespace $Object {
           ...IriIdentifierStruct.toJson(object),
           $type: "IriIdentifierStruct" as const,
         };
+      case "LabelStruct":
+        return { ...LabelStruct.toJson(object), $type: "LabelStruct" as const };
       case "LangStringStruct":
         return {
           ...LangStringStruct.toJson(object),
@@ -68640,6 +69260,8 @@ export namespace $Object {
         return IntersectionPropertiesStruct.toRdfResource(object, options);
       case "IriIdentifierStruct":
         return IriIdentifierStruct.toRdfResource(object, options);
+      case "LabelStruct":
+        return LabelStruct.toRdfResource(object, options);
       case "LangStringStruct":
         return LangStringStruct.toRdfResource(object, options);
       case "LanguageInStruct":
@@ -68791,6 +69413,8 @@ export namespace $Object {
         return IntersectionPropertiesStruct.$toString(object);
       case "IriIdentifierStruct":
         return IriIdentifierStruct.$toString(object);
+      case "LabelStruct":
+        return LabelStruct.$toString(object);
       case "LangStringStruct":
         return LangStringStruct.$toString(object);
       case "LanguageInStruct":
@@ -69741,6 +70365,26 @@ export interface $ObjectSet {
       IriIdentifierStruct.Identifier
     >,
   ): Promise<Either<Error, readonly IriIdentifierStruct.Discriminated[]>>;
+
+  labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>>;
+
+  labelStructCount(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>>;
+
+  labelStructIdentifiers(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>>;
+
+  labelStructs(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>>;
 
   langStringStruct(
     identifier: LangStringStruct.Identifier,
@@ -73580,6 +74224,78 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
         fromRdfTypes: [
           IriIdentifierStruct.schema.properties.$rdfType.fromRdfType,
         ],
+      },
+      query,
+    );
+  }
+
+  async labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>> {
+    return this.labelStructSync(identifier, options);
+  }
+
+  labelStructSync(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Either<Error, LabelStruct.Discriminated> {
+    return this.labelStructsSync({
+      identifiers: [identifier],
+      preferredLanguages: options?.preferredLanguages,
+    }).map((objects) => objects[0]);
+  }
+
+  async labelStructCount(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.labelStructCountSync(query);
+  }
+
+  labelStructCountSync(
+    query?: Pick<
+      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Either<Error, number> {
+    return this.labelStructsSync(query).map((objects) => objects.length);
+  }
+
+  async labelStructIdentifiers(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
+    return this.labelStructIdentifiersSync(query);
+  }
+
+  labelStructIdentifiersSync(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Either<Error, readonly LabelStruct.Identifier[]> {
+    return this.labelStructsSync(query).map((objects) =>
+      objects.map((object) => object.$identifier()),
+    );
+  }
+
+  async labelStructs(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
+    return this.labelStructsSync(query);
+  }
+
+  labelStructsSync(
+    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Either<Error, readonly LabelStruct.Discriminated[]> {
+    return this.#objectsSync<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    >(
+      {
+        filter: LabelStruct.filter,
+        fromRdfResource: LabelStruct.fromRdfResource,
+        fromRdfTypes: [LabelStruct.schema.properties.$rdfType.fromRdfType],
       },
       query,
     );
@@ -78551,6 +79267,49 @@ export class $SparqlObjectSet implements $ObjectSet {
       IriIdentifierStruct.Filter,
       IriIdentifierStruct.Identifier
     >(IriIdentifierStruct, query);
+  }
+
+  async labelStruct(
+    identifier: LabelStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, LabelStruct.Discriminated>> {
+    return (
+      await this.labelStructs({
+        identifiers: [identifier],
+        preferredLanguages: options?.preferredLanguages,
+      })
+    ).map((objects) => objects[0]);
+  }
+
+  async labelStructCount(
+    query?: Pick<
+      $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.#objectCount<LabelStruct.Filter, LabelStruct.Identifier>(
+      LabelStruct,
+      query,
+    );
+  }
+
+  async labelStructIdentifiers(
+    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
+    return this.#objectIdentifiers<LabelStruct.Filter, LabelStruct.Identifier>(
+      LabelStruct,
+      query,
+    );
+  }
+
+  async labelStructs(
+    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
+  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
+    return this.#objects<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    >(LabelStruct, query);
   }
 
   async langStringStruct(
