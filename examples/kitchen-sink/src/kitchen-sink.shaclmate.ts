@@ -23978,27 +23978,21 @@ export namespace PropertyNamesStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/PropertyNamesStruct"),
-        actualName1: z
-          .string()
-          .meta({
-            description: "sh:path: overrides property shape identifier",
-          }),
+        actualName1: z.string().meta({
+          description: "sh:path: overrides property shape identifier",
+        }),
         actualName2: z.string().meta({
           description: "sh:name: overrides sh:path and rdfs:label",
           title: "ignoreName2",
         }),
-        actualName3: z
-          .string()
-          .meta({
-            description:
-              "shaclmate:name: overrides sh:name, sh:path, and rdfs:label",
-          }),
-        actualName4: z
-          .string()
-          .meta({
-            description: "rdfs:label: overrides sh:path",
-            title: "actualName4",
-          }),
+        actualName3: z.string().meta({
+          description:
+            "shaclmate:name: overrides sh:name, sh:path, and rdfs:label",
+        }),
+        actualName4: z.string().meta({
+          description: "rdfs:label: overrides sh:path",
+          title: "actualName4",
+        }),
         actualName5: z.string().meta({
           description:
             "IRI shape identifier whose prefix is a node shape identifier IRI: overrides sh:path",
