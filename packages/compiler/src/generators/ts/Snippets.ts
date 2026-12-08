@@ -196,6 +196,8 @@ import { snippets_Numeric_hash } from "./_snippets/snippets_Numeric_hash.js";
 import { snippets_Numeric_sparqlWherePatterns } from "./_snippets/snippets_Numeric_sparqlWherePatterns.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
 import { snippets_PrimitiveLiteral } from "./_snippets/snippets_PrimitiveLiteral.js";
+import { snippets_Primitive_toJsonObject } from "./_snippets/snippets_Primitive_toJsonObject.js";
+import { snippets_Primitive_toJsonValue } from "./_snippets/snippets_Primitive_toJsonValue.js";
 import { snippets_ProblemDetailsJson } from "./_snippets/snippets_ProblemDetailsJson.js";
 import { snippets_PropertyPath } from "./_snippets/snippets_PropertyPath.js";
 import { snippets_Set_fromJsArray } from "./_snippets/snippets_Set_fromJsArray.js";
@@ -258,8 +260,6 @@ import { snippets_literalFactory } from "./_snippets/snippets_literalFactory.js"
 import { snippets_missingResolver } from "./_snippets/snippets_missingResolver.js";
 import { snippets_monkeyPatchObject } from "./_snippets/snippets_monkeyPatchObject.js";
 import { snippets_normalizeSparqlWherePatterns } from "./_snippets/snippets_normalizeSparqlWherePatterns.js";
-import { snippets_primitiveToJsonObject } from "./_snippets/snippets_primitiveToJsonObject.js";
-import { snippets_primitiveToJsonValue } from "./_snippets/snippets_primitiveToJsonValue.js";
 import { snippets_propertyEquals } from "./_snippets/snippets_propertyEquals.js";
 import { snippets_rdfResourceIdentifierValues } from "./_snippets/snippets_rdfResourceIdentifierValues.js";
 import { snippets_sequenceRecord } from "./_snippets/snippets_sequenceRecord.js";
@@ -1265,6 +1265,16 @@ export class Snippets {
   }
 
   @Memoize()
+  get Primitive_toJsonObject(): Snippet {
+    return this.snippet(snippets_Primitive_toJsonObject);
+  }
+
+  @Memoize()
+  get Primitive_toJsonValue(): Snippet {
+    return this.snippet(snippets_Primitive_toJsonValue);
+  }
+
+  @Memoize()
   get ProblemDetailsJson(): Snippet {
     return this.snippet(snippets_ProblemDetailsJson);
   }
@@ -1572,16 +1582,6 @@ export class Snippets {
   @Memoize()
   get normalizeSparqlWherePatterns(): Snippet {
     return this.snippet(snippets_normalizeSparqlWherePatterns);
-  }
-
-  @Memoize()
-  get primitiveToJsonObject(): Snippet {
-    return this.snippet(snippets_primitiveToJsonObject);
-  }
-
-  @Memoize()
-  get primitiveToJsonValue(): Snippet {
-    return this.snippet(snippets_primitiveToJsonValue);
   }
 
   @Memoize()

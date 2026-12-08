@@ -25,14 +25,14 @@ export abstract class AbstractPrimitiveType<
   @Memoize()
   override get toJsonObjectFunction(): AbstractTypedLiteralType<ValueT>["toJsonObjectFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.primitiveToJsonObject}<${this.expression}>(${this.rdfjsTermExpression(this.datatype)})`,
+      code`${this.reusables.snippets.Primitive_toJsonObject}<${this.expression}>(${this.rdfjsTermExpression(this.datatype)})`,
     );
   }
 
   @Memoize()
   override get toJsonValueFunction(): AbstractTypedLiteralType<ValueT>["toJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.primitiveToJsonValue}<${this.expression}>`,
+      code`${this.reusables.snippets.Primitive_toJsonValue}<${this.expression}>`,
     );
   }
 
