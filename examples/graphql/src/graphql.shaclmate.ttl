@@ -41,43 +41,43 @@
 :lazyObjectSetProperty
     shaclmate:resolve :LazyObject ;
     a sh:PropertyShape ;
-    rdfs:comment "Lazy object set property" ;
+    sh:description "Lazy object set property" ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:path :lazyObjectSetProperty .
 
 :optionalLazyProperty
     shaclmate:resolve :LazyObject ;
     a sh:PropertyShape ;
-    rdfs:comment "Optional lazy object property" ;
+    sh:description "Optional lazy object property" ;
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:path :optionalLazyProperty .
 
 :optionalNumberProperty
     a sh:PropertyShape ;
-    rdfs:comment "Optional number property" ;
     sh:datatype xsd:double ;
+    sh:description "Optional number property" ;
     sh:maxCount 1 ;
     sh:path :optionalNumberProperty .
 
 :optionalObjectProperty
     a sh:PropertyShape ;
-    rdfs:comment "Optional object property with anonymous object" ;
+    sh:description "Optional object property with anonymous object" ;
     sh:maxCount 1 ;
     sh:node :AnonymousObject ;
     sh:path :optionalObjectProperty .
 
 :optionalStringProperty
     a sh:PropertyShape ;
-    rdfs:comment "Optional string property" ;
     sh:datatype xsd:string ;
+    sh:description "Optional string property" ;
     sh:maxCount 1 ;
     sh:path :optionalStringProperty .
 
 :requiredStringProperty
     a sh:PropertyShape ;
-    rdfs:comment "Required string property" ;
     sh:datatype xsd:string ;
+    sh:description "Required string property" ;
     sh:maxCount 1 ;
     sh:minCount 1 ;
     sh:path :requiredStringProperty .
