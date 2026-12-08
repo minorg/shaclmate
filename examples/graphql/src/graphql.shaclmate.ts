@@ -1007,36 +1007,43 @@ namespace $Set {
   }
 }
 
-function $shaclPropertyFromRdf<TypeT, TypeSchemaT>({
-  focusResource,
-  graph,
-  propertySchema,
-  typeFromRdfResourceValues,
-  ...otherParameters
-}: {
-  propertySchema: $ShaclPropertySchema<TypeSchemaT>;
-  typeFromRdfResourceValues: $FromRdfResourceValuesFunction<TypeT, TypeSchemaT>;
-} & Omit<
-  Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
-  "propertyPath" | "schema"
->): Either<Error, TypeT> {
-  return typeFromRdfResourceValues(
-    focusResource.values(propertySchema.path, { graph, unique: true }),
-    {
-      ...otherParameters,
-      focusResource,
-      graph,
-      propertyPath: propertySchema.path,
-      schema: propertySchema.type,
-    },
-  ).chain((values) => values.head());
+namespace $ShaclProperty {
+  export function fromRdf<TypeT, TypeSchemaT>({
+    focusResource,
+    graph,
+    propertySchema,
+    typeFromRdfResourceValues,
+    ...otherParameters
+  }: {
+    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
+    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      TypeT,
+      TypeSchemaT
+    >;
+  } & Omit<
+    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
+    "propertyPath" | "schema"
+  >): Either<Error, TypeT> {
+    return typeFromRdfResourceValues(
+      focusResource.values(propertySchema.path, { graph, unique: true }),
+      {
+        ...otherParameters,
+        focusResource,
+        graph,
+        propertyPath: propertySchema.path,
+        schema: propertySchema.type,
+      },
+    ).chain((values) => values.head());
+  }
 }
 
-export interface $ShaclPropertySchema<TypeSchemaT> {
-  readonly kind: "Shacl";
-  readonly label?: string;
-  readonly path: $PropertyPath;
-  readonly type: TypeSchemaT;
+namespace $ShaclProperty {
+  export interface Schema<TypeSchemaT> {
+    readonly kind: "Shacl";
+    readonly label?: string;
+    readonly path: $PropertyPath;
+    readonly type: TypeSchemaT;
+  }
 }
 
 namespace $String {
@@ -1326,7 +1333,7 @@ export namespace UnionMember2 {
             },
           )
         : Right(true as const),
-      optionalStringProperty: $shaclPropertyFromRdf<
+      optionalStringProperty: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1583,7 +1590,7 @@ export namespace UnionMember1 {
             },
           )
         : Right(true as const),
-      optionalNumberProperty: $shaclPropertyFromRdf<
+      optionalNumberProperty: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -2081,7 +2088,7 @@ export namespace RootObject {
             },
           )
         : Right(true as const),
-      lazyObjectSetProperty: $shaclPropertyFromRdf<
+      lazyObjectSetProperty: $ShaclProperty.fromRdf<
         $LazySet<$DefaultPartial, LazyObject>,
         $LazySchema<$Collection.Schema<$DefaultPartial.Schema>>
       >({
@@ -2118,7 +2125,7 @@ export namespace RootObject {
               ),
             ),
       }),
-      optionalLazyProperty: $shaclPropertyFromRdf<
+      optionalLazyProperty: $ShaclProperty.fromRdf<
         $LazyOption<$DefaultPartial, LazyObject>,
         $LazySchema<$Maybe.Schema<$DefaultPartial.Schema>>
       >({
@@ -2153,7 +2160,7 @@ export namespace RootObject {
               ),
             ),
       }),
-      optionalObjectProperty: $shaclPropertyFromRdf<
+      optionalObjectProperty: $ShaclProperty.fromRdf<
         Maybe<AnonymousObject>,
         $Maybe.Schema<AnonymousObject.Schema>
       >({
@@ -2166,7 +2173,7 @@ export namespace RootObject {
           AnonymousObject.Schema
         >(AnonymousObject.fromRdfResourceValues),
       }),
-      optionalStringProperty: $shaclPropertyFromRdf<
+      optionalStringProperty: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2179,7 +2186,7 @@ export namespace RootObject {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      requiredStringProperty: $shaclPropertyFromRdf<
+      requiredStringProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -2670,7 +2677,7 @@ export namespace LazyObject {
             },
           )
         : Right(true as const),
-      optionalNumberProperty: $shaclPropertyFromRdf<
+      optionalNumberProperty: $ShaclProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -2683,7 +2690,7 @@ export namespace LazyObject {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      optionalStringProperty: $shaclPropertyFromRdf<
+      optionalStringProperty: $ShaclProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2696,7 +2703,7 @@ export namespace LazyObject {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      requiredStringProperty: $shaclPropertyFromRdf<
+      requiredStringProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -3011,7 +3018,7 @@ export namespace AnonymousObject {
     AnonymousObject.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
-      requiredStringProperty: $shaclPropertyFromRdf<
+      requiredStringProperty: $ShaclProperty.fromRdf<
         string,
         $String.Schema<string>
       >({

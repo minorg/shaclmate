@@ -205,7 +205,10 @@ import { snippets_Set_fromJsScalar } from "./_snippets/snippets_Set_fromJsScalar
 import { snippets_Set_fromRdfResourceValues } from "./_snippets/snippets_Set_fromRdfResourceValues.js";
 import { snippets_Set_sparqlConstructTriples } from "./_snippets/snippets_Set_sparqlConstructTriples.js";
 import { snippets_Set_sparqlWherePatterns } from "./_snippets/snippets_Set_sparqlWherePatterns.js";
-import { snippets_ShaclPropertySchema } from "./_snippets/snippets_ShaclPropertySchema.js";
+import { snippets_ShaclProperty_Schema } from "./_snippets/snippets_ShaclProperty_Schema.js";
+import { snippets_ShaclProperty_fromRdf } from "./_snippets/snippets_ShaclProperty_fromRdf.js";
+import { snippets_ShaclProperty_sparqlConstructTriples } from "./_snippets/snippets_ShaclProperty_sparqlConstructTriples.js";
+import { snippets_ShaclProperty_sparqlWherePatterns } from "./_snippets/snippets_ShaclProperty_sparqlWherePatterns.js";
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
@@ -266,9 +269,6 @@ import { snippets_normalizeSparqlWherePatterns } from "./_snippets/snippets_norm
 import { snippets_propertyEquals } from "./_snippets/snippets_propertyEquals.js";
 import { snippets_rdfResourceIdentifierValues } from "./_snippets/snippets_rdfResourceIdentifierValues.js";
 import { snippets_sequenceRecord } from "./_snippets/snippets_sequenceRecord.js";
-import { snippets_shaclPropertyFromRdf } from "./_snippets/snippets_shaclPropertyFromRdf.js";
-import { snippets_shaclPropertySparqlConstructTriples } from "./_snippets/snippets_shaclPropertySparqlConstructTriples.js";
-import { snippets_shaclPropertySparqlWherePatterns } from "./_snippets/snippets_shaclPropertySparqlWherePatterns.js";
 import { snippets_sortSparqlPatterns } from "./_snippets/snippets_sortSparqlPatterns.js";
 import { snippets_sparqlInstancesOfPattern } from "./_snippets/snippets_sparqlInstancesOfPattern.js";
 import { snippets_sparqlPropertyPath } from "./_snippets/snippets_sparqlPropertyPath.js";
@@ -1310,8 +1310,23 @@ export class Snippets {
   }
 
   @Memoize()
-  get ShaclPropertySchema(): Snippet {
-    return this.snippet(snippets_ShaclPropertySchema);
+  get ShaclProperty_Schema(): Snippet {
+    return this.snippet(snippets_ShaclProperty_Schema);
+  }
+
+  @Memoize()
+  get ShaclProperty_fromRdf(): Snippet {
+    return this.snippet(snippets_ShaclProperty_fromRdf);
+  }
+
+  @Memoize()
+  get ShaclProperty_sparqlConstructTriples(): Snippet {
+    return this.snippet(snippets_ShaclProperty_sparqlConstructTriples);
+  }
+
+  @Memoize()
+  get ShaclProperty_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_ShaclProperty_sparqlWherePatterns);
   }
 
   @Memoize()
@@ -1612,21 +1627,6 @@ export class Snippets {
   @Memoize()
   get sequenceRecord(): Snippet {
     return this.snippet(snippets_sequenceRecord);
-  }
-
-  @Memoize()
-  get shaclPropertyFromRdf(): Snippet {
-    return this.snippet(snippets_shaclPropertyFromRdf);
-  }
-
-  @Memoize()
-  get shaclPropertySparqlConstructTriples(): Snippet {
-    return this.snippet(snippets_shaclPropertySparqlConstructTriples);
-  }
-
-  @Memoize()
-  get shaclPropertySparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_shaclPropertySparqlWherePatterns);
   }
 
   @Memoize()
