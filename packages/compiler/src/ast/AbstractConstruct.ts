@@ -1,37 +1,40 @@
-import { Maybe } from "purify-ts";
-import { maybeEquals, strictEquals } from "./equals.js";
+import type { Literal } from "@rdfjs/types";
+import type { Comment } from "./Comment.js";
+import { arrayEquals, termEquals } from "./equals.js";
+import type { LabelsByType } from "./LabelsByType.js";
+import { literalToJson } from "./literalToJson.js";
 
 /**
  * Abstract base class for operations, services, and types.
  */
 export abstract class AbstractConstruct {
   /**
-   * Documentation comment from rdfs:comment.
+   * Documentation comments from rdfs:comments.
    */
-  readonly comment: Maybe<string> = Maybe.empty();
+  readonly comments: readonly Comment[];
 
   /**
-   * Human-readable label from rdfs:label.
+   * Human-readable labels from rdfs:labels.
    */
-  readonly label: Maybe<string> = Maybe.empty();
+  readonly labels: LabelsByType;
 
   constructor({
-    comment,
-    label,
+    comments,
+    labels,
   }: {
-    comment: Maybe<string>;
-    label: Maybe<string>;
+    comments: readonly Literal[];
+    labels: LabelsByType;
   }) {
-    this.comment = comment;
-    this.label = label;
+    this.comments = comments;
+    this.labels = labels;
   }
 
   equals(other: AbstractConstruct): boolean {
-    if (!maybeEquals(strictEquals)(this.comment, other.comment)) {
+    if (!arrayEquals(termEquals)(this.comments, other.comments)) {
       return false;
     }
 
-    if (!maybeEquals(strictEquals)(this.label, other.label)) {
+    if (!this.labels.equals(other.labels)) {
       return false;
     }
 
@@ -40,8 +43,9 @@ export abstract class AbstractConstruct {
 
   toJSON() {
     return {
-      comment: this.comment.extract(),
-      label: this.label.extract(),
+      comments:
+        this.comments.length > 0 ? this.comments.map(literalToJson) : undefined,
+      labels: !this.labels.isEmpty ? this.labels.toJSON() : undefined,
     };
   }
 

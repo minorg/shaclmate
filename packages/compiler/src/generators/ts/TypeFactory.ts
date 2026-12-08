@@ -91,9 +91,9 @@ export class TypeFactory {
 
     return new DiscriminatedUnionType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       identifierProperty: Maybe.empty(),
-      label: astType.label,
+      labels: astType.labels,
       members: astType.members.map((member) => ({
         discriminantValue: member.discriminantValue,
         type: this.createType(member.type),
@@ -141,7 +141,7 @@ export class TypeFactory {
 
     const objectDiscriminatedUnionType = new ObjectDiscriminatedUnionType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
         ? Maybe.of(
             new ObjectType.IdentifierProperty({
@@ -153,7 +153,7 @@ export class TypeFactory {
           )
         : Maybe.empty(),
       identifierType: objectDiscriminatedUnionIdentifierType,
-      label: astType.label,
+      labels: astType.labels,
       members: astType.members.map((member) => {
         const type = this.createType(member.type);
         invariant(
@@ -204,7 +204,7 @@ export class TypeFactory {
 
     const objectIntersectionType = new ObjectIntersectionType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
         ? Maybe.of(
             new ObjectType.IdentifierProperty({
@@ -216,7 +216,7 @@ export class TypeFactory {
           )
         : Maybe.empty(),
       identifierType: objectIntersectionIdentifierType,
-      label: astType.label,
+      labels: astType.labels,
       members: astType.members.map((member) => {
         const type = this.createType(member.type);
         invariant(
@@ -291,11 +291,11 @@ export class TypeFactory {
     const objectType = new ObjectType({
       ...this.constructorParameters,
       discriminantProperty,
-      comment: astType.comment,
+      comments: astType.comments,
       extern: astType.extern,
       identifierProperty,
       identifierType,
-      label: astType.label,
+      labels: astType.labels,
       lazyProperties: (objectType: ObjectType) => {
         const properties: ObjectType.Property[] = astType.fields
           .filter((field) => field.kind === "Shacl")
@@ -380,8 +380,8 @@ export class TypeFactory {
   private createBlankNodeType(astType: ast.BlankNodeType): BlankNodeType {
     return new BlankNodeType({
       ...this.constructorParameters,
-      comment: astType.comment,
-      label: astType.label,
+      comments: astType.comments,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
     });
@@ -394,10 +394,10 @@ export class TypeFactory {
     invariant(DefaultValueType.isItemType(itemType));
     return new DefaultValueType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       defaultValue: astType.defaultValue,
       itemType,
-      label: astType.label,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
     });
@@ -412,8 +412,8 @@ export class TypeFactory {
       case "Identifier":
         return new IdentifierType({
           ...this.constructorParameters,
-          comment: astType.comment,
-          label: astType.label,
+          comments: astType.comments,
+          labels: astType.labels,
           name: astType.name.map((name) => this.tsName(name)),
           shapeIdentifier: astType.shapeIdentifier,
         });
@@ -425,10 +425,10 @@ export class TypeFactory {
   private createIriType(astType: ast.IriType): IriType {
     return new IriType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       hasValues: astType.hasValues,
       in_: astType.in_,
-      label: astType.label,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
     });
@@ -437,8 +437,8 @@ export class TypeFactory {
   private createLazyOptionType(astType: ast.LazyOptionType): Type {
     return new LazyOptionType({
       ...this.constructorParameters,
-      comment: astType.comment,
-      label: astType.label,
+      comments: astType.comments,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       partialType: this.createOptionType(astType.partialType) as OptionType<
         ObjectType | ObjectDiscriminatedUnionType
@@ -453,8 +453,8 @@ export class TypeFactory {
   private createLazySetType(astType: ast.LazySetType): Type {
     return new LazySetType({
       ...this.constructorParameters,
-      comment: astType.comment,
-      label: astType.label,
+      comments: astType.comments,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       partialType: this.createSetType(astType.partialType) as SetType<
         ObjectType | ObjectDiscriminatedUnionType
@@ -469,8 +469,8 @@ export class TypeFactory {
   private createLazyType(astType: ast.LazyType): Type {
     return new LazyType({
       ...this.constructorParameters,
-      comment: astType.comment,
-      label: astType.label,
+      comments: astType.comments,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       partialType: this.createType(astType.partialType) as
         | ObjectType
@@ -487,10 +487,10 @@ export class TypeFactory {
     invariant(ListType.isItemType(itemType));
     return new ListType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       identifierNodeKind: astType.identifierNodeKind,
       itemType,
-      label: astType.label,
+      labels: astType.labels,
       mutable: astType.mutable,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
@@ -527,11 +527,11 @@ export class TypeFactory {
 
       const constructorParameters = {
         ...this.constructorParameters,
-        comment: astType.comment,
+        comments: astType.comments,
         datatype,
         hasValues: astType.hasValues,
         in_: astType.in_,
-        label: astType.label,
+        labels: astType.labels,
         languageIn: astType.languageIn,
         name: astType.name.map((name) => this.tsName(name)),
         shapeIdentifier: astType.shapeIdentifier,
@@ -578,10 +578,10 @@ export class TypeFactory {
 
     return new LiteralType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       hasValues: astType.hasValues,
       in_: astType.in_,
-      label: astType.label,
+      labels: astType.labels,
       languageIn: astType.languageIn,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
@@ -607,10 +607,10 @@ export class TypeFactory {
 
     const property = new ObjectType.ShaclProperty({
       ...this.constructorParameters,
-      comment: astStructField.comment,
-      description: astStructField.description,
+      comments: astStructField.comments,
+      descriptions: astStructField.descriptions,
       display: astStructField.display,
-      label: astStructField.label,
+      labels: astStructField.labels,
       minCount: astStructField.minCount,
       mutable: astStructField.mutable,
       name: this.tsName(astStructField.name),
@@ -633,9 +633,9 @@ export class TypeFactory {
     invariant(OptionType.isItemType(itemType));
     return new OptionType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       itemType,
-      label: astType.label,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
     });
@@ -646,9 +646,9 @@ export class TypeFactory {
     invariant(SetType.isItemType(itemType));
     return new SetType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       itemType,
-      label: astType.label,
+      labels: astType.labels,
       mutable: astType.mutable,
       minCount: astType.minCount,
       name: astType.name.map((name) => this.tsName(name)),
@@ -659,10 +659,10 @@ export class TypeFactory {
   private createTermType(astType: ast.TermType) {
     return new TermType({
       ...this.constructorParameters,
-      comment: astType.comment,
+      comments: astType.comments,
       hasValues: astType.hasValues,
       in_: astType.in_,
-      label: astType.label,
+      labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       nodeKinds: astType.nodeKinds,
       shapeIdentifier: astType.shapeIdentifier,

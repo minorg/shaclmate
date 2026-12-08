@@ -1,7 +1,6 @@
+import type { Literal } from "@rdfjs/types";
 import type { Logger } from "@rdfx/logger";
-
-import type { Maybe } from "purify-ts";
-
+import type { LabelsByType } from "../../ast/LabelsByType.js";
 import type { Reusables } from "./Reusables.js";
 import { rdfjsTermExpression } from "./rdfjsTermExpression.js";
 import type { TsGenerator } from "./TsGenerator.js";
@@ -16,31 +15,31 @@ export abstract class AbstractConstruct {
   protected readonly reusables: Reusables;
 
   /**
-   * Comment from rdfs:comment.
+   * Comment from rdfs:comments.
    */
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
   /**
-   * Label from rdfs:label.
+   * LabelsByType from various sources.
    */
-  readonly label: Maybe<string>;
+  readonly labels: LabelsByType;
 
   constructor({
-    comment,
+    comments,
     configuration,
-    label,
+    labels,
     logger,
     reusables,
   }: {
-    comment: Maybe<string>;
+    comments: readonly Literal[];
     configuration: TsGenerator.Configuration;
-    label: Maybe<string>;
+    labels: LabelsByType;
     logger: Logger;
     reusables: Reusables;
   }) {
-    this.comment = comment;
+    this.comments = comments;
     this.configuration = configuration;
-    this.label = label;
+    this.labels = labels;
     this.logger = logger;
     this.reusables = reusables;
     this.rdfjsTermExpression = rdfjsTermExpression.bind({

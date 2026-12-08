@@ -1,4 +1,4 @@
-import type { BlankNode, NamedNode } from "@rdfjs/types";
+import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
 
@@ -8,9 +8,11 @@ import { Memoize } from "typescript-memoize";
 
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
+import type { Comment } from "./Comment.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import type { LabelsByType } from "./LabelsByType.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
@@ -210,14 +212,14 @@ export namespace StructType {
 
   export class ShaclField extends AbstractField {
     /**
-     * Documentation comment from rdfs:comment.
+     * Documentation comments from rdfs:comment.
      */
-    readonly comment: Maybe<string>;
+    readonly comments: readonly Comment[];
 
     /**
-     * Description from sh:description.
+     * Descriptions from sh:description.
      */
-    readonly description: Maybe<string>;
+    readonly description: readonly Literal[];
 
     /**
      * Should the field and its value be displayed in a toString()-type representation?
@@ -230,9 +232,9 @@ export namespace StructType {
     override readonly kind = "Shacl";
 
     /**
-     * Human-readable label from rdfs:label.
+     * Human-readable labels from various sources.
      */
-    readonly label: Maybe<string>;
+    readonly labels: LabelsByType;
 
     /**
      * Minimum cardinality of this field, derived from sh:minCount.
@@ -271,10 +273,10 @@ export namespace StructType {
     readonly type: Type;
 
     constructor({
-      comment,
+      comments,
       description,
       display,
-      label,
+      labels,
       minCount,
       mutable,
       name,
@@ -284,10 +286,10 @@ export namespace StructType {
       type,
       ...superParameters
     }: {
-      comment: Maybe<string>;
+      comments: readonly Literal[];
       description: Maybe<string>;
       display: boolean;
-      label: Maybe<string>;
+      labels: LabelsByType;
       minCount: bigint;
       mutable: boolean;
       name: string;
@@ -297,10 +299,10 @@ export namespace StructType {
       type: Type;
     } & ConstructorParameters<typeof AbstractField>[0]) {
       super(superParameters);
-      this.comment = comment;
+      this.comments = comments;
       this.description = description;
       this.display = display;
-      this.label = label;
+      this.labels = labels;
       this.minCount = minCount;
       this.mutable = mutable;
       this.name = name;
@@ -484,9 +486,9 @@ export namespace StructType {
     override toJSON() {
       return {
         ...super.toJSON(),
-        comment: this.comment.extract(),
+        comments: this.comments.extract(),
         description: this.description.extract(),
-        label: this.label.extract(),
+        labels: this.labels.extract(),
         mutable: this.mutable ? true : undefined,
         name: this.name,
         order: this.order,
