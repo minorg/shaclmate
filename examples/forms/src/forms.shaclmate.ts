@@ -431,10 +431,12 @@ namespace $Numeric {
   }
 }
 
-function $primitiveToJsonValue<PrimitiveT extends boolean | number | string>(
-  primitive: PrimitiveT,
-): PrimitiveT {
-  return primitive;
+namespace $Primitive {
+  export function toJsonValue<PrimitiveT extends boolean | number | string>(
+    primitive: PrimitiveT,
+  ): PrimitiveT {
+    return primitive;
+  }
 }
 
 export type $PropertyPath = RdfxResourcePropertyPath;
@@ -835,7 +837,7 @@ export namespace FormStruct {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    requiredStringProperty: $primitiveToJsonValue<string>(
+                    requiredStringProperty: $Primitive.toJsonValue<string>(
                       _object.requiredStringProperty,
                     ),
                   }),
@@ -1003,7 +1005,7 @@ export namespace FormStruct {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    requiredStringProperty: $primitiveToJsonValue<string>(
+                    requiredStringProperty: $Primitive.toJsonValue<string>(
                       _object.requiredStringProperty,
                     ),
                   }),
@@ -1330,7 +1332,7 @@ export namespace FormStruct {
           _formStruct.$identifier().termType === "BlankNode"
             ? `_:${_formStruct.$identifier().value}`
             : _formStruct.$identifier().value,
-        emptyStringSetProperty: $Array.toJson($primitiveToJsonValue<string>)(
+        emptyStringSetProperty: $Array.toJson($Primitive.toJsonValue<string>)(
           _formStruct.emptyStringSetProperty,
         ),
         nestedStructProperty: ((_object) =>
@@ -1340,21 +1342,21 @@ export namespace FormStruct {
                 _object.$identifier().termType === "BlankNode"
                   ? `_:${_object.$identifier().value}`
                   : _object.$identifier().value,
-              requiredStringProperty: $primitiveToJsonValue<string>(
+              requiredStringProperty: $Primitive.toJsonValue<string>(
                 _object.requiredStringProperty,
               ),
             }),
           ))(_formStruct.nestedStructProperty),
-        nonEmptyStringSetProperty: $Array.toJson($primitiveToJsonValue<string>)(
-          _formStruct.nonEmptyStringSetProperty,
-        ),
+        nonEmptyStringSetProperty: $Array.toJson(
+          $Primitive.toJsonValue<string>,
+        )(_formStruct.nonEmptyStringSetProperty),
         optionalStringProperty: $Maybe.toJsonValue(
-          $primitiveToJsonValue<string>,
+          $Primitive.toJsonValue<string>,
         )(_formStruct.optionalStringProperty),
-        requiredIntProperty: $primitiveToJsonValue<number>(
+        requiredIntProperty: $Primitive.toJsonValue<number>(
           _formStruct.requiredIntProperty,
         ),
-        requiredStringProperty: $primitiveToJsonValue<string>(
+        requiredStringProperty: $Primitive.toJsonValue<string>(
           _formStruct.requiredStringProperty,
         ),
       }),

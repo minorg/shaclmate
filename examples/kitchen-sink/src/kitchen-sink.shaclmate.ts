@@ -3479,6 +3479,23 @@ namespace $Numeric {
 
 type $Primitive = bigint | boolean | number | string;
 
+namespace $Primitive {
+  export function toJsonObject<PrimitiveT extends boolean | number | string>(
+    datatype: NamedNode,
+  ): $ToJsonFunction<PrimitiveT, $TypedLiteralJsonObject> {
+    return (primitive) =>
+      $typedLiteralToJsonObject($literalFactory.primitive(primitive, datatype));
+  }
+}
+
+namespace $Primitive {
+  export function toJsonValue<PrimitiveT extends boolean | number | string>(
+    primitive: PrimitiveT,
+  ): PrimitiveT {
+    return primitive;
+  }
+}
+
 export type $PrimitiveLiteral<
   T extends W,
   W extends $Primitive = $Primitive,
@@ -3489,19 +3506,6 @@ export type $PrimitiveLiteral<
   | (string extends W ? ([string] extends [T] ? true : false) : false)
   ? never
   : T;
-
-function $primitiveToJsonObject<PrimitiveT extends boolean | number | string>(
-  datatype: NamedNode,
-): $ToJsonFunction<PrimitiveT, $TypedLiteralJsonObject> {
-  return (primitive) =>
-    $typedLiteralToJsonObject($literalFactory.primitive(primitive, datatype));
-}
-
-function $primitiveToJsonValue<PrimitiveT extends boolean | number | string>(
-  primitive: PrimitiveT,
-): PrimitiveT {
-  return primitive;
-}
 
 function $propertyEquals<ObjectT, PropertyValueT>(
   property: Readonly<{
@@ -11814,7 +11818,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -11863,7 +11867,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -11913,7 +11917,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -11948,7 +11952,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -11977,7 +11981,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -12026,7 +12030,7 @@ export namespace UnionDiscriminantsStruct {
           }
           if (value["$type"] === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value.value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value.value),
               $type: "string",
             };
           }
@@ -13890,14 +13894,14 @@ export namespace TermsStruct {
         blankNodeTerm: $Maybe.toJsonValue($BlankNode.toJsonString)(
           _termsStruct.blankNodeTerm,
         ),
-        booleanTerm: $Maybe.toJsonValue($primitiveToJsonValue<boolean>)(
+        booleanTerm: $Maybe.toJsonValue($Primitive.toJsonValue<boolean>)(
           _termsStruct.booleanTerm,
         ),
         dateTerm: $Maybe.toJsonValue($Date.toJsonString)(_termsStruct.dateTerm),
         dateTimeTerm: $Maybe.toJsonValue($DateTime.toJsonString)(
           _termsStruct.dateTimeTerm,
         ),
-        doubleTerm: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        doubleTerm: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _termsStruct.doubleTerm,
         ),
         identifierTerm: $Maybe.toJsonValue($Identifier.toJsonString)(
@@ -13912,7 +13916,7 @@ export namespace TermsStruct {
         literalTerm: $Maybe.toJsonValue($Literal.toJsonObject)(
           _termsStruct.literalTerm,
         ),
-        stringTerm: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        stringTerm: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _termsStruct.stringTerm,
         ),
         term: $Maybe.toJsonValue($Term.toJsonObject)(_termsStruct.term),
@@ -14462,7 +14466,7 @@ export namespace TargetClassStruct {
             ? `_:${_targetClassStruct.$identifier().value}`
             : _targetClassStruct.$identifier().value,
         "@type": "http://example.com/RdfType",
-        targetClassString: $primitiveToJsonValue<string>(
+        targetClassString: $Primitive.toJsonValue<string>(
           _targetClassStruct.targetClassString,
         ),
       }),
@@ -15133,10 +15137,10 @@ export namespace StructIntersectionMember2 {
             ? `_:${_structIntersectionMember2.$identifier().value}`
             : _structIntersectionMember2.$identifier().value,
         "@type": "http://example.com/StructIntersectionMember2",
-        structIntersectionMember2Distinct: $primitiveToJsonValue<string>(
+        structIntersectionMember2Distinct: $Primitive.toJsonValue<string>(
           _structIntersectionMember2.structIntersectionMember2Distinct,
         ),
-        structIntersectionMemberCommon: $primitiveToJsonValue<string>(
+        structIntersectionMemberCommon: $Primitive.toJsonValue<string>(
           _structIntersectionMember2.structIntersectionMemberCommon,
         ),
       }),
@@ -15810,10 +15814,10 @@ export namespace StructIntersectionMember1 {
             ? `_:${_structIntersectionMember1.$identifier().value}`
             : _structIntersectionMember1.$identifier().value,
         "@type": "http://example.com/StructIntersectionMember1",
-        structIntersectionMember1Distinct: $primitiveToJsonValue<string>(
+        structIntersectionMember1Distinct: $Primitive.toJsonValue<string>(
           _structIntersectionMember1.structIntersectionMember1Distinct,
         ),
-        structIntersectionMemberCommon: $primitiveToJsonValue<string>(
+        structIntersectionMemberCommon: $Primitive.toJsonValue<string>(
           _structIntersectionMember1.structIntersectionMemberCommon,
         ),
       }),
@@ -16829,10 +16833,10 @@ export namespace StructDiscriminatedUnionMember2 {
             ? `_:${_structDiscriminatedUnionMember2.$identifier().value}`
             : _structDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember2",
-        structDiscriminatedUnionMember2Distinct: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMember2Distinct: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember2.structDiscriminatedUnionMember2Distinct,
         ),
-        structDiscriminatedUnionMemberCommon: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMemberCommon: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember2.structDiscriminatedUnionMemberCommon,
         ),
       }),
@@ -17523,10 +17527,10 @@ export namespace StructDiscriminatedUnionMember1 {
             ? `_:${_structDiscriminatedUnionMember1.$identifier().value}`
             : _structDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember1",
-        structDiscriminatedUnionMember1Distinct: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMember1Distinct: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember1.structDiscriminatedUnionMember1Distinct,
         ),
-        structDiscriminatedUnionMemberCommon: $primitiveToJsonValue<string>(
+        structDiscriminatedUnionMemberCommon: $Primitive.toJsonValue<string>(
           _structDiscriminatedUnionMember1.structDiscriminatedUnionMemberCommon,
         ),
       }),
@@ -18650,7 +18654,7 @@ export namespace StructInheritance1 {
           _structInheritance1.$identifier().termType === "BlankNode"
             ? `_:${_structInheritance1.$identifier().value}`
             : _structInheritance1.$identifier().value,
-        structInheritance1: $primitiveToJsonValue<string>(
+        structInheritance1: $Primitive.toJsonValue<string>(
           _structInheritance1.structInheritance1,
         ),
       }),
@@ -18779,7 +18783,7 @@ export namespace StructInheritance2 {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        structInheritance2: $primitiveToJsonValue<string>(
+                        structInheritance2: $Primitive.toJsonValue<string>(
                           _object.structInheritance2,
                         ),
                       }),
@@ -18877,7 +18881,7 @@ export namespace StructInheritance2 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance2: $primitiveToJsonValue<string>(
+                    structInheritance2: $Primitive.toJsonValue<string>(
                       _object.structInheritance2,
                     ),
                   }),
@@ -19126,7 +19130,7 @@ export namespace StructInheritance2 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance2: $primitiveToJsonValue<string>(
+                    structInheritance2: $Primitive.toJsonValue<string>(
                       _object.structInheritance2,
                     ),
                   }),
@@ -19341,7 +19345,7 @@ export namespace StructInheritance2 {
             _object.$identifier().termType === "BlankNode"
               ? `_:${_object.$identifier().value}`
               : _object.$identifier().value,
-          structInheritance2: $primitiveToJsonValue<string>(
+          structInheritance2: $Primitive.toJsonValue<string>(
             _object.structInheritance2,
           ),
         }),
@@ -19605,7 +19609,7 @@ export namespace StructInheritance3 {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        structInheritance3: $primitiveToJsonValue<string>(
+                        structInheritance3: $Primitive.toJsonValue<string>(
                           _object.structInheritance3,
                         ),
                       }),
@@ -19703,7 +19707,7 @@ export namespace StructInheritance3 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance3: $primitiveToJsonValue<string>(
+                    structInheritance3: $Primitive.toJsonValue<string>(
                       _object.structInheritance3,
                     ),
                   }),
@@ -19952,7 +19956,7 @@ export namespace StructInheritance3 {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    structInheritance3: $primitiveToJsonValue<string>(
+                    structInheritance3: $Primitive.toJsonValue<string>(
                       _object.structInheritance3,
                     ),
                   }),
@@ -20167,7 +20171,7 @@ export namespace StructInheritance3 {
             _object.$identifier().termType === "BlankNode"
               ? `_:${_object.$identifier().value}`
               : _object.$identifier().value,
-          structInheritance3: $primitiveToJsonValue<string>(
+          structInheritance3: $Primitive.toJsonValue<string>(
             _object.structInheritance3,
           ),
         }),
@@ -23292,7 +23296,7 @@ export namespace PropertyPathsStruct {
         inversePath: $Maybe.toJsonValue($NamedNode.toJsonString<string>)(
           _propertyPathsStruct.inversePath,
         ),
-        predicatePath: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        predicatePath: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _propertyPathsStruct.predicatePath,
         ),
       }),
@@ -24143,19 +24147,19 @@ export namespace PropertyNamesStruct {
             ? `_:${_propertyNamesStruct.$identifier().value}`
             : _propertyNamesStruct.$identifier().value,
         "@type": "http://example.com/PropertyNamesStruct",
-        actualName1: $primitiveToJsonValue<string>(
+        actualName1: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName1,
         ),
-        actualName2: $primitiveToJsonValue<string>(
+        actualName2: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName2,
         ),
-        actualName3: $primitiveToJsonValue<string>(
+        actualName3: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName3,
         ),
-        actualName4: $primitiveToJsonValue<string>(
+        actualName4: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName4,
         ),
-        actualName5: $primitiveToJsonValue<string>(
+        actualName5: $Primitive.toJsonValue<string>(
           _propertyNamesStruct.actualName5,
         ),
       }),
@@ -24957,16 +24961,16 @@ export namespace PropertyCardinalitiesStruct {
           _propertyCardinalitiesStruct.$identifier().termType === "BlankNode"
             ? `_:${_propertyCardinalitiesStruct.$identifier().value}`
             : _propertyCardinalitiesStruct.$identifier().value,
-        emptySet: $Array.toJson($primitiveToJsonValue<string>)(
+        emptySet: $Array.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.emptySet,
         ),
-        nonEmptySet: $Array.toJson($primitiveToJsonValue<string>)(
+        nonEmptySet: $Array.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.nonEmptySet,
         ),
-        optional: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        optional: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.optional,
         ),
-        required: $primitiveToJsonValue<string>(
+        required: $Primitive.toJsonValue<string>(
           _propertyCardinalitiesStruct.required,
         ),
       }),
@@ -25399,7 +25403,7 @@ export namespace PartialStruct {
           _partialStruct.$identifier().termType === "BlankNode"
             ? `_:${_partialStruct.$identifier().value}`
             : _partialStruct.$identifier().value,
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialStruct.lazilyResolved,
         ),
       }),
@@ -25952,7 +25956,7 @@ export namespace PartialDiscriminatedUnionMember2 {
             ? `_:${_partialDiscriminatedUnionMember2.$identifier().value}`
             : _partialDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember2",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialDiscriminatedUnionMember2.lazilyResolved,
         ),
       }),
@@ -26508,7 +26512,7 @@ export namespace PartialDiscriminatedUnionMember1 {
             ? `_:${_partialDiscriminatedUnionMember1.$identifier().value}`
             : _partialDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/StructDiscriminatedUnionMember1",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _partialDiscriminatedUnionMember1.lazilyResolved,
         ),
       }),
@@ -27633,9 +27637,9 @@ export namespace OrderedStruct {
           _orderedStruct.$identifier().termType === "BlankNode"
             ? `_:${_orderedStruct.$identifier().value}`
             : _orderedStruct.$identifier().value,
-        orderedC: $primitiveToJsonValue<string>(_orderedStruct.orderedC),
-        orderedB: $primitiveToJsonValue<string>(_orderedStruct.orderedB),
-        orderedA: $primitiveToJsonValue<string>(_orderedStruct.orderedA),
+        orderedC: $Primitive.toJsonValue<string>(_orderedStruct.orderedC),
+        orderedB: $Primitive.toJsonValue<string>(_orderedStruct.orderedB),
+        orderedA: $Primitive.toJsonValue<string>(_orderedStruct.orderedA),
       }),
     );
 
@@ -29833,22 +29837,22 @@ export namespace NumericsStruct {
             ? `_:${_numericsStruct.$identifier().value}`
             : _numericsStruct.$identifier().value,
         "@type": "http://example.com/NumericsStruct",
-        byteNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        byteNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.byteNumeric,
         ),
         decimalNumeric: $Maybe.toJsonValue($BigDecimal.toJsonString)(
           _numericsStruct.decimalNumeric,
         ),
-        doubleNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        doubleNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.doubleNumeric,
         ),
-        floatNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        floatNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.floatNumeric,
         ),
         integerNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.integerNumeric,
         ),
-        intNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        intNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.intNumeric,
         ),
         longNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
@@ -29866,21 +29870,21 @@ export namespace NumericsStruct {
         positiveIntegerNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.positiveIntegerNumeric,
         ),
-        shortNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        shortNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.shortNumeric,
         ),
-        unsignedByteNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        unsignedByteNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.unsignedByteNumeric,
         ),
-        unsignedIntNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
+        unsignedIntNumeric: $Maybe.toJsonValue($Primitive.toJsonValue<number>)(
           _numericsStruct.unsignedIntNumeric,
         ),
         unsignedLongNumeric: $Maybe.toJsonValue($BigInt.toJsonString)(
           _numericsStruct.unsignedLongNumeric,
         ),
-        unsignedShortNumeric: $Maybe.toJsonValue($primitiveToJsonValue<number>)(
-          _numericsStruct.unsignedShortNumeric,
-        ),
+        unsignedShortNumeric: $Maybe.toJsonValue(
+          $Primitive.toJsonValue<number>,
+        )(_numericsStruct.unsignedShortNumeric),
       }),
     );
 
@@ -30340,7 +30344,7 @@ export namespace NonClassStruct {
           _nonClassStruct.$identifier().termType === "BlankNode"
             ? `_:${_nonClassStruct.$identifier().value}`
             : _nonClassStruct.$identifier().value,
-        nonClassString: $primitiveToJsonValue<string>(
+        nonClassString: $Primitive.toJsonValue<string>(
           _nonClassStruct.nonClassString,
         ),
       }),
@@ -31799,9 +31803,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember2 {
           "BlankNode"
             ? `_:${_noRdfTypeDiscriminatedUnionMember2.$identifier().value}`
             : _noRdfTypeDiscriminatedUnionMember2.$identifier().value,
-        noRdfTypeDiscriminatedUnionMember2String: $primitiveToJsonValue<string>(
-          _noRdfTypeDiscriminatedUnionMember2.noRdfTypeDiscriminatedUnionMember2String,
-        ),
+        noRdfTypeDiscriminatedUnionMember2String:
+          $Primitive.toJsonValue<string>(
+            _noRdfTypeDiscriminatedUnionMember2.noRdfTypeDiscriminatedUnionMember2String,
+          ),
       }),
     );
 
@@ -32282,9 +32287,10 @@ export namespace NoRdfTypeDiscriminatedUnionMember1 {
           "BlankNode"
             ? `_:${_noRdfTypeDiscriminatedUnionMember1.$identifier().value}`
             : _noRdfTypeDiscriminatedUnionMember1.$identifier().value,
-        noRdfTypeDiscriminatedUnionMember1String: $primitiveToJsonValue<string>(
-          _noRdfTypeDiscriminatedUnionMember1.noRdfTypeDiscriminatedUnionMember1String,
-        ),
+        noRdfTypeDiscriminatedUnionMember1String:
+          $Primitive.toJsonValue<string>(
+            _noRdfTypeDiscriminatedUnionMember1.noRdfTypeDiscriminatedUnionMember1String,
+          ),
       }),
     );
 
@@ -33386,7 +33392,7 @@ export namespace NewName {
             ? `_:${_newName.$identifier().value}`
             : _newName.$identifier().value,
         "@type": "http://example.com/OverrideNameStruct",
-        newNameString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        newNameString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _newName.newNameString,
         ),
       }),
@@ -34075,10 +34081,10 @@ export namespace NamedTypesStruct {
             : _namedTypesStruct.$identifier().value,
         "@type": "http://example.com/NamedTypesStruct",
         inIri: $NamedNode.toJsonString<InIri["value"]>(_namedTypesStruct.inIri),
-        inLiteral: $primitiveToJsonValue<InLiteral>(
+        inLiteral: $Primitive.toJsonValue<InLiteral>(
           _namedTypesStruct.inLiteral,
         ),
-        namedDatatype: $primitiveToJsonValue<NamedDatatype>(
+        namedDatatype: $Primitive.toJsonValue<NamedDatatype>(
           _namedTypesStruct.namedDatatype,
         ),
       }),
@@ -34976,12 +34982,12 @@ export namespace MutablePropertiesStruct {
             : _mutablePropertiesStruct.$identifier().value,
         "@type": "http://example.com/MutablePropertiesStruct",
         mutableList: $Maybe.toJsonValue(
-          $Array.toJson($primitiveToJsonValue<string>),
+          $Array.toJson($Primitive.toJsonValue<string>),
         )(_mutablePropertiesStruct.mutableList),
-        mutableSet: $Array.toJson($primitiveToJsonValue<string>)(
+        mutableSet: $Array.toJson($Primitive.toJsonValue<string>)(
           _mutablePropertiesStruct.mutableSet,
         ),
-        mutableString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        mutableString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _mutablePropertiesStruct.mutableString,
         ),
       }),
@@ -36274,10 +36280,10 @@ export namespace ListsStruct {
           $Array.toJson($NamedNode.toJsonString<string>),
         )(_listsStruct.iriList),
         stringList: $Maybe.toJsonValue(
-          $Array.toJson($primitiveToJsonValue<string>),
+          $Array.toJson($Primitive.toJsonValue<string>),
         )(_listsStruct.stringList),
         stringListList: $Maybe.toJsonValue(
-          $Array.toJson($Array.toJson($primitiveToJsonValue<string>)),
+          $Array.toJson($Array.toJson($Primitive.toJsonValue<string>)),
         )(_listsStruct.stringListList),
         structList: $Maybe.toJsonValue($Array.toJson(NonClassStruct.toJson))(
           _listsStruct.structList,
@@ -37713,13 +37719,13 @@ export namespace ListSetsStruct {
         listDiscriminatedUnionSet: $Array.toJson(((value) => {
           if (typeof value === "object") {
             return {
-              ...$List.toJsonObject($primitiveToJsonValue<string>)(value),
+              ...$List.toJsonObject($Primitive.toJsonValue<string>)(value),
               $type: "object",
             };
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -37731,9 +37737,9 @@ export namespace ListSetsStruct {
           | ($TypedLiteralJsonObject & { $type: "string" })
         >)(_listSetsStruct.listDiscriminatedUnionSet),
         listListSet: $Array.toJson(
-          $Array.toJson($Array.toJson($primitiveToJsonValue<string>)),
+          $Array.toJson($Array.toJson($Primitive.toJsonValue<string>)),
         )(_listSetsStruct.listListSet),
-        listSet: $Array.toJson($Array.toJson($primitiveToJsonValue<string>))(
+        listSet: $Array.toJson($Array.toJson($Primitive.toJsonValue<string>))(
           _listSetsStruct.listSet,
         ),
       }),
@@ -40842,7 +40848,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
     JSON.parse(
       JSON.stringify({
         "@id": _lazilyResolvedIriIdentifierStruct.$identifier().value,
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedIriIdentifierStruct.lazilyResolved,
         ),
       }),
@@ -41413,7 +41419,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
             ? `_:${_lazilyResolvedDiscriminatedUnionMember2.$identifier().value}`
             : _lazilyResolvedDiscriminatedUnionMember2.$identifier().value,
         "@type": "http://example.com/LazilyResolvedDiscriminatedUnionMember2",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedDiscriminatedUnionMember2.lazilyResolved,
         ),
       }),
@@ -41986,7 +41992,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
             ? `_:${_lazilyResolvedDiscriminatedUnionMember1.$identifier().value}`
             : _lazilyResolvedDiscriminatedUnionMember1.$identifier().value,
         "@type": "http://example.com/LazilyResolvedDiscriminatedUnionMember1",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedDiscriminatedUnionMember1.lazilyResolved,
         ),
       }),
@@ -43146,7 +43152,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
             : _lazilyResolvedBlankNodeOrIriIdentifierStruct.$identifier().value,
         "@type":
           "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct",
-        lazilyResolved: $primitiveToJsonValue<string>(
+        lazilyResolved: $Primitive.toJsonValue<string>(
           _lazilyResolvedBlankNodeOrIriIdentifierStruct.lazilyResolved,
         ),
       }),
@@ -45003,7 +45009,7 @@ export namespace LangStringStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -45017,7 +45023,7 @@ export namespace LangStringStruct {
         stringOrLangString: $Maybe.toJsonValue(((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -45622,7 +45628,7 @@ export namespace LabelStruct {
             ? `_:${_labelStruct.$identifier().value}`
             : _labelStruct.$identifier().value,
         "@type": "http://example.com/LabelStruct",
-        labelStructString: $Array.toJson($primitiveToJsonValue<string>)(
+        labelStructString: $Array.toJson($Primitive.toJsonValue<string>)(
           _labelStruct.labelStructString,
         ),
       }),
@@ -46178,7 +46184,7 @@ export namespace IriIdentifierStruct {
       JSON.stringify({
         "@id": _iriIdentifierStruct.$identifier().value,
         "@type": "http://example.com/IriIdentifierStruct",
-        iriIdentifierString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        iriIdentifierString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _iriIdentifierStruct.iriIdentifierString,
         ),
       }),
@@ -48986,13 +48992,13 @@ export namespace InPropertiesStruct {
             ? `_:${_inPropertiesStruct.$identifier().value}`
             : _inPropertiesStruct.$identifier().value,
         "@type": "http://example.com/InPropertiesStruct",
-        inBooleans: $Maybe.toJsonValue($primitiveToJsonValue<true>)(
+        inBooleans: $Maybe.toJsonValue($Primitive.toJsonValue<true>)(
           _inPropertiesStruct.inBooleans,
         ),
         inDateTimes: $Maybe.toJsonValue($DateTime.toJsonString)(
           _inPropertiesStruct.inDateTimes,
         ),
-        inDoubles: $Maybe.toJsonValue($primitiveToJsonValue<1 | 2>)(
+        inDoubles: $Maybe.toJsonValue($Primitive.toJsonValue<1 | 2>)(
           _inPropertiesStruct.inDoubles,
         ),
         inIntegers: $Maybe.toJsonValue($BigInt.toJsonString)(
@@ -49003,7 +49009,7 @@ export namespace InPropertiesStruct {
             "http://example.com/InIri1" | "http://example.com/InIri2"
           >,
         )(_inPropertiesStruct.inIris),
-        inStrings: $Maybe.toJsonValue($primitiveToJsonValue<"text" | "html">)(
+        inStrings: $Maybe.toJsonValue($Primitive.toJsonValue<"text" | "html">)(
           _inPropertiesStruct.inStrings,
         ),
       }),
@@ -49653,7 +49659,7 @@ export namespace InIdentifierStruct {
       JSON.stringify({
         "@id": _inIdentifierStruct.$identifier().value,
         "@type": "http://example.com/InIdentifierStruct",
-        inIdentifierString: $Maybe.toJsonValue($primitiveToJsonValue<string>)(
+        inIdentifierString: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
           _inIdentifierStruct.inIdentifierString,
         ),
       }),
@@ -50312,13 +50318,13 @@ export namespace IgnoredPropertiesStruct {
           _ignoredPropertiesStruct.$identifier().termType === "BlankNode"
             ? `_:${_ignoredPropertiesStruct.$identifier().value}`
             : _ignoredPropertiesStruct.$identifier().value,
-        severityDefaultProperty: $primitiveToJsonValue<string>(
+        severityDefaultProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.severityDefaultProperty,
         ),
-        severityViolationProperty: $primitiveToJsonValue<string>(
+        severityViolationProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.severityViolationProperty,
         ),
-        shaclmateIgnoreFalseProperty: $primitiveToJsonValue<string>(
+        shaclmateIgnoreFalseProperty: $Primitive.toJsonValue<string>(
           _ignoredPropertiesStruct.shaclmateIgnoreFalseProperty,
         ),
       }),
@@ -50843,7 +50849,7 @@ export namespace HasValuesStruct {
         hasIriValue: $NamedNode.toJsonString<string>(
           _hasValuesStruct.hasIriValue,
         ),
-        hasLiteralValue: $primitiveToJsonValue<string>(
+        hasLiteralValue: $Primitive.toJsonValue<string>(
           _hasValuesStruct.hasLiteralValue,
         ),
       }),
@@ -51374,7 +51380,7 @@ export namespace ExplicitToRdfTypeStruct {
             ? `_:${_explicitToRdfTypeStruct.$identifier().value}`
             : _explicitToRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/ToRdfType",
-        explicitToRdfTypeString: $primitiveToJsonValue<string>(
+        explicitToRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitToRdfTypeStruct.explicitToRdfTypeString,
         ),
       }),
@@ -51911,7 +51917,7 @@ export namespace ExplicitRdfTypeStruct {
             ? `_:${_explicitRdfTypeStruct.$identifier().value}`
             : _explicitRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/RdfType",
-        explicitRdfTypeString: $primitiveToJsonValue<string>(
+        explicitRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitRdfTypeStruct.explicitRdfTypeString,
         ),
       }),
@@ -52497,7 +52503,7 @@ export namespace ExplicitFromToRdfTypesStruct {
           "http://example.com/ToRdfType",
           "http://example.com/FromRdfType",
         ],
-        explicitFromToRdfTypesString: $primitiveToJsonValue<string>(
+        explicitFromToRdfTypesString: $Primitive.toJsonValue<string>(
           _explicitFromToRdfTypesStruct.explicitFromToRdfTypesString,
         ),
       }),
@@ -53051,7 +53057,7 @@ export namespace ExplicitFromRdfTypeStruct {
             ? `_:${_explicitFromRdfTypeStruct.$identifier().value}`
             : _explicitFromRdfTypeStruct.$identifier().value,
         "@type": "http://example.com/FromRdfType",
-        explicitFromRdfTypeString: $primitiveToJsonValue<string>(
+        explicitFromRdfTypeString: $Primitive.toJsonValue<string>(
           _explicitFromRdfTypeStruct.explicitFromRdfTypeString,
         ),
       }),
@@ -53748,13 +53754,13 @@ export namespace DisplayStruct {
             ? `_:${_displayStruct.$identifier().value}`
             : _displayStruct.$identifier().value,
         "@type": "http://example.com/DisplayStruct",
-        explicitFalseDisplay: $primitiveToJsonValue<string>(
+        explicitFalseDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.explicitFalseDisplay,
         ),
-        explicitTrueDisplay: $primitiveToJsonValue<string>(
+        explicitTrueDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.explicitTrueDisplay,
         ),
-        implicitFalseDisplay: $primitiveToJsonValue<string>(
+        implicitFalseDisplay: $Primitive.toJsonValue<string>(
           _displayStruct.implicitFalseDisplay,
         ),
       }),
@@ -55397,16 +55403,16 @@ export namespace DefaultValuesStruct {
         dateTimeDefaultValue: $DateTime.toJsonString(
           _defaultValuesStruct.dateTimeDefaultValue,
         ),
-        falseBooleanDefaultValue: $primitiveToJsonValue<boolean>(
+        falseBooleanDefaultValue: $Primitive.toJsonValue<boolean>(
           _defaultValuesStruct.falseBooleanDefaultValue,
         ),
-        numberDefaultValue: $primitiveToJsonValue<number>(
+        numberDefaultValue: $Primitive.toJsonValue<number>(
           _defaultValuesStruct.numberDefaultValue,
         ),
-        stringDefaultValue: $primitiveToJsonValue<string>(
+        stringDefaultValue: $Primitive.toJsonValue<string>(
           _defaultValuesStruct.stringDefaultValue,
         ),
-        trueBooleanDefaultValue: $primitiveToJsonValue<boolean>(
+        trueBooleanDefaultValue: $Primitive.toJsonValue<boolean>(
           _defaultValuesStruct.trueBooleanDefaultValue,
         ),
       }),
@@ -60970,7 +60976,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61002,7 +61008,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61018,7 +61024,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61028,13 +61034,13 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         jsPrimitive: ((value) => {
           if (typeof value === "boolean") {
             return {
-              ...$primitiveToJsonObject<boolean>($xsd_boolean)(value),
+              ...$Primitive.toJsonObject<boolean>($xsd_boolean)(value),
               $type: "boolean",
             };
           }
           if (typeof value === "number") {
             return {
-              ...$primitiveToJsonObject<number>($xsd_double)(value),
+              ...$Primitive.toJsonObject<number>($xsd_double)(value),
               $type: "number",
             };
           }
@@ -61046,7 +61052,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61059,7 +61065,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
           }
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61075,7 +61081,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrDate: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61088,7 +61094,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrDecimal: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61104,7 +61110,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrInteger: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61120,7 +61126,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         stringOrLangString: ((value) => {
           if (typeof value === "string") {
             return {
-              ...$primitiveToJsonObject<string>($xsd_string)(value),
+              ...$Primitive.toJsonObject<string>($xsd_string)(value),
               $type: "string",
             };
           }
@@ -61895,7 +61901,7 @@ export namespace DatatypeDiscriminatedUnion1 {
     }
     if (typeof value === "string") {
       return {
-        ...$primitiveToJsonObject<string>($xsd_string)(value),
+        ...$Primitive.toJsonObject<string>($xsd_string)(value),
         $type: "string",
       };
     }
@@ -65506,7 +65512,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
             : _blankNodeOrIriIdentifierStruct.$identifier().value,
         "@type": "http://example.com/BlankNodeOrIriIdentifierStruct",
         blankNodeOrIriIdentifierString: $Maybe.toJsonValue(
-          $primitiveToJsonValue<string>,
+          $Primitive.toJsonValue<string>,
         )(_blankNodeOrIriIdentifierStruct.blankNodeOrIriIdentifierString),
       }),
     );
@@ -66020,7 +66026,7 @@ export namespace BlankNodeIdentifierStruct {
       JSON.stringify({
         "@type": "http://example.com/BlankNodeIdentifierStruct",
         blankNodeIdentifierString: $Maybe.toJsonValue(
-          $primitiveToJsonValue<string>,
+          $Primitive.toJsonValue<string>,
         )(_blankNodeIdentifierStruct.blankNodeIdentifierString),
       }),
     );
@@ -66231,7 +66237,7 @@ export namespace AnonymousTypesStruct {
                                       ? `_:${_object.$identifier().value}`
                                       : _object.$identifier().value,
                                   anonymousStructString:
-                                    $primitiveToJsonValue<string>(
+                                    $Primitive.toJsonValue<string>(
                                       _object.anonymousStructString,
                                     ),
                                 }),
@@ -66384,7 +66390,7 @@ export namespace AnonymousTypesStruct {
                           _object.$identifier().termType === "BlankNode"
                             ? `_:${_object.$identifier().value}`
                             : _object.$identifier().value,
-                        anonymousStructString: $primitiveToJsonValue<string>(
+                        anonymousStructString: $Primitive.toJsonValue<string>(
                           _object.anonymousStructString,
                         ),
                       }),
@@ -66838,7 +66844,7 @@ export namespace AnonymousTypesStruct {
                       _object.$identifier().termType === "BlankNode"
                         ? `_:${_object.$identifier().value}`
                         : _object.$identifier().value,
-                    anonymousStructString: $primitiveToJsonValue<string>(
+                    anonymousStructString: $Primitive.toJsonValue<string>(
                       _object.anonymousStructString,
                     ),
                   }),
@@ -67139,7 +67145,7 @@ export namespace AnonymousTypesStruct {
                 _object.$identifier().termType === "BlankNode"
                   ? `_:${_object.$identifier().value}`
                   : _object.$identifier().value,
-              anonymousStructString: $primitiveToJsonValue<string>(
+              anonymousStructString: $Primitive.toJsonValue<string>(
                 _object.anonymousStructString,
               ),
             }),
