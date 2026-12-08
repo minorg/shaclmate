@@ -3304,6 +3304,20 @@
         "termType": "NamedNode",
         "value": "http://example.com/LabelStruct"
       },
+      "fromRdfType": {
+        "prefix": "",
+        "reference": "LabelStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/LabelStruct"
+      },
+      "toRdfTypes": [
+        {
+          "prefix": "",
+          "reference": "LabelStruct",
+          "termType": "NamedNode",
+          "value": "http://example.com/LabelStruct"
+        }
+      ],
       "properties": [
         {
           "kind": "Identifier"

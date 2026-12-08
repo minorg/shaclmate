@@ -271,6 +271,12 @@ export const harnesses = {
     }),
     kitchenSink.IriIdentifierStruct,
   ),
+  labelStruct: new Harness(
+    kitchenSink.LabelStruct.createUnsafe({
+      $identifier,
+    }),
+    kitchenSink.LabelStruct,
+  ),
   langStringStruct1: new Harness(
     kitchenSink.LangStringStruct.createUnsafe({
       $identifier,

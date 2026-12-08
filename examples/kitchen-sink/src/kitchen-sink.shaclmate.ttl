@@ -658,7 +658,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :LabelStruct
-    a sh:NodeShape ;
+    a rdfs:Class, sh:NodeShape ;
     rdfs:comment "Struct node shape that's labeled and commented" ;
     rdfs:label "Label struct" ;
     sh:property [

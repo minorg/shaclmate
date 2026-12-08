@@ -45152,6 +45152,15 @@ export namespace LabelStruct {
           schema: LabelStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
+      $rdfType: !options.ignoreRdfType
+        ? $ensureRdfResourceType(
+            resource,
+            [LabelStruct.schema.properties.$rdfType.fromRdfType],
+            {
+              graph: options.graph,
+            },
+          )
+        : Right(true as const),
       labelStructString: $shaclPropertyFromRdf<
         readonly string[],
         $Collection.Schema<$String.Schema<string>>
@@ -45171,6 +45180,13 @@ export namespace LabelStruct {
     LabelStruct.Identifier,
     LabelStruct
   > = (parameters) => {
+    if (!parameters.ignoreRdfType) {
+      parameters.resource.add(
+        $rdf_type,
+        LabelStruct.schema.properties.$rdfType.toRdfTypes,
+        parameters.graph,
+      );
+    }
     parameters.resource.add(
       LabelStruct.schema.properties.labelStructString.path,
       parameters.object.labelStructString.flatMap((item) => [
@@ -45292,6 +45308,28 @@ export namespace LabelStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
+      parameters.ignoreRdfType
+        ? []
+        : [
+            {
+              subject: parameters.focusIdentifier,
+              predicate: $rdf_type,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+            },
+            {
+              subject: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+              predicate: $rdfs_subClassOf,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfClass`,
+              ),
+            },
+          ],
+    );
+    triples = triples.concat(
       $shaclPropertySparqlConstructTriples({
         filter: parameters.filter?.labelStructString,
         focusIdentifier: parameters.focusIdentifier,
@@ -45325,6 +45363,51 @@ export namespace LabelStruct {
         }),
       );
     }
+    patterns = patterns.concat(
+      parameters.ignoreRdfType
+        ? []
+        : [
+            $sparqlInstancesOfPattern({
+              rdfType: LabelStruct.schema.properties.$rdfType.fromRdfType,
+              subject: parameters.focusIdentifier,
+            }),
+            {
+              triples: [
+                {
+                  subject: parameters.focusIdentifier,
+                  predicate: $rdf_type,
+                  object: dataFactory.variable!(
+                    `${parameters.variablePrefix}RdfType`,
+                  ),
+                },
+              ],
+              type: "bgp" as const,
+            },
+            {
+              patterns: [
+                {
+                  triples: [
+                    {
+                      subject: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfType`,
+                      ),
+                      predicate: {
+                        items: [$rdfs_subClassOf],
+                        pathType: "+" as const,
+                        type: "path" as const,
+                      },
+                      object: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfClass`,
+                      ),
+                    },
+                  ],
+                  type: "bgp" as const,
+                },
+              ],
+              type: "optional" as const,
+            },
+          ],
+    );
     patterns = patterns.concat(
       $shaclPropertySparqlWherePatterns({
         filter: parameters.filter?.labelStructString,
@@ -45402,7 +45485,11 @@ export namespace LabelStruct {
     "labelStructString" in value &&
     $Array.is($String.is)(value["labelStructString"]);
 
-  export type Json = { "@id": string; labelStructString?: string[] };
+  export type Json = {
+    "@id": string;
+    "@type": string;
+    labelStructString?: string[];
+  };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -45419,6 +45506,7 @@ export namespace LabelStruct {
           .string()
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
+        "@type": z.string().default("http://example.com/LabelStruct"),
         labelStructString: z
           .preprocess(
             (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
@@ -45456,6 +45544,11 @@ export namespace LabelStruct {
       $identifier: {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
+      } as const,
+      $rdfType: {
+        fromRdfType: dataFactory.namedNode("http://example.com/LabelStruct"),
+        kind: "RdfType",
+        toRdfTypes: [dataFactory.namedNode("http://example.com/LabelStruct")],
       } as const,
       labelStructString: {
         kind: "Shacl",
@@ -45527,6 +45620,7 @@ export namespace LabelStruct {
           _labelStruct.$identifier().termType === "BlankNode"
             ? `_:${_labelStruct.$identifier().value}`
             : _labelStruct.$identifier().value,
+        "@type": "http://example.com/LabelStruct",
         labelStructString: $Array.toJson($primitiveToJsonValue<string>)(
           _labelStruct.labelStructString,
         ),
@@ -74158,7 +74252,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: LabelStruct.filter,
         fromRdfResource: LabelStruct.fromRdfResource,
-        fromRdfTypes: [],
+        fromRdfTypes: [LabelStruct.schema.properties.$rdfType.fromRdfType],
       },
       query,
     );
