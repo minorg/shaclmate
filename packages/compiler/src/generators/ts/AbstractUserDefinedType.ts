@@ -1,20 +1,12 @@
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-import type { LabelType } from "../../ast/LabelType.js";
-import { labelTypes } from "../../ast/labelTypes.js";
 import { AbstractType } from "./AbstractType.js";
 import type { Callable } from "./Callable.js";
 import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import { InlineCallable } from "./InlineCallable.js";
 import { SchemaObject } from "./SchemaObject.js";
-import {
-  arrayOf,
-  type Code,
-  code,
-  joinCode,
-  literalOf,
-} from "./ts-poet-wrapper.js";
+import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
 
 /**
  * Abstract base class for user-defined types (compound types, object types).
