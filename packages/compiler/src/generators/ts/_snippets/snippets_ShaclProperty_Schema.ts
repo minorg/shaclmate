@@ -1,7 +1,9 @@
+import { labelTypes } from "../../../ast/labelTypes.js";
 import type { SnippetFactory } from "../SnippetFactory.js";
-import { code, conditionalOutput } from "../ts-poet-wrapper.js";
+import { code, conditionalOutput, joinCode } from "../ts-poet-wrapper.js";
 
 export const snippets_ShaclProperty_Schema: SnippetFactory = ({
+  imports,
   snippets,
   syntheticNamePrefix,
 }) =>
@@ -11,7 +13,9 @@ export const snippets_ShaclProperty_Schema: SnippetFactory = ({
 namespace ${syntheticNamePrefix}ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
-    readonly label?: string;
+    readonly labels?: {
+      ${joinCode(labelTypes.map((labelType) => code`readonly ${labelType}?: readonly ${imports.Literal}[];`))}
+    };
     readonly path: ${snippets.PropertyPath};
     readonly type: TypeSchemaT;
   }

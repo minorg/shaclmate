@@ -1040,7 +1040,13 @@ namespace $ShaclProperty {
 namespace $ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
-    readonly label?: string;
+    readonly labels?: {
+      readonly alternative?: readonly Literal[];
+      readonly hidden?: readonly Literal[];
+      readonly name?: readonly Literal[];
+      readonly preferred?: readonly Literal[];
+      readonly unqualified?: readonly Literal[];
+    };
     readonly path: $PropertyPath;
     readonly type: TypeSchemaT;
   }
