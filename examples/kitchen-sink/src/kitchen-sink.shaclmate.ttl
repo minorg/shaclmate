@@ -4,6 +4,7 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix shaclmate: <http://purl.org/shaclmate/ontology#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 :AnonymousTypesStruct
@@ -659,12 +660,20 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
 
 :LabelStruct
     a rdfs:Class, sh:NodeShape ;
-    rdfs:comment "Struct node shape that's labeled and commented" ;
-    rdfs:label "Label struct" ;
+    rdfs:comment "Node shape comment (no language)", "Node shape comment (en)"@en, "Node shape comment (fr)"@fr ;
+    rdfs:label "Node shape label (no language)", "Node shape label (en)"@en, "Node shape label (fr)"@fr ;
+    skos:altLabel "Node shape alt label (no language)", "Node shape alt label (en)"@en, "Node shape alt label (fr)"@fr ;
+    skos:hiddenLabel "Node shape hidden label (no language)", "Node shape hidden label (en)"@en, "Node shape hidden label (fr)"@fr ;
+    skos:prefLabel "Node shape pref label (no language)", "Node shape pref label (en)"@en, "Node shape pref label (fr)"@fr ;
     sh:property [
-        rdfs:comment "Property comment" ;
-        rdfs:label "Property label" ;
-        sh:name "labelStructString" ;
+        rdfs:comment "Property comment (no language)", "Property comment (en)"@en, "Property comment (fr)"@fr ;
+        rdfs:label "Property label (no language)", "Property label (en)"@en, "Property label (fr)"@fr ;
+        sh:description "Property description (no language)", "Property description (en)"@en, "Property description (fr)"@fr ;
+        sh:name "Property name (no language)", "Property name (en)"@en, "Property name (fr)"@fr ;
+        shaclmate:name "labelStructString" ;
+        skos:altLabel "Property alt label (no language)", "Property alt label (en)"@en, "Property alt label (fr)"@fr ;
+        skos:hiddenLabel "Property hidden label (no language)", "Property hidden label (en)"@en, "Property hidden label (fr)"@fr ;
+        skos:prefLabel "Property pref label (no language)", "Property pref label (en)"@en, "Property pref label (fr)"@fr ;
         sh:datatype xsd:string ;
         sh:path :labelStructString ;
     ] .
