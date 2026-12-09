@@ -1,7 +1,6 @@
 import type { Literal } from "@rdfjs/types";
 import dataFactory from "@rdfx/data-factory";
 import type { Logger } from "@rdfx/logger";
-import { xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
 import * as ast from "../../ast/index.js";
@@ -63,7 +62,7 @@ export abstract class AbstractConstruct {
   }
 
   protected readonly rdfjsTermExpression: (
-    parameters: Parameters<typeof rdfjsTermExpression>[0],
+    ...parameters: Parameters<typeof rdfjsTermExpression>
   ) => Code;
 
   @Memoize()
@@ -156,7 +155,7 @@ export abstract class AbstractConstruct {
         continue;
       }
       labelsSchemaObject[labelType] =
-        code`${arrayOf(...labels.map((label) => (label.datatype.equals(xsd.string) ? label.value : this.rdfjsTermExpression(label))))}`;
+        code`${arrayOf(...labels.map((label) => this.rdfjsTermExpression(label, { decodeLiteral: true })))}`;
     }
     return labelsSchemaObject;
   }
