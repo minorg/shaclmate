@@ -1,5 +1,3 @@
-import type { Literal } from "@rdfjs/types";
-import dataFactory from "@rdfx/data-factory";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import { isNodeShape } from "./isNodeShape.js";
