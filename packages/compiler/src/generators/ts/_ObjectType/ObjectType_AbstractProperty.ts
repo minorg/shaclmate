@@ -264,3 +264,8 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
     variables: { object: Code };
   }): Maybe<Code>;
 }
+
+export namespace ObjectType_AbstractProperty {
+  export type LabelsByType = AbstractConstruct.LabelsByType;
+  export const LabelsByType = AbstractConstruct.LabelsByType;
+}

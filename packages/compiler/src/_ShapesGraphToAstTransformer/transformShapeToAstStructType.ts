@@ -3,7 +3,6 @@ import { owl, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
-import { LabelsByType } from "../ast/LabelsByType.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
@@ -22,7 +21,7 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
 ): ast.BlankNodeType | ast.IdentifierType | ast.IriType {
   const identifierTypeProperties = {
     comments: [],
-    labels: LabelsByType.empty,
+    labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: nodeShape.$identifier(),
   };

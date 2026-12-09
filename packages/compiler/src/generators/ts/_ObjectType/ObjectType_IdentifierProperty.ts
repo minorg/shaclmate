@@ -4,7 +4,6 @@ import { rdf } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-import { LabelsByType } from "../../../ast/LabelsByType.js";
 import type { BlankNodeType } from "../BlankNodeType.js";
 import type { IdentifierType } from "../IdentifierType.js";
 import type { IriType } from "../IriType.js";
@@ -29,7 +28,7 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
       ...superParameters,
       comments: [],
       descriptions: [],
-      labels: LabelsByType.empty,
+      labels: ObjectType_AbstractProperty.LabelsByType.empty,
     });
     this.type = type;
   }
