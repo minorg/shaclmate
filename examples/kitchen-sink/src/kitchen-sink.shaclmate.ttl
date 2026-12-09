@@ -47,33 +47,33 @@
     a owl:Class, sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:class properties" ;
     sh:property [
-        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that is an implicit class target" ;
         sh:class :UndefinedClass ;
+        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that's not an implicit class target" ;
+        sh:maxCount 1 ;
+        sh:node :NonClassStruct ;
+        sh:path :nodeClass1
+    ], [
+        sh:class :UndefinedClass ;
+        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that is an implicit class target" ;
         sh:maxCount 1 ;
         sh:node :PartialStruct ;
         sh:path :nodeClass2
     ], [
-        sh:description "Property where sh:class refers to a single undefined :UndefinedClass; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
         sh:class :UndefinedClass ;
+        sh:description "Property where sh:class refers to a single undefined :UndefinedClass; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
         sh:path :singleClass
     ], [
-        sh:description "Property where sh:class refers to multiple undefined classes; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
         sh:class :UndefinedClass1, :UndefinedClass2 ;
+        sh:description "Property where sh:class refers to multiple undefined classes; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
         sh:path :multiClass
     ], [
-        sh:description "Property where sh:class refers to an undefined :Class sh:nodeKind is an IRI" ;
         sh:class :UndefinedClass ;
+        sh:description "Property where sh:class refers to an undefined :Class sh:nodeKind is an IRI" ;
         sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
         sh:path :iriClass
-    ], [
-        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that's not an implicit class target" ;
-        sh:class :UndefinedClass ;
-        sh:maxCount 1 ;
-        sh:node :NonClassStruct ;
-        sh:path :nodeClass1
     ] .
 
 :ConvertibleTypesStruct
@@ -153,82 +153,6 @@
     a owl:Class, sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:xone (union) properties over both permutations of two sh:datatype node shapes. These unions are common in actual models." ;
     sh:property [
-        sh:description "String or rdf:langString. These don't need discriminant values because they're different types in TypeScript." ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :stringOrLangString ;
-        sh:xone ([
-                sh:datatype xsd:string
-            ]
-            [
-                sh:datatype rdf:langString
-            ]
-        )
-    ], [
-        sh:description "Date or date time. These must have discriminant values because they're the same type in TypeScript." ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :dateOrDateTime ;
-        sh:xone ([
-                shaclmate:discriminantValue "date" ;
-                sh:datatype xsd:date
-            ]
-            [
-                shaclmate:discriminantValue "dateTime" ;
-                sh:datatype xsd:dateTime
-            ]
-        )
-    ], [
-        sh:description "Date or date time. These must have discriminant values because they're the same type in TypeScript." ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :dateTimeOrDate ;
-        sh:xone ([
-                shaclmate:discriminantValue "dateTime" ;
-                sh:datatype xsd:dateTime
-            ]
-            [
-                shaclmate:discriminantValue "date" ;
-                sh:datatype xsd:date
-            ]
-        )
-    ], [
-        sh:description "Date or string. These don't need discriminant values because they're different types in TypeScript." ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :dateOrString ;
-        sh:xone ([
-                sh:datatype xsd:date
-            ]
-            [
-                sh:datatype xsd:string
-            ]
-        )
-    ], [
-        sh:description "Decimal or string. These don't need discriminant values because they're different types in TypeScript." ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :decimalOrString ;
-        sh:xone ([
-                sh:datatype xsd:decimal
-            ]
-            [
-                sh:datatype xsd:string
-            ]
-        )
-    ], [
-        sh:description "Named datatype discriminated union 1" ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:node :DatatypeDiscriminatedUnion1 ;
-        sh:path :namedDatatypeDiscriminatedUnion1
-    ], [
-        sh:description "Named datatype discriminated union 2" ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:node :DatatypeDiscriminatedUnion2 ;
-        sh:path :namedDatatypeDiscriminatedUnion2
-    ], [
         sh:description "Integer or string. These don't need discriminant values because they're different types in TypeScript." ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
@@ -310,6 +234,82 @@
                 sh:datatype xsd:integer
             ]
         )
+    ], [
+        sh:description "String or rdf:langString. These don't need discriminant values because they're different types in TypeScript." ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :stringOrLangString ;
+        sh:xone ([
+                sh:datatype xsd:string
+            ]
+            [
+                sh:datatype rdf:langString
+            ]
+        )
+    ], [
+        sh:description "Date or date time. These must have discriminant values because they're the same type in TypeScript." ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :dateOrDateTime ;
+        sh:xone ([
+                shaclmate:discriminantValue "date" ;
+                sh:datatype xsd:date
+            ]
+            [
+                shaclmate:discriminantValue "dateTime" ;
+                sh:datatype xsd:dateTime
+            ]
+        )
+    ], [
+        sh:description "Date or date time. These must have discriminant values because they're the same type in TypeScript." ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :dateTimeOrDate ;
+        sh:xone ([
+                shaclmate:discriminantValue "dateTime" ;
+                sh:datatype xsd:dateTime
+            ]
+            [
+                shaclmate:discriminantValue "date" ;
+                sh:datatype xsd:date
+            ]
+        )
+    ], [
+        sh:description "Date or string. These don't need discriminant values because they're different types in TypeScript." ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :dateOrString ;
+        sh:xone ([
+                sh:datatype xsd:date
+            ]
+            [
+                sh:datatype xsd:string
+            ]
+        )
+    ], [
+        sh:description "Decimal or string. These don't need discriminant values because they're different types in TypeScript." ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :decimalOrString ;
+        sh:xone ([
+                sh:datatype xsd:decimal
+            ]
+            [
+                sh:datatype xsd:string
+            ]
+        )
+    ], [
+        sh:description "Named datatype discriminated union 1" ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:node :DatatypeDiscriminatedUnion1 ;
+        sh:path :namedDatatypeDiscriminatedUnion1
+    ], [
+        sh:description "Named datatype discriminated union 2" ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:node :DatatypeDiscriminatedUnion2 ;
+        sh:path :namedDatatypeDiscriminatedUnion2
     ] .
 
 :DatesStruct
@@ -371,21 +371,21 @@
     rdfs:comment "Demonstrates the use of shaclmate:display for excluding/including properties from toString()-type display representations" ;
     sh:property [
         shaclmate:display false ;
-        sh:description "Explicity exclude from the display" ;
         sh:datatype xsd:string ;
+        sh:description "Explicity exclude from the display" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :explicitFalseDisplay
     ], [
         shaclmate:display true ;
-        sh:description "Explicity include in the display" ;
         sh:datatype xsd:string ;
+        sh:description "Explicity include in the display" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :explicitTrueDisplay
     ], [
-        sh:description "Implicitly exclude from the display" ;
         sh:datatype xsd:string ;
+        sh:description "Implicitly exclude from the display" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :implicitFalseDisplay
@@ -452,7 +452,6 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
         sh:path :explicitToRdfTypeString
     ] .
 
-
 :HasValuesStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:hasValue properties." ;
@@ -470,43 +469,43 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     a sh:NodeShape ;
     rdfs:comment "Struct node shape that uses different methods to make SHACLmate ignore properties." ;
     sh:property [
-        sh:description "A property without an sh:severity defaults to sh:Violation severity and is not ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property without an sh:severity defaults to sh:Violation severity and is not ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :severityDefaultProperty
     ], [
-        sh:description "A property with an explicit sh:severity sh:Violation is not ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property with an explicit sh:severity sh:Violation is not ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :severityViolationProperty ;
         sh:severity sh:Violation
     ], [
-        sh:description "A property with an explicit sh:severity sh:Info is ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property with an explicit sh:severity sh:Info is ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :severityInfoProperty ;
         sh:severity sh:Info
     ], [
-        sh:description "A property with an explicit sh:severity sh:Warning is ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property with an explicit sh:severity sh:Warning is ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :severityWarningProperty ;
         sh:severity sh:Info
     ], [
         shaclmate:ignore false ;
-        sh:description "A property with shaclmate:ignore set to false (the default) is not ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property with shaclmate:ignore set to false (the default) is not ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :shaclmateIgnoreFalseProperty
     ], [
         shaclmate:ignore true ;
-        sh:description "A property with shaclmate:ignore set to true not ignored" ;
         sh:datatype xsd:string ;
+        sh:description "A property with shaclmate:ignore set to true not ignored" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :shaclmateIgnoreTrueProperty
@@ -660,22 +659,22 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
 
 :LabelStruct
     a rdfs:Class, sh:NodeShape ;
-    rdfs:comment "Node shape comment (no language)", "Node shape comment (en)"@en, "Node shape comment (fr)"@fr ;
-    rdfs:label "Node shape label (no language)", "Node shape label (en)"@en, "Node shape label (fr)"@fr ;
-    skos:altLabel "Node shape alt label (no language)", "Node shape alt label (en)"@en, "Node shape alt label (fr)"@fr ;
-    skos:hiddenLabel "Node shape hidden label (no language)", "Node shape hidden label (en)"@en, "Node shape hidden label (fr)"@fr ;
-    skos:prefLabel "Node shape pref label (no language)", "Node shape pref label (en)"@en, "Node shape pref label (fr)"@fr ;
+    rdfs:comment "Node shape comment (en)"@en, "Node shape comment (fr)"@fr, "Node shape comment (no language)" ;
+    rdfs:label "Node shape label (en)"@en, "Node shape label (fr)"@fr, "Node shape label (no language)" ;
+    skos:altLabel "Node shape alt label (en)"@en, "Node shape alt label (fr)"@fr, "Node shape alt label (no language)" ;
+    skos:hiddenLabel "Node shape hidden label (en)"@en, "Node shape hidden label (fr)"@fr, "Node shape hidden label (no language)" ;
+    skos:prefLabel "Node shape pref label (en)"@en, "Node shape pref label (fr)"@fr, "Node shape pref label (no language)" ;
     sh:property [
-        rdfs:comment "Property comment (no language)", "Property comment (en)"@en, "Property comment (fr)"@fr ;
-        rdfs:label "Property label (no language)", "Property label (en)"@en, "Property label (fr)"@fr ;
-        sh:description "Property description (no language)", "Property description (en)"@en, "Property description (fr)"@fr ;
-        sh:name "Property name (no language)", "Property name (en)"@en, "Property name (fr)"@fr ;
         shaclmate:name "labelStructString" ;
-        skos:altLabel "Property alt label (no language)", "Property alt label (en)"@en, "Property alt label (fr)"@fr ;
-        skos:hiddenLabel "Property hidden label (no language)", "Property hidden label (en)"@en, "Property hidden label (fr)"@fr ;
-        skos:prefLabel "Property pref label (no language)", "Property pref label (en)"@en, "Property pref label (fr)"@fr ;
+        rdfs:comment "Property comment (en)"@en, "Property comment (fr)"@fr, "Property comment (no language)" ;
+        rdfs:label "Property label (en)"@en, "Property label (fr)"@fr, "Property label (no language)" ;
+        skos:altLabel "Property alt label (en)"@en, "Property alt label (fr)"@fr, "Property alt label (no language)" ;
+        skos:hiddenLabel "Property hidden label (en)"@en, "Property hidden label (fr)"@fr, "Property hidden label (no language)" ;
+        skos:prefLabel "Property pref label (en)"@en, "Property pref label (fr)"@fr, "Property pref label (no language)" ;
         sh:datatype xsd:string ;
-        sh:path :labelStructString ;
+        sh:description "Property description (en)"@en, "Property description (fr)"@fr, "Property description (no language)" ;
+        sh:name "Property name (en)"@en, "Property name (fr)"@fr, "Property name (no language)" ;
+        sh:path :labelStructString
     ] .
 
 :LangStringStruct
@@ -1146,24 +1145,24 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     a sh:NodeShape ;
     rdfs:comment "Struct node shape that has properties with different cardinalities" ;
     sh:property [
-        sh:description "Required: maxCount=minCount=1" ;
         sh:datatype xsd:string ;
+        sh:description "Required: maxCount=minCount=1" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :required
     ], [
-        sh:description "Option: maxCount=1, minCount=0" ;
         sh:datatype xsd:string ;
+        sh:description "Option: maxCount=1, minCount=0" ;
         sh:maxCount 1 ;
         sh:minCount 0 ;
         sh:path :optional
     ], [
-        sh:description "Set: minCount implicitly=0, no maxCount" ;
         sh:datatype xsd:string ;
+        sh:description "Set: minCount implicitly=0, no maxCount" ;
         sh:path :emptySet
     ], [
-        sh:description "Set: minCount=1, no maxCount" ;
         sh:datatype xsd:string ;
+        sh:description "Set: minCount=1, no maxCount" ;
         sh:minCount 1 ;
         sh:path :nonEmptySet
     ] .
@@ -1172,31 +1171,31 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     a owl:Class, sh:NodeShape ;
     rdfs:comment "Struct node shape that uses different methods to name properties" ;
     sh:property :PropertyNamesStruct-actualName5, [
-        sh:description "sh:path: overrides property shape identifier" ;
         sh:datatype xsd:string ;
+        sh:description "sh:path: overrides property shape identifier" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :actualName1
     ], [
-        sh:description "sh:name: overrides sh:path and rdfs:label" ;
         rdfs:label "ignoreName2" ;
         sh:datatype xsd:string ;
+        sh:description "sh:name: overrides sh:path and rdfs:label" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:name "actualName2" ;
         sh:path :ignoreName2
     ], [
         shaclmate:name "actualName3" ;
-        sh:description "shaclmate:name: overrides sh:name, sh:path, and rdfs:label" ;
         sh:datatype xsd:string ;
+        sh:description "shaclmate:name: overrides sh:name, sh:path, and rdfs:label" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:name "ignoreName3" ;
         sh:path :ignoreName3
     ], [
-        sh:description "rdfs:label: overrides sh:path" ;
         rdfs:label "actualName4" ;
         sh:datatype xsd:string ;
+        sh:description "rdfs:label: overrides sh:path" ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :ignoreName4
@@ -1630,4 +1629,127 @@ The sh:targetClass is expected on deserialization and added on serialization."""
             ]
         )
     ] .
+
+[]
+    sh:description "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property)." ;
+    sh:maxCount 1 ;
+    sh:path :optionalNodeOrNodeOrString ;
+    sh:xone ([
+            sh:node :StructDiscriminatedUnionMember1
+        ]
+        [
+            sh:node :StructDiscriminatedUnionMember2
+        ]
+        [
+            sh:datatype xsd:string
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by an intrinsic discriminant property (termType)." ;
+    sh:maxCount 1 ;
+    sh:path :optionalTerm ;
+    sh:xone ([
+            sh:nodeKind sh:BlankNodeOrIRI
+        ]
+        [
+            sh:nodeKind sh:Literal
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members." ;
+    sh:maxCount 1 ;
+    sh:path :optionalNodeOrLiteral ;
+    sh:xone ([
+            sh:node :StructDiscriminatedUnionMember1
+        ]
+        [
+            sh:nodeKind sh:Literal
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by typeof." ;
+    sh:maxCount 1 ;
+    sh:path :optionalIriOrString ;
+    sh:xone ([
+            sh:nodeKind sh:IRI
+        ]
+        [
+            sh:datatype xsd:string
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members." ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :requiredNodeOrLiteral ;
+    sh:xone ([
+            sh:node :StructDiscriminatedUnionMember1
+        ]
+        [
+            sh:nodeKind sh:Literal
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property)." ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :requiredNodeOrNodeOrString ;
+    sh:xone ([
+            sh:node :StructDiscriminatedUnionMember1
+        ]
+        [
+            sh:node :StructDiscriminatedUnionMember2
+        ]
+        [
+            sh:datatype xsd:string
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members." ;
+    sh:path :setNodeOrLiteral ;
+    sh:xone ([
+            sh:node :StructDiscriminatedUnionMember1
+        ]
+        [
+            sh:nodeKind sh:Literal
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by an intrinsic discriminant property (termType)." ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :requiredTerm ;
+    sh:xone ([
+            sh:nodeKind sh:BlankNodeOrIRI
+        ]
+        [
+            sh:nodeKind sh:Literal
+        ]
+    ) .
+
+[]
+    sh:description "Discriminated union that can be discriminated by typeof." ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :requiredIriOrString ;
+    sh:xone ([
+            sh:nodeKind sh:IRI
+        ]
+        [
+            sh:datatype xsd:string
+        ]
+    ) .
+
+[]
+    sh:node :StructDiscriminatedUnionMember1 .
+
+[]
+    sh:node :StructDiscriminatedUnionMember2 .
 
