@@ -15103,7 +15103,6 @@ export namespace StructIntersectionMember2 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        labels: { name: ["structIntersectionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -15784,7 +15783,6 @@ export namespace StructIntersectionMember1 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        labels: { name: ["structIntersectionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -16806,7 +16804,6 @@ export namespace StructDiscriminatedUnionMember2 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        labels: { name: ["structDiscriminatedUnionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -17504,7 +17501,6 @@ export namespace StructDiscriminatedUnionMember1 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        labels: { name: ["structDiscriminatedUnionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -23270,7 +23266,6 @@ export namespace PropertyPathsStruct {
       } as const,
       inversePath: {
         kind: "Shacl",
-        labels: { name: ["inversePath"] },
         path: {
           path: dataFactory.namedNode("http://example.com/inversePath"),
           termType: "InversePath",
@@ -24118,7 +24113,7 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
-        labels: { name: ["actualName2"], unqualified: ["ignoreName2"] },
+        labels: { unqualified: ["ignoreName2"] },
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
