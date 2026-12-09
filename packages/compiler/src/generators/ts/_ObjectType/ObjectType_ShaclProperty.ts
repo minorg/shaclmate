@@ -98,7 +98,7 @@ export class ObjectType_ShaclProperty<
     const argsVariable = args.isJust() ? code`args` : code`_args`;
     return Maybe.of({
       args,
-      description: this.description.alt(this.label),
+      description: this.description.alt(this.label).alt(this.comment),
       name: this.name,
       resolve: code`(source, ${argsVariable}) => ${this.type.graphqlResolveExpression({ variables: { args: argsVariable, value: code`source.${this.name}` } })}`,
       type: this.type.graphqlType.expression,
