@@ -18,6 +18,11 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
   readonly hidden: readonly Literal[];
 
   /**
+   * Names, from sh:name or shaclmate:name.
+   */
+  readonly name: readonly Literal[];
+
+  /**
    * Preferred labels, from skos:prefLabel.
    *
    * There should only be one preferred label per language.
@@ -32,11 +37,13 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
   constructor(options?: {
     alternative?: readonly Literal[];
     hidden?: readonly Literal[];
+    name?: readonly Literal[];
     preferred?: readonly Literal[];
     unqualified?: readonly Literal[];
   }) {
     this.alternative = options?.alternative ?? [];
     this.hidden = options?.hidden ?? [];
+    this.name = options?.name ?? [];
     this.preferred = options?.preferred ?? [];
     this.unqualified = options?.unqualified ?? [];
   }

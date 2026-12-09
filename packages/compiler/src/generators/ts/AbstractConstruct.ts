@@ -121,6 +121,7 @@ export abstract class AbstractConstruct {
     for (const candidateLiterals of [
       this.labels.preferred,
       this.labels.unqualified,
+      this.labels.name,
     ]) {
       for (const language of this.configuration.preferredLanguages) {
         for (const candidateLiteral of candidateLiterals) {
