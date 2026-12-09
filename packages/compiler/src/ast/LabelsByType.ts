@@ -48,14 +48,15 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
     this.unqualified = options?.unqualified ?? [];
   }
 
-  // filter({
-  //   preferredLanguages,
-  // }: {
-  //   preferredLanguages: readonly string[];
-  // }): LabelsByType {
-  //   const constructorParameters: ConstructorParameters<typeof LabelsByType>[0] =
-  //     {};
-  // }
+  *entries(): Generator<[LabelType, readonly Literal[]]> {
+    for (const labelType of labelTypes) {
+      const labels = this[labelType];
+      if (labels.length > 0) {
+        yield [labelType, labels];
+      }
+    }
+  }
+
   get isEmpty(): boolean {
     return (
       this.alternative.length === 0 &&

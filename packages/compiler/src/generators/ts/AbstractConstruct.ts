@@ -1,12 +1,9 @@
 import type { Literal } from "@rdfjs/types";
 import dataFactory from "@rdfx/data-factory";
 import type { Logger } from "@rdfx/logger";
-import { xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
-import type { LabelsByType } from "../../ast/LabelsByType.js";
-import type { LabelType } from "../../ast/LabelType.js";
-import { labelTypes } from "../../ast/labelTypes.js";
+import * as ast from "../../ast/index.js";
 import type { CodeThunk } from "./CodeThunk.js";
 import type { Reusables } from "./Reusables.js";
 import { rdfjsTermExpression } from "./rdfjsTermExpression.js";
@@ -34,7 +31,7 @@ export abstract class AbstractConstruct {
   /**
    * LabelsByType from various sources.
    */
-  readonly labels: LabelsByType;
+  readonly labels: AbstractConstruct.LabelsByType;
 
   constructor({
     comments,
@@ -47,7 +44,7 @@ export abstract class AbstractConstruct {
     comments: readonly Literal[];
     configuration: TsGenerator.Configuration;
     descriptions: readonly Literal[];
-    labels: LabelsByType;
+    labels: AbstractConstruct.LabelsByType;
     logger: Logger;
     reusables: Reusables;
   }) {
@@ -65,7 +62,7 @@ export abstract class AbstractConstruct {
   }
 
   protected readonly rdfjsTermExpression: (
-    parameters: Parameters<typeof rdfjsTermExpression>[0],
+    ...parameters: Parameters<typeof rdfjsTermExpression>
   ) => Code;
 
   @Memoize()
@@ -143,26 +140,29 @@ export abstract class AbstractConstruct {
     thisName,
   }: {
     thisName: Maybe<string>;
-  }): Partial<Record<LabelType, CodeThunk>> {
-    const labelsSchemaObject: Partial<Record<LabelType, CodeThunk>> = {};
-    for (const labelType of labelTypes) {
-      if (this.labels[labelType].length === 0) {
-        continue;
-      }
+  }): Partial<Record<AbstractConstruct.LabelType, CodeThunk>> {
+    const labelsSchemaObject: Partial<
+      Record<AbstractConstruct.LabelType, CodeThunk>
+    > = {};
+    for (const [labelType, labels] of this.labels.entries()) {
       // If the "name" labels array solely consist of this construct's name, omit it.
       if (
         thisName.isJust() &&
         labelType === "name" &&
-        this.labels[labelType].length === 1 &&
-        this.labels[labelType][0].equals(
-          dataFactory.literal(thisName.extract()!),
-        )
+        labels.length === 1 &&
+        labels[0].equals(dataFactory.literal(thisName.extract()!))
       ) {
         continue;
       }
       labelsSchemaObject[labelType] =
-        code`${arrayOf(...this.labels[labelType].map((label) => (label.datatype.equals(xsd.string) ? label.value : this.rdfjsTermExpression(label))))}`;
+        code`${arrayOf(...labels.map((label) => this.rdfjsTermExpression(label, { decodeLiteral: true })))}`;
     }
     return labelsSchemaObject;
   }
+}
+
+export namespace AbstractConstruct {
+  export type LabelsByType = ast.LabelsByType;
+  export const LabelsByType = ast.LabelsByType;
+  export type LabelType = ast.LabelType;
 }
