@@ -15097,7 +15097,9 @@ export namespace StructIntersectionMember2 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        label: "structIntersectionMemberCommon",
+        labels: {
+          name: [dataFactory.literal("structIntersectionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -15778,7 +15780,9 @@ export namespace StructIntersectionMember1 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        label: "structIntersectionMemberCommon",
+        labels: {
+          name: [dataFactory.literal("structIntersectionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -16800,7 +16804,9 @@ export namespace StructDiscriminatedUnionMember2 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        label: "structDiscriminatedUnionMemberCommon",
+        labels: {
+          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -17498,7 +17504,9 @@ export namespace StructDiscriminatedUnionMember1 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        label: "structDiscriminatedUnionMemberCommon",
+        labels: {
+          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -23264,7 +23272,7 @@ export namespace PropertyPathsStruct {
       } as const,
       inversePath: {
         kind: "Shacl",
-        label: "inversePath",
+        labels: { name: [dataFactory.literal("inversePath")] },
         path: {
           path: dataFactory.namedNode("http://example.com/inversePath"),
           termType: "InversePath",
@@ -24112,19 +24120,22 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
-        label: "ignoreName2",
+        labels: {
+          name: [dataFactory.literal("actualName2")],
+          unqualified: [dataFactory.literal("ignoreName2")],
+        },
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName3: {
         kind: "Shacl",
-        label: "ignoreName3",
+        labels: { name: [dataFactory.literal("ignoreName3")] },
         path: dataFactory.namedNode("http://example.com/ignoreName3"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName4: {
         kind: "Shacl",
-        label: "actualName4",
+        labels: { unqualified: [dataFactory.literal("actualName4")] },
         path: dataFactory.namedNode("http://example.com/ignoreName4"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -45604,6 +45615,23 @@ export namespace LabelStruct {
 
   export const schema = {
     kind: "Object",
+    labels: {
+      alternative: [
+        dataFactory.literal("Node shape alt label (no language)"),
+        dataFactory.literal("Node shape alt label (en)", $rdf_langString),
+        dataFactory.literal("Node shape alt label (fr)", $rdf_langString),
+      ],
+      hidden: [
+        dataFactory.literal("Node shape hidden label (no language)"),
+        dataFactory.literal("Node shape hidden label (en)", $rdf_langString),
+        dataFactory.literal("Node shape hidden label (fr)", $rdf_langString),
+      ],
+      unqualified: [
+        dataFactory.literal("Node shape label (en)", $rdf_langString),
+        dataFactory.literal("Node shape label (fr)", $rdf_langString),
+        dataFactory.literal("Node shape label (no language)"),
+      ],
+    },
     properties: {
       $identifier: {
         kind: "Identifier",
@@ -45616,7 +45644,28 @@ export namespace LabelStruct {
       } as const,
       labelStructString: {
         kind: "Shacl",
-        label: "Property label (en)",
+        labels: {
+          alternative: [
+            dataFactory.literal("Property alt label (no language)"),
+            dataFactory.literal("Property alt label (en)", $rdf_langString),
+            dataFactory.literal("Property alt label (fr)", $rdf_langString),
+          ],
+          hidden: [
+            dataFactory.literal("Property hidden label (no language)"),
+            dataFactory.literal("Property hidden label (en)", $rdf_langString),
+            dataFactory.literal("Property hidden label (fr)", $rdf_langString),
+          ],
+          name: [
+            dataFactory.literal("Property name (no language)"),
+            dataFactory.literal("Property name (en)", $rdf_langString),
+            dataFactory.literal("Property name (fr)", $rdf_langString),
+          ],
+          unqualified: [
+            dataFactory.literal("Property label (en)", $rdf_langString),
+            dataFactory.literal("Property label (fr)", $rdf_langString),
+            dataFactory.literal("Property label (no language)"),
+          ],
+        },
         path: dataFactory.namedNode("http://example.com/labelStructString"),
         type: {
           itemType: { datatype: $xsd_string, kind: "String" } as const,

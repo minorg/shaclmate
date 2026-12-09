@@ -14,9 +14,6 @@ export function shapeLabels(
       (shape as input.PropertyShape).names.map(langStringOrStringToLiteral),
     );
   }
-  shape.shaclmateName.ifJust((shaclmateName) => {
-    names.push(dataFactory.literal(shaclmateName));
-  });
 
   return new ast.LabelsByType({
     alternative: shape.altLabels.map(langStringOrStringToLiteral),

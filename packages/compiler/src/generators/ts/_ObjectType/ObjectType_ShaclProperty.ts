@@ -1,10 +1,18 @@
 import type { PropertyPath } from "@rdfx/resource";
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+import type { LabelType } from "../../../ast/LabelType.js";
+import { labelTypes } from "../../../ast/labelTypes.js";
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
-import { type Code, code, joinCode, literalOf } from "../ts-poet-wrapper.js";
+import {
+  arrayOf,
+  type Code,
+  code,
+  joinCode,
+  literalOf,
+} from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
 export class ObjectType_ShaclProperty<
@@ -151,9 +159,18 @@ export class ObjectType_ShaclProperty<
     const properties: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
     };
-    this.label.ifJust((label) => {
-      properties["label"] = code`label: ${literalOf(label)}`;
-    });
+
+    const labels: Partial<Record<LabelType, CodeThunk>> = {};
+    for (const labelType of labelTypes) {
+      if (this.labels[labelType].length > 0) {
+        labels[labelType] =
+          code`${arrayOf(...this.labels[labelType].map((label) => this.rdfjsTermExpression(label)))}`;
+      }
+    }
+    if (Object.keys(labels).length > 0) {
+      properties["labels"] = code`labels: ${labels}`;
+    }
+
     const typeMembers: Record<string, CodeThunk> = {
       kind: code`readonly kind: ${literalOf(this.kind)}`,
     };
