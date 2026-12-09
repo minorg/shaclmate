@@ -1,3 +1,4 @@
+import dataFactory from "@rdfx/data-factory";
 import { beforeAll, describe, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
 import type { Ontology } from "../src/shacl-ast.shaclmate.js";
@@ -15,6 +16,6 @@ describe("Ontology", () => {
   });
 
   it("label", ({ expect }) => {
-    expect(sut.label.unsafeCoerce()).toStrictEqual("label");
+    expect(sut.labels).toEqualRdfTermSet([dataFactory.literal("label")]);
   });
 });

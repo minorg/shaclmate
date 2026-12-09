@@ -24,8 +24,8 @@ describe("PropertyShape", () => {
     ).toStrictEqual(true);
   });
 
-  it("description", ({ expect }) => {
-    expect(sut.description.extract()).toStrictEqual("description");
+  it("descriptions", ({ expect }) => {
+    expect(sut.descriptions).toEqual(["description"]);
   });
 
   it("disjoint", ({ expect }) => {
@@ -63,8 +63,8 @@ describe("PropertyShape", () => {
     expect(sut.minCount.extract()).toStrictEqual(0n);
   });
 
-  it("name", ({ expect }) => {
-    expect(sut.name.extract()).toStrictEqual("name");
+  it("names", ({ expect }) => {
+    expect(sut.names).toEqual(["name"]);
   });
 
   it("order", ({ expect }) => {
