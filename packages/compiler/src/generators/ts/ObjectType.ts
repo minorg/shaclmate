@@ -145,11 +145,9 @@ export class ObjectType extends AbstractUserDefinedType {
     ...superParameters
   }: {
     discriminantProperty: Maybe<ObjectType.DiscriminantProperty>;
-    comment: Maybe<string>;
     extern: boolean;
     identifierProperty: Maybe<ObjectType.IdentifierProperty>;
     identifierType: BlankNodeType | IdentifierType | IriType;
-    label: Maybe<string>;
     lazyProperties: (objectType: ObjectType) => readonly ObjectType.Property[];
     rdfTypeProperty: Maybe<ObjectType.RdfTypeProperty>;
     recursive: boolean;

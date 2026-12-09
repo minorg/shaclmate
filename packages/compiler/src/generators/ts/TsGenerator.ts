@@ -142,20 +142,20 @@ export class TsGenerator implements Generator {
           (astService) =>
             new Service({
               configuration,
-              comment: astService.comment,
-              label: astService.label,
+              comments: astService.comments,
+              labels: astService.labels,
               logger: this.logger,
               name: astService.name,
               operations: astService.operations.map((astOperation) => {
                 const operation = new Operation({
                   configuration,
-                  comment: astOperation.comment,
+                  comments: astOperation.comments,
                   errors: astOperation.errors.map((astError) => ({
                     httpBinding: astError.httpBinding,
                     type: typeFactory.createObjectType(astError.type),
                   })),
                   httpBinding: astOperation.httpBinding,
-                  label: astOperation.label,
+                  labels: astOperation.labels,
                   input: astOperation.input.map((astInput) => ({
                     httpBinding: astInput.httpBinding,
                     type: typeFactory.createObjectType(astInput.type),
@@ -308,6 +308,7 @@ export namespace TsGenerator {
       readonly jsonName: string;
       readonly name: string;
     };
+    readonly preferredLanguages: readonly string[];
     readonly syntheticNamePrefix: string;
   }
 
@@ -325,6 +326,8 @@ export namespace TsGenerator {
         jsonName: "$type",
         name: "$type",
       },
+
+      preferredLanguages: ["en", "mul", ""],
 
       syntheticNamePrefix: "$",
     };
@@ -369,6 +372,7 @@ export namespace TsGenerator {
         objectDiscriminantProperty:
           partialConfiguration?.objectDiscriminantProperty ??
           default_.objectDiscriminantProperty,
+        preferredLanguages: default_.preferredLanguages,
         syntheticNamePrefix:
           partialConfiguration?.syntheticNamePrefix ??
           default_.syntheticNamePrefix!,

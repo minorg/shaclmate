@@ -20,7 +20,6 @@ import {
   joinCode,
   literalOf,
 } from "./ts-poet-wrapper.js";
-import { tsComment } from "./tsComment.js";
 
 /**
  * Abstract base class all types.
@@ -240,8 +239,11 @@ export abstract class AbstractType extends AbstractConstruct {
     jsonTypeFactory: AbstractType.JsonTypeFactory;
     name: Maybe<string>;
     shapeIdentifier: BlankNode | NamedNode;
-  } & ConstructorParameters<typeof AbstractConstruct>[0]) {
-    super(superParameters);
+  } & Omit<
+    ConstructorParameters<typeof AbstractConstruct>[0],
+    "descriptions"
+  >) {
+    super({ ...superParameters, descriptions: [] });
     this.jsonTypeFactory = jsonTypeFactory;
     this.name = name;
     this.shapeIdentifier = shapeIdentifier;
@@ -261,10 +263,7 @@ export abstract class AbstractType extends AbstractConstruct {
 
     if (this.configuration.features.has("Object.type")) {
       declarations.push(
-        code`${this.comment
-          .alt(this.label)
-          .map(tsComment)
-          .orDefault("")}export type ${def(name)} = ${this.inlineExpression};`,
+        code`${this.comment.orDefault("")}export type ${def(name)} = ${this.inlineExpression};`,
       );
     }
 

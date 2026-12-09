@@ -118,10 +118,12 @@ function transformOperation(
             return transformHttpBinding({ astInput, astOutput }).map(
               (httpBinding) =>
                 new ast.Operation({
-                  comment: inputOperation.comment,
+                  comments: inputOperation.comments,
                   errors: astErrors,
                   httpBinding,
-                  label: inputOperation.label,
+                  labels: new ast.LabelsByType({
+                    unqualified: inputOperation.labels,
+                  }),
                   name: inputOperationName,
                   input: astInput,
                   output: astOutput,
@@ -272,16 +274,16 @@ function transformOperationInput(
         // If the struct type has an identifier property, mint a new, anonymous struct type with the other properties
         const fields = astInputType.fields;
         astInputType = new ast.StructType({
-          comment: astInputType.comment,
+          comments: astInputType.comments,
           extern: false,
           fromRdfType: Maybe.empty(),
           identifierType: new ast.BlankNodeType({
-            comment: Maybe.empty(),
-            label: Maybe.empty(),
+            comments: [],
+            labels: ast.LabelsByType.empty,
             name: Maybe.empty(),
             shapeIdentifier: astInputType.identifierType.shapeIdentifier,
           }),
-          label: astInputType.label,
+          labels: astInputType.labels,
           name: Maybe.empty(),
           shapeIdentifier: astInputType.shapeIdentifier,
           synthetic: false,
@@ -323,16 +325,16 @@ function transformOperationOutput(
     .call(this, {
       propertyShape: inputOutput,
       structType: new ast.StructType({
-        comment: Maybe.empty(),
+        comments: [],
         extern: false,
         fromRdfType: Maybe.empty(),
         identifierType: new ast.IdentifierType({
-          comment: Maybe.empty(),
-          label: Maybe.empty(),
+          comments: [],
+          labels: ast.LabelsByType.empty,
           name: Maybe.empty(),
           shapeIdentifier: dataFactory.blankNode(),
         }),
-        label: Maybe.empty(),
+        labels: ast.LabelsByType.empty,
         name: inputOperation.name,
         shapeIdentifier: inputOperation.$identifier(),
         synthetic: true,
@@ -408,8 +410,10 @@ export function transformService(
 
     return Either.of(
       new ast.Service({
-        comment: inputService.comment,
-        label: inputService.label,
+        comments: inputService.comments,
+        labels: new ast.LabelsByType({
+          unqualified: inputService.labels,
+        }),
         name: inputServiceName,
         operations: astOperations,
       }),

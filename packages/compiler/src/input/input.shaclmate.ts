@@ -428,6 +428,31 @@ namespace $Int {
   }
 }
 
+namespace $LangString {
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    Literal,
+    $LangString.Schema
+  > = (values, options) =>
+    $TermLike
+      .fromRdfResourceValues(values, options)
+      .chain((values) =>
+        values.chainMap((value) => value.toLangString(options.schema.in)),
+      );
+}
+
+namespace $LangString {
+  export const is: $TypeGuardFunction<Literal> = (value): value is Literal =>
+    $Literal.is(value) &&
+    value.datatype.equals($rdf_langString) &&
+    value.language.length > 0;
+}
+
+namespace $LangString {
+  export type Schema = Omit<$Literal.Schema, "kind"> & {
+    readonly kind: "LangString";
+  };
+}
+
 namespace $List {
   export function fromJs<
     DefaultNamespaceT extends NamespaceBuilder,
@@ -779,6 +804,10 @@ export namespace $PropertyPath {
     }
   };
 }
+
+const $rdf_langString = dataFactory.namedNode(
+  "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString",
+);
 
 const $rdf_subject = dataFactory.namedNode(
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#subject",
@@ -1800,7 +1829,7 @@ export type PropertyShapeSpecificProperties = {
 
   readonly defaultValue: Maybe<NamedNode | Literal>;
 
-  readonly description: Maybe<string>;
+  readonly descriptions: readonly LangStringOrString[];
 
   readonly disjoint: readonly NamedNode[];
 
@@ -1821,7 +1850,7 @@ export type PropertyShapeSpecificProperties = {
 
   readonly minCount: Maybe<bigint>;
 
-  readonly name: Maybe<string>;
+  readonly names: readonly LangStringOrString[];
 
   readonly order: Maybe<number>;
 
@@ -1868,19 +1897,19 @@ export namespace PropertyShapeSpecificProperties {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      description: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      descriptions: $ShaclProperty.fromRdf<
+        readonly LangStringOrString[],
+        $Collection.Schema<LangStringOrString.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.description,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+          PropertyShapeSpecificProperties.schema.properties.descriptions,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          LangStringOrString,
+          LangStringOrString.Schema
+        >(LangStringOrString.fromRdfResourceValues),
       }),
       disjoint: $ShaclProperty.fromRdf<
         readonly NamedNode[],
@@ -1994,18 +2023,18 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      name: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      names: $ShaclProperty.fromRdf<
+        readonly LangStringOrString[],
+        $Collection.Schema<LangStringOrString.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: PropertyShapeSpecificProperties.schema.properties.name,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: PropertyShapeSpecificProperties.schema.properties.names,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          LangStringOrString,
+          LangStringOrString.Schema
+        >(LangStringOrString.fromRdfResourceValues),
       }),
       order: $ShaclProperty.fromRdf<
         Maybe<number>,
@@ -2117,7 +2146,7 @@ export namespace PropertyShapeSpecificProperties {
     );
 
   export const $toString: $ToStringFunction<
-    Pick<PropertyShapeSpecificProperties, "$identifier" | "name" | "path">
+    Pick<PropertyShapeSpecificProperties, "$identifier" | "path">
   > = (_propertyShapeSpecificProperties) =>
     `PropertyShapeSpecificProperties(${JSON.stringify(
       PropertyShapeSpecificProperties.toStringRecord(
@@ -2147,13 +2176,13 @@ export namespace PropertyShapeSpecificProperties {
             value,
           ),
         ),
-      description: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.description, {
+      descriptions: $Set
+        .fromJsScalar(LangStringOrString.fromJs)(parameters.descriptions, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.description.type,
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.descriptions.type,
             value,
           ),
         ),
@@ -2234,13 +2263,13 @@ export namespace PropertyShapeSpecificProperties {
             value,
           ),
         ),
-      name: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.name, {
+      names: $Set
+        .fromJsScalar(LangStringOrString.fromJs)(parameters.names, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.name.type,
+          $Array.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.names.type,
             value,
           ),
         ),
@@ -2338,7 +2367,7 @@ export namespace PropertyShapeSpecificProperties {
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
     readonly defaultValue?: (NamedNode | Literal) | Maybe<NamedNode | Literal>;
-    readonly description?: string | Maybe<string>;
+    readonly descriptions?: string | Literal | readonly (string | Literal)[];
     readonly disjoint?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
@@ -2368,7 +2397,7 @@ export namespace PropertyShapeSpecificProperties {
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
     readonly maxCount?: bigint | number | string | Maybe<bigint>;
     readonly minCount?: bigint | number | string | Maybe<bigint>;
-    readonly name?: string | Maybe<string>;
+    readonly names?: string | Literal | readonly (string | Literal)[];
     readonly order?: number | Maybe<number>;
     readonly path: $PropertyPath;
     readonly qualifiedMaxCount?: bigint | number | string | Maybe<bigint>;
@@ -2443,8 +2472,8 @@ export namespace PropertyShapeSpecificProperties {
         $NamedNode.is(value) ||
         $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
     )(value["defaultValue"]) &&
-    "description" in value &&
-    $Maybe.is($String.is)(value["description"]) &&
+    "descriptions" in value &&
+    $Array.is(LangStringOrString.is)(value["descriptions"]) &&
     "disjoint" in value &&
     $Array.is($NamedNode.is)(value["disjoint"]) &&
     "display" in value &&
@@ -2461,8 +2490,8 @@ export namespace PropertyShapeSpecificProperties {
     $Maybe.is($BigInt.is)(value["maxCount"]) &&
     "minCount" in value &&
     $Maybe.is($BigInt.is)(value["minCount"]) &&
-    "name" in value &&
-    $Maybe.is($String.is)(value["name"]) &&
+    "names" in value &&
+    $Array.is(LangStringOrString.is)(value["names"]) &&
     "order" in value &&
     $Maybe.is($Float.is)(value["order"]) &&
     "path" in value &&
@@ -2495,13 +2524,17 @@ export namespace PropertyShapeSpecificProperties {
           kind: "Option",
         } as const,
       } as const,
-      description: {
+      descriptions: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#description"),
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        get type() {
+          return {
+            get itemType() {
+              return LangStringOrString.schema;
+            },
+            kind: "Set",
+          } as const;
+        },
       } as const,
       disjoint: {
         kind: "Shacl",
@@ -2560,13 +2593,17 @@ export namespace PropertyShapeSpecificProperties {
           kind: "Option",
         } as const,
       } as const,
-      name: {
+      names: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#name"),
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        get type() {
+          return {
+            get itemType() {
+              return LangStringOrString.schema;
+            },
+            kind: "Set",
+          } as const;
+        },
       } as const,
       order: {
         kind: "Shacl",
@@ -2647,13 +2684,10 @@ export namespace PropertyShapeSpecificProperties {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<PropertyShapeSpecificProperties, "$identifier" | "name" | "path">
+    Pick<PropertyShapeSpecificProperties, "$identifier" | "path">
   > = (_propertyShapeSpecificProperties) =>
     $compactRecord({
       $identifier: _propertyShapeSpecificProperties.$identifier().toString(),
-      name: _propertyShapeSpecificProperties.name
-        .map((item) => item.toString())
-        .extract(),
       path: $PropertyPath.$toString(_propertyShapeSpecificProperties.path),
     });
 }
@@ -2661,11 +2695,13 @@ export namespace PropertyShapeSpecificProperties {
 export type BaseShape = {
   readonly $identifier: () => BaseShape.Identifier;
 
+  readonly altLabels: readonly LangStringOrString[];
+
   readonly and: Maybe<readonly $Identifier[]>;
 
   readonly classes: readonly NamedNode[];
 
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
   readonly datatype: Maybe<NamedNode>;
 
@@ -2674,6 +2710,8 @@ export type BaseShape = {
   readonly flags: Maybe<string>;
 
   readonly hasValues: readonly (NamedNode | Literal)[];
+
+  readonly hiddenLabels: readonly LangStringOrString[];
 
   /**
    * Whether to ignore this shape in code generation, defaults to false
@@ -2684,7 +2722,7 @@ export type BaseShape = {
 
   readonly isDefinedBy: Maybe<$Identifier>;
 
-  readonly label: Maybe<string>;
+  readonly labels: readonly Literal[];
 
   readonly languageIn: Maybe<readonly string[]>;
 
@@ -2726,6 +2764,8 @@ export type BaseShape = {
 
   readonly pattern: Maybe<string>;
 
+  readonly prefLabels: readonly LangStringOrString[];
+
   readonly severity: Maybe<Severity>;
 
   /**
@@ -2759,6 +2799,19 @@ export namespace BaseShape {
           schema: BaseShape.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
+      altLabels: $ShaclProperty.fromRdf<
+        readonly LangStringOrString[],
+        $Collection.Schema<LangStringOrString.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: BaseShape.schema.properties.altLabels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          LangStringOrString,
+          LangStringOrString.Schema
+        >(LangStringOrString.fromRdfResourceValues),
+      }),
       and: $ShaclProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
@@ -2789,18 +2842,18 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      comment: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      comments: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.comments,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       datatype: $ShaclProperty.fromRdf<
         Maybe<NamedNode>,
@@ -2854,6 +2907,19 @@ export namespace BaseShape {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
+      hiddenLabels: $ShaclProperty.fromRdf<
+        readonly LangStringOrString[],
+        $Collection.Schema<LangStringOrString.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: BaseShape.schema.properties.hiddenLabels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          LangStringOrString,
+          LangStringOrString.Schema
+        >(LangStringOrString.fromRdfResourceValues),
+      }),
       ignore: $ShaclProperty.fromRdf<
         boolean,
         $DefaultValue.Schema<$Boolean.Schema<boolean>>
@@ -2898,18 +2964,18 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      label: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      labels: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.labels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       languageIn: $ShaclProperty.fromRdf<
         Maybe<readonly string[]>,
@@ -3142,6 +3208,19 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
+      prefLabels: $ShaclProperty.fromRdf<
+        readonly LangStringOrString[],
+        $Collection.Schema<LangStringOrString.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: BaseShape.schema.properties.prefLabels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          LangStringOrString,
+          LangStringOrString.Schema
+        >(LangStringOrString.fromRdfResourceValues),
+      }),
       severity: $ShaclProperty.fromRdf<
         Maybe<Severity>,
         $Maybe.Schema<$NamedNode.Schema<Severity["value"]>>
@@ -3253,7 +3332,7 @@ export namespace BaseShape {
     }).chain((properties) => BaseShape.create(properties));
 
   export const $toString: $ToStringFunction<
-    Pick<BaseShape, "$identifier" | "label" | "shaclmateName">
+    Pick<BaseShape, "$identifier" | "shaclmateName">
   > = (_baseShape) =>
     `BaseShape(${JSON.stringify(BaseShape.toStringRecord(_baseShape))})`;
 
@@ -3267,6 +3346,16 @@ export namespace BaseShape {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("BaseShape" as const),
+      altLabels: $Set
+        .fromJsScalar(LangStringOrString.fromJs)(parameters.altLabels, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.altLabels.type,
+            value,
+          ),
+        ),
       and: $Maybe
         .fromJs($List.fromJs($Identifier.fromJs))(parameters.and, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3287,13 +3376,13 @@ export namespace BaseShape {
             value,
           ),
         ),
-      comment: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.comment, {
+      comments: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.comments, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.comment.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comments.type,
             value,
           ),
         ),
@@ -3337,6 +3426,16 @@ export namespace BaseShape {
             value,
           ),
         ),
+      hiddenLabels: $Set
+        .fromJsScalar(LangStringOrString.fromJs)(parameters.hiddenLabels, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.hiddenLabels.type,
+            value,
+          ),
+        ),
       ignore: $DefaultValue.fromJs($identityFromJsFunction, false)(
         parameters.ignore,
         {
@@ -3363,13 +3462,13 @@ export namespace BaseShape {
             value,
           ),
         ),
-      label: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.label, {
+      labels: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.labels, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.label.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.labels.type,
             value,
           ),
         ),
@@ -3522,6 +3621,16 @@ export namespace BaseShape {
             value,
           ),
         ),
+      prefLabels: $Set
+        .fromJsScalar(LangStringOrString.fromJs)(parameters.prefLabels, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.prefLabels.type,
+            value,
+          ),
+        ),
       severity: $Maybe
         .fromJs($ConstNamedNode.fromJs<Severity["value"]>)(
           parameters.severity,
@@ -3618,6 +3727,7 @@ export namespace BaseShape {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
+    readonly altLabels?: string | Literal | readonly (string | Literal)[];
     readonly and?:
       | readonly (
           | BlankNode
@@ -3630,7 +3740,14 @@ export namespace BaseShape {
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
-    readonly comment?: string | Maybe<string>;
+    readonly comments?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
     readonly datatype?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
@@ -3640,6 +3757,7 @@ export namespace BaseShape {
     readonly hasValues?:
       | (NamedNode | Literal)
       | readonly (NamedNode | Literal)[];
+    readonly hiddenLabels?: string | Literal | readonly (string | Literal)[];
     readonly ignore?: boolean;
     readonly in_?:
       | readonly (NamedNode | Literal)[]
@@ -3649,7 +3767,14 @@ export namespace BaseShape {
       | NamedNode
       | (keyof $DefaultNamespaceT & string)
       | Maybe<$Identifier>;
-    readonly label?: string | Maybe<string>;
+    readonly labels?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
     readonly languageIn?: readonly string[] | Maybe<readonly string[]>;
     readonly maxExclusive?:
       | bigint
@@ -3738,6 +3863,7 @@ export namespace BaseShape {
         )[]
       | Maybe<readonly $Identifier[]>;
     readonly pattern?: string | Maybe<string>;
+    readonly prefLabels?: string | Literal | readonly (string | Literal)[];
     readonly severity?: Severity["value"] | Severity | Maybe<Severity>;
     readonly shaclmateName?: string | Maybe<string>;
     readonly targetClasses?:
@@ -3811,12 +3937,14 @@ export namespace BaseShape {
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
     $Identifier.is(value["$identifier"]()) &&
+    "altLabels" in value &&
+    $Array.is(LangStringOrString.is)(value["altLabels"]) &&
     "and" in value &&
     $Maybe.is($Array.is($Identifier.is))(value["and"]) &&
     "classes" in value &&
     $Array.is($NamedNode.is)(value["classes"]) &&
-    "comment" in value &&
-    $Maybe.is($String.is)(value["comment"]) &&
+    "comments" in value &&
+    $Array.is($Literal.is)(value["comments"]) &&
     "datatype" in value &&
     $Maybe.is($NamedNode.is)(value["datatype"]) &&
     "deactivated" in value &&
@@ -3829,6 +3957,8 @@ export namespace BaseShape {
         $NamedNode.is(value) ||
         $Literal.is(value)) satisfies $TypeGuardFunction<NamedNode | Literal>,
     )(value["hasValues"]) &&
+    "hiddenLabels" in value &&
+    $Array.is(LangStringOrString.is)(value["hiddenLabels"]) &&
     "ignore" in value &&
     $Boolean.is(value["ignore"]) &&
     "in_" in value &&
@@ -3841,8 +3971,8 @@ export namespace BaseShape {
     )(value["in_"]) &&
     "isDefinedBy" in value &&
     $Maybe.is($Identifier.is)(value["isDefinedBy"]) &&
-    "label" in value &&
-    $Maybe.is($String.is)(value["label"]) &&
+    "labels" in value &&
+    $Array.is($Literal.is)(value["labels"]) &&
     "languageIn" in value &&
     $Maybe.is($Array.is($String.is))(value["languageIn"]) &&
     "maxExclusive" in value &&
@@ -3871,6 +4001,8 @@ export namespace BaseShape {
     $Maybe.is($Array.is($Identifier.is))(value["or"]) &&
     "pattern" in value &&
     $Maybe.is($String.is)(value["pattern"]) &&
+    "prefLabels" in value &&
+    $Array.is(LangStringOrString.is)(value["prefLabels"]) &&
     "severity" in value &&
     $Maybe.is($NamedNode.is)(value["severity"]) &&
     "shaclmateName" in value &&
@@ -3899,6 +4031,20 @@ export namespace BaseShape {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
+      altLabels: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://www.w3.org/2004/02/skos/core#altLabel",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return LangStringOrString.schema;
+            },
+            kind: "Set",
+          } as const;
+        },
+      } as const,
       and: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#and"),
@@ -3915,13 +4061,10 @@ export namespace BaseShape {
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#class"),
         type: { itemType: { kind: "Iri" } as const, kind: "Set" } as const,
       } as const,
-      comment: {
+      comments: {
         kind: "Shacl",
         path: $rdfs_comment,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
       datatype: {
         kind: "Shacl",
@@ -3951,6 +4094,20 @@ export namespace BaseShape {
           itemType: { kind: "Term", types: ["NamedNode", "Literal"] } as const,
           kind: "Set",
         } as const,
+      } as const,
+      hiddenLabels: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://www.w3.org/2004/02/skos/core#hiddenLabel",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return LangStringOrString.schema;
+            },
+            kind: "Set",
+          } as const;
+        },
       } as const,
       ignore: {
         kind: "Shacl",
@@ -3985,13 +4142,10 @@ export namespace BaseShape {
           kind: "Option",
         } as const,
       } as const,
-      label: {
+      labels: {
         kind: "Shacl",
         path: $rdfs_label,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
       languageIn: {
         kind: "Shacl",
@@ -4127,6 +4281,20 @@ export namespace BaseShape {
           kind: "Option",
         } as const,
       } as const,
+      prefLabels: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://www.w3.org/2004/02/skos/core#prefLabel",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return LangStringOrString.schema;
+            },
+            kind: "Set",
+          } as const;
+        },
+      } as const,
       severity: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#severity"),
@@ -4196,11 +4364,10 @@ export namespace BaseShape {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<BaseShape, "$identifier" | "label" | "shaclmateName">
+    Pick<BaseShape, "$identifier" | "shaclmateName">
   > = (_baseShape) =>
     $compactRecord({
       $identifier: _baseShape.$identifier().toString(),
-      label: _baseShape.label.map((item) => item.toString()).extract(),
       shaclmateName: _baseShape.shaclmateName
         .map((item) => item.toString())
         .extract(),
@@ -5104,9 +5271,9 @@ export namespace Severity {
 export type Service = {
   readonly $identifier: () => Service.Identifier;
 
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
-  readonly label: Maybe<string>;
+  readonly labels: readonly Literal[];
 
   /**
    * Identifier-safe name of the service
@@ -5139,31 +5306,31 @@ export namespace Service {
             { graph: options.graph },
           )
         : Right(true as const),
-      comment: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      comments: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.comments,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
-      label: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      labels: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.labels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       name: $ShaclProperty.fromRdf<
         Maybe<string>,
@@ -5194,7 +5361,7 @@ export namespace Service {
     }).chain((properties) => Service.create(properties));
 
   export const $toString: $ToStringFunction<
-    Omit<Service, "comment" | "operations">
+    Pick<Service, "$identifier" | "name">
   > = (_service) =>
     `Service(${JSON.stringify(Service.toStringRecord(_service))})`;
 
@@ -5208,23 +5375,23 @@ export namespace Service {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Service" as const),
-      comment: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.comment, {
+      comments: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.comments, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.comment.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comments.type,
             value,
           ),
         ),
-      label: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.label, {
+      labels: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.labels, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.label.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.labels.type,
             value,
           ),
         ),
@@ -5261,8 +5428,22 @@ export namespace Service {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
-    readonly comment?: string | Maybe<string>;
-    readonly label?: string | Maybe<string>;
+    readonly comments?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
+    readonly labels?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
     readonly name?: string | Maybe<string>;
     readonly operations?: Operation | readonly Operation[];
   };
@@ -5309,10 +5490,10 @@ export namespace Service {
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
     $Identifier.is(value["$identifier"]()) &&
-    "comment" in value &&
-    $Maybe.is($String.is)(value["comment"]) &&
-    "label" in value &&
-    $Maybe.is($String.is)(value["label"]) &&
+    "comments" in value &&
+    $Array.is($Literal.is)(value["comments"]) &&
+    "labels" in value &&
+    $Array.is($Literal.is)(value["labels"]) &&
     "name" in value &&
     $Maybe.is($String.is)(value["name"]) &&
     "operations" in value &&
@@ -5334,21 +5515,15 @@ export namespace Service {
           dataFactory.namedNode("http://purl.org/shaclmate/ontology#Service"),
         ],
       } as const,
-      comment: {
+      comments: {
         kind: "Shacl",
         path: $rdfs_comment,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
-      label: {
+      labels: {
         kind: "Shacl",
         path: $rdfs_label,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
       name: {
         kind: "Shacl",
@@ -5378,11 +5553,10 @@ export namespace Service {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Omit<Service, "comment" | "operations">
+    Pick<Service, "$identifier" | "name">
   > = (_service) =>
     $compactRecord({
       $identifier: _service.$identifier().toString(),
-      label: _service.label.map((item) => item.toString()).extract(),
       name: _service.name.map((item) => item.toString()).extract(),
     });
 }
@@ -5390,9 +5564,9 @@ export namespace Service {
 export type PropertyGroup = {
   readonly $identifier: () => PropertyGroup.Identifier;
 
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
-  readonly label: Maybe<string>;
+  readonly labels: readonly Literal[];
 };
 
 export namespace PropertyGroup {
@@ -5408,37 +5582,37 @@ export namespace PropertyGroup {
           schema: PropertyGroup.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comment: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      comments: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.comments,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
-      label: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      labels: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.labels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
     }).chain((properties) => PropertyGroup.create(properties));
 
-  export const $toString: $ToStringFunction<Omit<PropertyGroup, "comment">> = (
-    _propertyGroup,
-  ) =>
+  export const $toString: $ToStringFunction<
+    Pick<PropertyGroup, "$identifier">
+  > = (_propertyGroup) =>
     `PropertyGroup(${JSON.stringify(PropertyGroup.toStringRecord(_propertyGroup))})`;
 
   export const create: <
@@ -5451,23 +5625,23 @@ export namespace PropertyGroup {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("PropertyGroup" as const),
-      comment: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.comment, {
+      comments: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.comments, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.comment.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comments.type,
             value,
           ),
         ),
-      label: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.label, {
+      labels: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.labels, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.label.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.labels.type,
             value,
           ),
         ),
@@ -5484,8 +5658,22 @@ export namespace PropertyGroup {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
-    readonly comment?: string | Maybe<string>;
-    readonly label?: string | Maybe<string>;
+    readonly comments?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
+    readonly labels?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
   };
 
   export const createUnsafe: <
@@ -5534,10 +5722,10 @@ export namespace PropertyGroup {
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
     $Identifier.is(value["$identifier"]()) &&
-    "comment" in value &&
-    $Maybe.is($String.is)(value["comment"]) &&
-    "label" in value &&
-    $Maybe.is($String.is)(value["label"]);
+    "comments" in value &&
+    $Array.is($Literal.is)(value["comments"]) &&
+    "labels" in value &&
+    $Array.is($Literal.is)(value["labels"]);
 
   export const schema = {
     kind: "Object",
@@ -5546,21 +5734,15 @@ export namespace PropertyGroup {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      comment: {
+      comments: {
         kind: "Shacl",
         path: $rdfs_comment,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
-      label: {
+      labels: {
         kind: "Shacl",
         path: $rdfs_label,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
     },
   } as const;
@@ -5568,12 +5750,9 @@ export namespace PropertyGroup {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Omit<PropertyGroup, "comment">
+    Pick<PropertyGroup, "$identifier">
   > = (_propertyGroup) =>
-    $compactRecord({
-      $identifier: _propertyGroup.$identifier().toString(),
-      label: _propertyGroup.label.map((item) => item.toString()).extract(),
-    });
+    $compactRecord({ $identifier: _propertyGroup.$identifier().toString() });
 }
 
 export type OperationOutputSpecificProperties = {
@@ -7215,7 +7394,7 @@ export namespace OperationError {
 export type Operation = {
   readonly $identifier: () => Operation.Identifier;
 
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
   /**
    * Error types associated with the operation.
@@ -7232,7 +7411,7 @@ export type Operation = {
    */
   readonly input: Maybe<OperationInput>;
 
-  readonly label: Maybe<string>;
+  readonly labels: readonly Literal[];
 
   /**
    * Identifier-safe name of the operation, incorporated into generated code.
@@ -7258,18 +7437,18 @@ export namespace Operation {
           schema: Operation.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comment: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      comments: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.comments,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       errors: $ShaclProperty.fromRdf<
         readonly OperationError[],
@@ -7310,18 +7489,18 @@ export namespace Operation {
           OperationInput.Schema
         >(OperationInput.fromRdfResourceValues),
       }),
-      label: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      labels: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.labels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
       name: $ShaclProperty.fromRdf<
         Maybe<string>,
@@ -7352,7 +7531,7 @@ export namespace Operation {
     }).chain((properties) => Operation.create(properties));
 
   export const $toString: $ToStringFunction<
-    Pick<Operation, "$identifier" | "label" | "name">
+    Pick<Operation, "$identifier" | "name">
   > = (_operation) =>
     `Operation(${JSON.stringify(Operation.toStringRecord(_operation))})`;
 
@@ -7366,13 +7545,13 @@ export namespace Operation {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Operation" as const),
-      comment: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.comment, {
+      comments: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.comments, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.comment.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comments.type,
             value,
           ),
         ),
@@ -7406,13 +7585,13 @@ export namespace Operation {
             value,
           ),
         ),
-      label: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.label, {
+      labels: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.labels, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.label.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.labels.type,
             value,
           ),
         ),
@@ -7449,11 +7628,25 @@ export namespace Operation {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
-    readonly comment?: string | Maybe<string>;
+    readonly comments?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
     readonly errors?: OperationError | readonly OperationError[];
     readonly httpBinding?: OperationHttpBinding | Maybe<OperationHttpBinding>;
     readonly input?: OperationInput | Maybe<OperationInput>;
-    readonly label?: string | Maybe<string>;
+    readonly labels?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
     readonly name?: string | Maybe<string>;
     readonly output?: OperationOutput | Maybe<OperationOutput>;
   };
@@ -7500,16 +7693,16 @@ export namespace Operation {
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
     $Identifier.is(value["$identifier"]()) &&
-    "comment" in value &&
-    $Maybe.is($String.is)(value["comment"]) &&
+    "comments" in value &&
+    $Array.is($Literal.is)(value["comments"]) &&
     "errors" in value &&
     $Array.is(OperationError.is)(value["errors"]) &&
     "httpBinding" in value &&
     $Maybe.is(OperationHttpBinding.is)(value["httpBinding"]) &&
     "input" in value &&
     $Maybe.is(OperationInput.is)(value["input"]) &&
-    "label" in value &&
-    $Maybe.is($String.is)(value["label"]) &&
+    "labels" in value &&
+    $Array.is($Literal.is)(value["labels"]) &&
     "name" in value &&
     $Maybe.is($String.is)(value["name"]) &&
     "output" in value &&
@@ -7522,13 +7715,10 @@ export namespace Operation {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      comment: {
+      comments: {
         kind: "Shacl",
         path: $rdfs_comment,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
       errors: {
         kind: "Shacl",
@@ -7568,13 +7758,10 @@ export namespace Operation {
           } as const;
         },
       } as const,
-      label: {
+      labels: {
         kind: "Shacl",
         path: $rdfs_label,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
       name: {
         kind: "Shacl",
@@ -7604,11 +7791,10 @@ export namespace Operation {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<Operation, "$identifier" | "label" | "name">
+    Pick<Operation, "$identifier" | "name">
   > = (_operation) =>
     $compactRecord({
       $identifier: _operation.$identifier().toString(),
-      label: _operation.label.map((item) => item.toString()).extract(),
       name: _operation.name.map((item) => item.toString()).extract(),
     });
 }
@@ -7616,9 +7802,9 @@ export namespace Operation {
 export type Ontology = {
   readonly $identifier: () => Ontology.Identifier;
 
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
-  readonly label: Maybe<string>;
+  readonly labels: readonly Literal[];
 };
 
 export namespace Ontology {
@@ -7634,35 +7820,35 @@ export namespace Ontology {
           schema: Ontology.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comment: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      comments: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.comment,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.comments,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
-      label: $ShaclProperty.fromRdf<
-        Maybe<string>,
-        $Maybe.Schema<$String.Schema<string>>
+      labels: $ShaclProperty.fromRdf<
+        readonly Literal[],
+        $Collection.Schema<$Literal.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: BaseShape.schema.properties.label,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          string,
-          $String.Schema<string>
-        >($String.fromRdfResourceValues<string>),
+        propertySchema: BaseShape.schema.properties.labels,
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
+          Literal,
+          $Literal.Schema
+        >($Literal.fromRdfResourceValues),
       }),
     }).chain((properties) => Ontology.create(properties));
 
-  export const $toString: $ToStringFunction<Omit<Ontology, "comment">> = (
+  export const $toString: $ToStringFunction<Pick<Ontology, "$identifier">> = (
     _ontology,
   ) => `Ontology(${JSON.stringify(Ontology.toStringRecord(_ontology))})`;
 
@@ -7676,23 +7862,23 @@ export namespace Ontology {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       $type: Right("Ontology" as const),
-      comment: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.comment, {
+      comments: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.comments, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.comment.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.comments.type,
             value,
           ),
         ),
-      label: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.label, {
+      labels: $Set
+        .fromJsScalar($Literal.fromJs)(parameters.labels, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            BaseShape.schema.properties.label.type,
+          $Array.validate($identityValidationFunction)(
+            BaseShape.schema.properties.labels.type,
             value,
           ),
         ),
@@ -7709,8 +7895,22 @@ export namespace Ontology {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
-    readonly comment?: string | Maybe<string>;
-    readonly label?: string | Maybe<string>;
+    readonly comments?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
+    readonly labels?:
+      | bigint
+      | boolean
+      | number
+      | string
+      | Date
+      | Literal
+      | readonly (bigint | boolean | number | string | Date | Literal)[];
   };
 
   export const createUnsafe: <
@@ -7755,10 +7955,10 @@ export namespace Ontology {
     "$identifier" in value &&
     typeof value["$identifier"] === "function" &&
     $Identifier.is(value["$identifier"]()) &&
-    "comment" in value &&
-    $Maybe.is($String.is)(value["comment"]) &&
-    "label" in value &&
-    $Maybe.is($String.is)(value["label"]);
+    "comments" in value &&
+    $Array.is($Literal.is)(value["comments"]) &&
+    "labels" in value &&
+    $Array.is($Literal.is)(value["labels"]);
 
   export const schema = {
     kind: "Object",
@@ -7767,21 +7967,15 @@ export namespace Ontology {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      comment: {
+      comments: {
         kind: "Shacl",
         path: $rdfs_comment,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
-      label: {
+      labels: {
         kind: "Shacl",
         path: $rdfs_label,
-        type: {
-          itemType: { datatype: $xsd_string, kind: "String" } as const,
-          kind: "Option",
-        } as const,
+        type: { itemType: { kind: "Literal" } as const, kind: "Set" } as const,
       } as const,
     },
   } as const;
@@ -7789,12 +7983,133 @@ export namespace Ontology {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Omit<Ontology, "comment">
+    Pick<Ontology, "$identifier">
   > = (_ontology) =>
-    $compactRecord({
-      $identifier: _ontology.$identifier().toString(),
-      label: _ontology.label.map((item) => item.toString()).extract(),
-    });
+    $compactRecord({ $identifier: _ontology.$identifier().toString() });
+}
+
+export type LangStringOrString = string | Literal;
+
+export namespace LangStringOrString {
+  export const $toString: $ToStringFunction<LangStringOrString> = (value) => {
+    if (typeof value === "string") {
+      return value.toString();
+    }
+    if (typeof value === "object") {
+      return value.toString();
+    }
+
+    throw new Error("unable to serialize to string");
+  };
+
+  export const fromJs = $identityFromJsFunction;
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    LangStringOrString,
+    LangStringOrString.Schema
+  > = (inputValues, options) => {
+    const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
+      () =>
+        Resource.Values.empty({
+          focusResource: inputValues.focusResource,
+          propertyPath: inputValues.propertyPath,
+        }),
+    );
+    for (const inputValue of inputValues) {
+      const inputValueAsValues = inputValue.toValues();
+      let memberOutputValuesEither: Either<Error, unknown> | undefined;
+      for (let memberI = 0; memberI < 2; memberI++) {
+        if (memberI === 0) {
+          memberOutputValuesEither = $String.fromRdfResourceValues<string>(
+            inputValueAsValues,
+            {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["string"].type,
+            },
+          );
+          if (memberOutputValuesEither.isRight()) {
+            memberInputValues[memberI] =
+              memberInputValues[memberI].concat(inputValue);
+            break;
+          }
+        } else if (memberI === 1) {
+          memberOutputValuesEither = $LangString.fromRdfResourceValues(
+            inputValueAsValues,
+            {
+              ...options,
+              ignoreRdfType: false,
+              schema: options.schema.members["object"].type,
+            },
+          );
+          if (memberOutputValuesEither.isRight()) {
+            memberInputValues[memberI] =
+              memberInputValues[memberI].concat(inputValue);
+            break;
+          }
+        }
+      }
+      if (memberOutputValuesEither!.isLeft()) {
+        return memberOutputValuesEither;
+      }
+    }
+
+    let collectedOutputValues: Resource.Values<LangStringOrString> =
+      Resource.Values.empty({
+        focusResource: inputValues.focusResource,
+        propertyPath: inputValues.propertyPath,
+      });
+    for (let memberI = 0; memberI < 2; memberI++) {
+      if (memberInputValues[memberI].length === 0) {
+        continue;
+      }
+      switch (memberI) {
+        case 0:
+          collectedOutputValues = collectedOutputValues.concat(
+            ...$String
+              .fromRdfResourceValues<string>(memberInputValues[memberI], {
+                ...options,
+                ignoreRdfType: false,
+                schema: options.schema.members["string"].type,
+              })
+              .unsafeCoerce(),
+          );
+          break;
+        case 1:
+          collectedOutputValues = collectedOutputValues.concat(
+            ...$LangString
+              .fromRdfResourceValues(memberInputValues[memberI], {
+                ...options,
+                ignoreRdfType: false,
+                schema: options.schema.members["object"].type,
+              })
+              .unsafeCoerce(),
+          );
+          break;
+      }
+    }
+    return Right(collectedOutputValues);
+  };
+
+  export const is: $TypeGuardFunction<LangStringOrString> = (
+    value: unknown,
+  ): value is LangStringOrString => $String.is(value) || $LangString.is(value);
+
+  export const schema = {
+    kind: "DiscriminatedUnion",
+    members: {
+      string: {
+        discriminantValues: ["string"],
+        type: { datatype: $xsd_string, kind: "String" } as const,
+      },
+      object: {
+        discriminantValues: ["object"],
+        type: { kind: "LangString" } as const,
+      },
+    },
+  } as const;
+
+  export type Schema = typeof schema;
 }
 
 export type HttpSuccessStatusCode = HttpSuccessStatusCode.Schema["in"][number];

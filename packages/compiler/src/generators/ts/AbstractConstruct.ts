@@ -1,14 +1,15 @@
+import type { Literal } from "@rdfjs/types";
 import type { Logger } from "@rdfx/logger";
-
-import type { Maybe } from "purify-ts";
-
+import { Maybe } from "purify-ts";
+import { Memoize } from "typescript-memoize";
+import type { LabelsByType } from "../../ast/LabelsByType.js";
 import type { Reusables } from "./Reusables.js";
 import { rdfjsTermExpression } from "./rdfjsTermExpression.js";
 import type { TsGenerator } from "./TsGenerator.js";
 import type { Code } from "./ts-poet-wrapper.js";
 
 /**
- * Abstract base class for operations, services, and types.
+ * Abstract base class for operations, properties, services, and types.
  */
 export abstract class AbstractConstruct {
   protected readonly configuration: TsGenerator.Configuration;
@@ -16,31 +17,39 @@ export abstract class AbstractConstruct {
   protected readonly reusables: Reusables;
 
   /**
-   * Comment from rdfs:comment.
+   * Comments from rdfs:comments.
    */
-  readonly comment: Maybe<string>;
+  readonly comments: readonly Literal[];
 
   /**
-   * Label from rdfs:label.
+   * Descriptions from sh:description.
    */
-  readonly label: Maybe<string>;
+  readonly descriptions: readonly Literal[];
+
+  /**
+   * LabelsByType from various sources.
+   */
+  readonly labels: LabelsByType;
 
   constructor({
-    comment,
+    comments,
     configuration,
-    label,
+    descriptions,
+    labels,
     logger,
     reusables,
   }: {
-    comment: Maybe<string>;
+    comments: readonly Literal[];
     configuration: TsGenerator.Configuration;
-    label: Maybe<string>;
+    descriptions: readonly Literal[];
+    labels: LabelsByType;
     logger: Logger;
     reusables: Reusables;
   }) {
-    this.comment = comment;
+    this.comments = comments;
     this.configuration = configuration;
-    this.label = label;
+    this.descriptions = descriptions;
+    this.labels = labels;
     this.logger = logger;
     this.reusables = reusables;
     this.rdfjsTermExpression = rdfjsTermExpression.bind({
@@ -53,4 +62,75 @@ export abstract class AbstractConstruct {
   protected readonly rdfjsTermExpression: (
     parameters: Parameters<typeof rdfjsTermExpression>[0],
   ) => Code;
+
+  @Memoize()
+  protected get comment(): Maybe<string> {
+    for (const candidateLiterals of [
+      this.comments,
+      this.descriptions,
+      this.labels.preferred,
+      this.labels.unqualified,
+    ]) {
+      if (candidateLiterals.length === 0) {
+        continue;
+      }
+
+      let commentString: string | undefined;
+      for (const language of this.configuration.preferredLanguages) {
+        const languageLiterals = candidateLiterals.filter(
+          (comment) => comment.language === language,
+        );
+        if (languageLiterals.length === 0) {
+          continue;
+        }
+        commentString = languageLiterals
+          .map((comment) => comment.value)
+          .join("\n");
+        break;
+      }
+      if (!commentString) {
+        commentString = candidateLiterals[0].value;
+      }
+      return Maybe.of(
+        `/**\n${commentString
+          .trim()
+          .split(/\r?\n|\r|\n/g)
+          .map((line) => ` * ${line}`)
+          .join("\n")}\n **/\n`,
+      );
+    }
+    return Maybe.empty();
+  }
+
+  @Memoize()
+  protected get description(): Maybe<string> {
+    for (const candidateLiterals of [this.descriptions]) {
+      for (const language of this.configuration.preferredLanguages) {
+        for (const candidateLiteral of candidateLiterals) {
+          if (candidateLiteral.language === language) {
+            return Maybe.of(candidateLiteral.value);
+          }
+        }
+      }
+    }
+    return Maybe.empty();
+  }
+
+  @Memoize()
+  protected get label(): Maybe<string> {
+    for (const candidateLiterals of [
+      this.labels.preferred,
+      this.labels.unqualified,
+      this.labels.name,
+    ]) {
+      for (const language of this.configuration.preferredLanguages) {
+        for (const candidateLiteral of candidateLiterals) {
+          if (candidateLiteral.language === language) {
+            return Maybe.of(candidateLiteral.value);
+          }
+        }
+      }
+    }
+    return Maybe.empty();
+  }
 }

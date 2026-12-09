@@ -1250,7 +1250,10 @@ export namespace FormStruct {
       } as const,
       emptyStringSetProperty: {
         kind: "Shacl",
-        label: "Empty string set",
+        labels: {
+          name: [dataFactory.literal("emptyStringSetProperty")],
+          unqualified: [dataFactory.literal("Empty string set")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/emptyStringSetProperty",
         ),
@@ -1261,7 +1264,10 @@ export namespace FormStruct {
       } as const,
       nestedStructProperty: {
         kind: "Shacl",
-        label: "Nested object",
+        labels: {
+          name: [dataFactory.literal("nestedStructProperty")],
+          unqualified: [dataFactory.literal("Nested object")],
+        },
         path: dataFactory.namedNode("http://example.com/nestedStructProperty"),
         type: {
           kind: "Object",
@@ -1272,7 +1278,10 @@ export namespace FormStruct {
             } as const,
             requiredStringProperty: {
               kind: "Shacl",
-              label: "Required string",
+              labels: {
+                name: [dataFactory.literal("requiredStringProperty")],
+                unqualified: [dataFactory.literal("Required string")],
+              },
               path: dataFactory.namedNode(
                 "http://example.com/requiredStringProperty",
               ),
@@ -1283,7 +1292,10 @@ export namespace FormStruct {
       } as const,
       nonEmptyStringSetProperty: {
         kind: "Shacl",
-        label: "Non-empty string set",
+        labels: {
+          name: [dataFactory.literal("nonEmptyStringSetProperty")],
+          unqualified: [dataFactory.literal("Non-empty string set")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/nonEmptyStringSetProperty",
         ),
@@ -1295,7 +1307,10 @@ export namespace FormStruct {
       } as const,
       optionalStringProperty: {
         kind: "Shacl",
-        label: "Optional string",
+        labels: {
+          name: [dataFactory.literal("optionalStringProperty")],
+          unqualified: [dataFactory.literal("Optional string")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/optionalStringProperty",
         ),
@@ -1306,13 +1321,19 @@ export namespace FormStruct {
       } as const,
       requiredIntProperty: {
         kind: "Shacl",
-        label: "Required int",
+        labels: {
+          name: [dataFactory.literal("requiredIntProperty")],
+          unqualified: [dataFactory.literal("Required int")],
+        },
         path: dataFactory.namedNode("http://example.com/requiredIntProperty"),
         type: { datatype: $xsd_int, kind: "Int" } as const,
       } as const,
       requiredStringProperty: {
         kind: "Shacl",
-        label: "Required string",
+        labels: {
+          name: [dataFactory.literal("requiredStringProperty")],
+          unqualified: [dataFactory.literal("Required string")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/requiredStringProperty",
         ),

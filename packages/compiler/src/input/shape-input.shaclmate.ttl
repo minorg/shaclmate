@@ -4,10 +4,11 @@
 @prefix schema: <http://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix shaclmate: <http://purl.org/shaclmate/ontology#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 shaclmate:BaseShape
-    sh:property shaclmate:Shape-ignore, shaclmate:Shape-mutable, shaclmate:Shape-shaclmateName .
+    sh:property shaclmate:Shape-altLabel, shaclmate:Shape-hiddenLabel, shaclmate:Shape-ignore, shaclmate:Shape-mutable, shaclmate:Shape-prefLabel, shaclmate:Shape-shaclmateName .
 
 shaclmate:NodeShape-discriminantValue
     a sh:PropertyShape ;
@@ -89,6 +90,18 @@ shaclmate:PropertyShape-resolve
 shaclmate:PropertyShapeSpecificProperties
     sh:property shaclmate:PropertyShape-display, shaclmate:PropertyShape-resolve .
 
+shaclmate:Shape-altLabel
+    a sh:PropertyShape ;
+    sh:name "altLabels" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:altLabel .
+
+shaclmate:Shape-hiddenLabel
+    a sh:PropertyShape ;
+    sh:name "hiddenLabels" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:hiddenLabel .
+
 shaclmate:Shape-ignore
     a sh:PropertyShape ;
     rdfs:comment "Whether to ignore this shape in code generation, defaults to false" ;
@@ -103,6 +116,12 @@ shaclmate:Shape-mutable
     sh:datatype xsd:boolean ;
     sh:maxCount 1 ;
     sh:path shaclmate:mutable .
+
+shaclmate:Shape-prefLabel
+    a sh:PropertyShape ;
+    sh:name "prefLabels" ;
+    sh:node shaclmate:LangStringOrString ;
+    sh:path skos:prefLabel .
 
 shaclmate:Shape-shaclmateName
     shaclmate:display true ;

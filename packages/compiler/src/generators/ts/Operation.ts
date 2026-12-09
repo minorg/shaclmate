@@ -35,8 +35,11 @@ export class Operation extends AbstractConstruct {
     name: string;
     output: Maybe<Operation.Output>;
     service: Pick<Service, "name">;
-  } & ConstructorParameters<typeof AbstractConstruct>[0]) {
-    super(superParameters);
+  } & Omit<
+    ConstructorParameters<typeof AbstractConstruct>[0],
+    "descriptions"
+  >) {
+    super({ ...superParameters, descriptions: [] });
     this.errors = errors;
     this.input = input;
     this.httpBinding = httpBinding;

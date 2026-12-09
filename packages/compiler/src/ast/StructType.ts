@@ -1,16 +1,18 @@
-import type { BlankNode, NamedNode } from "@rdfjs/types";
+import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
 
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
+import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import { LabelsByType } from "./LabelsByType.js";
+import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
@@ -151,7 +153,7 @@ export class StructType extends AbstractType {
 const nodeKinds: ReadonlySet<NodeKind> = new Set(["BlankNode", "IRI"]);
 
 export namespace StructType {
-  abstract class AbstractField {
+  abstract class AbstractField extends AbstractConstruct {
     /**
      * Type discriminant.
      */
@@ -172,18 +174,21 @@ export namespace StructType {
      */
     readonly structType: StructType;
 
-    constructor({ structType }: { structType: StructType }) {
+    constructor({
+      structType,
+      ...superParameters
+    }: { structType: StructType } & ConstructorParameters<
+      typeof AbstractConstruct
+    >[0]) {
+      super(superParameters);
       this.structType = structType;
     }
 
-    toJSON() {
+    override toJSON() {
       return {
+        ...super.toJSON(),
         kind: this.kind,
       };
-    }
-
-    toString(): string {
-      return JSON.stringify(this.toJSON());
     }
   }
 
@@ -202,22 +207,20 @@ export namespace StructType {
       ...superParameters
     }: {
       type: BlankNodeType | IdentifierType | IriType;
-    } & ConstructorParameters<typeof AbstractField>[0]) {
-      super(superParameters);
+    } & Omit<
+      ConstructorParameters<typeof AbstractField>[0],
+      "comments" | "labels"
+    >) {
+      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
       this.type = type;
     }
   }
 
   export class ShaclField extends AbstractField {
     /**
-     * Documentation comment from rdfs:comment.
+     * Descriptions from sh:description.
      */
-    readonly comment: Maybe<string>;
-
-    /**
-     * Description from sh:description.
-     */
-    readonly description: Maybe<string>;
+    readonly descriptions: readonly Literal[];
 
     /**
      * Should the field and its value be displayed in a toString()-type representation?
@@ -228,11 +231,6 @@ export namespace StructType {
      * Type discriminant.
      */
     override readonly kind = "Shacl";
-
-    /**
-     * Human-readable label from rdfs:label.
-     */
-    readonly label: Maybe<string>;
 
     /**
      * Minimum cardinality of this field, derived from sh:minCount.
@@ -246,7 +244,7 @@ export namespace StructType {
     readonly mutable: boolean;
 
     /**
-     * Name of this field, derived from sh:name or shaclmate:name.
+     * Name of this field, derived from shaclmate:name, sh:name, sh:path, or a label.
      */
     readonly name: string;
 
@@ -271,10 +269,8 @@ export namespace StructType {
     readonly type: Type;
 
     constructor({
-      comment,
-      description,
+      descriptions,
       display,
-      label,
       minCount,
       mutable,
       name,
@@ -284,10 +280,8 @@ export namespace StructType {
       type,
       ...superParameters
     }: {
-      comment: Maybe<string>;
-      description: Maybe<string>;
+      descriptions: readonly Literal[];
       display: boolean;
-      label: Maybe<string>;
       minCount: bigint;
       mutable: boolean;
       name: string;
@@ -297,10 +291,8 @@ export namespace StructType {
       type: Type;
     } & ConstructorParameters<typeof AbstractField>[0]) {
       super(superParameters);
-      this.comment = comment;
-      this.description = description;
+      this.descriptions = descriptions;
       this.display = display;
-      this.label = label;
       this.minCount = minCount;
       this.mutable = mutable;
       this.name = name;
@@ -310,7 +302,7 @@ export namespace StructType {
       this.type = type;
     }
 
-    equals(other: ShaclField): boolean {
+    override equals(other: ShaclField): boolean {
       return this.shapeIdentifier.equals(other.shapeIdentifier);
     }
 
@@ -484,9 +476,15 @@ export namespace StructType {
     override toJSON() {
       return {
         ...super.toJSON(),
-        comment: this.comment.extract(),
-        description: this.description.extract(),
-        label: this.label.extract(),
+        comments:
+          this.comments.length > 0
+            ? this.comments.map(literalToJson)
+            : undefined,
+        descriptions:
+          this.descriptions.length > 0
+            ? this.descriptions.map(literalToJson)
+            : undefined,
+        labels: !this.labels.isEmpty ? this.labels.toJSON() : undefined,
         mutable: this.mutable ? true : undefined,
         name: this.name,
         order: this.order,

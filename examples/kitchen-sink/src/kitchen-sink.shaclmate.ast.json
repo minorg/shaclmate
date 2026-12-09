@@ -1,7 +1,9 @@
 {
   "namedTypes": [
     {
-      "comment": "Struct node shape with anonymous property types.",
+      "comments": [
+        "Struct node shape with anonymous property types."
+      ],
       "kind": "Struct",
       "name": "AnonymousTypesStruct",
       "shapeIdentifier": {
@@ -30,7 +32,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Anonymous struct node shape",
+          "descriptions": [
+            "Anonymous struct node shape"
+          ],
           "name": "anonymousStruct",
           "order": 0,
           "path": "PredicatePath(http://example.com/anonymousStruct)",
@@ -56,7 +60,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that can only have a blank node as an identifier. This generates code without an identifier property.",
+      "comments": [
+        "Struct node shape that can only have a blank node as an identifier. This generates code without an identifier property."
+      ],
       "kind": "Struct",
       "name": "BlankNodeIdentifierStruct",
       "shapeIdentifier": {
@@ -116,7 +122,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that can have a blank node or IRI as an identifier",
+      "comments": [
+        "Struct node shape that can have a blank node or IRI as an identifier"
+      ],
       "kind": "Struct",
       "name": "BlankNodeOrIriIdentifierStruct",
       "shapeIdentifier": {
@@ -179,7 +187,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:class properties",
+      "comments": [
+        "Struct node shape with sh:class properties"
+      ],
       "kind": "Struct",
       "name": "ClassConstraintsStruct",
       "shapeIdentifier": {
@@ -208,16 +218,58 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that is an implicit class target",
-          "name": "nodeClass2",
+          "descriptions": [
+            "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that's not an implicit class target"
+          ],
+          "name": "nodeClass1",
           "order": 0,
-          "path": "PredicatePath(http://example.com/nodeClass2)",
+          "path": "PredicatePath(http://example.com/nodeClass1)",
           "shapeIdentifier": {
             "termType": "BlankNode",
             "value": "df_0_138"
           },
           "type": {
-            "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+            "comments": [
+              "Struct node shape that isn't an rdfs:Class."
+            ],
+            "kind": "Option",
+            "shapeIdentifier": {
+              "prefix": "",
+              "reference": "NonClassStruct",
+              "termType": "NamedNode",
+              "value": "http://example.com/NonClassStruct"
+            },
+            "itemType": {
+              "comments": [
+                "Struct node shape that isn't an rdfs:Class."
+              ],
+              "kind": "Struct",
+              "name": "NonClassStruct",
+              "shapeIdentifier": {
+                "prefix": "",
+                "reference": "NonClassStruct",
+                "termType": "NamedNode",
+                "value": "http://example.com/NonClassStruct"
+              }
+            }
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that is an implicit class target"
+          ],
+          "name": "nodeClass2",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/nodeClass2)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_139"
+          },
+          "type": {
+            "comments": [
+              "Struct node shape used as a partial by LazyPropertiesStruct"
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -226,7 +278,9 @@
               "value": "http://example.com/PartialStruct"
             },
             "itemType": {
-              "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape used as a partial by LazyPropertiesStruct"
+              ],
               "kind": "Struct",
               "name": "PartialStruct",
               "shapeIdentifier": {
@@ -240,39 +294,12 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Property where sh:class refers to a single undefined :UndefinedClass; sh:nodeKind is implicit sh:BlankNodeOrIRI",
+          "descriptions": [
+            "Property where sh:class refers to a single undefined :UndefinedClass; sh:nodeKind is implicit sh:BlankNodeOrIRI"
+          ],
           "name": "singleClass",
           "order": 0,
           "path": "PredicatePath(http://example.com/singleClass)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_139"
-          },
-          "type": {
-            "kind": "Option",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_139"
-            },
-            "itemType": {
-              "kind": "Identifier",
-              "shapeIdentifier": {
-                "termType": "BlankNode",
-                "value": "df_0_139"
-              },
-              "nodeKinds": [
-                "BlankNode",
-                "IRI"
-              ]
-            }
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "Property where sh:class refers to multiple undefined classes; sh:nodeKind is implicit sh:BlankNodeOrIRI",
-          "name": "multiClass",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/multiClass)",
           "shapeIdentifier": {
             "termType": "BlankNode",
             "value": "df_0_140"
@@ -298,10 +325,12 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Property where sh:class refers to an undefined :Class sh:nodeKind is an IRI",
-          "name": "iriClass",
+          "descriptions": [
+            "Property where sh:class refers to multiple undefined classes; sh:nodeKind is implicit sh:BlankNodeOrIRI"
+          ],
+          "name": "multiClass",
           "order": 0,
-          "path": "PredicatePath(http://example.com/iriClass)",
+          "path": "PredicatePath(http://example.com/multiClass)",
           "shapeIdentifier": {
             "termType": "BlankNode",
             "value": "df_0_141"
@@ -313,12 +342,13 @@
               "value": "df_0_141"
             },
             "itemType": {
-              "kind": "Iri",
+              "kind": "Identifier",
               "shapeIdentifier": {
                 "termType": "BlankNode",
                 "value": "df_0_141"
               },
               "nodeKinds": [
+                "BlankNode",
                 "IRI"
               ]
             }
@@ -326,82 +356,40 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that's not an implicit class target",
-          "name": "nodeClass1",
+          "descriptions": [
+            "Property where sh:class refers to an undefined :Class sh:nodeKind is an IRI"
+          ],
+          "name": "iriClass",
           "order": 0,
-          "path": "PredicatePath(http://example.com/nodeClass1)",
+          "path": "PredicatePath(http://example.com/iriClass)",
           "shapeIdentifier": {
             "termType": "BlankNode",
             "value": "df_0_142"
           },
           "type": {
-            "comment": "Struct node shape that isn't an rdfs:Class.",
             "kind": "Option",
             "shapeIdentifier": {
-              "prefix": "",
-              "reference": "NonClassStruct",
-              "termType": "NamedNode",
-              "value": "http://example.com/NonClassStruct"
+              "termType": "BlankNode",
+              "value": "df_0_142"
             },
             "itemType": {
-              "comment": "Struct node shape that isn't an rdfs:Class.",
-              "kind": "Struct",
-              "name": "NonClassStruct",
+              "kind": "Iri",
               "shapeIdentifier": {
-                "prefix": "",
-                "reference": "NonClassStruct",
-                "termType": "NamedNode",
-                "value": "http://example.com/NonClassStruct"
-              }
+                "termType": "BlankNode",
+                "value": "df_0_142"
+              },
+              "nodeKinds": [
+                "IRI"
+              ]
             }
           }
         }
       ]
     },
     {
-      "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
-      "kind": "Struct",
-      "name": "PartialStruct",
-      "shapeIdentifier": {
-        "prefix": "",
-        "reference": "PartialStruct",
-        "termType": "NamedNode",
-        "value": "http://example.com/PartialStruct"
-      },
-      "properties": [
-        {
-          "kind": "Identifier"
-        },
-        {
-          "kind": "Shacl",
-          "name": "lazilyResolved",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/lazilyResolved)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_378"
-          },
-          "type": {
-            "kind": "Literal",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_378"
-            },
-            "nodeKinds": [
-              "Literal"
-            ],
-            "datatype": {
-              "prefix": "xsd",
-              "reference": "string",
-              "termType": "NamedNode",
-              "value": "http://www.w3.org/2001/XMLSchema#string"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "comment": "Struct node shape that isn't an rdfs:Class.",
+      "comments": [
+        "Struct node shape that isn't an rdfs:Class."
+      ],
       "kind": "Struct",
       "name": "NonClassStruct",
       "shapeIdentifier": {
@@ -443,7 +431,53 @@
       ]
     },
     {
-      "comment": "Struct node shape with properties whose types are convertible from other types on construction e.g., string to IRI.",
+      "comments": [
+        "Struct node shape used as a partial by LazyPropertiesStruct"
+      ],
+      "kind": "Struct",
+      "name": "PartialStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "PartialStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/PartialStruct"
+      },
+      "properties": [
+        {
+          "kind": "Identifier"
+        },
+        {
+          "kind": "Shacl",
+          "name": "lazilyResolved",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/lazilyResolved)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_378"
+          },
+          "type": {
+            "kind": "Literal",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_378"
+            },
+            "nodeKinds": [
+              "Literal"
+            ],
+            "datatype": {
+              "prefix": "xsd",
+              "reference": "string",
+              "termType": "NamedNode",
+              "value": "http://www.w3.org/2001/XMLSchema#string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "comments": [
+        "Struct node shape with properties whose types are convertible from other types on construction e.g., string to IRI."
+      ],
       "kind": "Struct",
       "name": "ConvertibleTypesStruct",
       "shapeIdentifier": {
@@ -790,7 +824,9 @@
       ]
     },
     {
-      "comment": "Named discriminated union of IRI and string",
+      "comments": [
+        "Named discriminated union of IRI and string"
+      ],
       "kind": "DiscriminatedUnion",
       "name": "DatatypeDiscriminatedUnion1",
       "shapeIdentifier": {
@@ -833,7 +869,9 @@
       ]
     },
     {
-      "comment": "Named discriminated union of date and date-time",
+      "comments": [
+        "Named discriminated union of date and date-time"
+      ],
       "kind": "DiscriminatedUnion",
       "name": "DatatypeDiscriminatedUnion2",
       "shapeIdentifier": {
@@ -884,7 +922,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:xone (union) properties over both permutations of two sh:datatype node shapes. These unions are common in actual models.",
+      "comments": [
+        "Struct node shape with sh:xone (union) properties over both permutations of two sh:datatype node shapes. These unions are common in actual models."
+      ],
       "kind": "Struct",
       "name": "DatatypeDiscriminatedUnionsStruct",
       "shapeIdentifier": {
@@ -913,16 +953,17 @@
         },
         {
           "kind": "Shacl",
-          "comment": "String or rdf:langString. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "stringOrLangString",
+          "descriptions": [
+            "Integer or string. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "integerOrString",
           "order": 0,
-          "path": "PredicatePath(http://example.com/stringOrLangString)",
+          "path": "PredicatePath(http://example.com/integerOrString)",
           "shapeIdentifier": {
             "termType": "BlankNode",
             "value": "df_0_163"
           },
           "type": {
-            "comment": "String or rdf:langString. These don't need discriminant values because they're different types in TypeScript.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
@@ -941,6 +982,216 @@
                   ],
                   "datatype": {
                     "prefix": "xsd",
+                    "reference": "integer",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_167"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "JavaScript primitive (https://developer.mozilla.org/en-US/docs/Glossary/Primitive). These don't need discriminant values because they're different typeofs in JavaScript."
+          ],
+          "name": "jsPrimitive",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/jsPrimitive)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_168"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_168"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_170"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "boolean",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#boolean"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_172"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "double",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#double"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_174"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "integer",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_176"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "rdf:langString or string. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "langStringOrString",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/langStringOrString)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_177"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_177"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_179"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "rdf",
+                    "reference": "langString",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_181"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "String or date. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "stringOrDate",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/stringOrDate)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_182"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_182"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_184"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
                     "reference": "string",
                     "termType": "NamedNode",
                     "value": "http://www.w3.org/2001/XMLSchema#string"
@@ -952,7 +1203,181 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_167"
+                    "value": "df_0_186"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "date",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#date"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "String or decimal. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "stringOrDecimal",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/stringOrDecimal)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_187"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_187"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_189"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_191"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "decimal",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#decimal"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "String or integer. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "stringOrInteger",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/stringOrInteger)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_192"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_192"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_194"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_196"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "integer",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "Shacl",
+          "descriptions": [
+            "String or rdf:langString. These don't need discriminant values because they're different types in TypeScript."
+          ],
+          "name": "stringOrLangString",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/stringOrLangString)",
+          "shapeIdentifier": {
+            "termType": "BlankNode",
+            "value": "df_0_197"
+          },
+          "type": {
+            "kind": "DiscriminatedUnion",
+            "shapeIdentifier": {
+              "termType": "BlankNode",
+              "value": "df_0_197"
+            },
+            "members": [
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_199"
+                  },
+                  "nodeKinds": [
+                    "Literal"
+                  ],
+                  "datatype": {
+                    "prefix": "xsd",
+                    "reference": "string",
+                    "termType": "NamedNode",
+                    "value": "http://www.w3.org/2001/XMLSchema#string"
+                  }
+                }
+              },
+              {
+                "type": {
+                  "kind": "Literal",
+                  "shapeIdentifier": {
+                    "termType": "BlankNode",
+                    "value": "df_0_201"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -970,20 +1395,21 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Date or date time. These must have discriminant values because they're the same type in TypeScript.",
+          "descriptions": [
+            "Date or date time. These must have discriminant values because they're the same type in TypeScript."
+          ],
           "name": "dateOrDateTime",
           "order": 0,
           "path": "PredicatePath(http://example.com/dateOrDateTime)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_168"
+            "value": "df_0_202"
           },
           "type": {
-            "comment": "Date or date time. These must have discriminant values because they're the same type in TypeScript.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
-              "value": "df_0_168"
+              "value": "df_0_202"
             },
             "members": [
               {
@@ -992,7 +1418,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_170"
+                    "value": "df_0_204"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1011,7 +1437,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_172"
+                    "value": "df_0_206"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1029,20 +1455,21 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Date or date time. These must have discriminant values because they're the same type in TypeScript.",
+          "descriptions": [
+            "Date or date time. These must have discriminant values because they're the same type in TypeScript."
+          ],
           "name": "dateTimeOrDate",
           "order": 0,
           "path": "PredicatePath(http://example.com/dateTimeOrDate)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_173"
+            "value": "df_0_207"
           },
           "type": {
-            "comment": "Date or date time. These must have discriminant values because they're the same type in TypeScript.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
-              "value": "df_0_173"
+              "value": "df_0_207"
             },
             "members": [
               {
@@ -1051,7 +1478,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_175"
+                    "value": "df_0_209"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1070,7 +1497,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_177"
+                    "value": "df_0_211"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1088,20 +1515,21 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Date or string. These don't need discriminant values because they're different types in TypeScript.",
+          "descriptions": [
+            "Date or string. These don't need discriminant values because they're different types in TypeScript."
+          ],
           "name": "dateOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/dateOrString)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_178"
+            "value": "df_0_212"
           },
           "type": {
-            "comment": "Date or string. These don't need discriminant values because they're different types in TypeScript.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
-              "value": "df_0_178"
+              "value": "df_0_212"
             },
             "members": [
               {
@@ -1109,7 +1537,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_180"
+                    "value": "df_0_214"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1127,7 +1555,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_182"
+                    "value": "df_0_216"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1145,20 +1573,21 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Decimal or string. These don't need discriminant values because they're different types in TypeScript.",
+          "descriptions": [
+            "Decimal or string. These don't need discriminant values because they're different types in TypeScript."
+          ],
           "name": "decimalOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/decimalOrString)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_183"
+            "value": "df_0_217"
           },
           "type": {
-            "comment": "Decimal or string. These don't need discriminant values because they're different types in TypeScript.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
-              "value": "df_0_183"
+              "value": "df_0_217"
             },
             "members": [
               {
@@ -1166,7 +1595,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_185"
+                    "value": "df_0_219"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1184,7 +1613,7 @@
                   "kind": "Literal",
                   "shapeIdentifier": {
                     "termType": "BlankNode",
-                    "value": "df_0_187"
+                    "value": "df_0_221"
                   },
                   "nodeKinds": [
                     "Literal"
@@ -1202,16 +1631,20 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Named datatype discriminated union 1",
+          "descriptions": [
+            "Named datatype discriminated union 1"
+          ],
           "name": "namedDatatypeDiscriminatedUnion1",
           "order": 0,
           "path": "PredicatePath(http://example.com/namedDatatypeDiscriminatedUnion1)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_188"
+            "value": "df_0_222"
           },
           "type": {
-            "comment": "Named discriminated union of IRI and string",
+            "comments": [
+              "Named discriminated union of IRI and string"
+            ],
             "kind": "DiscriminatedUnion",
             "name": "DatatypeDiscriminatedUnion1",
             "shapeIdentifier": {
@@ -1256,16 +1689,20 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Named datatype discriminated union 2",
+          "descriptions": [
+            "Named datatype discriminated union 2"
+          ],
           "name": "namedDatatypeDiscriminatedUnion2",
           "order": 0,
           "path": "PredicatePath(http://example.com/namedDatatypeDiscriminatedUnion2)",
           "shapeIdentifier": {
             "termType": "BlankNode",
-            "value": "df_0_189"
+            "value": "df_0_223"
           },
           "type": {
-            "comment": "Named discriminated union of date and date-time",
+            "comments": [
+              "Named discriminated union of date and date-time"
+            ],
             "kind": "DiscriminatedUnion",
             "name": "DatatypeDiscriminatedUnion2",
             "shapeIdentifier": {
@@ -1315,389 +1752,13 @@
               }
             ]
           }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "Integer or string. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "integerOrString",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/integerOrString)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_190"
-          },
-          "type": {
-            "comment": "Integer or string. These don't need discriminant values because they're different types in TypeScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_190"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_192"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "integer",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#integer"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_194"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "JavaScript primitive (https://developer.mozilla.org/en-US/docs/Glossary/Primitive). These don't need discriminant values because they're different typeofs in JavaScript.",
-          "name": "jsPrimitive",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/jsPrimitive)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_195"
-          },
-          "type": {
-            "comment": "JavaScript primitive (https://developer.mozilla.org/en-US/docs/Glossary/Primitive). These don't need discriminant values because they're different typeofs in JavaScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_195"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_197"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "boolean",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#boolean"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_199"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "double",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#double"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_201"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "integer",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#integer"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_203"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "rdf:langString or string. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "langStringOrString",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/langStringOrString)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_204"
-          },
-          "type": {
-            "comment": "rdf:langString or string. These don't need discriminant values because they're different types in TypeScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_204"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_206"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "rdf",
-                    "reference": "langString",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_208"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "String or date. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "stringOrDate",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/stringOrDate)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_209"
-          },
-          "type": {
-            "comment": "String or date. These don't need discriminant values because they're different types in TypeScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_209"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_211"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_213"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "date",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#date"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "String or decimal. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "stringOrDecimal",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/stringOrDecimal)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_214"
-          },
-          "type": {
-            "comment": "String or decimal. These don't need discriminant values because they're different types in TypeScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_214"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_216"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_218"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "decimal",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#decimal"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "kind": "Shacl",
-          "comment": "String or integer. These don't need discriminant values because they're different types in TypeScript.",
-          "name": "stringOrInteger",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/stringOrInteger)",
-          "shapeIdentifier": {
-            "termType": "BlankNode",
-            "value": "df_0_219"
-          },
-          "type": {
-            "comment": "String or integer. These don't need discriminant values because they're different types in TypeScript.",
-            "kind": "DiscriminatedUnion",
-            "shapeIdentifier": {
-              "termType": "BlankNode",
-              "value": "df_0_219"
-            },
-            "members": [
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_221"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "string",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#string"
-                  }
-                }
-              },
-              {
-                "type": {
-                  "kind": "Literal",
-                  "shapeIdentifier": {
-                    "termType": "BlankNode",
-                    "value": "df_0_223"
-                  },
-                  "nodeKinds": [
-                    "Literal"
-                  ],
-                  "datatype": {
-                    "prefix": "xsd",
-                    "reference": "integer",
-                    "termType": "NamedNode",
-                    "value": "http://www.w3.org/2001/XMLSchema#integer"
-                  }
-                }
-              }
-            ]
-          }
         }
       ]
     },
     {
-      "comment": "Struct node shape with properties that have date sh:datatype's",
+      "comments": [
+        "Struct node shape with properties that have date sh:datatype's"
+      ],
       "kind": "Struct",
       "name": "DatesStruct",
       "shapeIdentifier": {
@@ -1826,7 +1887,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:defaultValue properties.",
+      "comments": [
+        "Struct node shape with sh:defaultValue properties."
+      ],
       "kind": "Struct",
       "name": "DefaultValuesStruct",
       "shapeIdentifier": {
@@ -2136,7 +2199,9 @@
       ]
     },
     {
-      "comment": "Demonstrates the use of shaclmate:display for excluding/including properties from toString()-type display representations",
+      "comments": [
+        "Demonstrates the use of shaclmate:display for excluding/including properties from toString()-type display representations"
+      ],
       "kind": "Struct",
       "name": "DisplayStruct",
       "shapeIdentifier": {
@@ -2165,7 +2230,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Explicity exclude from the display",
+          "descriptions": [
+            "Explicity exclude from the display"
+          ],
           "name": "explicitFalseDisplay",
           "order": 0,
           "path": "PredicatePath(http://example.com/explicitFalseDisplay)",
@@ -2192,7 +2259,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Explicity include in the display",
+          "descriptions": [
+            "Explicity include in the display"
+          ],
           "name": "explicitTrueDisplay",
           "order": 0,
           "path": "PredicatePath(http://example.com/explicitTrueDisplay)",
@@ -2219,7 +2288,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Implicitly exclude from the display",
+          "descriptions": [
+            "Implicitly exclude from the display"
+          ],
           "name": "implicitFalseDisplay",
           "order": 0,
           "path": "PredicatePath(http://example.com/implicitFalseDisplay)",
@@ -2247,7 +2318,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with custom rdf:type's.\n\nThe shaclmate:fromRdfType is expected on deserialization and added on serialization.\n",
+      "comments": [
+        "Struct node shape with custom rdf:type's.\n\nThe shaclmate:fromRdfType is expected on deserialization and added on serialization.\n"
+      ],
       "kind": "Struct",
       "name": "ExplicitFromRdfTypeStruct",
       "shapeIdentifier": {
@@ -2303,7 +2376,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with custom rdf:type's.\n\nThe shaclmate:fromRdfType is expected on deserialization and added on serialization.\nThe shaclmate:toRdfType is only added an serialization.\nThey override the implicit fromRdfType/toRdfType of the implicit class target.\n",
+      "comments": [
+        "Struct node shape with custom rdf:type's.\n\nThe shaclmate:fromRdfType is expected on deserialization and added on serialization.\nThe shaclmate:toRdfType is only added an serialization.\nThey override the implicit fromRdfType/toRdfType of the implicit class target.\n"
+      ],
       "kind": "Struct",
       "name": "ExplicitFromToRdfTypesStruct",
       "shapeIdentifier": {
@@ -2365,7 +2440,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with custom rdf:type's.\n\nThe shaclmate:rdfType is expected on deserialization and added on serialization.\nIt overrides the implied rdfType of the implicit class target.\n",
+      "comments": [
+        "Struct node shape with custom rdf:type's.\n\nThe shaclmate:rdfType is expected on deserialization and added on serialization.\nIt overrides the implied rdfType of the implicit class target.\n"
+      ],
       "kind": "Struct",
       "name": "ExplicitRdfTypeStruct",
       "shapeIdentifier": {
@@ -2421,7 +2498,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with custom rdf:type's.\n\nThe shaclmate:toRdfType is added on serialization.\nThe shape is not an implicit class target so it has no fromRdfType, and no rdf:type is expected on deserialization.\n",
+      "comments": [
+        "Struct node shape with custom rdf:type's.\n\nThe shaclmate:toRdfType is added on serialization.\nThe shape is not an implicit class target so it has no fromRdfType, and no rdf:type is expected on deserialization.\n"
+      ],
       "kind": "Struct",
       "name": "ExplicitToRdfTypeStruct",
       "shapeIdentifier": {
@@ -2471,7 +2550,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:hasValue properties.",
+      "comments": [
+        "Struct node shape with sh:hasValue properties."
+      ],
       "kind": "Struct",
       "name": "HasValuesStruct",
       "shapeIdentifier": {
@@ -2544,7 +2625,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that uses different methods to make SHACLmate ignore properties.",
+      "comments": [
+        "Struct node shape that uses different methods to make SHACLmate ignore properties."
+      ],
       "kind": "Struct",
       "name": "IgnoredPropertiesStruct",
       "shapeIdentifier": {
@@ -2559,7 +2642,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "A property without an sh:severity defaults to sh:Violation severity and is not ignored",
+          "descriptions": [
+            "A property without an sh:severity defaults to sh:Violation severity and is not ignored"
+          ],
           "name": "severityDefaultProperty",
           "order": 0,
           "path": "PredicatePath(http://example.com/severityDefaultProperty)",
@@ -2586,7 +2671,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "A property with an explicit sh:severity sh:Violation is not ignored",
+          "descriptions": [
+            "A property with an explicit sh:severity sh:Violation is not ignored"
+          ],
           "name": "severityViolationProperty",
           "order": 0,
           "path": "PredicatePath(http://example.com/severityViolationProperty)",
@@ -2613,7 +2700,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "A property with shaclmate:ignore set to false (the default) is not ignored",
+          "descriptions": [
+            "A property with shaclmate:ignore set to false (the default) is not ignored"
+          ],
           "name": "shaclmateIgnoreFalseProperty",
           "order": 0,
           "path": "PredicatePath(http://example.com/shaclmateIgnoreFalseProperty)",
@@ -2641,7 +2730,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:in constraining its identifier.",
+      "comments": [
+        "Struct node shape with sh:in constraining its identifier."
+      ],
       "kind": "Struct",
       "name": "InIdentifierStruct",
       "shapeIdentifier": {
@@ -2760,7 +2851,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:in properties.",
+      "comments": [
+        "Struct node shape with sh:in properties."
+      ],
       "kind": "Struct",
       "name": "InPropertiesStruct",
       "shapeIdentifier": {
@@ -3206,7 +3299,9 @@
             "value": "df_0_275"
           },
           "type": {
-            "comment": "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type.",
+            "comments": [
+              "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type."
+            ],
             "kind": "Intersection",
             "name": "StructIntersection",
             "shapeIdentifier": {
@@ -3220,7 +3315,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type.",
+      "comments": [
+        "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type."
+      ],
       "kind": "Intersection",
       "name": "StructIntersection",
       "shapeIdentifier": {
@@ -3231,7 +3328,9 @@
       }
     },
     {
-      "comment": "A node shape that only allows IRI identifiers.",
+      "comments": [
+        "A node shape that only allows IRI identifiers."
+      ],
       "kind": "Struct",
       "name": "IriIdentifierStruct",
       "shapeIdentifier": {
@@ -3294,8 +3393,63 @@
       ]
     },
     {
-      "comment": "Struct node shape that's labeled and commented",
-      "label": "Label struct",
+      "comments": [
+        {
+          "@language": "en",
+          "@value": "Node shape comment (en)"
+        },
+        {
+          "@language": "fr",
+          "@value": "Node shape comment (fr)"
+        },
+        "Node shape comment (no language)"
+      ],
+      "labels": {
+        "alternative": [
+          "Node shape alt label (no language)",
+          {
+            "@language": "en",
+            "@value": "Node shape alt label (en)"
+          },
+          {
+            "@language": "fr",
+            "@value": "Node shape alt label (fr)"
+          }
+        ],
+        "hidden": [
+          "Node shape hidden label (no language)",
+          {
+            "@language": "en",
+            "@value": "Node shape hidden label (en)"
+          },
+          {
+            "@language": "fr",
+            "@value": "Node shape hidden label (fr)"
+          }
+        ],
+        "preferred": [
+          "Node shape pref label (no language)",
+          {
+            "@language": "en",
+            "@value": "Node shape pref label (en)"
+          },
+          {
+            "@language": "fr",
+            "@value": "Node shape pref label (fr)"
+          }
+        ],
+        "unqualified": [
+          {
+            "@language": "en",
+            "@value": "Node shape label (en)"
+          },
+          {
+            "@language": "fr",
+            "@value": "Node shape label (fr)"
+          },
+          "Node shape label (no language)"
+        ]
+      },
       "kind": "Struct",
       "name": "LabelStruct",
       "shapeIdentifier": {
@@ -3323,9 +3477,86 @@
           "kind": "Identifier"
         },
         {
+          "comments": [
+            {
+              "@language": "en",
+              "@value": "Property comment (en)"
+            },
+            {
+              "@language": "fr",
+              "@value": "Property comment (fr)"
+            },
+            "Property comment (no language)"
+          ],
+          "labels": {
+            "alternative": [
+              "Property alt label (no language)",
+              {
+                "@language": "en",
+                "@value": "Property alt label (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property alt label (fr)"
+              }
+            ],
+            "hidden": [
+              "Property hidden label (no language)",
+              {
+                "@language": "en",
+                "@value": "Property hidden label (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property hidden label (fr)"
+              }
+            ],
+            "name": [
+              "Property name (no language)",
+              {
+                "@language": "en",
+                "@value": "Property name (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property name (fr)"
+              }
+            ],
+            "preferred": [
+              "Property pref label (no language)",
+              {
+                "@language": "en",
+                "@value": "Property pref label (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property pref label (fr)"
+              }
+            ],
+            "unqualified": [
+              {
+                "@language": "en",
+                "@value": "Property label (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property label (fr)"
+              },
+              "Property label (no language)"
+            ]
+          },
           "kind": "Shacl",
-          "comment": "Property comment",
-          "label": "Property label",
+          "descriptions": [
+            "Property description (no language)",
+            {
+              "@language": "en",
+              "@value": "Property description (en)"
+            },
+            {
+              "@language": "fr",
+              "@value": "Property description (fr)"
+            }
+          ],
           "name": "labelStructString",
           "order": 0,
           "path": "PredicatePath(http://example.com/labelStructString)",
@@ -3361,7 +3592,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with rdf:langString properties",
+      "comments": [
+        "Struct node shape with rdf:langString properties"
+      ],
       "kind": "Struct",
       "name": "LangStringStruct",
       "shapeIdentifier": {
@@ -3548,7 +3781,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:languageIn constraints",
+      "comments": [
+        "Struct node shape with sh:languageIn constraints"
+      ],
       "kind": "Struct",
       "name": "LanguageInStruct",
       "shapeIdentifier": {
@@ -3602,7 +3837,9 @@
       ]
     },
     {
-      "comment": "Struct node shape resolved by LazyPropertiesStruct",
+      "comments": [
+        "Struct node shape resolved by LazyPropertiesStruct"
+      ],
       "kind": "Struct",
       "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
       "shapeIdentifier": {
@@ -3658,7 +3895,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+      "comments": [
+        "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+      ],
       "kind": "DiscriminatedUnion",
       "name": "LazilyResolvedDiscriminatedUnion",
       "shapeIdentifier": {
@@ -3833,7 +4072,9 @@
       ]
     },
     {
-      "comment": "Struct node shape resolved by LazyPropertiesStruct",
+      "comments": [
+        "Struct node shape resolved by LazyPropertiesStruct"
+      ],
       "kind": "Struct",
       "name": "LazilyResolvedIriIdentifierStruct",
       "shapeIdentifier": {
@@ -3875,7 +4116,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that has lazy properties.",
+      "comments": [
+        "Struct node shape that has lazy properties."
+      ],
       "kind": "Struct",
       "name": "LazyPropertiesStruct",
       "shapeIdentifier": {
@@ -3913,7 +4156,9 @@
               "synthetic": true
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Struct",
               "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
               "shapeIdentifier": {
@@ -3971,7 +4216,9 @@
               }
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -3980,7 +4227,9 @@
                 "value": "http://example.com/LazilyResolvedIriIdentifierStruct"
               },
               "itemType": {
-                "comment": "Struct node shape resolved by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape resolved by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "LazilyResolvedIriIdentifierStruct",
                 "shapeIdentifier": {
@@ -4025,7 +4274,9 @@
               }
             },
             "resolveType": {
-              "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+              "comments": [
+                "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4034,7 +4285,9 @@
                 "value": "http://example.com/LazilyResolvedDiscriminatedUnion"
               },
               "itemType": {
-                "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+                "comments": [
+                  "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+                ],
                 "kind": "DiscriminatedUnion",
                 "name": "LazilyResolvedDiscriminatedUnion",
                 "shapeIdentifier": {
@@ -4117,7 +4370,9 @@
               "value": "df_0_313"
             },
             "partialType": {
-              "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape used as a partial by LazyPropertiesStruct"
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4126,7 +4381,9 @@
                 "value": "http://example.com/PartialStruct"
               },
               "itemType": {
-                "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape used as a partial by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "PartialStruct",
                 "shapeIdentifier": {
@@ -4138,7 +4395,9 @@
               }
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4147,7 +4406,9 @@
                 "value": "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct"
               },
               "itemType": {
-                "comment": "Struct node shape resolved by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape resolved by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
                 "shapeIdentifier": {
@@ -4190,7 +4451,9 @@
               "value": "df_0_314"
             },
             "partialType": {
-              "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape used as a partial by LazyPropertiesStruct"
+              ],
               "kind": "Set",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4199,7 +4462,9 @@
                 "value": "http://example.com/PartialStruct"
               },
               "itemType": {
-                "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape used as a partial by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "PartialStruct",
                 "shapeIdentifier": {
@@ -4212,7 +4477,9 @@
               "minCount": 0
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Set",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4221,7 +4488,9 @@
                 "value": "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct"
               },
               "itemType": {
-                "comment": "Struct node shape resolved by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape resolved by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
                 "shapeIdentifier": {
@@ -4265,7 +4534,9 @@
               "value": "df_0_315"
             },
             "partialType": {
-              "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape used as a partial by LazyPropertiesStruct"
+              ],
               "kind": "Struct",
               "name": "PartialStruct",
               "shapeIdentifier": {
@@ -4276,7 +4547,9 @@
               }
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Struct",
               "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
               "shapeIdentifier": {
@@ -4318,7 +4591,9 @@
               "value": "df_0_316"
             },
             "partialType": {
-              "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape used as a partial by LazyPropertiesStruct"
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4327,7 +4602,9 @@
                 "value": "http://example.com/PartialStruct"
               },
               "itemType": {
-                "comment": "Struct node shape used as a partial by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape used as a partial by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "PartialStruct",
                 "shapeIdentifier": {
@@ -4339,7 +4616,9 @@
               }
             },
             "resolveType": {
-              "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+              "comments": [
+                "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4348,7 +4627,9 @@
                 "value": "http://example.com/LazilyResolvedDiscriminatedUnion"
               },
               "itemType": {
-                "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+                "comments": [
+                  "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+                ],
                 "kind": "DiscriminatedUnion",
                 "name": "LazilyResolvedDiscriminatedUnion",
                 "shapeIdentifier": {
@@ -4431,7 +4712,9 @@
               "value": "df_0_317"
             },
             "partialType": {
-              "comment": "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union.",
+              "comments": [
+                "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union."
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4440,7 +4723,9 @@
                 "value": "http://example.com/PartialDiscriminatedUnion"
               },
               "itemType": {
-                "comment": "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union.",
+                "comments": [
+                  "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union."
+                ],
                 "kind": "DiscriminatedUnion",
                 "name": "PartialDiscriminatedUnion",
                 "shapeIdentifier": {
@@ -4506,7 +4791,9 @@
               }
             },
             "resolveType": {
-              "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+              "comments": [
+                "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4515,7 +4802,9 @@
                 "value": "http://example.com/LazilyResolvedDiscriminatedUnion"
               },
               "itemType": {
-                "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+                "comments": [
+                  "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+                ],
                 "kind": "DiscriminatedUnion",
                 "name": "LazilyResolvedDiscriminatedUnion",
                 "shapeIdentifier": {
@@ -4614,7 +4903,9 @@
               }
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Option",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4623,7 +4914,9 @@
                 "value": "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct"
               },
               "itemType": {
-                "comment": "Struct node shape resolved by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape resolved by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
                 "shapeIdentifier": {
@@ -4683,7 +4976,9 @@
               "minCount": 0
             },
             "resolveType": {
-              "comment": "Struct node shape resolved by LazyPropertiesStruct",
+              "comments": [
+                "Struct node shape resolved by LazyPropertiesStruct"
+              ],
               "kind": "Set",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4692,7 +4987,9 @@
                 "value": "http://example.com/LazilyResolvedBlankNodeOrIriIdentifierStruct"
               },
               "itemType": {
-                "comment": "Struct node shape resolved by LazyPropertiesStruct",
+                "comments": [
+                  "Struct node shape resolved by LazyPropertiesStruct"
+                ],
                 "kind": "Struct",
                 "name": "LazilyResolvedBlankNodeOrIriIdentifierStruct",
                 "shapeIdentifier": {
@@ -4723,7 +5020,9 @@
       ]
     },
     {
-      "comment": "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union.",
+      "comments": [
+        "Counterpart of DiscriminatedUnion for lazy resolution. The partial union must have the same number of members, in the corresponding order, as the 'full' union."
+      ],
       "kind": "DiscriminatedUnion",
       "name": "PartialDiscriminatedUnion",
       "shapeIdentifier": {
@@ -4816,7 +5115,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Set of lists",
+          "descriptions": [
+            "Set of lists"
+          ],
           "name": "listSet",
           "order": 0,
           "path": "PredicatePath(http://example.com/listSet)",
@@ -4825,7 +5126,9 @@
             "value": "df_0_320"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+            ],
             "kind": "Set",
             "shapeIdentifier": {
               "prefix": "",
@@ -4834,7 +5137,9 @@
               "value": "http://example.com/StringList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4864,7 +5169,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Set of lists of lists",
+          "descriptions": [
+            "Set of lists of lists"
+          ],
           "name": "listListSet",
           "order": 0,
           "path": "PredicatePath(http://example.com/listListSet)",
@@ -4873,7 +5180,9 @@
             "value": "df_0_321"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property."
+            ],
             "kind": "Set",
             "shapeIdentifier": {
               "prefix": "",
@@ -4882,7 +5191,9 @@
               "value": "http://example.com/StringListList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -4891,7 +5202,9 @@
                 "value": "http://example.com/StringListList"
               },
               "itemType": {
-                "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+                "comments": [
+                  "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+                ],
                 "kind": "List",
                 "shapeIdentifier": {
                   "prefix": "",
@@ -4922,7 +5235,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Set of typeof union that includes a list",
+          "descriptions": [
+            "Set of typeof union that includes a list"
+          ],
           "name": "listDiscriminatedUnionSet",
           "order": 0,
           "path": "PredicatePath(http://example.com/listDiscriminatedUnionSet)",
@@ -4931,14 +5246,12 @@
             "value": "df_0_322"
           },
           "type": {
-            "comment": "Set of typeof union that includes a list",
             "kind": "Set",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_322"
             },
             "itemType": {
-              "comment": "Set of typeof union that includes a list",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -4947,7 +5260,9 @@
               "members": [
                 {
                   "type": {
-                    "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+                    "comments": [
+                      "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+                    ],
                     "kind": "List",
                     "shapeIdentifier": {
                       "prefix": "",
@@ -4999,7 +5314,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that uses the list shapes in properties.",
+      "comments": [
+        "Struct node shape that uses the list shapes in properties."
+      ],
       "kind": "Struct",
       "name": "ListsStruct",
       "shapeIdentifier": {
@@ -5036,7 +5353,9 @@
             "value": "df_0_327"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of objects. Should be transformed into a mutable list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of objects. Should be transformed into a mutable list data structure when used as a property."
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -5045,7 +5364,9 @@
               "value": "http://example.com/StructList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of objects. Should be transformed into a mutable list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of objects. Should be transformed into a mutable list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -5054,7 +5375,9 @@
                 "value": "http://example.com/StructList"
               },
               "itemType": {
-                "comment": "Struct node shape that isn't an rdfs:Class.",
+                "comments": [
+                  "Struct node shape that isn't an rdfs:Class."
+                ],
                 "kind": "Struct",
                 "name": "NonClassStruct",
                 "shapeIdentifier": {
@@ -5077,7 +5400,10 @@
             "value": "df_0_328"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of IRIs. Should be transformed into a list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of IRIs. Should be transformed into a list data structure when used as a property.",
+              "A node shape that models an RDF list of strings. The generated list code should be mutable."
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -5086,7 +5412,10 @@
               "value": "http://example.com/IriList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of IRIs. Should be transformed into a list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of IRIs. Should be transformed into a list data structure when used as a property.",
+                "A node shape that models an RDF list of strings. The generated list code should be mutable."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -5117,7 +5446,9 @@
             "value": "df_0_329"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -5126,7 +5457,9 @@
               "value": "http://example.com/StringList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -5163,7 +5496,9 @@
             "value": "df_0_330"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property."
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -5172,7 +5507,9 @@
               "value": "http://example.com/StringListList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of string lists. Should be transformed into a list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -5181,7 +5518,9 @@
                 "value": "http://example.com/StringListList"
               },
               "itemType": {
-                "comment": "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property.",
+                "comments": [
+                  "A node shape that models an RDF list of strings. Should be transformed into a list data structure when used as a property."
+                ],
                 "kind": "List",
                 "shapeIdentifier": {
                   "prefix": "",
@@ -5212,7 +5551,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with shaclmate:mutable properties.",
+      "comments": [
+        "Struct node shape with shaclmate:mutable properties."
+      ],
       "kind": "Struct",
       "name": "MutablePropertiesStruct",
       "shapeIdentifier": {
@@ -5241,7 +5582,9 @@
         },
         {
           "kind": "Shacl",
-          "description": "String-valued property that can be re-assigned",
+          "descriptions": [
+            "String-valued property that can be re-assigned"
+          ],
           "mutable": true,
           "name": "mutableString",
           "order": 0,
@@ -5276,7 +5619,9 @@
         },
         {
           "kind": "Shacl",
-          "description": "List-valued property that can't be reassigned but whose value can be mutated",
+          "descriptions": [
+            "List-valued property that can't be reassigned but whose value can be mutated"
+          ],
           "name": "mutableList",
           "order": 0,
           "path": "PredicatePath(http://example.com/mutableList)",
@@ -5285,7 +5630,9 @@
             "value": "df_0_332"
           },
           "type": {
-            "comment": "A node shape that models an RDF list of strings. Should be transformed into a mutable list data structure when used as a property.",
+            "comments": [
+              "A node shape that models an RDF list of strings. Should be transformed into a mutable list data structure when used as a property."
+            ],
             "kind": "Option",
             "shapeIdentifier": {
               "prefix": "",
@@ -5294,7 +5641,9 @@
               "value": "http://example.com/MutableStringList"
             },
             "itemType": {
-              "comment": "A node shape that models an RDF list of strings. Should be transformed into a mutable list data structure when used as a property.",
+              "comments": [
+                "A node shape that models an RDF list of strings. Should be transformed into a mutable list data structure when used as a property."
+              ],
               "kind": "List",
               "shapeIdentifier": {
                 "prefix": "",
@@ -5324,7 +5673,9 @@
         },
         {
           "kind": "Shacl",
-          "description": "Set-valued property that can't be reassigned but whose value can be mutated",
+          "descriptions": [
+            "Set-valued property that can't be reassigned but whose value can be mutated"
+          ],
           "mutable": true,
           "name": "mutableSet",
           "order": 0,
@@ -5381,7 +5732,9 @@
       }
     },
     {
-      "comment": "Struct node shape that uses named types in properties with sh:node",
+      "comments": [
+        "Struct node shape that uses named types in properties with sh:node"
+      ],
       "kind": "Struct",
       "name": "NamedTypesStruct",
       "shapeIdentifier": {
@@ -5516,7 +5869,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:xone's other node shapes. These don't have RDF types since they're not owl:Class's",
+      "comments": [
+        "Node shape that sh:xone's other node shapes. These don't have RDF types since they're not owl:Class's"
+      ],
       "kind": "DiscriminatedUnion",
       "name": "NoRdfTypeDiscriminatedUnion",
       "shapeIdentifier": {
@@ -5635,7 +5990,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that has properties with different sh:nodeKind combinations",
+      "comments": [
+        "Struct node shape that has properties with different sh:nodeKind combinations"
+      ],
       "kind": "Struct",
       "name": "NodeKindsStruct",
       "shapeIdentifier": {
@@ -5788,7 +6145,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with properties that have numeric sh:datatype's",
+      "comments": [
+        "Struct node shape with properties that have numeric sh:datatype's"
+      ],
       "kind": "Struct",
       "name": "NumericsStruct",
       "shapeIdentifier": {
@@ -6346,7 +6705,9 @@
       ]
     },
     {
-      "comment": "Struct node shape whose sh:properties have sh:order's. The compiler should order them C, A, B based on sh:order instead of on the declaration or lexicographic orders.",
+      "comments": [
+        "Struct node shape whose sh:properties have sh:order's. The compiler should order them C, A, B based on sh:order instead of on the declaration or lexicographic orders."
+      ],
       "kind": "Struct",
       "name": "OrderedStruct",
       "shapeIdentifier": {
@@ -6440,7 +6801,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that overrides its default name (derived from the identifier) using shaclmate:name; sh:name is only for property shapes",
+      "comments": [
+        "Struct node shape that overrides its default name (derived from the identifier) using shaclmate:name; sh:name is only for property shapes"
+      ],
       "kind": "Struct",
       "name": "NewName",
       "shapeIdentifier": {
@@ -6783,7 +7146,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that has properties with different cardinalities",
+      "comments": [
+        "Struct node shape that has properties with different cardinalities"
+      ],
       "kind": "Struct",
       "name": "PropertyCardinalitiesStruct",
       "shapeIdentifier": {
@@ -6798,7 +7163,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Required: maxCount=minCount=1",
+          "descriptions": [
+            "Required: maxCount=minCount=1"
+          ],
           "name": "required",
           "order": 0,
           "path": "PredicatePath(http://example.com/required)",
@@ -6825,7 +7192,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Option: maxCount=1, minCount=0",
+          "descriptions": [
+            "Option: maxCount=1, minCount=0"
+          ],
           "name": "optional",
           "order": 0,
           "path": "PredicatePath(http://example.com/optional)",
@@ -6859,7 +7228,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Set: minCount implicitly=0, no maxCount",
+          "descriptions": [
+            "Set: minCount implicitly=0, no maxCount"
+          ],
           "name": "emptySet",
           "order": 0,
           "path": "PredicatePath(http://example.com/emptySet)",
@@ -6894,7 +7265,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Set: minCount=1, no maxCount",
+          "descriptions": [
+            "Set: minCount=1, no maxCount"
+          ],
           "name": "nonEmptySet",
           "order": 0,
           "path": "PredicatePath(http://example.com/nonEmptySet)",
@@ -6930,7 +7303,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that uses different methods to name properties",
+      "comments": [
+        "Struct node shape that uses different methods to name properties"
+      ],
       "kind": "Struct",
       "name": "PropertyNamesStruct",
       "shapeIdentifier": {
@@ -6958,8 +7333,10 @@
           "kind": "Identifier"
         },
         {
+          "comments": [
+            "IRI shape identifier whose prefix is a node shape identifier IRI: overrides sh:path"
+          ],
           "kind": "Shacl",
-          "comment": "IRI shape identifier whose prefix is a node shape identifier IRI: overrides sh:path",
           "name": "actualName5",
           "order": 0,
           "path": "PredicatePath(http://example.com/ignoreName5)",
@@ -6990,7 +7367,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "sh:path: overrides property shape identifier",
+          "descriptions": [
+            "sh:path: overrides property shape identifier"
+          ],
           "name": "actualName1",
           "order": 0,
           "path": "PredicatePath(http://example.com/actualName1)",
@@ -7016,9 +7395,18 @@
           }
         },
         {
+          "labels": {
+            "name": [
+              "actualName2"
+            ],
+            "unqualified": [
+              "ignoreName2"
+            ]
+          },
           "kind": "Shacl",
-          "comment": "sh:name: overrides sh:path and rdfs:label",
-          "label": "ignoreName2",
+          "descriptions": [
+            "sh:name: overrides sh:path and rdfs:label"
+          ],
           "name": "actualName2",
           "order": 0,
           "path": "PredicatePath(http://example.com/ignoreName2)",
@@ -7045,7 +7433,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "shaclmate:name: overrides sh:name, sh:path, and rdfs:label",
+          "descriptions": [
+            "shaclmate:name: overrides sh:name, sh:path, and rdfs:label"
+          ],
           "name": "actualName3",
           "order": 0,
           "path": "PredicatePath(http://example.com/ignoreName3)",
@@ -7071,9 +7461,15 @@
           }
         },
         {
+          "labels": {
+            "unqualified": [
+              "actualName4"
+            ]
+          },
           "kind": "Shacl",
-          "comment": "rdfs:label: overrides sh:path",
-          "label": "actualName4",
+          "descriptions": [
+            "rdfs:label: overrides sh:path"
+          ],
           "name": "actualName4",
           "order": 0,
           "path": "PredicatePath(http://example.com/ignoreName4)",
@@ -7101,7 +7497,9 @@
       ]
     },
     {
-      "comment": "Struct node shape that uses different property path types in its properties",
+      "comments": [
+        "Struct node shape that uses different property path types in its properties"
+      ],
       "kind": "Struct",
       "name": "PropertyPathsStruct",
       "shapeIdentifier": {
@@ -7191,7 +7589,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:xone's node shapes that have properties with the union's type",
+      "comments": [
+        "Node shape that sh:xone's node shapes that have properties with the union's type"
+      ],
       "kind": "DiscriminatedUnion",
       "name": "RecursiveDiscriminatedUnion",
       "recursive": true,
@@ -7241,7 +7641,9 @@
             "value": "df_0_392"
           },
           "type": {
-            "comment": "Node shape that sh:xone's node shapes that have properties with the union's type",
+            "comments": [
+              "Node shape that sh:xone's node shapes that have properties with the union's type"
+            ],
             "kind": "Option",
             "recursive": true,
             "shapeIdentifier": {
@@ -7251,7 +7653,9 @@
               "value": "http://example.com/RecursiveDiscriminatedUnion"
             },
             "itemType": {
-              "comment": "Node shape that sh:xone's node shapes that have properties with the union's type",
+              "comments": [
+                "Node shape that sh:xone's node shapes that have properties with the union's type"
+              ],
               "kind": "DiscriminatedUnion",
               "name": "RecursiveDiscriminatedUnion",
               "recursive": true,
@@ -7305,7 +7709,9 @@
             "value": "df_0_393"
           },
           "type": {
-            "comment": "Node shape that sh:xone's node shapes that have properties with the union's type",
+            "comments": [
+              "Node shape that sh:xone's node shapes that have properties with the union's type"
+            ],
             "kind": "Option",
             "recursive": true,
             "shapeIdentifier": {
@@ -7315,7 +7721,9 @@
               "value": "http://example.com/RecursiveDiscriminatedUnion"
             },
             "itemType": {
-              "comment": "Node shape that sh:xone's node shapes that have properties with the union's type",
+              "comments": [
+                "Node shape that sh:xone's node shapes that have properties with the union's type"
+              ],
               "kind": "DiscriminatedUnion",
               "name": "RecursiveDiscriminatedUnion",
               "recursive": true,
@@ -7331,7 +7739,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union.",
+      "comments": [
+        "Node shape that sh:xone's other node shapes. This will usually be generated as a discriminated union."
+      ],
       "kind": "DiscriminatedUnion",
       "name": "StructDiscriminatedUnion",
       "shapeIdentifier": {
@@ -7396,7 +7806,9 @@
       ]
     },
     {
-      "comment": "Struct 'inheritance' through sh:and (level 1 struct)",
+      "comments": [
+        "Struct 'inheritance' through sh:and (level 1 struct)"
+      ],
       "kind": "Struct",
       "name": "StructInheritance1",
       "shapeIdentifier": {
@@ -7438,7 +7850,9 @@
       ]
     },
     {
-      "comment": "Struct 'inheritance' through sh:and (level 2 struct)",
+      "comments": [
+        "Struct 'inheritance' through sh:and (level 2 struct)"
+      ],
       "kind": "Intersection",
       "name": "StructInheritance2",
       "shapeIdentifier": {
@@ -7449,7 +7863,9 @@
       }
     },
     {
-      "comment": "Struct 'inheritance' through sh:and (level 3 struct)",
+      "comments": [
+        "Struct 'inheritance' through sh:and (level 3 struct)"
+      ],
       "kind": "Intersection",
       "name": "StructInheritance3",
       "shapeIdentifier": {
@@ -7630,7 +8046,9 @@
       ]
     },
     {
-      "comment": "Node shape that sh:xone's struct node shapes and a struct intersection node shape",
+      "comments": [
+        "Node shape that sh:xone's struct node shapes and a struct intersection node shape"
+      ],
       "kind": "DiscriminatedUnion",
       "name": "StructIntersectionDiscriminatedUnion",
       "shapeIdentifier": {
@@ -7694,7 +8112,9 @@
         },
         {
           "type": {
-            "comment": "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type.",
+            "comments": [
+              "Node shape that sh:and's other struct node shapes. This will be generated as an intersection type or flattened into a single type."
+            ],
             "kind": "Intersection",
             "name": "StructIntersection",
             "shapeIdentifier": {
@@ -7708,7 +8128,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with sh:targetClass.\n    \nThe sh:targetClass is expected on deserialization and added on serialization.",
+      "comments": [
+        "Struct node shape with sh:targetClass.\n    \nThe sh:targetClass is expected on deserialization and added on serialization."
+      ],
       "kind": "Struct",
       "name": "TargetClassStruct",
       "shapeIdentifier": {
@@ -7764,7 +8186,9 @@
       ]
     },
     {
-      "comment": "Struct node shape with properties that are not nested objects",
+      "comments": [
+        "Struct node shape with properties that are not nested objects"
+      ],
       "kind": "Struct",
       "name": "TermsStruct",
       "shapeIdentifier": {
@@ -8130,7 +8554,9 @@
       ]
     },
     {
-      "comment": "Struct node shape shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality.",
+      "comments": [
+        "Struct node shape shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality."
+      ],
       "kind": "Struct",
       "name": "UnionDiscriminantsStruct",
       "shapeIdentifier": {
@@ -8145,7 +8571,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property).",
+          "descriptions": [
+            "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property)."
+          ],
           "name": "optionalNodeOrNodeOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/optionalNodeOrNodeOrString)",
@@ -8154,14 +8582,12 @@
             "value": "df_0_444"
           },
           "type": {
-            "comment": "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property).",
             "kind": "Option",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_444"
             },
             "itemType": {
-              "comment": "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property).",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8244,7 +8670,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType)."
+          ],
           "name": "optionalTerm",
           "order": 0,
           "path": "PredicatePath(http://example.com/optionalTerm)",
@@ -8253,14 +8681,12 @@
             "value": "df_0_451"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
             "kind": "Option",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_451"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8298,7 +8724,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members."
+          ],
           "name": "optionalNodeOrLiteral",
           "order": 0,
           "path": "PredicatePath(http://example.com/optionalNodeOrLiteral)",
@@ -8307,14 +8735,12 @@
             "value": "df_0_456"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
             "kind": "Option",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_456"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8365,7 +8791,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by typeof.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by typeof."
+          ],
           "name": "optionalIriOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/optionalIriOrString)",
@@ -8374,14 +8802,12 @@
             "value": "df_0_461"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by typeof.",
             "kind": "Option",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_461"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by typeof.",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8424,7 +8850,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members."
+          ],
           "name": "requiredNodeOrLiteral",
           "order": 0,
           "path": "PredicatePath(http://example.com/requiredNodeOrLiteral)",
@@ -8433,7 +8861,6 @@
             "value": "df_0_466"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
@@ -8483,7 +8910,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property).",
+          "descriptions": [
+            "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property)."
+          ],
           "name": "requiredNodeOrNodeOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/requiredNodeOrNodeOrString)",
@@ -8492,7 +8921,6 @@
             "value": "df_0_471"
           },
           "type": {
-            "comment": "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property).",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
@@ -8574,7 +9002,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members."
+          ],
           "name": "setNodeOrLiteral",
           "order": 0,
           "path": "PredicatePath(http://example.com/setNodeOrLiteral)",
@@ -8583,14 +9013,12 @@
             "value": "df_0_478"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
             "kind": "Set",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_478"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType) for RDF/JS term members and an extrinsic on termType for other members.",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8642,7 +9070,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType)."
+          ],
           "name": "requiredTerm",
           "order": 0,
           "path": "PredicatePath(http://example.com/requiredTerm)",
@@ -8651,7 +9081,6 @@
             "value": "df_0_483"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
@@ -8688,7 +9117,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by typeof.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by typeof."
+          ],
           "name": "requiredIriOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/requiredIriOrString)",
@@ -8697,7 +9128,6 @@
             "value": "df_0_488"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by typeof.",
             "kind": "DiscriminatedUnion",
             "shapeIdentifier": {
               "termType": "BlankNode",
@@ -8739,7 +9169,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property).",
+          "descriptions": [
+            "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property)."
+          ],
           "name": "setNodeOrNodeOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/setNodeOrNodeOrString)",
@@ -8748,14 +9180,12 @@
             "value": "df_0_493"
           },
           "type": {
-            "comment": "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property).",
             "kind": "Set",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_493"
             },
             "itemType": {
-              "comment": "Discriminated union with an extrinsic discriminant (multiple typeofs, no intrinsic discriminant property).",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8839,7 +9269,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
+          "descriptions": [
+            "Discriminated union that can be discriminated by an intrinsic discriminant property (termType)."
+          ],
           "name": "setTerm",
           "order": 0,
           "path": "PredicatePath(http://example.com/setTerm)",
@@ -8848,14 +9280,12 @@
             "value": "df_0_500"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
             "kind": "Set",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_500"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by an intrinsic discriminant property (termType).",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",
@@ -8894,7 +9324,9 @@
         },
         {
           "kind": "Shacl",
-          "comment": "Discriminated union that can be discriminated by typeof.",
+          "descriptions": [
+            "Discriminated union that can be discriminated by typeof."
+          ],
           "name": "setIriOrString",
           "order": 0,
           "path": "PredicatePath(http://example.com/setIriOrString)",
@@ -8903,14 +9335,12 @@
             "value": "df_0_505"
           },
           "type": {
-            "comment": "Discriminated union that can be discriminated by typeof.",
             "kind": "Set",
             "shapeIdentifier": {
               "termType": "BlankNode",
               "value": "df_0_505"
             },
             "itemType": {
-              "comment": "Discriminated union that can be discriminated by typeof.",
               "kind": "DiscriminatedUnion",
               "shapeIdentifier": {
                 "termType": "BlankNode",

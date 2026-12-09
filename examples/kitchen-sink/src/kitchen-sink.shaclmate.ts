@@ -3827,7 +3827,13 @@ namespace $ShaclProperty {
 namespace $ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
-    readonly label?: string;
+    readonly labels?: {
+      readonly alternative?: readonly Literal[];
+      readonly hidden?: readonly Literal[];
+      readonly name?: readonly Literal[];
+      readonly preferred?: readonly Literal[];
+      readonly unqualified?: readonly Literal[];
+    };
     readonly path: $PropertyPath;
     readonly type: TypeSchemaT;
   }
@@ -15042,7 +15048,9 @@ export namespace StructIntersectionMember2 {
           .string()
           .default("http://example.com/StructIntersectionMember2"),
         structIntersectionMember2Distinct: z.string(),
-        structIntersectionMemberCommon: z.string(),
+        structIntersectionMemberCommon: z
+          .string()
+          .meta({ title: "structIntersectionMemberCommon" }),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -15059,6 +15067,7 @@ export namespace StructIntersectionMember2 {
             type: "Control",
           },
           {
+            label: "structIntersectionMemberCommon",
             scope: `${_options?.scopePrefix ?? "#"}/properties/structIntersectionMemberCommon`,
             type: "Control",
           },
@@ -15094,6 +15103,9 @@ export namespace StructIntersectionMember2 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
+        labels: {
+          name: [dataFactory.literal("structIntersectionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -15719,7 +15731,9 @@ export namespace StructIntersectionMember1 {
           .string()
           .default("http://example.com/StructIntersectionMember1"),
         structIntersectionMember1Distinct: z.string(),
-        structIntersectionMemberCommon: z.string(),
+        structIntersectionMemberCommon: z
+          .string()
+          .meta({ title: "structIntersectionMemberCommon" }),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -15736,6 +15750,7 @@ export namespace StructIntersectionMember1 {
             type: "Control",
           },
           {
+            label: "structIntersectionMemberCommon",
             scope: `${_options?.scopePrefix ?? "#"}/properties/structIntersectionMemberCommon`,
             type: "Control",
           },
@@ -15771,6 +15786,9 @@ export namespace StructIntersectionMember1 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
+        labels: {
+          name: [dataFactory.literal("structIntersectionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -16735,7 +16753,9 @@ export namespace StructDiscriminatedUnionMember2 {
           .string()
           .default("http://example.com/StructDiscriminatedUnionMember2"),
         structDiscriminatedUnionMember2Distinct: z.string(),
-        structDiscriminatedUnionMemberCommon: z.string(),
+        structDiscriminatedUnionMemberCommon: z
+          .string()
+          .meta({ title: "structDiscriminatedUnionMemberCommon" }),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -16752,6 +16772,7 @@ export namespace StructDiscriminatedUnionMember2 {
             type: "Control",
           },
           {
+            label: "structDiscriminatedUnionMemberCommon",
             scope: `${_options?.scopePrefix ?? "#"}/properties/structDiscriminatedUnionMemberCommon`,
             type: "Control",
           },
@@ -16789,6 +16810,9 @@ export namespace StructDiscriminatedUnionMember2 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
+        labels: {
+          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -17429,7 +17453,9 @@ export namespace StructDiscriminatedUnionMember1 {
           .string()
           .default("http://example.com/StructDiscriminatedUnionMember1"),
         structDiscriminatedUnionMember1Distinct: z.string(),
-        structDiscriminatedUnionMemberCommon: z.string(),
+        structDiscriminatedUnionMemberCommon: z
+          .string()
+          .meta({ title: "structDiscriminatedUnionMemberCommon" }),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -17446,6 +17472,7 @@ export namespace StructDiscriminatedUnionMember1 {
             type: "Control",
           },
           {
+            label: "structDiscriminatedUnionMemberCommon",
             scope: `${_options?.scopePrefix ?? "#"}/properties/structDiscriminatedUnionMemberCommon`,
             type: "Control",
           },
@@ -17483,6 +17510,9 @@ export namespace StructDiscriminatedUnionMember1 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
+        labels: {
+          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
+        },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -23197,7 +23227,11 @@ export namespace PropertyPathsStruct {
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
         "@type": z.string().default("http://example.com/PropertyPathsStruct"),
-        inversePath: z.string().min(1).optional(),
+        inversePath: z
+          .string()
+          .min(1)
+          .optional()
+          .meta({ title: "inversePath" }),
         predicatePath: z.string().optional(),
       }) satisfies z.ZodType<Json>;
     }
@@ -23211,6 +23245,7 @@ export namespace PropertyPathsStruct {
             type: "Control",
           },
           {
+            label: "inversePath",
             scope: `${_options?.scopePrefix ?? "#"}/properties/inversePath`,
             type: "Control",
           },
@@ -23243,6 +23278,7 @@ export namespace PropertyPathsStruct {
       } as const,
       inversePath: {
         kind: "Shacl",
+        labels: { name: [dataFactory.literal("inversePath")] },
         path: {
           path: dataFactory.namedNode("http://example.com/inversePath"),
           termType: "InversePath",
@@ -24019,15 +24055,13 @@ export namespace PropertyNamesStruct {
         actualName3: z.string().meta({
           description:
             "shaclmate:name: overrides sh:name, sh:path, and rdfs:label",
+          title: "ignoreName3",
         }),
         actualName4: z.string().meta({
           description: "rdfs:label: overrides sh:path",
           title: "actualName4",
         }),
-        actualName5: z.string().meta({
-          description:
-            "IRI shape identifier whose prefix is a node shape identifier IRI: overrides sh:path",
-        }),
+        actualName5: z.string(),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -24049,6 +24083,7 @@ export namespace PropertyNamesStruct {
             type: "Control",
           },
           {
+            label: "ignoreName3",
             scope: `${_options?.scopePrefix ?? "#"}/properties/actualName3`,
             type: "Control",
           },
@@ -24091,18 +24126,22 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
-        label: "ignoreName2",
+        labels: {
+          name: [dataFactory.literal("actualName2")],
+          unqualified: [dataFactory.literal("ignoreName2")],
+        },
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName3: {
         kind: "Shacl",
+        labels: { name: [dataFactory.literal("ignoreName3")] },
         path: dataFactory.namedNode("http://example.com/ignoreName3"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName4: {
         kind: "Shacl",
-        label: "actualName4",
+        labels: { unqualified: [dataFactory.literal("actualName4")] },
         path: dataFactory.namedNode("http://example.com/ignoreName4"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -45168,13 +45207,13 @@ export namespace LangStringStruct {
 }
 
 /**
- * Struct node shape that's labeled and commented
+ * Node shape comment (en)
  */
 export type LabelStruct = {
   readonly $identifier: () => LabelStruct.Identifier;
 
   /**
-   * Property comment
+   * Property comment (en)
    */
   readonly labelStructString: readonly string[];
 };
@@ -45553,7 +45592,10 @@ export namespace LabelStruct {
             z.array(z.string()),
           )
           .optional()
-          .meta({ description: "Property comment", title: "Property label" }),
+          .meta({
+            description: "Property description (en)",
+            title: "Property pref label (en)",
+          }),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -45566,7 +45608,7 @@ export namespace LabelStruct {
             type: "Control",
           },
           {
-            label: "Property label",
+            label: "Property pref label (en)",
             scope: `${_options?.scopePrefix ?? "#"}/properties/labelStructString`,
             type: "Control",
           },
@@ -45579,7 +45621,28 @@ export namespace LabelStruct {
 
   export const schema = {
     kind: "Object",
-    label: "Label struct",
+    labels: {
+      alternative: [
+        dataFactory.literal("Node shape alt label (no language)"),
+        dataFactory.literal("Node shape alt label (en)", "en"),
+        dataFactory.literal("Node shape alt label (fr)", "fr"),
+      ],
+      hidden: [
+        dataFactory.literal("Node shape hidden label (no language)"),
+        dataFactory.literal("Node shape hidden label (en)", "en"),
+        dataFactory.literal("Node shape hidden label (fr)", "fr"),
+      ],
+      preferred: [
+        dataFactory.literal("Node shape pref label (no language)"),
+        dataFactory.literal("Node shape pref label (en)", "en"),
+        dataFactory.literal("Node shape pref label (fr)", "fr"),
+      ],
+      unqualified: [
+        dataFactory.literal("Node shape label (en)", "en"),
+        dataFactory.literal("Node shape label (fr)", "fr"),
+        dataFactory.literal("Node shape label (no language)"),
+      ],
+    },
     properties: {
       $identifier: {
         kind: "Identifier",
@@ -45592,7 +45655,33 @@ export namespace LabelStruct {
       } as const,
       labelStructString: {
         kind: "Shacl",
-        label: "Property label",
+        labels: {
+          alternative: [
+            dataFactory.literal("Property alt label (no language)"),
+            dataFactory.literal("Property alt label (en)", "en"),
+            dataFactory.literal("Property alt label (fr)", "fr"),
+          ],
+          hidden: [
+            dataFactory.literal("Property hidden label (no language)"),
+            dataFactory.literal("Property hidden label (en)", "en"),
+            dataFactory.literal("Property hidden label (fr)", "fr"),
+          ],
+          name: [
+            dataFactory.literal("Property name (no language)"),
+            dataFactory.literal("Property name (en)", "en"),
+            dataFactory.literal("Property name (fr)", "fr"),
+          ],
+          preferred: [
+            dataFactory.literal("Property pref label (no language)"),
+            dataFactory.literal("Property pref label (en)", "en"),
+            dataFactory.literal("Property pref label (fr)", "fr"),
+          ],
+          unqualified: [
+            dataFactory.literal("Property label (en)", "en"),
+            dataFactory.literal("Property label (fr)", "fr"),
+            dataFactory.literal("Property label (no language)"),
+          ],
+        },
         path: dataFactory.namedNode("http://example.com/labelStructString"),
         type: {
           itemType: { datatype: $xsd_string, kind: "String" } as const,

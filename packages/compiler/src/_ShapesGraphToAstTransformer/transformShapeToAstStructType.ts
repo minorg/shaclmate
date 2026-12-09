@@ -3,6 +3,7 @@ import { owl, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
+import { LabelsByType } from "../ast/LabelsByType.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
@@ -10,6 +11,7 @@ import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
 import { isNodeShape } from "./isNodeShape.js";
 import type { ShapeStack } from "./ShapeStack.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
+import { shapeLabels } from "./shapeLabels.js";
 import { shapeNodeKinds } from "./shapeNodeKinds.js";
 import { transformPropertyShapeToAstStructTypeField } from "./transformPropertyShapeToAstStructTypeField.js";
 
@@ -19,8 +21,8 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
   nodeShape: input.NodeShape,
 ): ast.BlankNodeType | ast.IdentifierType | ast.IriType {
   const identifierTypeProperties = {
-    comment: Maybe.empty(),
-    label: Maybe.empty(),
+    comments: [],
+    labels: LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: nodeShape.$identifier(),
   };
@@ -127,11 +129,11 @@ export function transformShapeToAstStructType(
       // If this node shape's properties (directly or indirectly) refer to the node shape itself,
       // we'll return this placeholder.
       const structType = new ast.StructType({
-        comment: nodeShape.comment,
+        comments: nodeShape.comments,
         extern: nodeShape.extern.orDefault(false),
         fromRdfType,
         identifierType,
-        label: nodeShape.label,
+        labels: shapeLabels(nodeShape),
         name: shapeAstTypeName.call(this, nodeShape),
         shapeIdentifier: nodeShape.$identifier(),
         synthetic: false,

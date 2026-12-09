@@ -1,6 +1,6 @@
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
-
+import { LabelsByType } from "../../../ast/LabelsByType.js";
 import { type Code, code, literalOf } from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
@@ -36,11 +36,14 @@ export class ObjectType_DiscriminantProperty extends ObjectType_AbstractProperty
     value: string;
   } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
-    "name"
+    "comments" | "descriptions" | "labels" | "name"
   >) {
     super({
       ...superParameters,
+      comments: [],
       configuration,
+      descriptions: [],
+      labels: LabelsByType.empty,
       name: configuration.objectDiscriminantProperty.name,
     });
     this.value = value;

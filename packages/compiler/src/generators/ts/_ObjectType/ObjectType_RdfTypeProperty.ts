@@ -4,7 +4,7 @@ import { rdf, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
+import { LabelsByType } from "../../../ast/LabelsByType.js";
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import {
@@ -43,11 +43,14 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
     toRdfTypes: readonly NamedNode[];
   } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
-    "name"
+    "comments" | "descriptions" | "labels" | "name"
   >) {
     super({
       ...superParameters,
+      comments: [],
       configuration,
+      descriptions: [],
+      labels: LabelsByType.empty,
       name: `${configuration.syntheticNamePrefix}rdfType`,
     });
     this.fromRdfType = fromRdfType;

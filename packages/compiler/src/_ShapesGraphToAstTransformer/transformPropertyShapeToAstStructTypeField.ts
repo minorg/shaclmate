@@ -8,25 +8,41 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { langStringOrStringToLiteral } from "./langStringOrStringToLiteral.js";
 import { ShapeStack } from "./ShapeStack.js";
+import { shapeLabels } from "./shapeLabels.js";
 import { synthesizePartialAstStructType } from "./synthesizePartialAstStructType.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
+
+const namePreferredLanguages = ["en", "mul", ""];
 
 function fieldName(
   this: ShapesGraphToAstTransformer,
   propertyShape: input.PropertyShape,
   structType: ast.StructType,
 ): string {
-  // Explicit shaclmate:name or sh:name
-  const name = propertyShape.shaclmateName.alt(propertyShape.name).extract();
-  if (name) {
-    return name;
+  // Explicit shaclmate:name
+  const shaclmateName = propertyShape.shaclmateName.extract();
+  if (shaclmateName) {
+    return shaclmateName;
+  }
+
+  const names = propertyShape.names.map(langStringOrStringToLiteral);
+  for (const preferredLanguage of namePreferredLanguages) {
+    for (const name of names) {
+      if (name.language === preferredLanguage) {
+        return name.value;
+      }
+    }
   }
 
   // Explicit rdfs:label
-  const label = propertyShape.label.extract();
-  if (label) {
-    return label;
+  for (const preferredLanguage of namePreferredLanguages) {
+    for (const label of propertyShape.labels) {
+      if (label.language === preferredLanguage) {
+        return label.value;
+      }
+    }
   }
 
   // Pick up the common pattern of a property shape identifier being the node shape's identifier -localName,
@@ -294,9 +310,12 @@ function transformPropertyShapeToAstLazyType(
             );
           }
 
-          const astAbstractTypeProperties = {
-            comment: Maybe.empty(),
-            label: Maybe.empty(),
+          const astAbstractTypeProperties: Pick<
+            ConstructorParameters<typeof ast.AbstractType>[0],
+            "comments" | "name" | "labels" | "shapeIdentifier"
+          > = {
+            comments: [],
+            labels: ast.LabelsByType.empty,
             name: Maybe.empty(),
             shapeIdentifier: propertyShape.$identifier(),
           };
@@ -418,10 +437,12 @@ export function transformPropertyShapeToAstStructTypeField(
           return Either.of(
             Maybe.of(
               new ast.StructType.ShaclField({
-                comment: propertyShape.comment,
-                description: propertyShape.description,
+                comments: propertyShape.comments,
+                descriptions: propertyShape.descriptions.map(
+                  langStringOrStringToLiteral,
+                ),
                 display: propertyShape.display,
-                label: propertyShape.label,
+                labels: shapeLabels(propertyShape),
                 minCount: propertyCardinality(propertyShape).minCount,
                 mutable: propertyShape.mutable.orDefault(false),
                 name: fieldName.call(this, propertyShape, structType),

@@ -1,21 +1,24 @@
 import type { PropertyPath } from "@rdfx/resource";
-
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+import type { LabelType } from "../../../ast/LabelType.js";
+import { labelTypes } from "../../../ast/labelTypes.js";
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
-import { type Code, code, joinCode, literalOf } from "../ts-poet-wrapper.js";
-import { tsComment } from "../tsComment.js";
+import {
+  arrayOf,
+  type Code,
+  code,
+  joinCode,
+  literalOf,
+} from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
 export class ObjectType_ShaclProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
-  private readonly comment: Maybe<string>;
-  private readonly description: Maybe<string>;
   private readonly display: boolean;
-  private readonly label: Maybe<string>;
   private readonly minCount: bigint;
 
   override readonly kind = "Shacl";
@@ -25,10 +28,7 @@ export class ObjectType_ShaclProperty<
   readonly type: TypeT;
 
   constructor({
-    comment,
-    description,
     display,
-    label,
     minCount,
     mutable,
     path,
@@ -36,10 +36,7 @@ export class ObjectType_ShaclProperty<
     type,
     ...superParameters
   }: {
-    comment: Maybe<string>;
-    description: Maybe<string>;
     display: boolean;
-    label: Maybe<string>;
     minCount: bigint;
     mutable: boolean;
     path: PropertyPath;
@@ -47,10 +44,7 @@ export class ObjectType_ShaclProperty<
     type: TypeT;
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
-    this.comment = comment;
-    this.description = description;
     this.display = display;
-    this.label = label;
     this.minCount = minCount;
     this.mutable = mutable;
     this.path = path;
@@ -92,13 +86,9 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   override get declaration(): Maybe<Code> {
     let declaration = code`${!this.mutable ? "readonly " : ""}${this.name}: ${this.type.expression};`;
-    this.comment
-      .alt(this.description)
-      .alt(this.label)
-      .map(tsComment)
-      .ifJust((comment) => {
-        declaration = code`${comment}${declaration}`;
-      });
+    this.comment.ifJust((comment) => {
+      declaration = code`${comment}${declaration}`;
+    });
     return Maybe.of(declaration);
   }
 
@@ -116,7 +106,7 @@ export class ObjectType_ShaclProperty<
     const argsVariable = args.isJust() ? code`args` : code`_args`;
     return Maybe.of({
       args,
-      description: this.comment.map(JSON.stringify),
+      description: this.description.alt(this.label).alt(this.comment),
       name: this.name,
       resolve: code`(source, ${argsVariable}) => ${this.type.graphqlResolveExpression({ variables: { args: argsVariable, value: code`source.${this.name}` } })}`,
       type: this.type.graphqlType.expression,
@@ -130,7 +120,7 @@ export class ObjectType_ShaclProperty<
   @Memoize()
   get jsonObjectMember(): ObjectType_AbstractProperty["jsonObjectMember"] {
     return Maybe.of({
-      description: this.description.alt(this.comment),
+      description: this.description,
       label: this.label,
       name: this.name,
       optional: this.minCount === 0n && this.type.kind !== "DefaultValue",
@@ -169,9 +159,18 @@ export class ObjectType_ShaclProperty<
     const properties: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
     };
-    this.label.ifJust((label) => {
-      properties["label"] = code`label: ${literalOf(label)}`;
-    });
+
+    const labels: Partial<Record<LabelType, CodeThunk>> = {};
+    for (const labelType of labelTypes) {
+      if (this.labels[labelType].length > 0) {
+        labels[labelType] =
+          code`${arrayOf(...this.labels[labelType].map((label) => this.rdfjsTermExpression(label)))}`;
+      }
+    }
+    if (Object.keys(labels).length > 0) {
+      properties["labels"] = code`labels: ${labels}`;
+    }
+
     const typeMembers: Record<string, CodeThunk> = {
       kind: code`readonly kind: ${literalOf(this.kind)}`,
     };

@@ -1,9 +1,34 @@
+import dataFactory from "@rdfx/data-factory";
 import { describe, it } from "vitest";
 import * as kitchenSink from "../src/index.js";
 
 describe("schema", () => {
-  it("label", ({ expect }) => {
-    expect(kitchenSink.LabelStruct.schema.label).toStrictEqual("Label struct");
+  it("labels", ({ expect }) => {
+    const labels = kitchenSink.LabelStruct.schema.labels;
+
+    expect(labels.alternative).toEqualRdfTermSet([
+      dataFactory.literal("Node shape alt label (no language)"),
+      dataFactory.literal("Node shape alt label (en)", "en"),
+      dataFactory.literal("Node shape alt label (fr)", "fr"),
+    ]);
+
+    expect(labels.hidden).toEqualRdfTermSet([
+      dataFactory.literal("Node shape hidden label (no language)"),
+      dataFactory.literal("Node shape hidden label (en)", "en"),
+      dataFactory.literal("Node shape hidden label (fr)", "fr"),
+    ]);
+
+    expect(labels.preferred).toEqualRdfTermSet([
+      dataFactory.literal("Node shape pref label (no language)"),
+      dataFactory.literal("Node shape pref label (en)", "en"),
+      dataFactory.literal("Node shape pref label (fr)", "fr"),
+    ]);
+
+    expect(labels.unqualified).toEqualRdfTermSet([
+      dataFactory.literal("Node shape label (en)", "en"),
+      dataFactory.literal("Node shape label (fr)", "fr"),
+      dataFactory.literal("Node shape label (no language)"),
+    ]);
   });
 
   describe("properties", () => {
@@ -95,9 +120,38 @@ describe("schema", () => {
 
     describe("SHACL property", () => {
       it("label", ({ expect }) => {
-        expect(
-          kitchenSink.LabelStruct.schema.properties.labelStructString.label,
-        ).toStrictEqual("Property label");
+        const labels =
+          kitchenSink.LabelStruct.schema.properties.labelStructString.labels;
+
+        expect(labels.alternative).toEqualRdfTermSet([
+          dataFactory.literal("Property alt label (no language)"),
+          dataFactory.literal("Property alt label (en)", "en"),
+          dataFactory.literal("Property alt label (fr)", "fr"),
+        ]);
+
+        expect(labels.hidden).toEqualRdfTermSet([
+          dataFactory.literal("Property hidden label (no language)"),
+          dataFactory.literal("Property hidden label (en)", "en"),
+          dataFactory.literal("Property hidden label (fr)", "fr"),
+        ]);
+
+        expect(labels.name).toEqualRdfTermSet([
+          dataFactory.literal("Property name (no language)"),
+          dataFactory.literal("Property name (en)", "en"),
+          dataFactory.literal("Property name (fr)", "fr"),
+        ]);
+
+        expect(labels.preferred).toEqualRdfTermSet([
+          dataFactory.literal("Property pref label (no language)"),
+          dataFactory.literal("Property pref label (en)", "en"),
+          dataFactory.literal("Property pref label (fr)", "fr"),
+        ]);
+
+        expect(labels.unqualified).toEqualRdfTermSet([
+          dataFactory.literal("Property label (en)", "en"),
+          dataFactory.literal("Property label (fr)", "fr"),
+          dataFactory.literal("Property label (no language)"),
+        ]);
       });
     });
   });

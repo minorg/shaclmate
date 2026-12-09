@@ -50,13 +50,15 @@ describe("Shape", async () => {
         });
       });
 
-      it("class", ({ expect }) => {
+      it("classes", ({ expect }) => {
         expect(shape.classes).toHaveLength(1);
         expect(shape.classes[0].equals(ex("Class"))).toStrictEqual(true);
       });
 
-      it("comment", ({ expect }) => {
-        expect(shape.comment.extract()).toStrictEqual("comment");
+      it("comments", ({ expect }) => {
+        expect(shape.comments).toEqualRdfTermSet([
+          dataFactory.literal("comment"),
+        ]);
       });
 
       it("datatype", ({ expect }) => {
@@ -85,8 +87,8 @@ describe("Shape", async () => {
         expect(in_[1].equals(ex("in2")));
       });
 
-      it("label", ({ expect }) => {
-        expect(shape.label.extract()).toStrictEqual("label");
+      it("labels", ({ expect }) => {
+        expect(shape.labels).toEqualRdfTermSet([dataFactory.literal("label")]);
       });
 
       it("languageIn", ({ expect }) => {

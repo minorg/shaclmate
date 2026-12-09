@@ -24,9 +24,9 @@ export class SetType<
   >) {
     super({
       ...superParameters,
-      comment: itemType.comment,
+      comments: itemType.comments,
       itemType,
-      label: itemType.label,
+      labels: itemType.labels,
       name: Maybe.empty(),
       shapeIdentifier: itemType.shapeIdentifier,
     });

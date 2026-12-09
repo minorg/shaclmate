@@ -1040,7 +1040,13 @@ namespace $ShaclProperty {
 namespace $ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
-    readonly label?: string;
+    readonly labels?: {
+      readonly alternative?: readonly Literal[];
+      readonly hidden?: readonly Literal[];
+      readonly name?: readonly Literal[];
+      readonly preferred?: readonly Literal[];
+      readonly unqualified?: readonly Literal[];
+    };
     readonly path: $PropertyPath;
     readonly type: TypeSchemaT;
   }
@@ -1483,7 +1489,7 @@ export namespace UnionMember2 {
       },
       optionalStringProperty: {
         args: undefined,
-        description: '"Optional string property"',
+        description: "Optional string property",
         name: "optionalStringProperty",
         resolve: (source, _args) =>
           source.optionalStringProperty.extractNullable(),
@@ -1740,7 +1746,7 @@ export namespace UnionMember1 {
       },
       optionalNumberProperty: {
         args: undefined,
-        description: '"Optional number property"',
+        description: "Optional number property",
         name: "optionalNumberProperty",
         resolve: (source, _args) =>
           source.optionalNumberProperty.extractNullable(),
@@ -2452,7 +2458,7 @@ export namespace RootObject {
       },
       lazyObjectSetProperty: {
         args: { limit: { type: GraphQLInt }, offset: { type: GraphQLInt } },
-        description: '"Lazy object set property"',
+        description: "Lazy object set property",
         name: "lazyObjectSetProperty",
         resolve: (source, args) =>
           source.lazyObjectSetProperty
@@ -2464,7 +2470,7 @@ export namespace RootObject {
       },
       optionalLazyProperty: {
         args: undefined,
-        description: '"Optional lazy object property"',
+        description: "Optional lazy object property",
         name: "optionalLazyProperty",
         resolve: (source, _args) =>
           source.optionalLazyProperty
@@ -2474,7 +2480,7 @@ export namespace RootObject {
       },
       optionalObjectProperty: {
         args: undefined,
-        description: '"Optional object property with anonymous object"',
+        description: "Optional object property with anonymous object",
         name: "optionalObjectProperty",
         resolve: (source, _args) =>
           source.optionalObjectProperty.extractNullable(),
@@ -2482,7 +2488,7 @@ export namespace RootObject {
       },
       optionalStringProperty: {
         args: undefined,
-        description: '"Optional string property"',
+        description: "Optional string property",
         name: "optionalStringProperty",
         resolve: (source, _args) =>
           source.optionalStringProperty.extractNullable(),
@@ -2490,7 +2496,7 @@ export namespace RootObject {
       },
       requiredStringProperty: {
         args: undefined,
-        description: '"Required string property"',
+        description: "Required string property",
         name: "requiredStringProperty",
         resolve: (source, _args) => source.requiredStringProperty,
         type: new GraphQLNonNull(GraphQLString),
@@ -2894,7 +2900,7 @@ export namespace LazyObject {
       },
       optionalNumberProperty: {
         args: undefined,
-        description: '"Optional number property"',
+        description: "Optional number property",
         name: "optionalNumberProperty",
         resolve: (source, _args) =>
           source.optionalNumberProperty.extractNullable(),
@@ -2902,7 +2908,7 @@ export namespace LazyObject {
       },
       optionalStringProperty: {
         args: undefined,
-        description: '"Optional string property"',
+        description: "Optional string property",
         name: "optionalStringProperty",
         resolve: (source, _args) =>
           source.optionalStringProperty.extractNullable(),
@@ -2910,7 +2916,7 @@ export namespace LazyObject {
       },
       requiredStringProperty: {
         args: undefined,
-        description: '"Required string property"',
+        description: "Required string property",
         name: "requiredStringProperty",
         resolve: (source, _args) => source.requiredStringProperty,
         type: new GraphQLNonNull(GraphQLString),
@@ -3125,7 +3131,7 @@ export namespace AnonymousObject {
     fields: () => ({
       requiredStringProperty: {
         args: undefined,
-        description: '"Required string property"',
+        description: "Required string property",
         name: "requiredStringProperty",
         resolve: (source, _args) => source.requiredStringProperty,
         type: new GraphQLNonNull(GraphQLString),

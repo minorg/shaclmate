@@ -1,6 +1,6 @@
 import type { BlankNode, Literal, NamedNode, Variable } from "@rdfjs/types";
 import type { Logger } from "@rdfx/logger";
-import { xsd } from "@tpluscode/rdf-ns-builders";
+import { rdf, xsd } from "@tpluscode/rdf-ns-builders";
 import type { Imports } from "./Imports.js";
 import type { Snippets } from "./Snippets.js";
 import { type Code, code, literalOf } from "./ts-poet-wrapper.js";
@@ -14,12 +14,12 @@ export function rdfjsTermExpression(
       return code`${this.imports.dataFactory}.blankNode(${literalOf(rdfjsTerm.value)})`;
     case "Literal":
       if (rdfjsTerm.datatype.equals(xsd.string)) {
-        if (rdfjsTerm.language.length === 0) {
-          return code`${this.imports.dataFactory}.literal(${literalOf(rdfjsTerm.value)})`;
-        }
+        return code`${this.imports.dataFactory}.literal(${literalOf(rdfjsTerm.value)})`;
+      } else if (rdfjsTerm.datatype.equals(rdf.langString)) {
         return code`${this.imports.dataFactory}.literal(${literalOf(rdfjsTerm.value)}, ${literalOf(rdfjsTerm.language)})`;
+      } else {
+        return code`${this.imports.dataFactory}.literal(${literalOf(rdfjsTerm.value)}, ${rdfjsTermExpression.call(this, rdfjsTerm.datatype)})`;
       }
-      return code`${this.imports.dataFactory}.literal(${literalOf(rdfjsTerm.value)}, ${rdfjsTermExpression.call(this, rdfjsTerm.datatype)})`;
     case "NamedNode": {
       return this.snippets
         .rdfjsNamedNode(rdfjsTerm)
