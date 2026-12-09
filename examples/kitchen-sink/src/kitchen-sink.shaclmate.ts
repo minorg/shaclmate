@@ -3828,11 +3828,11 @@ namespace $ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
     readonly labels?: {
-      readonly alternative?: readonly Literal[];
-      readonly hidden?: readonly Literal[];
-      readonly name?: readonly Literal[];
-      readonly preferred?: readonly Literal[];
-      readonly unqualified?: readonly Literal[];
+      readonly alternative?: readonly (string | Literal)[];
+      readonly hidden?: readonly (string | Literal)[];
+      readonly name?: readonly (string | Literal)[];
+      readonly preferred?: readonly (string | Literal)[];
+      readonly unqualified?: readonly (string | Literal)[];
     };
     readonly path: $PropertyPath;
     readonly type: TypeSchemaT;
@@ -15103,9 +15103,7 @@ export namespace StructIntersectionMember2 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        labels: {
-          name: [dataFactory.literal("structIntersectionMemberCommon")],
-        },
+        labels: { name: ["structIntersectionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -15786,9 +15784,7 @@ export namespace StructIntersectionMember1 {
       } as const,
       structIntersectionMemberCommon: {
         kind: "Shacl",
-        labels: {
-          name: [dataFactory.literal("structIntersectionMemberCommon")],
-        },
+        labels: { name: ["structIntersectionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structIntersectionMemberCommon",
         ),
@@ -16810,9 +16806,7 @@ export namespace StructDiscriminatedUnionMember2 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        labels: {
-          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
-        },
+        labels: { name: ["structDiscriminatedUnionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -17510,9 +17504,7 @@ export namespace StructDiscriminatedUnionMember1 {
       } as const,
       structDiscriminatedUnionMemberCommon: {
         kind: "Shacl",
-        labels: {
-          name: [dataFactory.literal("structDiscriminatedUnionMemberCommon")],
-        },
+        labels: { name: ["structDiscriminatedUnionMemberCommon"] },
         path: dataFactory.namedNode(
           "http://example.com/structDiscriminatedUnionMemberCommon",
         ),
@@ -23278,7 +23270,7 @@ export namespace PropertyPathsStruct {
       } as const,
       inversePath: {
         kind: "Shacl",
-        labels: { name: [dataFactory.literal("inversePath")] },
+        labels: { name: ["inversePath"] },
         path: {
           path: dataFactory.namedNode("http://example.com/inversePath"),
           termType: "InversePath",
@@ -24126,22 +24118,19 @@ export namespace PropertyNamesStruct {
       } as const,
       actualName2: {
         kind: "Shacl",
-        labels: {
-          name: [dataFactory.literal("actualName2")],
-          unqualified: [dataFactory.literal("ignoreName2")],
-        },
+        labels: { name: ["actualName2"], unqualified: ["ignoreName2"] },
         path: dataFactory.namedNode("http://example.com/ignoreName2"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName3: {
         kind: "Shacl",
-        labels: { name: [dataFactory.literal("ignoreName3")] },
+        labels: { name: ["ignoreName3"] },
         path: dataFactory.namedNode("http://example.com/ignoreName3"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
       actualName4: {
         kind: "Shacl",
-        labels: { unqualified: [dataFactory.literal("actualName4")] },
+        labels: { unqualified: ["actualName4"] },
         path: dataFactory.namedNode("http://example.com/ignoreName4"),
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
@@ -45623,24 +45612,24 @@ export namespace LabelStruct {
     kind: "Object",
     labels: {
       alternative: [
-        dataFactory.literal("Node shape alt label (no language)"),
+        "Node shape alt label (no language)",
         dataFactory.literal("Node shape alt label (en)", "en"),
         dataFactory.literal("Node shape alt label (fr)", "fr"),
       ],
       hidden: [
-        dataFactory.literal("Node shape hidden label (no language)"),
+        "Node shape hidden label (no language)",
         dataFactory.literal("Node shape hidden label (en)", "en"),
         dataFactory.literal("Node shape hidden label (fr)", "fr"),
       ],
       preferred: [
-        dataFactory.literal("Node shape pref label (no language)"),
+        "Node shape pref label (no language)",
         dataFactory.literal("Node shape pref label (en)", "en"),
         dataFactory.literal("Node shape pref label (fr)", "fr"),
       ],
       unqualified: [
         dataFactory.literal("Node shape label (en)", "en"),
         dataFactory.literal("Node shape label (fr)", "fr"),
-        dataFactory.literal("Node shape label (no language)"),
+        "Node shape label (no language)",
       ],
     },
     properties: {
@@ -45657,29 +45646,29 @@ export namespace LabelStruct {
         kind: "Shacl",
         labels: {
           alternative: [
-            dataFactory.literal("Property alt label (no language)"),
+            "Property alt label (no language)",
             dataFactory.literal("Property alt label (en)", "en"),
             dataFactory.literal("Property alt label (fr)", "fr"),
           ],
           hidden: [
-            dataFactory.literal("Property hidden label (no language)"),
+            "Property hidden label (no language)",
             dataFactory.literal("Property hidden label (en)", "en"),
             dataFactory.literal("Property hidden label (fr)", "fr"),
           ],
           name: [
-            dataFactory.literal("Property name (no language)"),
+            "Property name (no language)",
             dataFactory.literal("Property name (en)", "en"),
             dataFactory.literal("Property name (fr)", "fr"),
           ],
           preferred: [
-            dataFactory.literal("Property pref label (no language)"),
+            "Property pref label (no language)",
             dataFactory.literal("Property pref label (en)", "en"),
             dataFactory.literal("Property pref label (fr)", "fr"),
           ],
           unqualified: [
             dataFactory.literal("Property label (en)", "en"),
             dataFactory.literal("Property label (fr)", "fr"),
-            dataFactory.literal("Property label (no language)"),
+            "Property label (no language)",
           ],
         },
         path: dataFactory.namedNode("http://example.com/labelStructString"),

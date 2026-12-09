@@ -51,13 +51,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
     const properties = { ...super.schema.properties };
 
-    const labels: Partial<Record<LabelType, CodeThunk>> = {};
-    for (const labelType of labelTypes) {
-      if (this.labels[labelType].length > 0) {
-        labels[labelType] =
-          code`${arrayOf(...this.labels[labelType].map((label) => this.rdfjsTermExpression(label)))}`;
-      }
-    }
+    const labels = this.labelsSchemaObject;
     if (Object.keys(labels).length > 0) {
       properties["labels"] = code`labels: ${labels}`;
     }

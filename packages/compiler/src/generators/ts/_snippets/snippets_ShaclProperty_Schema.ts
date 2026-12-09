@@ -14,7 +14,7 @@ namespace ${syntheticNamePrefix}ShaclProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
     readonly labels?: {
-      ${joinCode(labelTypes.map((labelType) => code`readonly ${labelType}?: readonly ${imports.Literal}[];`))}
+      ${joinCode(labelTypes.map((labelType) => code`readonly ${labelType}?: readonly (string | ${imports.Literal})[];`))}
     };
     readonly path: ${snippets.PropertyPath};
     readonly type: TypeSchemaT;

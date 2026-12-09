@@ -1,12 +1,16 @@
 import type { Literal } from "@rdfjs/types";
 import type { Logger } from "@rdfx/logger";
+import { xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
 import type { LabelsByType } from "../../ast/LabelsByType.js";
+import type { LabelType } from "../../ast/LabelType.js";
+import { labelTypes } from "../../ast/labelTypes.js";
+import type { CodeThunk } from "./CodeThunk.js";
 import type { Reusables } from "./Reusables.js";
 import { rdfjsTermExpression } from "./rdfjsTermExpression.js";
 import type { TsGenerator } from "./TsGenerator.js";
-import type { Code } from "./ts-poet-wrapper.js";
+import { arrayOf, type Code, code } from "./ts-poet-wrapper.js";
 
 /**
  * Abstract base class for operations, properties, services, and types.
@@ -132,5 +136,17 @@ export abstract class AbstractConstruct {
       }
     }
     return Maybe.empty();
+  }
+
+  @Memoize()
+  protected get labelsSchemaObject(): Partial<Record<LabelType, CodeThunk>> {
+    const labels: Partial<Record<LabelType, CodeThunk>> = {};
+    for (const labelType of labelTypes) {
+      if (this.labels[labelType].length > 0) {
+        labels[labelType] =
+          code`${arrayOf(...this.labels[labelType].map((label) => (label.datatype.equals(xsd.string) ? label.value : this.rdfjsTermExpression(label))))}`;
+      }
+    }
+    return labels;
   }
 }
