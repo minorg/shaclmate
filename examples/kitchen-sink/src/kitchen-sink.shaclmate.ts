@@ -45618,22 +45618,22 @@ export namespace LabelStruct {
     labels: {
       alternative: [
         dataFactory.literal("Node shape alt label (no language)"),
-        dataFactory.literal("Node shape alt label (en)", $rdf_langString),
-        dataFactory.literal("Node shape alt label (fr)", $rdf_langString),
+        dataFactory.literal("Node shape alt label (en)", "en"),
+        dataFactory.literal("Node shape alt label (fr)", "fr"),
       ],
       hidden: [
         dataFactory.literal("Node shape hidden label (no language)"),
-        dataFactory.literal("Node shape hidden label (en)", $rdf_langString),
-        dataFactory.literal("Node shape hidden label (fr)", $rdf_langString),
+        dataFactory.literal("Node shape hidden label (en)", "en"),
+        dataFactory.literal("Node shape hidden label (fr)", "fr"),
       ],
       preferred: [
         dataFactory.literal("Node shape pref label (no language)"),
-        dataFactory.literal("Node shape pref label (en)", $rdf_langString),
-        dataFactory.literal("Node shape pref label (fr)", $rdf_langString),
+        dataFactory.literal("Node shape pref label (en)", "en"),
+        dataFactory.literal("Node shape pref label (fr)", "fr"),
       ],
       unqualified: [
-        dataFactory.literal("Node shape label (en)", $rdf_langString),
-        dataFactory.literal("Node shape label (fr)", $rdf_langString),
+        dataFactory.literal("Node shape label (en)", "en"),
+        dataFactory.literal("Node shape label (fr)", "fr"),
         dataFactory.literal("Node shape label (no language)"),
       ],
     },
@@ -45652,27 +45652,27 @@ export namespace LabelStruct {
         labels: {
           alternative: [
             dataFactory.literal("Property alt label (no language)"),
-            dataFactory.literal("Property alt label (en)", $rdf_langString),
-            dataFactory.literal("Property alt label (fr)", $rdf_langString),
+            dataFactory.literal("Property alt label (en)", "en"),
+            dataFactory.literal("Property alt label (fr)", "fr"),
           ],
           hidden: [
             dataFactory.literal("Property hidden label (no language)"),
-            dataFactory.literal("Property hidden label (en)", $rdf_langString),
-            dataFactory.literal("Property hidden label (fr)", $rdf_langString),
+            dataFactory.literal("Property hidden label (en)", "en"),
+            dataFactory.literal("Property hidden label (fr)", "fr"),
           ],
           name: [
             dataFactory.literal("Property name (no language)"),
-            dataFactory.literal("Property name (en)", $rdf_langString),
-            dataFactory.literal("Property name (fr)", $rdf_langString),
+            dataFactory.literal("Property name (en)", "en"),
+            dataFactory.literal("Property name (fr)", "fr"),
           ],
           preferred: [
             dataFactory.literal("Property pref label (no language)"),
-            dataFactory.literal("Property pref label (en)", $rdf_langString),
-            dataFactory.literal("Property pref label (fr)", $rdf_langString),
+            dataFactory.literal("Property pref label (en)", "en"),
+            dataFactory.literal("Property pref label (fr)", "fr"),
           ],
           unqualified: [
-            dataFactory.literal("Property label (en)", $rdf_langString),
-            dataFactory.literal("Property label (fr)", $rdf_langString),
+            dataFactory.literal("Property label (en)", "en"),
+            dataFactory.literal("Property label (fr)", "fr"),
             dataFactory.literal("Property label (no language)"),
           ],
         },
