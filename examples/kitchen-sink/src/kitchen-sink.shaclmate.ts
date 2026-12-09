@@ -45588,7 +45588,7 @@ export namespace LabelStruct {
           .optional()
           .meta({
             description: "Property description (en)",
-            title: "Property label (en)",
+            title: "Property pref label (en)",
           }),
       }) satisfies z.ZodType<Json>;
     }
@@ -45602,7 +45602,7 @@ export namespace LabelStruct {
             type: "Control",
           },
           {
-            label: "Property label (en)",
+            label: "Property pref label (en)",
             scope: `${_options?.scopePrefix ?? "#"}/properties/labelStructString`,
             type: "Control",
           },
@@ -45625,6 +45625,11 @@ export namespace LabelStruct {
         dataFactory.literal("Node shape hidden label (no language)"),
         dataFactory.literal("Node shape hidden label (en)", $rdf_langString),
         dataFactory.literal("Node shape hidden label (fr)", $rdf_langString),
+      ],
+      preferred: [
+        dataFactory.literal("Node shape pref label (no language)"),
+        dataFactory.literal("Node shape pref label (en)", $rdf_langString),
+        dataFactory.literal("Node shape pref label (fr)", $rdf_langString),
       ],
       unqualified: [
         dataFactory.literal("Node shape label (en)", $rdf_langString),
@@ -45659,6 +45664,11 @@ export namespace LabelStruct {
             dataFactory.literal("Property name (no language)"),
             dataFactory.literal("Property name (en)", $rdf_langString),
             dataFactory.literal("Property name (fr)", $rdf_langString),
+          ],
+          preferred: [
+            dataFactory.literal("Property pref label (no language)"),
+            dataFactory.literal("Property pref label (en)", $rdf_langString),
+            dataFactory.literal("Property pref label (fr)", $rdf_langString),
           ],
           unqualified: [
             dataFactory.literal("Property label (en)", $rdf_langString),

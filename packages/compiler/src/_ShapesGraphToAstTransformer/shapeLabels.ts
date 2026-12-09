@@ -8,17 +8,13 @@ import { langStringOrStringToLiteral } from "./langStringOrStringToLiteral.js";
 export function shapeLabels(
   shape: input.UndiscriminatedShape,
 ): ast.LabelsByType {
-  let names: Literal[] = [];
-  if (!isNodeShape(shape)) {
-    names = names.concat(
-      (shape as input.PropertyShape).names.map(langStringOrStringToLiteral),
-    );
-  }
-
   return new ast.LabelsByType({
     alternative: shape.altLabels.map(langStringOrStringToLiteral),
     hidden: shape.hiddenLabels.map(langStringOrStringToLiteral),
-    name: names,
+    name: !isNodeShape(shape)
+      ? (shape as input.PropertyShape).names.map(langStringOrStringToLiteral)
+      : undefined,
+    preferred: shape.prefLabels.map(langStringOrStringToLiteral),
     unqualified: shape.labels,
   });
 }

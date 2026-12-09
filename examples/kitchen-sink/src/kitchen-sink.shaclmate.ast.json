@@ -3427,6 +3427,17 @@
             "@value": "Node shape hidden label (fr)"
           }
         ],
+        "preferred": [
+          "Node shape pref label (no language)",
+          {
+            "@language": "en",
+            "@value": "Node shape pref label (en)"
+          },
+          {
+            "@language": "fr",
+            "@value": "Node shape pref label (fr)"
+          }
+        ],
         "unqualified": [
           {
             "@language": "en",
@@ -3509,6 +3520,17 @@
               {
                 "@language": "fr",
                 "@value": "Property name (fr)"
+              }
+            ],
+            "preferred": [
+              "Property pref label (no language)",
+              {
+                "@language": "en",
+                "@value": "Property pref label (en)"
+              },
+              {
+                "@language": "fr",
+                "@value": "Property pref label (fr)"
               }
             ],
             "unqualified": [
