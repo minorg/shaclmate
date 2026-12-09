@@ -104,11 +104,7 @@ export abstract class AbstractConstruct {
 
   @Memoize()
   protected get description(): Maybe<string> {
-    for (const candidateLiterals of [
-      this.descriptions,
-      this.labels.preferred,
-      this.labels.unqualified,
-    ]) {
+    for (const candidateLiterals of [this.descriptions]) {
       for (const language of this.configuration.preferredLanguages) {
         for (const candidateLiteral of candidateLiterals) {
           if (candidateLiteral.language === language) {
