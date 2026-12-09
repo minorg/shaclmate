@@ -51,7 +51,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
     const properties = { ...super.schema.properties };
 
-    const labels = this.labelsSchemaObject;
+    const labels = this.labelsSchemaObject({ thisName: this.name });
     if (Object.keys(labels).length > 0) {
       properties["labels"] = code`labels: ${labels}`;
     }

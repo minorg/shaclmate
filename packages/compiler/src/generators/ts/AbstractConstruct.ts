@@ -1,4 +1,5 @@
 import type { Literal } from "@rdfjs/types";
+import dataFactory from "@rdfx/data-factory";
 import type { Logger } from "@rdfx/logger";
 import { xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
@@ -138,15 +139,30 @@ export abstract class AbstractConstruct {
     return Maybe.empty();
   }
 
-  @Memoize()
-  protected get labelsSchemaObject(): Partial<Record<LabelType, CodeThunk>> {
-    const labels: Partial<Record<LabelType, CodeThunk>> = {};
+  protected labelsSchemaObject({
+    thisName,
+  }: {
+    thisName: Maybe<string>;
+  }): Partial<Record<LabelType, CodeThunk>> {
+    const labelsSchemaObject: Partial<Record<LabelType, CodeThunk>> = {};
     for (const labelType of labelTypes) {
-      if (this.labels[labelType].length > 0) {
-        labels[labelType] =
-          code`${arrayOf(...this.labels[labelType].map((label) => (label.datatype.equals(xsd.string) ? label.value : this.rdfjsTermExpression(label))))}`;
+      if (this.labels[labelType].length === 0) {
+        continue;
       }
+      // If the "name" labels array solely consist of this construct's name, omit it.
+      if (
+        thisName.isJust() &&
+        labelType === "name" &&
+        this.labels[labelType].length === 1 &&
+        this.labels[labelType][0].equals(
+          dataFactory.literal(thisName.extract()!),
+        )
+      ) {
+        continue;
+      }
+      labelsSchemaObject[labelType] =
+        code`${arrayOf(...this.labels[labelType].map((label) => (label.datatype.equals(xsd.string) ? label.value : this.rdfjsTermExpression(label))))}`;
     }
-    return labels;
+    return labelsSchemaObject;
   }
 }

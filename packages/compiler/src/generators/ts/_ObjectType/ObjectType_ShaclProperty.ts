@@ -160,7 +160,7 @@ export class ObjectType_ShaclProperty<
       kind: code`kind: ${literalOf(this.kind)}`,
     };
 
-    const labels = this.labelsSchemaObject;
+    const labels = this.labelsSchemaObject({ thisName: Maybe.of(this.name) });
     if (Object.keys(labels).length > 0) {
       properties["labels"] = code`labels: ${labels}`;
     }
