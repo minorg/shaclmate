@@ -385,6 +385,10 @@
         sh:defaultValue 0.0e0 ;
         sh:maxCount 1 ;
         sh:path :numberDefaultValue
+    ], [
+        sh:defaultValue :Class ;
+        sh:maxCount 1 ;
+        sh:path rdf:type ;
     ] .
 
 :DirectRecursiveStruct
@@ -1156,6 +1160,33 @@
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
         sh:path :predicatePath
+    ] .
+
+:RdfTypePropertyOptionalStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with an optional rdf:type property shape" ;
+    sh:property [
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+        sh:path rdf:type ;
+    ] .
+
+:RdfTypePropertyRequiredStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with a required rdf:type property shape" ;
+    sh:property [
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:path rdf:type ;
+    ] .
+
+:RdfTypePropertySetStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with a zero-or-more rdf:type property shape" ;
+    sh:property [
+        sh:nodeKind sh:IRI ;
+        sh:path rdf:type ;
     ] .
 
 :RecursiveDiscriminatedUnion
