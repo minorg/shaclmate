@@ -8,7 +8,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 :AnonymousTypesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with anonymous property types." ;
     sh:property [
         sh:description "Anonymous struct node shape" ;
@@ -25,7 +25,7 @@
     ] .
 
 :BlankNodeIdentifierStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that can only have a blank node as an identifier. This generates code without an identifier property." ;
     sh:nodeKind sh:BlankNode ;
     sh:property [
@@ -35,7 +35,7 @@
     ] .
 
 :BlankNodeOrIriIdentifierStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that can have a blank node or IRI as an identifier" ;
     sh:property [
         sh:datatype xsd:string ;
@@ -43,41 +43,70 @@
         sh:path :blankNodeOrIriIdentifierString
     ] .
 
-:ClassConstraintsStruct
-    a owl:Class, sh:NodeShape ;
-    rdfs:comment "Struct node shape with sh:class properties" ;
+:ClassConstraintStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with one sh:class constraint" ;
+    sh:class :Class1 ;
     sh:property [
-        sh:class :UndefinedClass ;
-        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that's not an implicit class target" ;
+        sh:datatype xsd:string ;
         sh:maxCount 1 ;
-        sh:node :NonClassStruct ;
-        sh:path :nodeClass1
-    ], [
-        sh:class :UndefinedClass ;
-        sh:description "Property where sh:class refers to an undefined :Class and sh:node refers to a node shape that is an implicit class target" ;
+        sh:minCount 1 ;
+        sh:path :classConstraintString
+    ] .
+
+:ClassConstraintsStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with multiple sh:class constraints" ;
+    sh:class :Class1, :Class2 ;
+    sh:property [
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :classConstraintString
+    ] .
+
+:ClassPropertiesStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape whose properties have sh:class constraints" ;
+    sh:property [
+        sh:class :Class ;
+        sh:description "Property with one sh:class and a named sh:node" ;
         sh:maxCount 1 ;
         sh:node :PartialStruct ;
-        sh:path :nodeClass2
+        sh:path :classWithNamedNodeShape
     ], [
-        sh:class :UndefinedClass ;
-        sh:description "Property where sh:class refers to a single undefined :UndefinedClass; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
+        sh:class :Class ;
+        sh:description "Property with one sh:class and an anonymous sh:node" ;
         sh:maxCount 1 ;
-        sh:path :singleClass
+        sh:node [
+            sh:property [
+                sh:datatype xsd:string ;
+                sh:maxCount 1 ;
+                sh:minCount 1 ;
+                sh:path :anonymousStructString
+            ]
+        ] ;
+        sh:path :classWithAnonymousNodeShape
     ], [
-        sh:class :UndefinedClass1, :UndefinedClass2 ;
-        sh:description "Property where sh:class refers to multiple undefined classes; sh:nodeKind is implicit sh:BlankNodeOrIRI" ;
+        sh:class :Class ;
+        sh:description "Property with one sh:class and an implicit sh:nodeKind sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
-        sh:path :multiClass
+        sh:path :classWithIdentifierNodeKind
     ], [
-        sh:class :UndefinedClass ;
-        sh:description "Property where sh:class refers to an undefined :Class sh:nodeKind is an IRI" ;
+        sh:class :Class1, :Class2 ;
+        sh:description "Property with multiple sh:class's and an implicit sh:nodeKind sh:BlankNodeOrIRI" ;
+        sh:maxCount 1 ;
+        sh:path :multiClassWithIdentifierNodeKidn
+    ], [
+        sh:class :Class ;
+        sh:description "Property with one sh:class and an explicit sh:nodeKind sh:IRI" ;
         sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
-        sh:path :iriClass
+        sh:path :classWithIriNodeKind
     ] .
 
 :ConvertibleTypesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with properties whose types are convertible from other types on construction e.g., string to IRI." ;
     sh:property [
         sh:maxCount 1 ;
@@ -150,7 +179,7 @@
     ) .
 
 :DatatypeDiscriminatedUnionsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:xone (union) properties over both permutations of two sh:datatype node shapes. These unions are common in actual models." ;
     sh:property [
         sh:description "Integer or string. These don't need discriminant values because they're different types in TypeScript." ;
@@ -313,7 +342,7 @@
     ] .
 
 :DatesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with properties that have date sh:datatype's" ;
     sh:property [
         sh:datatype xsd:date ;
@@ -330,7 +359,7 @@
     ] .
 
 :DefaultValuesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:defaultValue properties." ;
     sh:property [
         sh:defaultValue "" ;
@@ -359,7 +388,7 @@
     ] .
 
 :DirectRecursiveStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:maxCount 1 ;
         sh:node :DirectRecursiveStruct ;
@@ -367,7 +396,7 @@
     ] .
 
 :DisplayStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Demonstrates the use of shaclmate:display for excluding/including properties from toString()-type display representations" ;
     sh:property [
         shaclmate:display false ;
@@ -389,67 +418,6 @@
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :implicitFalseDisplay
-    ] .
-
-:ExplicitFromRdfTypeStruct
-    shaclmate:fromRdfType :FromRdfType ;
-    a owl:Class, sh:NodeShape ;
-    rdfs:comment """Struct node shape with custom rdf:type's.
-
-The shaclmate:fromRdfType is expected on deserialization and added on serialization.
-""" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :explicitFromRdfTypeString
-    ] .
-
-:ExplicitFromToRdfTypesStruct
-    shaclmate:fromRdfType :FromRdfType ;
-    shaclmate:toRdfType :ToRdfType ;
-    a owl:Class, sh:NodeShape ;
-    rdfs:comment """Struct node shape with custom rdf:type's.
-
-The shaclmate:fromRdfType is expected on deserialization and added on serialization.
-The shaclmate:toRdfType is only added an serialization.
-They override the implicit fromRdfType/toRdfType of the implicit class target.
-""" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :explicitFromToRdfTypesString
-    ] .
-
-:ExplicitRdfTypeStruct
-    shaclmate:rdfType :RdfType ;
-    a owl:Class, sh:NodeShape ;
-    rdfs:comment """Struct node shape with custom rdf:type's.
-
-The shaclmate:rdfType is expected on deserialization and added on serialization.
-It overrides the implied rdfType of the implicit class target.
-""" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :explicitRdfTypeString
-    ] .
-
-:ExplicitToRdfTypeStruct
-    shaclmate:toRdfType :ToRdfType ;
-    a sh:NodeShape ;
-    rdfs:comment """Struct node shape with custom rdf:type's.
-
-The shaclmate:toRdfType is added on serialization.
-The shape is not an implicit class target so it has no fromRdfType, and no rdf:type is expected on deserialization.
-""" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :explicitToRdfTypeString
     ] .
 
 :HasValuesStruct
@@ -521,7 +489,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :InIdentifierStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:in constraining its identifier." ;
     sh:in (:InIdentifierStructInstance1
         :InIdentifierStructInstance2
@@ -547,7 +515,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :InPropertiesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with sh:in properties." ;
     sh:property [
         sh:in (1e0
@@ -586,7 +554,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :IndirectRecursiveStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:maxCount 1 ;
         sh:node :IndirectRecursiveStructHelper ;
@@ -594,7 +562,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :IndirectRecursiveStructHelper
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:maxCount 1 ;
         sh:node :IndirectRecursiveStruct ;
@@ -611,7 +579,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :IriIdentifierStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "A node shape that only allows IRI identifiers." ;
     sh:nodeKind sh:IRI ;
     sh:property [
@@ -658,7 +626,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :LabelStruct
-    a rdfs:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Node shape comment (en)"@en, "Node shape comment (fr)"@fr, "Node shape comment (no language)" ;
     rdfs:label "Node shape label (en)"@en, "Node shape label (fr)"@fr, "Node shape label (no language)" ;
     skos:altLabel "Node shape alt label (en)"@en, "Node shape alt label (fr)"@fr, "Node shape alt label (no language)" ;
@@ -678,7 +646,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :LangStringStruct
-    a rdfs:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with rdf:langString properties" ;
     sh:property [
         sh:datatype rdf:langString ;
@@ -719,7 +687,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :LazilyResolvedBlankNodeOrIriIdentifierStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape resolved by LazyPropertiesStruct" ;
     sh:property [
         sh:datatype xsd:string ;
@@ -736,7 +704,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :LazilyResolvedDiscriminatedUnionMember1
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -745,7 +713,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :LazilyResolvedDiscriminatedUnionMember2
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -822,7 +790,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :ListSetsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:description "Set of lists" ;
         sh:node :StringList ;
@@ -844,7 +812,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :ListsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that uses the list shapes in properties." ;
     sh:property [
         sh:maxCount 1 ;
@@ -865,7 +833,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :MutablePropertiesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with shaclmate:mutable properties." ;
     sh:property [
         shaclmate:mutable true ;
@@ -913,7 +881,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     sh:datatype xsd:string .
 
 :NamedTypesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that uses named types in properties with sh:node" ;
     sh:property [
         sh:maxCount 1 ;
@@ -932,33 +900,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
         sh:path :inLiteral
     ] .
 
-:NoRdfTypeDiscriminatedUnion
-    a sh:NodeShape ;
-    rdfs:comment "Node shape that sh:xone's other node shapes. These don't have RDF types since they're not owl:Class's" ;
-    sh:xone (:NoRdfTypeDiscriminatedUnionMember1
-        :NoRdfTypeDiscriminatedUnionMember2
-    ) .
-
-:NoRdfTypeDiscriminatedUnionMember1
-    a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :noRdfTypeDiscriminatedUnionMember1String
-    ] .
-
-:NoRdfTypeDiscriminatedUnionMember2
-    a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :noRdfTypeDiscriminatedUnionMember2String
-    ] .
-
 :NodeKindsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that has properties with different sh:nodeKind combinations" ;
     sh:property [
         sh:maxCount 1 ;
@@ -992,18 +935,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
         sh:path :literalNodeKind
     ] .
 
-:NonClassStruct
-    a sh:NodeShape ;
-    rdfs:comment "Struct node shape that isn't an rdfs:Class." ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :nonClassString
-    ] .
-
 :NumericsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with properties that have numeric sh:datatype's" ;
     sh:property [
         sh:datatype xsd:byte ;
@@ -1096,7 +1029,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
 
 :OverrideNameStruct
     shaclmate:name "NewName" ;
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that overrides its default name (derived from the identifier) using shaclmate:name; sh:name is only for property shapes" ;
     sh:property [
         sh:datatype xsd:string ;
@@ -1112,8 +1045,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :PartialDiscriminatedUnionMember1
-    shaclmate:rdfType :StructDiscriminatedUnionMember1 ;
-    a owl:Class, sh:NodeShape ;
+    sh:class :StructDiscriminatedUnionMember1 ;
+    a sh:NodeShape ;
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1122,8 +1055,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :PartialDiscriminatedUnionMember2
-    shaclmate:rdfType :StructDiscriminatedUnionMember2 ;
-    a owl:Class, sh:NodeShape ;
+    sh:class :StructDiscriminatedUnionMember2 ;
+    a sh:NodeShape ;
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1168,7 +1101,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :PropertyNamesStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that uses different methods to name properties" ;
     sh:property :PropertyNamesStruct-actualName5, [
         sh:datatype xsd:string ;
@@ -1210,7 +1143,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     sh:path :ignoreName5 .
 
 :PropertyPathsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape that uses different property path types in its properties" ;
     sh:property [
         sh:maxCount 1 ;
@@ -1233,7 +1166,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ) .
 
 :RecursiveDiscriminatedUnionMember1
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:maxCount 1 ;
         sh:node :RecursiveDiscriminatedUnion ;
@@ -1241,7 +1174,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :RecursiveDiscriminatedUnionMember2
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property [
         sh:maxCount 1 ;
         sh:node :RecursiveDiscriminatedUnion ;
@@ -1306,7 +1239,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     sh:path :structDiscriminatedUnionMemberCommon .
 
 :StructDiscriminatedUnionMember1
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property :StructDiscriminatedUnionMember-common, [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1315,7 +1248,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :StructDiscriminatedUnionMember2
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property :StructDiscriminatedUnionMember-common, [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1385,7 +1318,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     sh:path :structIntersectionMemberCommon .
 
 :StructIntersectionMember1
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property :StructIntersectionMember-common, [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1394,7 +1327,7 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
     ] .
 
 :StructIntersectionMember2
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:property :StructIntersectionMember-common, [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
@@ -1423,21 +1356,8 @@ The shape is not an implicit class target so it has no fromRdfType, and no rdf:t
         ]
     ) .
 
-:TargetClassStruct
-    a sh:NodeShape ;
-    rdfs:comment """Struct node shape with sh:targetClass.
-    
-The sh:targetClass is expected on deserialization and added on serialization.""" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :targetClassString
-    ] ;
-    sh:targetClass :RdfType .
-
 :TermsStruct
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     rdfs:comment "Struct node shape with properties that are not nested objects" ;
     sh:property [
         sh:maxCount 1 ;
