@@ -54,6 +54,16 @@
         sh:path :classConstraintString
     ] .
 
+:ClassConstraintAndRdfTypePropertyStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with an sh:class constraint and a property shape over rdf:type" ;
+    sh:class :Class1 ;
+    sh:property [
+        sh:name "types" ;
+        sh:nodeKind sh:IRI ;
+        sh:path rdf:type
+    ] .
+
 :ClassConstraintsStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape with multiple sh:class constraints" ;
@@ -64,6 +74,7 @@
         sh:minCount 1 ;
         sh:path :classConstraintString
     ] .
+
 
 :ClassPropertiesStruct
     a sh:NodeShape ;
@@ -435,6 +446,10 @@
         sh:hasValue "test" ;
         sh:maxCount 1 ;
         sh:path :hasLiteralValue
+    ], [
+        sh:hasValue :Class ;
+        sh:maxCount 1 ;
+        sh:path rdf:type
     ] .
 
 :IgnoredPropertiesStruct
@@ -555,6 +570,10 @@
         ) ;
         sh:maxCount 1 ;
         sh:path :inIris
+    ], [
+        sh:in ( :Class1 :Class2 ) ;
+        sh:maxCount 1 ;
+        sh:path rdf:type
     ] .
 
 :IndirectRecursiveStruct
