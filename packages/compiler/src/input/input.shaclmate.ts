@@ -4510,17 +4510,11 @@ export type NodeShapeSpecificProperties = {
 
   readonly extern: Maybe<boolean>;
 
-  readonly fromRdfType: Maybe<NamedNode>;
-
   readonly ignoredProperties: Maybe<readonly NamedNode[]>;
 
   readonly properties: readonly $Identifier[];
 
-  readonly rdfType: Maybe<NamedNode>;
-
   readonly subClassOf: readonly NamedNode[];
-
-  readonly toRdfTypes: readonly NamedNode[];
 
   readonly tsImports: readonly string[];
 };
@@ -4579,20 +4573,6 @@ export namespace NodeShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      fromRdfType: $ShaclProperty.fromRdf<
-        Maybe<NamedNode>,
-        $Maybe.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.fromRdfType,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
       ignoredProperties: $ShaclProperty.fromRdf<
         Maybe<readonly NamedNode[]>,
         $Maybe.Schema<$Collection.Schema<$NamedNode.Schema<string>>>
@@ -4625,19 +4605,6 @@ export namespace NodeShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      rdfType: $ShaclProperty.fromRdf<
-        Maybe<NamedNode>,
-        $Maybe.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: NodeShapeSpecificProperties.schema.properties.rdfType,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
       subClassOf: $ShaclProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
@@ -4647,20 +4614,6 @@ export namespace NodeShapeSpecificProperties {
         ignoreRdfType: true,
         propertySchema:
           NodeShapeSpecificProperties.schema.properties.subClassOf,
-        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
-      toRdfTypes: $ShaclProperty.fromRdf<
-        readonly NamedNode[],
-        $Collection.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.toRdfTypes,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -4731,16 +4684,6 @@ export namespace NodeShapeSpecificProperties {
             value,
           ),
         ),
-      fromRdfType: $Maybe
-        .fromJs($NamedNode.fromJs)(parameters.fromRdfType, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.fromRdfType.type,
-            value,
-          ),
-        ),
       ignoredProperties: $Maybe
         .fromJs($List.fromJs($NamedNode.fromJs))(parameters.ignoredProperties, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4762,16 +4705,6 @@ export namespace NodeShapeSpecificProperties {
             value,
           ),
         ),
-      rdfType: $Maybe
-        .fromJs($NamedNode.fromJs)(parameters.rdfType, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.rdfType.type,
-            value,
-          ),
-        ),
       subClassOf: $Set
         .fromJsScalar($NamedNode.fromJs)(parameters.subClassOf, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4779,16 +4712,6 @@ export namespace NodeShapeSpecificProperties {
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
             NodeShapeSpecificProperties.schema.properties.subClassOf.type,
-            value,
-          ),
-        ),
-      toRdfTypes: $Set
-        .fromJsScalar($NamedNode.fromJs)(parameters.toRdfTypes, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Array.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.toRdfTypes.type,
             value,
           ),
         ),
@@ -4820,10 +4743,6 @@ export namespace NodeShapeSpecificProperties {
     readonly closed?: boolean | Maybe<boolean>;
     readonly discriminantValue?: string | Maybe<string>;
     readonly extern?: boolean | Maybe<boolean>;
-    readonly fromRdfType?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | Maybe<NamedNode>;
     readonly ignoredProperties?:
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[]
       | Maybe<readonly NamedNode[]>;
@@ -4837,15 +4756,7 @@ export namespace NodeShapeSpecificProperties {
           | (keyof $DefaultNamespaceT & string)
           | undefined
         )[];
-    readonly rdfType?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | Maybe<NamedNode>;
     readonly subClassOf?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
-    readonly toRdfTypes?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
@@ -4906,18 +4817,12 @@ export namespace NodeShapeSpecificProperties {
     $Maybe.is($String.is)(value["discriminantValue"]) &&
     "extern" in value &&
     $Maybe.is($Boolean.is)(value["extern"]) &&
-    "fromRdfType" in value &&
-    $Maybe.is($NamedNode.is)(value["fromRdfType"]) &&
     "ignoredProperties" in value &&
     $Maybe.is($Array.is($NamedNode.is))(value["ignoredProperties"]) &&
     "properties" in value &&
     $Array.is($Identifier.is)(value["properties"]) &&
-    "rdfType" in value &&
-    $Maybe.is($NamedNode.is)(value["rdfType"]) &&
     "subClassOf" in value &&
     $Array.is($NamedNode.is)(value["subClassOf"]) &&
-    "toRdfTypes" in value &&
-    $Array.is($NamedNode.is)(value["toRdfTypes"]) &&
     "tsImports" in value &&
     $Array.is($String.is)(value["tsImports"]);
 
@@ -4956,13 +4861,6 @@ export namespace NodeShapeSpecificProperties {
           kind: "Option",
         } as const,
       } as const,
-      fromRdfType: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#fromRdfType",
-        ),
-        type: { itemType: { kind: "Iri" } as const, kind: "Option" } as const,
-      } as const,
       ignoredProperties: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -4984,23 +4882,9 @@ export namespace NodeShapeSpecificProperties {
           kind: "Set",
         } as const,
       } as const,
-      rdfType: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#rdfType",
-        ),
-        type: { itemType: { kind: "Iri" } as const, kind: "Option" } as const,
-      } as const,
       subClassOf: {
         kind: "Shacl",
         path: $rdfs_subClassOf,
-        type: { itemType: { kind: "Iri" } as const, kind: "Set" } as const,
-      } as const,
-      toRdfTypes: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#toRdfType",
-        ),
         type: { itemType: { kind: "Iri" } as const, kind: "Set" } as const,
       } as const,
       tsImports: {
