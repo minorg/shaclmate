@@ -44,24 +44,6 @@ shaclmate:NodeShape-extern
     sh:maxCount 1 ;
     sh:path shaclmate:extern .
 
-shaclmate:NodeShape-fromRdfType
-    a sh:PropertyShape ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:fromRdfType .
-
-shaclmate:NodeShape-rdfType
-    a sh:PropertyShape ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:rdfType .
-
-shaclmate:NodeShape-toRdfType
-    a sh:PropertyShape ;
-    sh:name "toRdfTypes" ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:toRdfType .
-
 shaclmate:NodeShape-tsImport
     a sh:PropertyShape ;
     sh:datatype xsd:string ;
@@ -70,7 +52,7 @@ shaclmate:NodeShape-tsImport
 
 shaclmate:NodeShapeSpecificProperties
     a sh:NodeShape ;
-    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-extern, shaclmate:NodeShape-fromRdfType, shaclmate:NodeShape-rdfType, shaclmate:NodeShape-toRdfType, shaclmate:NodeShape-tsImport .
+    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-extern, shaclmate:NodeShape-tsImport .
 
 shaclmate:PropertyShape-display
     a sh:PropertyShape ;
