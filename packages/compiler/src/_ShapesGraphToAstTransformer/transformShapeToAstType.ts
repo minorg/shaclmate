@@ -1,7 +1,8 @@
-import { Either, Left } from "purify-ts";
+import { Either, Left, type Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { mergeAstTypes } from "./mergeAstTypes.js";
 import type { ShapeStack } from "./ShapeStack.js";
 import { transformShapeNodeConstraintToAstType } from "./transformShapeNodeConstraintToAstType.js";
 import { transformShapeToAstCompoundType } from "./transformShapeToAstCompoundType.js";
@@ -37,29 +38,39 @@ export function transformShapeToAstType(
   }
 
   // Every transformShapeToAst*Type returns Either<Error, Maybe<ast.Type>>:
-  //   * Left/Error: the shape was the expected type but the transformation failed
-  //   * Right+Nothing = the shape wasn't the expected type
-  //   * Right+Some = the shape was the expected type and the transformation succeeded
+  //   1. Left/Error: the shape was the expected type but the transformation failed
+  //   2. Right+Nothing = the shape wasn't the expected type
+  //   3. Right+Some = the shape was the expected type and the transformation succeeded
 
-  for (const tryTransformAstTypeToShapeMethod of tryTransformShapeToAstTypeMethods) {
-    const either = tryTransformAstTypeToShapeMethod.call(
+  // Multiple transformations may succeed. In that case we need to merge the types.
+  const astTypes: ast.Type[] = [];
+
+  for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
+    const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
       shape,
       shapeStack,
     );
-    if (either.isLeft()) {
-      return either;
+    if (astTypeEither.isLeft()) {
+      // Case 1: the shape was the expected type but the transformation failed
+      return astTypeEither;
     }
-    const astType = either.unsafeCoerce().extract();
+    const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
     if (astType) {
-      this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
-      return Either.of(astType);
-    }
+      // Case 3: the shape was the expected type and the transformation succeeded
+      astTypes.push(astType);
+    } // else Case 2: the shape wasn't the expected type
   }
 
-  return transformShapeToAstTermType
-    .call(this, shape, shapeStack)
-    .ifRight((astType) => {
-      this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
-    });
+  if (astTypes.length === 0) {
+    // The shape didn't conform to any known types.
+    // Fall back to treating the shape as a term type.
+    return transformShapeToAstTermType
+      .call(this, shape, shapeStack)
+      .ifRight((astType) => {
+        this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
+      });
+  }
+
+  return mergeAstTypes(astTypes, { shapeIdentifier: shape.$identifier() });
 }
