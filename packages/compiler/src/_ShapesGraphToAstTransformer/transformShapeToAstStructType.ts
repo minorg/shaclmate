@@ -182,7 +182,7 @@ export function transformShapeToAstStructType(
           }
         }
 
-        structType.sortFields();
+        structType.finalize();
 
         return Either.of<Error, Maybe<ast.StructType>>(Maybe.of(structType));
       })().ifLeft(() => {

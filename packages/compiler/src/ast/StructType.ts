@@ -16,6 +16,8 @@ import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
+  private finalized: boolean = false;
+
   /**
    * Fields of this StructType.
    *
@@ -29,14 +31,6 @@ export class StructType extends AbstractType {
    * Defaults to false.
    */
   readonly extern: boolean;
-
-  /**
-   * The expected rdf:type of instances of this StructType.
-   *
-   * This is usually the identifier of an sh:NodeShape that is also an rdfs:Class (i.e., a node shape with implicit
-   * class targets).
-   */
-  readonly fromRdfType: Maybe<NamedNode>;
 
   /**
    * Identifier type, derived from the node shape's node kinds.
@@ -59,14 +53,6 @@ export class StructType extends AbstractType {
   readonly synthetic: boolean;
 
   /**
-   * rdf:type's that will be added to this object when it's serialized toRdf.
-   *
-   * This is usually the identifier of an sh:NodeShape that is also an rdfs:Class (i.e., a node shape with implicit
-   * class targets).
-   */
-  readonly toRdfTypes: readonly NamedNode[];
-
-  /**
    * TypeScript imports to add to generated code.
    *
    * This is often used in conjunction with extern=true to import the extern'd StructType code in order for generated
@@ -78,31 +64,44 @@ export class StructType extends AbstractType {
 
   constructor({
     extern,
-    fromRdfType,
     identifierType,
     synthetic,
-    toRdfTypes,
     tsImports,
     ...superParameters
   }: {
     extern: boolean;
-    fromRdfType: Maybe<NamedNode>;
     identifierType: BlankNodeType | IdentifierType | IriType;
     synthetic: boolean;
-    toRdfTypes: readonly NamedNode[];
     tsImports: readonly string[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
     this.extern = extern;
-    this.fromRdfType = fromRdfType;
     this.identifierType = identifierType;
     this.synthetic = synthetic;
-    this.toRdfTypes = toRdfTypes;
     this.tsImports = tsImports;
   }
 
   get fields(): readonly StructType.Field[] {
+    if (!this.finalized) {
+      throw new Error(`${this} is not finalized`);
+    }
     return this.#fields;
+  }
+
+  finalize(): void {
+    invariant(!this.finalized);
+
+    this.#fields.sort((left, right) => {
+      if (left.order < right.order) {
+        return -1;
+      }
+      if (left.order > right.order) {
+        return 1;
+      }
+      return 0;
+    });
+
+    this.finalized = true;
   }
 
   get identifierField(): Maybe<StructType.IdentifierField> {
@@ -116,6 +115,7 @@ export class StructType extends AbstractType {
   }
 
   addField(field: StructType.Field): void {
+    invariant(!this.finalized, "struct type is already finalized");
     invariant(
       Object.is(field.structType, this),
       "field has unexpected .structType",
@@ -128,24 +128,10 @@ export class StructType extends AbstractType {
     return this.shapeIdentifier.equals(other.shapeIdentifier);
   }
 
-  sortFields(): void {
-    this.#fields.sort((left, right) => {
-      if (left.order < right.order) {
-        return -1;
-      }
-      if (left.order > right.order) {
-        return 1;
-      }
-      return 0;
-    });
-  }
-
   override toJSON() {
     return {
       ...super.toJSON(),
-      fromRdfType: this.fromRdfType.extract(),
       synthetic: this.synthetic ? true : undefined,
-      toRdfTypes: this.toRdfTypes.length > 0 ? this.toRdfTypes : undefined,
     };
   }
 }
@@ -157,7 +143,7 @@ export namespace StructType {
     /**
      * Type discriminant.
      */
-    abstract readonly kind: "Identifier" | "Shacl";
+    abstract readonly kind: "Identifier" | "RdfType" | "Shacl";
 
     /**
      * Relative order of this field among the fields of the struct.
@@ -213,6 +199,35 @@ export namespace StructType {
     >) {
       super({ ...superParameters, comments: [], labels: LabelsByType.empty });
       this.type = type;
+    }
+  }
+
+  export class RdfTypeField extends AbstractField {
+    override readonly kind = "RdfType";
+    override readonly order = 0;
+    override readonly recursive = false;
+
+    readonly classes: readonly NamedNode[];
+    readonly defaultValues: readonly NamedNode[];
+    readonly in: readonly NamedNode[];
+
+    constructor({
+      classes,
+      defaultValues,
+      in_,
+      ...superParameters
+    }: {
+      classes: readonly NamedNode[];
+      defaultValues: readonly NamedNode[];
+      in_: readonly NamedNode[];
+    } & Omit<
+      ConstructorParameters<typeof AbstractField>[0],
+      "comments" | "labels"
+    >) {
+      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
+      this.classes = classes;
+      this.defaultValues = defaultValues;
+      this.in = in_;
     }
   }
 
@@ -496,5 +511,5 @@ export namespace StructType {
     }
   }
 
-  export type Field = IdentifierField | ShaclField;
+  export type Field = IdentifierField | RdfTypeField | ShaclField;
 }

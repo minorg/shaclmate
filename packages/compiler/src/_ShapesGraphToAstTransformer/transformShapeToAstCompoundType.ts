@@ -137,6 +137,8 @@ export function transformShapeToAstCompoundType(
               });
             }
 
+            compoundType.finalize();
+
             return Either.of(Maybe.of(compoundType));
           },
         )

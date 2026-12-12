@@ -1,7 +1,6 @@
 import type { NodeKind } from "@shaclmate/shacl-ast";
-
+import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
 import type { DiscriminatedUnionType } from "./DiscriminatedUnionType.js";
@@ -24,6 +23,8 @@ export abstract class AbstractCompoundType<
   MemberT extends AbstractCompoundType.Member<MemberTypeT>,
   MemberTypeT extends AbstractCompoundType.MemberType,
 > extends AbstractType {
+  private finalized: boolean = false;
+
   /**
    * Members.
    *
@@ -52,6 +53,7 @@ export abstract class AbstractCompoundType<
   }
 
   get members(): readonly MemberT[] {
+    invariant(this.finalized);
     return this.#members;
   }
 
@@ -71,6 +73,7 @@ export abstract class AbstractCompoundType<
   }
 
   addMember(member: MemberT): void {
+    invariant(!this.finalized);
     this.#members.push(member);
   }
 
@@ -78,6 +81,10 @@ export abstract class AbstractCompoundType<
     // return arrayEquals(Type.equals)(this.memberTypes, other.memberTypes);
     // Don't recurse
     return this.shapeIdentifier.equals(other.shapeIdentifier);
+  }
+
+  finalize(): void {
+    this.finalized = true;
   }
 }
 
