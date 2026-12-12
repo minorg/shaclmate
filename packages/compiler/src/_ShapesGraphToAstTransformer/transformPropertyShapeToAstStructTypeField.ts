@@ -1,6 +1,7 @@
 import { Curie } from "@rdfx/iri";
+import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-import { sh } from "@tpluscode/rdf-ns-builders";
+import { rdf, sh } from "@tpluscode/rdf-ns-builders";
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import type { AbstractContainerType } from "../ast/AbstractContainerType.js";
@@ -395,7 +396,10 @@ export function transformPropertyShapeToAstStructTypeField(
     propertyShape: input.PropertyShape;
     structType: ast.StructType;
   },
-): Either<Error, Maybe<ast.StructType.ShaclField>> {
+): Either<
+  Error,
+  Maybe<ast.StructType.RdfTypeField | ast.StructType.ShaclField>
+> {
   if (propertyShape.ignore) {
     return Either.of(Maybe.empty());
   }
@@ -430,6 +434,43 @@ export function transformPropertyShapeToAstStructTypeField(
             return Left(
               new Error(
                 `${propertyShape}: property shapes with inverse paths can only have blank node or IRI node kinds`,
+              ),
+            );
+          }
+
+          if (PropertyPath.equals(propertyShape.path, rdf.type)) {
+            let rdfTypeFieldType:
+              | ast.StructType.RdfTypeField["type"]
+              | undefined;
+            switch (propertyShapeAstType.kind) {
+              case "Iri":
+                rdfTypeFieldType = propertyShapeAstType;
+                break;
+              case "DefaultValue":
+              case "Option":
+              case "Set":
+                if (propertyShapeAstType.itemType.kind === "Iri") {
+                  rdfTypeFieldType =
+                    propertyShapeAstType as ast.StructType.RdfTypeField["type"];
+                }
+                break;
+            }
+
+            if (!rdfTypeFieldType) {
+              return Left(
+                new Error(
+                  `${propertyShape}: invalid type (${propertyShapeAstType}) for rdf:type field`,
+                ),
+              );
+            }
+
+            return Either.of(
+              Maybe.of(
+                new ast.StructType.RdfTypeField({
+                  classes: propertyShape.classes,
+                  structType,
+                  type: rdfTypeFieldType,
+                }),
               ),
             );
           }

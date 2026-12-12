@@ -1,5 +1,4 @@
 import type { NodeKind } from "@shaclmate/shacl-ast";
-import { owl, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
@@ -83,33 +82,6 @@ export function transformShapeToAstStructType(
         ),
       ),
     ).chain<Error, Maybe<ast.StructType>>(([nodeKinds, propertyShapes]) => {
-      const nodeShapeIdentifier = nodeShape.$identifier();
-
-      const isClass =
-        nodeShape.subClassOf.length > 0 ||
-        nodeShape.types.some(
-          (type) => type.equals(owl.Class) || type.equals(rdfs.Class),
-        );
-
-      let fromRdfType = nodeShape.fromRdfType.alt(nodeShape.rdfType);
-      if (isClass) {
-        if (nodeShapeIdentifier.termType === "NamedNode") {
-          fromRdfType = fromRdfType.alt(Maybe.of(nodeShapeIdentifier));
-        }
-      } else if (nodeShape.targetClasses.length > 0) {
-        fromRdfType = fromRdfType.alt(Maybe.of(nodeShape.targetClasses[0]));
-      }
-      const toRdfTypes = nodeShape.toRdfTypes.concat();
-      if (toRdfTypes.length === 0) {
-        toRdfTypes.push(...nodeShape.rdfType.toList());
-      }
-      // Ensure toRdfTypes has fromRdfType
-      fromRdfType.ifJust((fromRdfType) => {
-        if (!toRdfTypes.some((toRdfType) => toRdfType.equals(fromRdfType))) {
-          toRdfTypes.push(fromRdfType);
-        }
-      });
-
       if (nodeKinds.has("Literal")) {
         return Left(
           new Error(`${nodeShape} should not have a nodeKind "Literal"`),
@@ -130,13 +102,11 @@ export function transformShapeToAstStructType(
       const structType = new ast.StructType({
         comments: nodeShape.comments,
         extern: nodeShape.extern.orDefault(false),
-        fromRdfType,
         identifierType,
         labels: shapeLabels(nodeShape),
         name: shapeAstTypeName.call(this, nodeShape),
         shapeIdentifier: nodeShape.$identifier(),
         synthetic: false,
-        toRdfTypes,
         tsImports: nodeShape.tsImports,
       });
 
@@ -155,6 +125,34 @@ export function transformShapeToAstStructType(
       );
 
       return (() => {
+        const rdfTypeFields: ast.StructType.RdfTypeField[] = [];
+
+        if (nodeShape.classes.length > 0) {
+          // Synthesize an rdf:type field from sh:classes
+          const rdfTypeFieldIriType = new ast.IriType({
+            comments: [],
+            hasValues: [],
+            in_: [],
+            labels: ast.LabelsByType.empty,
+            name: Maybe.empty(),
+            shapeIdentifier: nodeShape.$identifier(),
+          });
+          rdfTypeFields.push(
+            new ast.StructType.RdfTypeField({
+              classes: nodeShape.classes,
+              structType,
+              type:
+                nodeShape.classes.length === 1
+                  ? rdfTypeFieldIriType
+                  : new ast.SetType({
+                      itemType: rdfTypeFieldIriType,
+                      minCount: BigInt(nodeShape.classes.length),
+                      mutable: false,
+                    }),
+            }),
+          );
+        }
+
         // Populate fields
         const fieldNames = new Set<string>();
         for (const propertyShape of propertyShapes) {
@@ -166,7 +164,7 @@ export function transformShapeToAstStructType(
             .chain((fieldMaybe) => {
               const field = fieldMaybe.extract();
               if (field) {
-                if (fieldNames.has(field.name)) {
+                if (field.kind === "Shacl" && fieldNames.has(field.name)) {
                   return Left(
                     new Error(
                       `${nodeShape} has duplicate property name: ${field.name}`,

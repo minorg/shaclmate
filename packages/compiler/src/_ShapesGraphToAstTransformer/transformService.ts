@@ -276,7 +276,6 @@ function transformOperationInput(
         astInputType = new ast.StructType({
           comments: astInputType.comments,
           extern: false,
-          fromRdfType: Maybe.empty(),
           identifierType: new ast.BlankNodeType({
             comments: [],
             labels: ast.LabelsByType.empty,
@@ -287,7 +286,6 @@ function transformOperationInput(
           name: Maybe.empty(),
           shapeIdentifier: astInputType.shapeIdentifier,
           synthetic: false,
-          toRdfTypes: [],
           tsImports: [],
         });
         for (const field of fields) {
@@ -327,7 +325,6 @@ function transformOperationOutput(
       structType: new ast.StructType({
         comments: [],
         extern: false,
-        fromRdfType: Maybe.empty(),
         identifierType: new ast.IdentifierType({
           comments: [],
           labels: ast.LabelsByType.empty,
@@ -338,7 +335,6 @@ function transformOperationOutput(
         name: inputOperation.name,
         shapeIdentifier: inputOperation.$identifier(),
         synthetic: true,
-        toRdfTypes: [],
         tsImports: [],
       }),
     })

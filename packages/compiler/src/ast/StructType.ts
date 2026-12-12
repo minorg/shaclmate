@@ -8,11 +8,14 @@ import { Memoize } from "typescript-memoize";
 import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
+import type { DefaultValueType } from "./DefaultValueType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import { LabelsByType } from "./LabelsByType.js";
 import { literalToJson } from "./literalToJson.js";
+import type { OptionType } from "./OptionType.js";
+import type { SetType } from "./SetType.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
@@ -202,35 +205,55 @@ export namespace StructType {
     }
   }
 
+  /**
+   * Struct field derived from sh:class on a SHACL node shape or a SHACL property shape on rdf:type.
+   */
   export class RdfTypeField extends AbstractField {
     override readonly kind = "RdfType";
     override readonly order = 0;
     override readonly recursive = false;
 
+    /**
+     * Classes of the struct, derived from sh:class.
+     *
+     * sh:class considers subclasses while sh:hasValue and sh:in do not.
+     *
+     * sh:hasValue and sh:in are properties of the objects of (?struct, rdf:type, ?object),
+     * and can be checked without considering any other triples. That's why
+     * those constraints are folded into the type (IriType or cardinalities of it)
+     * while sh:class is treated separately.
+     */
     readonly classes: readonly NamedNode[];
-    readonly defaultValues: readonly NamedNode[];
-    readonly in: readonly NamedNode[];
+
+    /**
+     *
+     */
+    readonly type:
+      | DefaultValueType<IriType>
+      | IriType
+      | OptionType<IriType>
+      | SetType<IriType>;
 
     constructor({
       classes,
-      defaultValues,
-      in_,
+      type,
       ...superParameters
     }: {
       classes: readonly NamedNode[];
-      defaultValues: readonly NamedNode[];
-      in_: readonly NamedNode[];
+      type: RdfTypeField["type"];
     } & Omit<
       ConstructorParameters<typeof AbstractField>[0],
       "comments" | "labels"
     >) {
       super({ ...superParameters, comments: [], labels: LabelsByType.empty });
       this.classes = classes;
-      this.defaultValues = defaultValues;
-      this.in = in_;
+      this.type = type;
     }
   }
 
+  /**
+   * Struct field derived from a SHACL property shape.
+   */
   export class ShaclField extends AbstractField {
     /**
      * Descriptions from sh:description.

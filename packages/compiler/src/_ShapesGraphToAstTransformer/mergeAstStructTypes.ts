@@ -1,4 +1,4 @@
-import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
+import type { Literal } from "@rdfjs/types";
 import { TermSet } from "@rdfx/collection";
 import { PropertyPath } from "@rdfx/resource";
 import { Either, Left, Maybe } from "purify-ts";
@@ -6,17 +6,7 @@ import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
 import { mergeAstIdentifierTypes } from "./mergeAstIdentifierTypes.js";
 import { mergeAstLabels } from "./mergeAstLabels.js";
-
-function mergeTerms<TermT extends BlankNode | Literal | NamedNode>(
-  inNewTerms: Iterable<TermT>,
-  outMergedTerms: TermT[],
-): void {
-  for (const newTerm of inNewTerms) {
-    if (!outMergedTerms.some((mergedTerm) => mergedTerm.equals(newTerm))) {
-      outMergedTerms.push(newTerm);
-    }
-  }
-}
+import { mergeAstStructTypeRdfFields } from "./mergeAstStructTypeRdfTypeFields.js";
 
 export function mergeAstStructTypes(
   astStructTypes: readonly ast.StructType[],
@@ -124,19 +114,9 @@ export function mergeAstStructTypes(
   }
 
   if (unmergedRdfTypeFields.length > 0) {
-    const mergedClasses: NamedNode[] = [];
-    const mergedDefaultValues: NamedNode[] = [];
-    const mergedIn: NamedNode[] = [];
-    for (const rdfTypeField of unmergedRdfTypeFields) {
-      mergeTerms(rdfTypeField.classes, mergedClasses);
-      mergeTerms(rdfTypeField.defaultValues, mergedDefaultValues);
-      mergeTerms(rdfTypeField.in, mergedIn);
-    }
     mergedStructType.addField(
       new ast.StructType.RdfTypeField({
-        classes: mergedClasses,
-        defaultValues: mergedDefaultValues,
-        in_: mergedIn,
+        ...mergeAstStructTypeRdfFields(unmergedRdfTypeFields),
         structType: mergedStructType,
       }),
     );
