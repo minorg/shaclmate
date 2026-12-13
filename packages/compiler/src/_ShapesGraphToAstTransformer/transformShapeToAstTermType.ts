@@ -97,9 +97,9 @@ export function transformShapeToAstTermType(
         });
       }
 
-      if (termType.in_.length > 0) {
+      if (termType.in.length > 0) {
         for (const hasValue of termType.hasValues) {
-          if (!termType.in_.some((in_) => hasValue.equals(in_))) {
+          if (!termType.in.some((in_) => hasValue.equals(in_))) {
             return Left(new Error(`${shape}: has-value conflicts with in`));
           }
         }
@@ -135,8 +135,8 @@ export function transformShapeToAstTermType(
           }
 
           if (
-            termType.in_.length > 0 &&
-            !termType.in_.some((in_) => in_.equals(defaultValue))
+            termType.in.length > 0 &&
+            !termType.in.some((in_) => in_.equals(defaultValue))
           ) {
             return Left(
               new Error(`${shape}: default value conflicts with in value`),

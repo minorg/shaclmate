@@ -9,7 +9,7 @@ import { maybeEquals, strictEquals } from "./equals.js";
  */
 export abstract class AbstractType extends AbstractConstruct {
   /**
-   * Type discriminant
+   * Type discriminant.
    */
   abstract readonly kind: string;
 
@@ -50,6 +50,10 @@ export abstract class AbstractType extends AbstractConstruct {
 
   override equals(other: AbstractType): boolean {
     if (!super.equals(other)) {
+      return false;
+    }
+
+    if (this.kind !== other.kind) {
       return false;
     }
 

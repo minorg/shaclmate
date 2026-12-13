@@ -427,7 +427,7 @@ export class TypeFactory {
       ...this.constructorParameters,
       comments: astType.comments,
       hasValues: astType.hasValues,
-      in_: astType.in_,
+      in_: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
@@ -517,7 +517,7 @@ export class TypeFactory {
       for (const hasValue of astType.hasValues) {
         datatypes.add(hasValue.datatype);
       }
-      for (const value of astType.in_) {
+      for (const value of astType.in) {
         datatypes.add(value.datatype);
       }
     }
@@ -530,7 +530,7 @@ export class TypeFactory {
         comments: astType.comments,
         datatype,
         hasValues: astType.hasValues,
-        in_: astType.in_,
+        in_: astType.in,
         labels: astType.labels,
         languageIn: astType.languageIn,
         name: astType.name.map((name) => this.tsName(name)),
@@ -580,7 +580,7 @@ export class TypeFactory {
       ...this.constructorParameters,
       comments: astType.comments,
       hasValues: astType.hasValues,
-      in_: astType.in_,
+      in_: astType.in,
       labels: astType.labels,
       languageIn: astType.languageIn,
       name: astType.name.map((name) => this.tsName(name)),
@@ -661,7 +661,7 @@ export class TypeFactory {
       ...this.constructorParameters,
       comments: astType.comments,
       hasValues: astType.hasValues,
-      in_: astType.in_,
+      in_: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       nodeKinds: astType.nodeKinds,

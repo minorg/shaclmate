@@ -1,13 +1,12 @@
 import type { BlankNode, NamedNode } from "@rdfjs/types";
 import type { IdentifierNodeKind } from "@shaclmate/shacl-ast";
-
-import { AbstractTermType } from "./AbstractTermType.js";
+import { Maybe } from "purify-ts";
+import { AbstractIdentifierType } from "./AbstractIdentifierType.js";
 
 /**
- * A type corresponding to sh:nodeKind of a blank node or IRI, and not corresponding to a node shape.
+ * A type corresponding to sh:nodeKind sh:BlankNodeOrIRI, and not corresponding to a node shape.
  */
-export class IdentifierType extends AbstractTermType<
-  NamedNode,
+export class IdentifierType extends AbstractIdentifierType<
   BlankNode | NamedNode
 > {
   override readonly kind = "Identifier";
@@ -15,13 +14,15 @@ export class IdentifierType extends AbstractTermType<
 
   constructor(
     superParameters: Omit<
-      ConstructorParameters<typeof AbstractTermType<NamedNode, BlankNode>>[0],
-      "hasValues" | "in_"
+      ConstructorParameters<
+        typeof AbstractIdentifierType<BlankNode | NamedNode>
+      >[0],
+      "hasValue" | "in_"
     >,
   ) {
     super({
       ...superParameters,
-      hasValues: [],
+      hasValue: Maybe.empty(),
       in_: [],
     });
   }

@@ -1,11 +1,11 @@
 import type { NamedNode } from "@rdfjs/types";
 
-import { AbstractTermType } from "./AbstractTermType.js";
+import { AbstractIdentifierType } from "./AbstractIdentifierType.js";
 
 /**
  * A type corresponding to sh:nodeKind sh:IRI.
  */
-export class IriType extends AbstractTermType<NamedNode, NamedNode> {
+export class IriType extends AbstractIdentifierType<NamedNode> {
   override readonly kind = "Iri";
   override readonly nodeKinds = nodeKinds;
 }
