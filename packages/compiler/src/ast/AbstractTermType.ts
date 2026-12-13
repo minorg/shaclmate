@@ -1,12 +1,18 @@
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
-
+import type { Maybe } from "purify-ts";
 import { AbstractType } from "./AbstractType.js";
-import { arrayEquals, setEquals, strictEquals, termEquals } from "./equals.js";
+import {
+  arrayEquals,
+  maybeEquals,
+  setEquals,
+  strictEquals,
+  termEquals,
+} from "./equals.js";
 
 /**
  * Abstract base class of term types (BlankNodeType, IdentifierType, LiteralType, IriType, TermType).
  *
- * ConstantTermT is the type of sh:defaultValue, sh:hasValue, and sh:in.
+ * ConstantTermT is the type of sh:hasValue and sh:in.
  * RuntimeTermT is the type of values at runtime.
  *
  * The two are differentiated because identifiers can have BlankNode or NamedNode values at runtime but only NamedNode values for sh:defaultValue et al.
@@ -18,8 +24,19 @@ export abstract class AbstractTermType<
     | Literal
     | NamedNode,
 > extends AbstractType {
-  readonly hasValues: readonly ConstantTermT[];
-  readonly in_: readonly ConstantTermT[];
+  /**
+   * If specified, an instance of this type must have this exact value.
+   *
+   * Corresponds to a single sh:hasValue statement on the shape.
+   * Multiple sh:hasValue statements will be specified on SetType and this property will be unspecified.
+   */
+  readonly hasValue: Maybe<ConstantTermT>;
+
+  /**
+   * If non-empty, instances of this type must be members of this array.
+   */
+  readonly in: readonly ConstantTermT[];
+
   abstract override readonly kind:
     | "BlankNode"
     | "Identifier"
@@ -29,16 +46,16 @@ export abstract class AbstractTermType<
   override readonly recursive = false;
 
   constructor({
-    hasValues,
+    hasValue,
     in_,
     ...superParameters
   }: {
-    hasValues: readonly ConstantTermT[];
+    hasValue: Maybe<ConstantTermT>;
     in_: readonly ConstantTermT[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
-    this.hasValues = hasValues;
-    this.in_ = in_;
+    this.hasValue = hasValue;
+    this.in = in_;
   }
 
   override equals(
@@ -48,15 +65,11 @@ export abstract class AbstractTermType<
       return false;
     }
 
-    if (this.kind !== other.kind) {
+    if (!maybeEquals(termEquals)(this.hasValue, other.hasValue)) {
       return false;
     }
 
-    if (!arrayEquals(termEquals)(this.hasValues, other.hasValues)) {
-      return false;
-    }
-
-    if (!arrayEquals(termEquals)(this.in_, other.in_)) {
+    if (!arrayEquals(termEquals)(this.in, other.in)) {
       return false;
     }
 
@@ -70,8 +83,8 @@ export abstract class AbstractTermType<
   override toJSON() {
     return {
       ...super.toJSON(),
-      hasValues: this.hasValues.length > 0 ? this.hasValues : undefined,
-      in: this.in_.length > 0 ? this.in_ : undefined,
+      hasValue: this.hasValue.extract(),
+      in: this.in.length > 0 ? this.in : undefined,
       nodeKinds: [...this.nodeKinds],
     };
   }

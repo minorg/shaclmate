@@ -18,7 +18,7 @@ export function mergeAstIdentifierTypes(
     for (const nodeKind of astIdentifierType.nodeKinds) {
       astIdentifierTypeNodeKinds.add(nodeKind);
     }
-    for (const in_ of astIdentifierType.in_) {
+    for (const in_ of astIdentifierType.in) {
       astIdentifierTypesIn.add(in_);
     }
   }
