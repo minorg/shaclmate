@@ -1,5 +1,8 @@
+import type { Literal, NamedNode } from "@rdfjs/types";
 import { Maybe } from "purify-ts";
+import { invariant } from "ts-invariant";
 import { AbstractCollectionType } from "./AbstractCollectionType.js";
+import { arrayEquals, termEquals } from "./equals.js";
 
 /**
  * An unordered set of items of a specific type.
@@ -10,15 +13,26 @@ export class SetType<
   override readonly kind = "Set";
 
   /**
+   * If specified, an instance of this type must include these values.
+   *
+   * Corresponds to multiple sh:hasValue statements on the shape.
+   * hasValues must be >= minCount but can be < maxCount.
+   *
+   * ItemType.hasValue should be unspecified.
+   */
+  readonly hasValues: readonly (Literal | NamedNode)[];
+
+  /**
    * Minimum number of items in the set.
    */
   readonly minCount: bigint;
 
   constructor({
+    hasValues,
     itemType,
     minCount,
     ...superParameters
-  }: { minCount: bigint } & Pick<
+  }: { hasValues: readonly (Literal | NamedNode)[]; minCount: bigint } & Pick<
     ConstructorParameters<typeof AbstractCollectionType<ItemTypeT>>[0],
     "itemType" | "mutable"
   >) {
@@ -30,11 +44,18 @@ export class SetType<
       name: Maybe.empty(),
       shapeIdentifier: itemType.shapeIdentifier,
     });
+    invariant(minCount >= 0n);
+    invariant(hasValues.length >= minCount);
+    this.hasValues = hasValues;
     this.minCount = minCount;
   }
 
   override equals(other: SetType<ItemTypeT>): boolean {
     if (!super.equals(other)) {
+      return false;
+    }
+
+    if (!arrayEquals(termEquals)(this.hasValues, other.hasValues)) {
       return false;
     }
 
