@@ -28,26 +28,15 @@ export class ListType<
 
   override readonly kind = "List";
 
-  /**
-   * rdf:type's that will be added to this object when it's serialized toRdf.
-   *
-   * This is usually the identifier of an sh:NodeShape that is also an rdfs:Class (i.e., a node shape with implicit
-   * class targets).
-   */
-  readonly toRdfTypes: readonly NamedNode[];
-
   constructor({
     identifierNodeKind,
-    toRdfTypes,
     ...superParameters
   }: {
     identifierNodeKind: IdentifierNodeKind;
     shapeIdentifier: BlankNode | NamedNode;
-    toRdfTypes: readonly NamedNode[];
   } & ConstructorParameters<typeof AbstractCollectionType<ItemTypeT>>[0]) {
     super(superParameters);
     this.identifierNodeKind = identifierNodeKind;
-    this.toRdfTypes = toRdfTypes;
   }
 
   override equals(other: ListType<ItemTypeT>): boolean {
