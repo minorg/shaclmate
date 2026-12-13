@@ -2,7 +2,6 @@ import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
 
-import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { AbstractConstruct } from "./AbstractConstruct.js";
@@ -12,7 +11,6 @@ import type { DefaultValueType } from "./DefaultValueType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
-import { LabelsByType } from "./LabelsByType.js";
 import { literalToJson } from "./literalToJson.js";
 import type { OptionType } from "./OptionType.js";
 import type { SetType } from "./SetType.js";
@@ -107,11 +105,11 @@ export class StructType extends AbstractType {
     this.finalized = true;
   }
 
-  get identifierField(): Maybe<StructType.IdentifierField> {
-    return Maybe.fromNullable(
-      this.fields.find((field) => field.kind === "Identifier"),
-    );
-  }
+  // get identifierField(): Maybe<StructType.IdentifierField> {
+  //   return Maybe.fromNullable(
+  //     this.fields.find((field) => field.kind === "Identifier"),
+  //   );
+  // }
 
   override get recursive(): boolean {
     return this.fields.some((field) => field.recursive);
@@ -131,6 +129,13 @@ export class StructType extends AbstractType {
     return this.shapeIdentifier.equals(other.shapeIdentifier);
   }
 
+  @Memoize()
+  get rdfType():
+    | DefaultValueType<IriType>
+    | IriType
+    | OptionType<IriType>
+    | SetType<IriType> {}
+
   override toJSON() {
     return {
       ...super.toJSON(),
@@ -142,119 +147,15 @@ export class StructType extends AbstractType {
 const nodeKinds: ReadonlySet<NodeKind> = new Set(["BlankNode", "IRI"]);
 
 export namespace StructType {
-  abstract class AbstractField extends AbstractConstruct {
-    /**
-     * Type discriminant.
-     */
-    abstract readonly kind: "Identifier" | "RdfType" | "Shacl";
-
-    /**
-     * Relative order of this field among the fields of the struct.
-     */
-    abstract readonly order: number;
-
-    /**
-     * Does the field directly or indirectly reference the StructType itself?
-     */
-    abstract readonly recursive: boolean;
-
+  /**
+   * Struct field derived from a SHACL property shape.
+   */
+  export class Field extends AbstractConstruct {
     /**
      * StructType this field belongs to.
      */
     readonly structType: StructType;
 
-    constructor({
-      structType,
-      ...superParameters
-    }: { structType: StructType } & ConstructorParameters<
-      typeof AbstractConstruct
-    >[0]) {
-      super(superParameters);
-      this.structType = structType;
-    }
-
-    override toJSON() {
-      return {
-        ...super.toJSON(),
-        kind: this.kind,
-      };
-    }
-  }
-
-  export class IdentifierField extends AbstractField {
-    override readonly kind = "Identifier";
-    override readonly order = 0;
-    override readonly recursive = false;
-
-    /**
-     * Identifier type.
-     */
-    readonly type: BlankNodeType | IdentifierType | IriType;
-
-    constructor({
-      type,
-      ...superParameters
-    }: {
-      type: BlankNodeType | IdentifierType | IriType;
-    } & Omit<
-      ConstructorParameters<typeof AbstractField>[0],
-      "comments" | "labels"
-    >) {
-      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
-      this.type = type;
-    }
-  }
-
-  /**
-   * Struct field derived from sh:class on a SHACL node shape or a SHACL property shape on rdf:type.
-   */
-  export class RdfTypeField extends AbstractField {
-    override readonly kind = "RdfType";
-    override readonly order = 0;
-    override readonly recursive = false;
-
-    /**
-     * Classes of the struct, derived from sh:class.
-     *
-     * sh:class considers subclasses while sh:hasValue and sh:in do not.
-     *
-     * sh:hasValue and sh:in are properties of the objects of (?struct, rdf:type, ?object),
-     * and can be checked without considering any other triples. That's why
-     * those constraints are folded into the type (IriType or cardinalities of it)
-     * while sh:class is treated separately.
-     */
-    readonly classes: readonly NamedNode[];
-
-    /**
-     *
-     */
-    readonly type:
-      | DefaultValueType<IriType>
-      | IriType
-      | OptionType<IriType>
-      | SetType<IriType>;
-
-    constructor({
-      classes,
-      type,
-      ...superParameters
-    }: {
-      classes: readonly NamedNode[];
-      type: RdfTypeField["type"];
-    } & Omit<
-      ConstructorParameters<typeof AbstractField>[0],
-      "comments" | "labels"
-    >) {
-      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
-      this.classes = classes;
-      this.type = type;
-    }
-  }
-
-  /**
-   * Struct field derived from a SHACL property shape.
-   */
-  export class ShaclField extends AbstractField {
     /**
      * Descriptions from sh:description.
      */
@@ -264,11 +165,6 @@ export namespace StructType {
      * Should the field and its value be displayed in a toString()-type representation?
      */
     readonly display: boolean;
-
-    /**
-     * Type discriminant.
-     */
-    override readonly kind = "Shacl";
 
     /**
      * Minimum cardinality of this field, derived from sh:minCount.
@@ -315,6 +211,7 @@ export namespace StructType {
       order,
       path,
       shapeIdentifier,
+      structType,
       type,
       ...superParameters
     }: {
@@ -326,8 +223,9 @@ export namespace StructType {
       order: number;
       path: PropertyPath;
       shapeIdentifier: BlankNode | NamedNode;
+      structType: StructType;
       type: Type;
-    } & ConstructorParameters<typeof AbstractField>[0]) {
+    } & ConstructorParameters<typeof AbstractConstruct>[0]) {
       super(superParameters);
       this.descriptions = descriptions;
       this.display = display;
@@ -337,15 +235,16 @@ export namespace StructType {
       this.order = order;
       this.path = path;
       this.shapeIdentifier = shapeIdentifier;
+      this.structType = structType;
       this.type = type;
     }
 
-    override equals(other: ShaclField): boolean {
+    override equals(other: Field): boolean {
       return this.shapeIdentifier.equals(other.shapeIdentifier);
     }
 
     @Memoize()
-    override get recursive(): boolean {
+    get recursive(): boolean {
       const DEBUG = false;
 
       const rootField = this;
@@ -353,7 +252,7 @@ export namespace StructType {
 
       function helper(
         stack: {
-          field: StructType.ShaclField;
+          field: StructType.Field;
           fieldType?: readonly Type[];
           structType: StructType;
         }[],
@@ -460,7 +359,6 @@ export namespace StructType {
             }
             for (const field of currentFieldType.fields) {
               if (
-                field.kind === "Shacl" &&
                 helper(
                   stack.concat({
                     structType: currentFieldType,
@@ -533,6 +431,4 @@ export namespace StructType {
       };
     }
   }
-
-  export type Field = IdentifierField | RdfTypeField | ShaclField;
 }
