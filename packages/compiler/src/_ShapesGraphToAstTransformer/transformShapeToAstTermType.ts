@@ -1,4 +1,4 @@
-import { Either, Left } from "purify-ts";
+import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
@@ -53,20 +53,37 @@ export function transformShapeToAstTermType(
         switch (nodeKind) {
           case "BlankNode":
             invariant(in_.length === 0);
-            termType = new ast.BlankNodeType(astAbstractTypeProperties);
+            termType = new ast.BlankNodeType({
+              ...astAbstractTypeProperties,
+              classes: shape.classes,
+            });
             break;
-          case "IRI":
+          case "IRI": {
+            const hasNamedNodeValues = hasValues.filter(
+              (_) => _.termType === "NamedNode",
+            );
             termType = new ast.IriType({
               ...astAbstractTypeProperties,
-              hasValues: hasValues.filter((_) => _.termType === "NamedNode"),
+              classes: shape.classes,
+              hasValue:
+                hasNamedNodeValues.length === 1
+                  ? Maybe.of(hasNamedNodeValues[0])
+                  : Maybe.empty(),
               in_: in_.filter((_) => _.termType === "NamedNode"),
             });
             break;
-          case "Literal":
+          }
+          case "Literal": {
+            const hasLiteralValues = hasValues.filter(
+              (_) => _.termType === "Literal",
+            );
             termType = new ast.LiteralType({
               ...astAbstractTypeProperties,
               datatype: shape.datatype,
-              hasValues: hasValues.filter((_) => _.termType === "Literal"),
+              hasValue:
+                hasLiteralValues.length === 1
+                  ? Maybe.of(hasLiteralValues[0])
+                  : Maybe.empty(),
               in_: in_.filter((_) => _.termType === "Literal"),
               languageIn: shape.languageIn
                 .map((languageIn) => [...new Set(languageIn)])
@@ -77,6 +94,7 @@ export function transformShapeToAstTermType(
               minInclusive: shape.minInclusive,
             });
             break;
+          }
         }
       } else if (
         nodeKinds.size === 2 &&
@@ -86,23 +104,26 @@ export function transformShapeToAstTermType(
         invariant(in_.length === 0);
         termType = new ast.IdentifierType({
           ...astAbstractTypeProperties,
+          classes: shape.classes,
         });
       } else {
         invariant(nodeKinds.size >= 2 && nodeKinds.has("Literal"));
         termType = new ast.TermType({
           ...astAbstractTypeProperties,
-          hasValues,
+          hasValue:
+            hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
           in_,
           nodeKinds,
         });
       }
 
-      if (termType.in.length > 0) {
-        for (const hasValue of termType.hasValues) {
-          if (!termType.in.some((in_) => hasValue.equals(in_))) {
-            return Left(new Error(`${shape}: has-value conflicts with in`));
-          }
-        }
+      const termTypeHasValue = termType.hasValue.extract();
+      if (
+        termTypeHasValue &&
+        termType.in.length > 0 &&
+        !termType.in.some((in_) => in_.equals(termTypeHasValue))
+      ) {
+        return Left(new Error(`${shape}: has-value conflicts with in`));
       }
 
       return shapeStack.defaultValue

@@ -17,20 +17,20 @@ const listPropertiesStructType = new ast.StructType({
   comments: [],
   labels: ast.LabelsByType.empty,
   identifierType: new ast.IdentifierType({
+    classes: [],
     comments: [],
     labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: dataFactory.blankNode(),
   }),
-  fromRdfType: Maybe.empty(),
   name: Maybe.empty(),
-  toRdfTypes: [],
   shapeIdentifier: dataFactory.blankNode(),
   synthetic: true,
   tsImports: [],
 });
 
 const astListTypePlaceholderItemType = new ast.BlankNodeType({
+  classes: [],
   comments: [],
   labels: ast.LabelsByType.empty,
   name: Maybe.empty(),
@@ -75,7 +75,6 @@ export function transformShapeToAstListType(
         // List types don't need names currently
         name: Maybe.empty(),
         shapeIdentifier: nodeShape.$identifier(),
-        toRdfTypes: nodeShape.toRdfTypes,
       });
 
       this.cachedAstTypesByShapeIdentifier.set(

@@ -19,6 +19,7 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
   nodeShape: input.NodeShape,
 ): ast.BlankNodeType | ast.IdentifierType | ast.IriType {
   const identifierTypeProperties = {
+    classes: nodeShape.classes,
     comments: [],
     labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
@@ -37,7 +38,7 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
     case "IRI":
       return new ast.IriType({
         ...identifierTypeProperties,
-        hasValues: [],
+        hasValue: Maybe.empty(),
         in_: nodeShape.in_
           .orDefault([])
           .filter((_) => _.termType === "NamedNode"),
