@@ -2,7 +2,6 @@ import { Either, Left, type Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import { mergeAstTypes } from "./mergeAstTypes.js";
 import type { ShapeStack } from "./ShapeStack.js";
 import { transformShapeNodeConstraintToAstType } from "./transformShapeNodeConstraintToAstType.js";
 import { transformShapeToAstCompoundType } from "./transformShapeToAstCompoundType.js";
@@ -42,9 +41,6 @@ export function transformShapeToAstType(
   //   2. Right+Nothing = the shape wasn't the expected type
   //   3. Right+Some = the shape was the expected type and the transformation succeeded
 
-  // Multiple transformations may succeed. In that case we need to merge the types.
-  const astTypes: ast.Type[] = [];
-
   for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
     const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
@@ -58,19 +54,15 @@ export function transformShapeToAstType(
     const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
     if (astType) {
       // Case 3: the shape was the expected type and the transformation succeeded
-      astTypes.push(astType);
+      return Either.of(astType);
     } // else Case 2: the shape wasn't the expected type
   }
 
-  if (astTypes.length === 0) {
-    // The shape didn't conform to any known types.
-    // Fall back to treating the shape as a term type.
-    return transformShapeToAstTermType
-      .call(this, shape, shapeStack)
-      .ifRight((astType) => {
-        this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
-      });
-  }
-
-  return mergeAstTypes(astTypes, { shapeIdentifier: shape.$identifier() });
+  // The shape didn't conform to any known types.
+  // Fall back to treating the shape as a term type.
+  return transformShapeToAstTermType
+    .call(this, shape, shapeStack)
+    .ifRight((astType) => {
+      this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
+    });
 }
