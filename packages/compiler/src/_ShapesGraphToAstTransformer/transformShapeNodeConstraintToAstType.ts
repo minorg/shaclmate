@@ -1,4 +1,4 @@
-import { Either, Maybe } from "purify-ts";
+import { Either, Left, Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
@@ -12,6 +12,11 @@ export function transformShapeNodeConstraintToAstType(
 ): Either<Error, Maybe<ast.Type>> {
   // If the shape has an sh:node itself then transform that instead
   if (shape.node.isJust()) {
+    if (shape.classes.length > 0) {
+      // TODO: if the sh:node transformation produces an ast.StructType, update its identifier type to include shape.classes.
+      return Left(new Error("sh:class with sh:node is not supported yet"));
+    }
+
     return this.shapesGraph
       .nodeShape(shape.node.unsafeCoerce())
       .chain((nodeShape) =>
