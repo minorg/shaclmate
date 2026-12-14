@@ -142,16 +142,17 @@ export class TypeFactory {
     const objectDiscriminatedUnionType = new ObjectDiscriminatedUnionType({
       ...this.constructorParameters,
       comments: astType.comments,
-      identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
-        ? Maybe.of(
-            new ObjectType.IdentifierProperty({
-              ...this.constructorParameters,
-              name: `${this.configuration.syntheticNamePrefix}identifier`,
-              objectType: { name: objectDiscriminatedUnionTypeName },
-              type: objectDiscriminatedUnionIdentifierType,
-            }),
-          )
-        : Maybe.empty(),
+      identifierProperty:
+        objectDiscriminatedUnionIdentifierType.kind !== "BlankNode"
+          ? Maybe.of(
+              new ObjectType.IdentifierProperty({
+                ...this.constructorParameters,
+                name: `${this.configuration.syntheticNamePrefix}identifier`,
+                objectType: { name: objectDiscriminatedUnionTypeName },
+                type: objectDiscriminatedUnionIdentifierType,
+              }),
+            )
+          : Maybe.empty(),
       identifierType: objectDiscriminatedUnionIdentifierType,
       labels: astType.labels,
       members: astType.members.map((member) => {
@@ -205,16 +206,17 @@ export class TypeFactory {
     const objectIntersectionType = new ObjectIntersectionType({
       ...this.constructorParameters,
       comments: astType.comments,
-      identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
-        ? Maybe.of(
-            new ObjectType.IdentifierProperty({
-              ...this.constructorParameters,
-              name: `${this.configuration.syntheticNamePrefix}identifier`,
-              objectType: { name: objectIntersectionTypeName },
-              type: objectIntersectionIdentifierType,
-            }),
-          )
-        : Maybe.empty(),
+      identifierProperty:
+        objectIntersectionIdentifierType.kind !== "BlankNode"
+          ? Maybe.of(
+              new ObjectType.IdentifierProperty({
+                ...this.constructorParameters,
+                name: `${this.configuration.syntheticNamePrefix}identifier`,
+                objectType: { name: objectIntersectionTypeName },
+                type: objectIntersectionIdentifierType,
+              }),
+            )
+          : Maybe.empty(),
       identifierType: objectIntersectionIdentifierType,
       labels: astType.labels,
       members: astType.members.map((member) => {
