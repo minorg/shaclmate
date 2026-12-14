@@ -69,8 +69,8 @@ export function transformShapeToAstStructType(
     }
 
     if (!nodeShape.extern.orDefault(false)) {
-      if (nodeShape.properties.length === 0) {
-        // A node shape must have sh:property to be considered a StructType
+      if (nodeShape.classes.length === 0 && nodeShape.properties.length === 0) {
+        // A node shape must have sh:class or sh:property to be considered a StructType
         return Either.of(Maybe.empty());
       }
     } // else assume all extern node shapes are structs
@@ -118,7 +118,7 @@ export function transformShapeToAstStructType(
       );
 
       return (() => {
-        // Populate fields
+        // Populate fields from sh:property shapes
         const fieldNames = new Set<string>();
         for (const propertyShape of propertyShapes) {
           const fieldEither = transformPropertyShapeToAstStructTypeField
