@@ -1,7 +1,6 @@
 import dataFactory from "@rdfx/data-factory";
 import { Curie } from "@rdfx/iri";
 import { Either, Left, Maybe } from "purify-ts";
-import { invariant } from "ts-invariant";
 import { parse as parseUriTemplate } from "uri-template";
 import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
@@ -199,9 +198,7 @@ function transformOperationInput(
         ast.Operation.Input.HttpBinding
       > {
         const propertyNames = new Set(
-          (astInputType as ast.StructType).fields
-            .filter((field) => field.kind === "Shacl")
-            .map((field) => field.name),
+          (astInputType as ast.StructType).fields.map((field) => field.name),
         );
         const propertySourcesByPropertyName = new Map<
           string,
@@ -270,7 +267,10 @@ function transformOperationInput(
         } satisfies ast.Operation.Input.HttpBinding);
       }
 
-      if (!astInputType.extern && astInputType.identifierField.isJust()) {
+      if (
+        !astInputType.extern &&
+        astInputType.identifierType.kind !== "BlankNode"
+      ) {
         // If the struct type has an identifier property, mint a new, anonymous struct type with the other properties
         const fields = astInputType.fields;
         astInputType = new ast.StructType({
@@ -290,12 +290,8 @@ function transformOperationInput(
           tsImports: [],
         });
         for (const field of fields) {
-          if (field.kind === "Identifier") {
-            continue;
-          }
-          invariant(field.kind === "Shacl");
           astInputType.addField(
-            new ast.StructType.ShaclField({
+            new ast.StructType.Field({
               ...field,
               structType: astInputType,
             }),
