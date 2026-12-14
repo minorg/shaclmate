@@ -65,7 +65,7 @@ export class TypeFactory {
 
   private cachedObjectTypeShaclPropertiesByShapeIdentifier: TermMap<
     BlankNode | NamedNode,
-    ObjectType.ShaclProperty<Type>
+    ObjectType.PropertyShapeProperty<Type>
   > = new TermMap();
   private cachedTypesByShapeIdentifier: TermMap<BlankNode | NamedNode, Type> =
     new TermMap();
@@ -319,7 +319,7 @@ export class TypeFactory {
             );
           })
           .map((astField) =>
-            this.createObjectTypeShaclProperty({
+            this.createObjectTypePropertyShapeProperty({
               astStructField: astField,
               objectType,
             }),
@@ -606,13 +606,13 @@ export class TypeFactory {
     });
   }
 
-  private createObjectTypeShaclProperty({
+  private createObjectTypePropertyShapeProperty({
     astStructField,
     objectType,
   }: {
     astStructField: ast.StructType.Field;
     objectType: ObjectType;
-  }): ObjectType.ShaclProperty<Type> {
+  }): ObjectType.PropertyShapeProperty<Type> {
     {
       const cachedProperty =
         this.cachedObjectTypeShaclPropertiesByShapeIdentifier.get(
@@ -623,7 +623,7 @@ export class TypeFactory {
       }
     }
 
-    const property = new ObjectType.ShaclProperty({
+    const property = new ObjectType.PropertyShapeProperty({
       ...this.constructorParameters,
       comments: astStructField.comments,
       descriptions: astStructField.descriptions,

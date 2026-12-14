@@ -42,7 +42,7 @@ import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_
 import { ObjectType_jsonObjectType } from "./_ObjectType/ObjectType_jsonObjectType.js";
 import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import type { ObjectType_Property } from "./_ObjectType/ObjectType_Property.js";
-import { ObjectType_ShaclProperty } from "./_ObjectType/ObjectType_ShaclProperty.js";
+import { ObjectType_PropertyShapeProperty } from "./_ObjectType/ObjectType_PropertyShapeProperty.js";
 import { ObjectType_ShaclTypeProperty } from "./_ObjectType/ObjectType_ShaclTypeProperty.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
@@ -579,9 +579,9 @@ export namespace ObjectType {
     readonly objects: string;
   };
   export type Property = ObjectType_Property;
-  export const ShaclProperty = ObjectType_ShaclProperty;
-  export type ShaclProperty<TypeT extends Type> =
-    ObjectType_ShaclProperty<TypeT>;
+  export const PropertyShapeProperty = ObjectType_PropertyShapeProperty;
+  export type PropertyShapeProperty<TypeT extends Type> =
+    ObjectType_PropertyShapeProperty<TypeT>;
   export const DiscriminantProperty = ObjectType_DiscriminantProperty;
   export type DiscriminantProperty = ObjectType_DiscriminantProperty;
   export const ShaclTypeProperty = ObjectType_ShaclTypeProperty;

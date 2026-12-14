@@ -1,20 +1,17 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_ShaclProperty_sparqlConstructTriples: SnippetFactory = ({
-  imports,
-  snippets,
-  syntheticNamePrefix,
-}) =>
-  conditionalOutput(
-    `${syntheticNamePrefix}ShaclProperty.sparqlConstructTriples`,
-    code`\
-namespace ${syntheticNamePrefix}ShaclProperty {
+export const snippets_PropertyShapeProperty_sparqlConstructTriples: SnippetFactory =
+  ({ imports, snippets, syntheticNamePrefix }) =>
+    conditionalOutput(
+      `${syntheticNamePrefix}PropertyShapeProperty.sparqlConstructTriples`,
+      code`\
+namespace ${syntheticNamePrefix}PropertyShapeProperty {
   export function sparqlConstructTriples<FilterT, TypeSchemaT>({ filter, focusIdentifier, ignoreRdfType, propertyName, propertySchema, typeSparqlConstructTriples, variablePrefix }: {
     filter: FilterT | undefined;
     focusIdentifier: ${imports.NamedNode} | ${imports.Variable},
     ignoreRdfType: boolean;
-    propertySchema: ${snippets.ShaclProperty_Schema}<TypeSchemaT>;
+    propertySchema: ${snippets.PropertyShapeProperty_Schema}<TypeSchemaT>;
     propertyName: string;
     typeSparqlConstructTriples: ${snippets.ValueSparqlConstructTriplesFunction}<FilterT, TypeSchemaT>;
     variablePrefix: string;
@@ -98,4 +95,4 @@ namespace ${syntheticNamePrefix}ShaclProperty {
       }));
   }
 }`,
-  );
+    );

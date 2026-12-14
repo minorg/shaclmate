@@ -7,7 +7,7 @@ import type { Type } from "../Type.js";
 import { type Code, code, joinCode, literalOf } from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
-export class ObjectType_ShaclProperty<
+export class ObjectType_PropertyShapeProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
   private readonly display: boolean;
@@ -275,7 +275,7 @@ export class ObjectType_ShaclProperty<
   >[0]): Maybe<Code> {
     return Maybe.of(
       code`${this.name}:
-        ${this.reusables.snippets.ShaclProperty_fromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
+        ${this.reusables.snippets.PropertyShapeProperty_fromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
           ...${variables.options},
           focusResource: ${variables.focusResource},
           ignoreRdfType: true,
@@ -301,7 +301,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlConstructTriplesExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.reusables.snippets.ShaclProperty_sparqlConstructTriples}(${{
+      code`${this.reusables.snippets.PropertyShapeProperty_sparqlConstructTriples}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),
@@ -324,7 +324,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlWherePatternsExpression"]
   > {
     return Maybe.of({
-      patterns: code`${this.reusables.snippets.ShaclProperty_sparqlWherePatterns}(${{
+      patterns: code`${this.reusables.snippets.PropertyShapeProperty_sparqlWherePatterns}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),
