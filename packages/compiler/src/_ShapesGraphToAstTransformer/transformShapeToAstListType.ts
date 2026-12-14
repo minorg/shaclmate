@@ -17,20 +17,19 @@ const listPropertiesStructType = new ast.StructType({
   comments: [],
   labels: ast.LabelsByType.empty,
   identifierType: new ast.IdentifierType({
-    classes: [],
     comments: [],
     labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: dataFactory.blankNode(),
   }),
   name: Maybe.empty(),
+  shaclTypes: [],
   shapeIdentifier: dataFactory.blankNode(),
   synthetic: true,
   tsImports: [],
 });
 
 const astListTypePlaceholderItemType = new ast.BlankNodeType({
-  classes: [],
   comments: [],
   labels: ast.LabelsByType.empty,
   name: Maybe.empty(),

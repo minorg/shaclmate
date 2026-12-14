@@ -1,6 +1,5 @@
 import type { Literal, NamedNode } from "@rdfjs/types";
 import type { Maybe } from "purify-ts";
-import type { AbstractTermType } from "./AbstractTermType.js";
 import { AbstractType } from "./AbstractType.js";
 import {
   arrayEquals,
@@ -27,6 +26,7 @@ export class LiteralType extends AbstractType {
 
   override readonly kind = "Literal";
   override readonly nodeKinds = nodeKinds;
+  override readonly recursive = false;
   readonly languageIn: readonly string[];
   readonly maxExclusive: Maybe<Literal>;
   readonly maxInclusive: Maybe<Literal>;
@@ -51,10 +51,7 @@ export class LiteralType extends AbstractType {
     maxInclusive: Maybe<Literal>;
     minExclusive: Maybe<Literal>;
     minInclusive: Maybe<Literal>;
-  } & Omit<
-    ConstructorParameters<typeof AbstractTermType<Literal, Literal>>[0],
-    "nodeKinds"
-  >) {
+  } & Omit<ConstructorParameters<typeof AbstractType>[0], "nodeKinds">) {
     super(superParameters);
     this.datatype = datatype;
     this.hasValue = hasValue;

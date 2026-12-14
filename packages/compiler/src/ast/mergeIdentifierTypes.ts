@@ -14,22 +14,19 @@ export function mergeIdentifierTypes(
   identifierTypes: readonly AstIdentifierType[],
   { shapeIdentifier }: { shapeIdentifier: BlankNode | NamedNode },
 ): Either<Error, AstIdentifierType> {
-  const classSet = new TermSet<NamedNode>();
   const nodeKinds = new Set<IdentifierNodeKind>();
   const in_ = new TermSet<NamedNode>();
 
   for (const identifierType of identifierTypes) {
-    for (const class_ of identifierType.classes) {
-      classSet.add(class_);
-    }
     for (const nodeKind of identifierType.nodeKinds) {
       nodeKinds.add(nodeKind);
     }
-    for (const inElement of identifierType.in) {
-      in_.add(inElement);
+    if (identifierType.kind === "Iri") {
+      for (const inElement of identifierType.in) {
+        in_.add(inElement);
+      }
     }
   }
-  const classes = [...classSet];
   invariant(nodeKinds.size > 0);
 
   if (nodeKinds.size === 2) {
@@ -43,7 +40,6 @@ export function mergeIdentifierTypes(
 
     return Either.of(
       new IdentifierType({
-        classes,
         comments: [],
         labels: LabelsByType.empty,
         name: Maybe.empty(),
@@ -57,7 +53,6 @@ export function mergeIdentifierTypes(
     case "BlankNode":
       return Either.of(
         new BlankNodeType({
-          classes,
           comments: [],
           labels: LabelsByType.empty,
           name: Maybe.empty(),
@@ -67,7 +62,6 @@ export function mergeIdentifierTypes(
     case "IRI":
       return Either.of(
         new IriType({
-          classes,
           comments: [],
           hasValue: Maybe.empty(),
           in: [...in_],

@@ -19,7 +19,6 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
   nodeShape: input.NodeShape,
 ): ast.BlankNodeType | ast.IdentifierType | ast.IriType {
   const identifierTypeProperties = {
-    classes: nodeShape.classes,
     comments: [],
     in: [],
     labels: ast.LabelsByType.empty,
@@ -107,6 +106,7 @@ export function transformShapeToAstStructType(
         identifierType,
         labels: shapeLabels(nodeShape),
         name: shapeAstTypeName.call(this, nodeShape),
+        shaclTypes: nodeShape.classes,
         shapeIdentifier: nodeShape.$identifier(),
         synthetic: false,
         tsImports: nodeShape.tsImports,

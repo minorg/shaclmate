@@ -36,6 +36,7 @@ export function synthesizePartialAstStructType(
     identifierType,
     labels: ast.LabelsByType.empty,
     name: Maybe.of(syntheticName),
+    shaclTypes: [],
     shapeIdentifier: dataFactory.namedNode(
       `urn:shaclmate:synthetic:${syntheticName}`,
     ),

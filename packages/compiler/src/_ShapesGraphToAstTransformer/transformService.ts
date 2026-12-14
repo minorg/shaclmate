@@ -277,7 +277,6 @@ function transformOperationInput(
           comments: astInputType.comments,
           extern: false,
           identifierType: new ast.BlankNodeType({
-            classes: [],
             comments: [],
             labels: ast.LabelsByType.empty,
             name: Maybe.empty(),
@@ -285,6 +284,7 @@ function transformOperationInput(
           }),
           labels: astInputType.labels,
           name: Maybe.empty(),
+          shaclTypes: [],
           shapeIdentifier: astInputType.shapeIdentifier,
           synthetic: false,
           tsImports: [],
@@ -323,7 +323,6 @@ function transformOperationOutput(
         comments: [],
         extern: false,
         identifierType: new ast.IdentifierType({
-          classes: [],
           comments: [],
           labels: ast.LabelsByType.empty,
           name: Maybe.empty(),
@@ -331,6 +330,7 @@ function transformOperationOutput(
         }),
         labels: ast.LabelsByType.empty,
         name: inputOperation.name,
+        shaclTypes: [],
         shapeIdentifier: inputOperation.$identifier(),
         synthetic: true,
         tsImports: [],

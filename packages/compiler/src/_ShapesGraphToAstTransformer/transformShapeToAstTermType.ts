@@ -31,6 +31,14 @@ export function transformShapeToAstTermType(
       const hasValues = shapeStack.constraints.hasValues;
       const in_ = shapeStack.constraints.in;
 
+      if (in_.length > 0) {
+        for (const hasValue of hasValues) {
+          if (!in_.some((in_) => in_.equals(hasValue))) {
+            return Left(new Error(`${shape}: has-value conflicts with in`));
+          }
+        }
+      }
+
       const astAbstractTypeProperties: Pick<
         ConstructorParameters<typeof ast.AbstractType>[0],
         "comments" | "name" | "labels" | "shapeIdentifier"
@@ -56,10 +64,7 @@ export function transformShapeToAstTermType(
           case "BlankNode":
             invariant(hasValues.length === 0);
             invariant(in_.length === 0);
-            termType = new ast.BlankNodeType({
-              ...astAbstractTypeProperties,
-              classes: shape.classes,
-            });
+            termType = new ast.BlankNodeType(astAbstractTypeProperties);
             break;
           case "IRI": {
             invariant(
@@ -68,7 +73,6 @@ export function transformShapeToAstTermType(
             invariant(in_.every((in_) => in_.termType === "NamedNode"));
             termType = new ast.IriType({
               ...astAbstractTypeProperties,
-              classes: shape.classes,
               hasValue:
                 hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
               in: in_,
@@ -104,10 +108,7 @@ export function transformShapeToAstTermType(
       ) {
         invariant(hasValues.length === 0);
         invariant(in_.length === 0);
-        termType = new ast.IdentifierType({
-          ...astAbstractTypeProperties,
-          classes: shape.classes,
-        });
+        termType = new ast.IdentifierType(astAbstractTypeProperties);
       } else {
         invariant(nodeKinds.size >= 2 && nodeKinds.has("Literal"));
         termType = new ast.TermType({
@@ -117,15 +118,6 @@ export function transformShapeToAstTermType(
           in: in_,
           nodeKinds,
         });
-      }
-
-      const termTypeHasValue = termType.hasValue.extract();
-      if (
-        termTypeHasValue &&
-        termType.in.length > 0 &&
-        !termType.in.some((in_) => in_.equals(termTypeHasValue))
-      ) {
-        return Left(new Error(`${shape}: has-value conflicts with in`));
       }
 
       return shapeStack.defaultValue
@@ -139,16 +131,13 @@ export function transformShapeToAstTermType(
               );
           }
 
-          if (termTypeHasValue && !termTypeHasValue.equals(defaultValue)) {
+          if (hasValues.length === 1 && !hasValues[0].equals(defaultValue)) {
             return Left(
               new Error(`${shape}: default value conflicts with has-value`),
             );
           }
 
-          if (
-            termType.in.length > 0 &&
-            !termType.in.some((in_) => in_.equals(defaultValue))
-          ) {
+          if (in_.length > 0 && !in_.some((in_) => in_.equals(defaultValue))) {
             return Left(
               new Error(`${shape}: default value conflicts with in value`),
             );

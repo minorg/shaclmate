@@ -1,21 +1,15 @@
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
-import { TermSet } from "@rdfx/collection";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-import { rdf } from "@tpluscode/rdf-ns-builders";
-import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
-import { DefaultValueType } from "./DefaultValueType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
-import { IriType } from "./IriType.js";
+import type { IriType } from "./IriType.js";
 import { literalToJson } from "./literalToJson.js";
-import { OptionType } from "./OptionType.js";
-import { SetType } from "./SetType.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
@@ -65,21 +59,29 @@ export class StructType extends AbstractType {
    */
   readonly tsImports: readonly string[];
 
+  /**
+   * SHACL types (https://www.w3.org/TR/shacl/#dfn-shacl-types) of this struct, derived from sh:class.
+   */
+  readonly shaclTypes: readonly NamedNode[];
+
   constructor({
     extern,
     identifierType,
+    shaclTypes,
     synthetic,
     tsImports,
     ...superParameters
   }: {
     extern: boolean;
     identifierType: BlankNodeType | IdentifierType | IriType;
+    shaclTypes: readonly NamedNode[];
     synthetic: boolean;
     tsImports: readonly string[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
     this.extern = extern;
     this.identifierType = identifierType;
+    this.shaclTypes = shaclTypes;
     this.synthetic = synthetic;
     this.tsImports = tsImports;
   }
@@ -107,12 +109,6 @@ export class StructType extends AbstractType {
     this.finalized = true;
   }
 
-  // get identifierField(): Maybe<StructType.IdentifierField> {
-  //   return Maybe.fromNullable(
-  //     this.fields.find((field) => field.kind === "Identifier"),
-  //   );
-  // }
-
   override get recursive(): boolean {
     return this.fields.some((field) => field.recursive);
   }
@@ -131,111 +127,10 @@ export class StructType extends AbstractType {
     return this.shapeIdentifier.equals(other.shapeIdentifier);
   }
 
-  @Memoize()
-  get rdfType(): Maybe<
-    DefaultValueType<IriType> | IriType | OptionType<IriType> | SetType<IriType>
-  > {
-    // Pick up the first field with sh:path rdf:type if there is one.
-    let rdfType:
-      | DefaultValueType<IriType>
-      | IriType
-      | OptionType<IriType>
-      | SetType<IriType>
-      | undefined;
-    let rdfItemType: IriType | undefined;
-    for (const field of this.fields) {
-      if (!PropertyPath.equals(field.path, rdf.type)) {
-        continue;
-      }
-
-      switch (field.type.kind) {
-        case "Iri":
-          rdfItemType = field.type;
-          rdfType = field.type;
-          break;
-        case "DefaultValue":
-        case "Option":
-        case "Set":
-          if (field.type.itemType.kind === "Iri") {
-            rdfType = field.type as
-              | DefaultValueType<IriType>
-              | OptionType<IriType>
-              | SetType<IriType>;
-          }
-      }
-
-      break;
-    }
-
-    if (!rdfType) {
-      // Common case, no property shape on sh:path rdf:type
-      if (this.identifierType.classes.length > 0) {
-        // The struct node shape had an sh:class, use that.
-        return Maybe.of(new IriType(this.identifierType));
-      } else {
-        return Maybe.empty();
-      }
-    }
-
-    if (this.identifierType.classes.length === 0) {
-      // No sh:class on the struct node shape
-      return Maybe.of(rdfType);
-    }
-
-    // Combine the sh:class on the struct node shape with the rdf:type property shape
-    const classSet = new TermSet<NamedNode>();
-    for (const class_ of this.identifierType.classes) {
-      classSet.add(class_);
-    }
-    invariant(rdfItemType);
-    for (const class_ of rdfItemType.classes) {
-      classSet.add(class_);
-    }
-
-    const mergedRdfItemType = new IriType({
-      classes: [...classSet],
-      comments: rdfItemType.comments,
-      hasValue: rdfItemType.hasValue,
-      in: rdfItemType.in,
-      labels: rdfItemType.labels,
-      name: rdfItemType.name,
-      shapeIdentifier: rdfItemType.shapeIdentifier,
-    });
-
-    switch (rdfType.kind) {
-      case "DefaultValue":
-        return Maybe.of(
-          new DefaultValueType({
-            defaultValue: rdfType.defaultValue,
-            itemType: mergedRdfItemType,
-          }),
-        );
-      case "Iri":
-        return Maybe.of(mergedRdfItemType);
-      case "Option":
-        return Maybe.of(
-          new OptionType({
-            itemType: mergedRdfItemType,
-          }),
-        );
-      case "Set":
-        return Maybe.of(
-          new SetType({
-            hasValues: rdfType.hasValues,
-            itemType: mergedRdfItemType,
-            minCount: rdfType.minCount,
-            mutable: rdfType.mutable,
-          }),
-        );
-      default:
-        rdfType satisfies never;
-        throw new RangeError();
-    }
-  }
-
   override toJSON() {
     return {
       ...super.toJSON(),
+      shaclTypes: this.shaclTypes.length > 0 ? this.shaclTypes : undefined,
       synthetic: this.synthetic ? true : undefined,
     };
   }
