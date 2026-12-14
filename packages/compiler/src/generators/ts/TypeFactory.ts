@@ -266,15 +266,17 @@ export class TypeFactory {
 
     const identifierType = this.createIdentifierType(astType.identifierType);
 
-    const identifierProperty = astType.identifierField.map(
-      () =>
-        new ObjectType.IdentifierProperty({
-          ...this.constructorParameters,
-          name: `${this.configuration.syntheticNamePrefix}identifier`,
-          objectType: objectTypeStub,
-          type: identifierType,
-        }),
-    );
+    const identifierProperty =
+      astType.identifierType.kind !== "BlankNode"
+        ? Maybe.of(
+            new ObjectType.IdentifierProperty({
+              ...this.constructorParameters,
+              name: `${this.configuration.syntheticNamePrefix}identifier`,
+              objectType: objectTypeStub,
+              type: identifierType,
+            }),
+          )
+        : Maybe.empty();
 
     const rdfTypeProperty =
       astType.fromRdfType.isJust() || astType.toRdfTypes.length > 0
@@ -298,7 +300,6 @@ export class TypeFactory {
       labels: astType.labels,
       lazyProperties: (objectType: ObjectType) => {
         const properties: ObjectType.Property[] = astType.fields
-          .filter((field) => field.kind === "Shacl")
           .toSorted((left, right) => {
             if (left.order < right.order) {
               return -1;
@@ -426,8 +427,8 @@ export class TypeFactory {
     return new IriType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
@@ -494,7 +495,6 @@ export class TypeFactory {
       mutable: astType.mutable,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
-      toRdfTypes: astType.toRdfTypes,
     });
   }
 
@@ -514,9 +514,9 @@ export class TypeFactory {
       ) {
         datatypes.add(parameters.defaultValue.datatype);
       }
-      for (const hasValue of astType.hasValues) {
+      astType.hasValue.ifJust((hasValue) => {
         datatypes.add(hasValue.datatype);
-      }
+      });
       for (const value of astType.in) {
         datatypes.add(value.datatype);
       }
@@ -529,8 +529,8 @@ export class TypeFactory {
         ...this.constructorParameters,
         comments: astType.comments,
         datatype,
-        hasValues: astType.hasValues,
-        in_: astType.in,
+        hasValue: astType.hasValue,
+        in: astType.in,
         labels: astType.labels,
         languageIn: astType.languageIn,
         name: astType.name.map((name) => this.tsName(name)),
@@ -579,8 +579,8 @@ export class TypeFactory {
     return new LiteralType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       languageIn: astType.languageIn,
       name: astType.name.map((name) => this.tsName(name)),
@@ -592,7 +592,7 @@ export class TypeFactory {
     astStructField,
     objectType,
   }: {
-    astStructField: ast.StructType.ShaclField;
+    astStructField: ast.StructType.Field;
     objectType: ObjectType;
   }): ObjectType.ShaclProperty<Type> {
     {
@@ -660,8 +660,8 @@ export class TypeFactory {
     return new TermType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       nodeKinds: astType.nodeKinds,

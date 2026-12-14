@@ -13,7 +13,7 @@ export class BigIntType extends AbstractNumericType<bigint> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
     this.reusables.snippets.BigInt_is,
   );
-  protected override readonly decodedIn = this.in_.map((in_) =>
+  protected override readonly decodedIn = this.in.map((in_) =>
     LiteralDecoder.decodeBigIntLiteral(in_).unsafeCoerce(),
   );
 
@@ -45,7 +45,7 @@ export class BigIntType extends AbstractNumericType<bigint> {
   override readonly jsonValueType: AbstractNumericType.JsonType =
     this.jsonTypeFactory.createJsonStringType({
       format: this.decodedIn.length === 0 ? "bigint" : undefined,
-      in_: this.decodedIn.map((in_) => in_.toString()),
+      in: this.decodedIn.map((in_) => in_.toString()),
     });
   override readonly kind = "BigInt";
 

@@ -25,7 +25,7 @@ export class FloatType extends AbstractNumericType<number> {
   );
   override readonly jsTypes = [{ typeof: "number" }] as const;
   override readonly jsonValueType: AbstractNumericType.JsonType =
-    this.jsonTypeFactory.createJsonNumberType({ in_: this.decodedIn });
+    this.jsonTypeFactory.createJsonNumberType({ in: this.decodedIn });
   override readonly kind = "Float";
 
   @Memoize()

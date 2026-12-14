@@ -1,4 +1,3 @@
-import type { NamedNode } from "@rdfjs/types";
 import type { IdentifierNodeKind } from "@shaclmate/shacl-ast";
 import { rdf } from "@tpluscode/rdf-ns-builders";
 
@@ -34,7 +33,6 @@ export class ListType<
   ItemTypeT extends ListType.ItemType,
 > extends AbstractCollectionType<ItemTypeT> {
   private readonly identifierNodeKind: IdentifierNodeKind;
-  private readonly toRdfTypes: readonly NamedNode[];
 
   override readonly jsTypes = [
     { instanceof: "Array", typeof: "object" },
@@ -43,15 +41,12 @@ export class ListType<
 
   constructor({
     identifierNodeKind,
-    toRdfTypes,
     ...superParameters
   }: {
     identifierNodeKind: ListType<ItemTypeT>["identifierNodeKind"];
-    toRdfTypes: readonly NamedNode[];
   } & ConstructorParameters<typeof AbstractCollectionType<ItemTypeT>>[0]) {
     super(superParameters);
     this.identifierNodeKind = identifierNodeKind;
-    this.toRdfTypes = toRdfTypes;
   }
 
   @Memoize()
@@ -173,9 +168,7 @@ export class ListType<
       currentSubListResource!.add(${this.rdfjsTermExpression(rdf.rest)}, newSubListResource.identifier, ${variables.graph});
       currentSubListResource = newSubListResource;
     }
-    
-    ${joinCode(this.toRdfTypes.map((rdfType) => code`currentSubListResource.add(${this.rdfjsTermExpression(rdf.type)}, ${this.reusables.imports.dataFactory}.namedNode("${rdfType.value}"), ${variables.graph})`))}
-    
+
     currentSubListResource.add(${this.rdfjsTermExpression(rdf.first)}, ${this.itemType.toRdfResourceValuesExpression({ variables: { graph: variables.graph, propertyPath: this.rdfjsTermExpression(rdf.first), resource: code`currentSubListResource`, resourceSet: variables.resourceSet, value: code`item` } })}, ${variables.graph});
 
     if (itemIndex + 1 === list.length) {

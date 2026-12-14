@@ -13,7 +13,7 @@ export class IntType extends AbstractNumericType<number> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
     this.reusables.snippets.Int_is,
   );
-  protected override readonly decodedIn = this.in_.map((in_) =>
+  protected override readonly decodedIn = this.in.map((in_) =>
     LiteralDecoder.decodeFloatLiteral(in_).unsafeCoerce(),
   );
 
@@ -21,7 +21,7 @@ export class IntType extends AbstractNumericType<number> {
     Maybe.empty();
   override readonly jsTypes = [{ typeof: "number" }] as const;
   override readonly jsonValueType: AbstractNumericType.JsonType =
-    this.jsonTypeFactory.createJsonNumberType({ in_: this.decodedIn });
+    this.jsonTypeFactory.createJsonNumberType({ in: this.decodedIn });
   override readonly kind = "Int";
 
   @Memoize()

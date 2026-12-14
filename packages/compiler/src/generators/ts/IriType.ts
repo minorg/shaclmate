@@ -68,12 +68,12 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get jsonValueType(): AbstractIdentifierType<NamedNode>["jsonValueType"] {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return super.jsonValueType;
     }
 
     return this.jsonTypeFactory.createJsonStringType({
-      in_: this.in_.map((in_) => in_.value),
+      in: this.in.map((in_) => in_.value),
       inReference:
         this.name.isJust() && this.configuration.features.has("Object.schema")
           ? code`${this.name.extract()!}.schema.in.map(_ => _.value)`
@@ -83,7 +83,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get jsonObjectType(): AbstractIdentifierType<NamedNode>["jsonObjectType"] {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return super.jsonObjectType;
     }
 

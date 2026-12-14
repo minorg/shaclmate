@@ -17,7 +17,7 @@ export class StringType extends AbstractPrimitiveType<string> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
     this.reusables.snippets.String_is,
   );
-  protected override readonly decodedIn = this.in_.map((in_) =>
+  protected override readonly decodedIn = this.in.map((in_) =>
     LiteralDecoder.decodeStringLiteral(in_).unsafeCoerce(),
   );
 
@@ -41,7 +41,7 @@ export class StringType extends AbstractPrimitiveType<string> {
   ] as const;
   override readonly jsonValueType: AbstractPrimitiveType.JsonType =
     this.jsonTypeFactory.createJsonStringType({
-      in_: this.decodedIn,
+      in: this.decodedIn,
       inReference:
         this.name.isJust() && this.configuration.features.has("Object.schema")
           ? code`${this.name.extract()!}.schema.in`
