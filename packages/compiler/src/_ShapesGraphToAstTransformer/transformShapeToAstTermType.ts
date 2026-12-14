@@ -29,7 +29,7 @@ export function transformShapeToAstTermType(
   try {
     return shapeNodeKinds.call(this, shape).chain((nodeKinds) => {
       const hasValues = shapeStack.constraints.hasValues;
-      const in_ = shapeStack.constraints.in_;
+      const in_ = shapeStack.constraints.in;
 
       const astAbstractTypeProperties: Pick<
         ConstructorParameters<typeof ast.AbstractType>[0],
@@ -48,10 +48,13 @@ export function transformShapeToAstTermType(
         | ast.LiteralType
         | ast.TermType;
 
+      // shapeNodeKinds consults sh:hasValue and sh:in to determine nodeKinds, so they should never be incompatible.
+      // The invariants check that assumption.
       if (nodeKinds.size === 1) {
         const nodeKind = [...nodeKinds][0];
         switch (nodeKind) {
           case "BlankNode":
+            invariant(hasValues.length === 0);
             invariant(in_.length === 0);
             termType = new ast.BlankNodeType({
               ...astAbstractTypeProperties,
@@ -59,32 +62,30 @@ export function transformShapeToAstTermType(
             });
             break;
           case "IRI": {
-            const hasNamedNodeValues = hasValues.filter(
-              (_) => _.termType === "NamedNode",
+            invariant(
+              hasValues.every((hasValue) => hasValue.termType === "NamedNode"),
             );
+            invariant(in_.every((in_) => in_.termType === "NamedNode"));
             termType = new ast.IriType({
               ...astAbstractTypeProperties,
               classes: shape.classes,
               hasValue:
-                hasNamedNodeValues.length === 1
-                  ? Maybe.of(hasNamedNodeValues[0])
-                  : Maybe.empty(),
-              in_: in_.filter((_) => _.termType === "NamedNode"),
+                hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
+              in: in_,
             });
             break;
           }
           case "Literal": {
-            const hasLiteralValues = hasValues.filter(
-              (_) => _.termType === "Literal",
+            invariant(
+              hasValues.every((hasValue) => hasValue.termType === "Literal"),
             );
+            invariant(in_.every((in_) => in_.termType === "Literal"));
             termType = new ast.LiteralType({
               ...astAbstractTypeProperties,
               datatype: shape.datatype,
               hasValue:
-                hasLiteralValues.length === 1
-                  ? Maybe.of(hasLiteralValues[0])
-                  : Maybe.empty(),
-              in_: in_.filter((_) => _.termType === "Literal"),
+                hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
+              in: in_,
               languageIn: shape.languageIn
                 .map((languageIn) => [...new Set(languageIn)])
                 .orDefault([]),
@@ -101,6 +102,7 @@ export function transformShapeToAstTermType(
         nodeKinds.has("BlankNode") &&
         nodeKinds.has("IRI")
       ) {
+        invariant(hasValues.length === 0);
         invariant(in_.length === 0);
         termType = new ast.IdentifierType({
           ...astAbstractTypeProperties,
@@ -112,7 +114,7 @@ export function transformShapeToAstTermType(
           ...astAbstractTypeProperties,
           hasValue:
             hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
-          in_,
+          in: in_,
           nodeKinds,
         });
       }
@@ -137,22 +139,10 @@ export function transformShapeToAstTermType(
               );
           }
 
-          switch (termType.hasValues.length) {
-            case 0:
-              break;
-            case 1:
-              if (!termType.hasValues[0].equals(defaultValue)) {
-                return Left(
-                  new Error(`${shape}: default value conflicts with has-value`),
-                );
-              }
-              break;
-            default:
-              return Left(
-                new Error(
-                  `${shape}: has a default value and multiple has-values`,
-                ),
-              );
+          if (termTypeHasValue && !termTypeHasValue.equals(defaultValue)) {
+            return Left(
+              new Error(`${shape}: default value conflicts with has-value`),
+            );
           }
 
           if (
