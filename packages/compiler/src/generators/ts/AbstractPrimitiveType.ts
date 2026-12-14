@@ -38,7 +38,7 @@ export abstract class AbstractPrimitiveType<
 
   @Memoize()
   get typeGuardFunction(): Callable {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return new InlineCallable(
         this.name
           .map(
@@ -47,7 +47,7 @@ export abstract class AbstractPrimitiveType<
           )
           .orDefault(
             code`(value): value is ${this.expression} => ${joinCode(
-              this.in_.map(
+              this.in.map(
                 (in_) => code`value === ${this.valueExpression(in_)}`,
               ),
               { on: " || " },
@@ -64,12 +64,12 @@ export abstract class AbstractPrimitiveType<
 
   @Memoize()
   protected override get inlineExpression(): Code {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return this.name
         .map((name) => code`${name}.Schema["in"][number]`)
         .orDefault(
           code`${joinCode(
-            this.in_.map((value) => this.valueExpression(value)),
+            this.in.map((value) => this.valueExpression(value)),
             { on: " | " },
           )}`,
         );

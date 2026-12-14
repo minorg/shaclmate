@@ -154,9 +154,9 @@ export class ObjectType_IdentifierProperty extends ObjectType_AbstractProperty {
       invariant(nodeKinds.size === 1);
       if (nodeKinds.has("BlankNode")) {
         fromJsFunction = code`${this.reusables.snippets.BlankNode_Thunk_fromJs}`;
-      } else if (this.type.in_.length > 0) {
+      } else if (this.type.in.length > 0) {
         fromJsFunction = code`${this.reusables.snippets.ConstNamedNode_Thunk_fromJs}<${joinCode(
-          this.type.in_.map((in_) => code`${literalOf(in_.value)}`),
+          this.type.in.map((in_) => code`${literalOf(in_.value)}`),
           { on: " | " },
         )}>`;
       } else {
