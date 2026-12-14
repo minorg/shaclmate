@@ -18,17 +18,6 @@ import { OptionType } from "./OptionType.js";
 import { SetType } from "./SetType.js";
 import { Type } from "./Type.js";
 
-function mergeTerms<TermT extends BlankNode | Literal | NamedNode>(
-  inNewTerms: Iterable<TermT>,
-  outMergedTerms: TermT[],
-): void {
-  for (const newTerm of inNewTerms) {
-    if (!outMergedTerms.some((mergedTerm) => mergedTerm.equals(newTerm))) {
-      outMergedTerms.push(newTerm);
-    }
-  }
-}
-
 export class StructType extends AbstractType {
   private finalized: boolean = false;
 
@@ -275,11 +264,6 @@ export namespace StructType {
     readonly display: boolean;
 
     /**
-     * Minimum cardinality of this field, derived from sh:minCount.
-     */
-    readonly minCount: bigint;
-
-    /**
      * The field should be mutable in generated code i.e., it should be re-assignable. The field value may or may
      * not be mutable.
      */
@@ -313,7 +297,6 @@ export namespace StructType {
     constructor({
       descriptions,
       display,
-      minCount,
       mutable,
       name,
       order,
@@ -325,7 +308,6 @@ export namespace StructType {
     }: {
       descriptions: readonly Literal[];
       display: boolean;
-      minCount: bigint;
       mutable: boolean;
       name: string;
       order: number;
@@ -337,7 +319,6 @@ export namespace StructType {
       super(superParameters);
       this.descriptions = descriptions;
       this.display = display;
-      this.minCount = minCount;
       this.mutable = mutable;
       this.name = name;
       this.order = order;
