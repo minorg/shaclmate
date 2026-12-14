@@ -15,31 +15,28 @@ import {
 } from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
-export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
+export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
   override readonly createFunctionParameter: ObjectType_AbstractProperty["createFunctionParameter"] =
     Maybe.empty();
   override readonly declaration: ObjectType_AbstractProperty["declaration"] =
     Maybe.empty();
   override readonly filterProperty: ObjectType_AbstractProperty["filterProperty"] =
     Maybe.empty();
-  readonly fromRdfType: Maybe<NamedNode>;
   override readonly graphqlField: ObjectType_AbstractProperty["graphqlField"] =
     Maybe.empty();
   override readonly hashFunctionParameter: ObjectType_AbstractProperty["hashFunctionParameter"] =
     Maybe.empty();
-  override readonly kind = "RdfType";
+  override readonly kind = "ShaclType";
   override readonly mutable = false;
   override readonly recursive = false;
-  readonly toRdfTypes: readonly NamedNode[];
+  readonly shaclTypes: readonly NamedNode[];
 
   constructor({
     configuration,
-    fromRdfType,
-    toRdfTypes,
+    shaclTypes,
     ...superParameters
   }: {
-    fromRdfType: Maybe<NamedNode>;
-    toRdfTypes: readonly NamedNode[];
+    shaclTypes: readonly NamedNode[];
   } & Omit<
     ConstructorParameters<typeof ObjectType_AbstractProperty>[0],
     "comments" | "descriptions" | "labels" | "name"
@@ -52,12 +49,8 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
       labels: ObjectType_AbstractProperty.LabelsByType.empty,
       name: `${configuration.syntheticNamePrefix}rdfType`,
     });
-    this.fromRdfType = fromRdfType;
-    this.toRdfTypes = toRdfTypes;
-    invariant(toRdfTypes.length > 0);
-    fromRdfType.ifJust((fromRdfType) => {
-      invariant(toRdfTypes.some((toRdfType) => toRdfType.equals(fromRdfType)));
-    });
+    this.shaclTypes = shaclTypes;
+    invariant(shaclTypes.length > 0);
   }
 
   @Memoize()
@@ -69,14 +62,14 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
       optional: false,
       recursive: this.recursive,
       type:
-        this.toRdfTypes.length === 1
+        this.shaclTypes.length === 1
           ? this.jsonTypeFactory.createJsonStringType({
-              default: this.toRdfTypes[0].value,
+              default: this.shaclTypes[0].value,
             })
           : this.jsonTypeFactory.createJsonArrayType(
               this.jsonTypeFactory.createJsonStringType(),
               {
-                default: this.toRdfTypes.map((toRdfType) => toRdfType.value),
+                default: this.shaclTypes.map((toRdfType) => toRdfType.value),
                 minCount: 1n,
               },
             ),
@@ -93,11 +86,11 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
   private get _schema(): SchemaObject<SchemaObject.UserDefinedType> {
     const properties: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
-      toRdfTypes: code`toRdfTypes: ${arrayOf(...this.toRdfTypes.map((toRdfType) => this.rdfjsTermExpression(toRdfType)))}`,
+      shaclTypes: code`shaclTypes: ${arrayOf(...this.shaclTypes.map((toRdfType) => this.rdfjsTermExpression(toRdfType)))}`,
     };
     const typeMembers: Record<string, CodeThunk> = {
       kind: code`kind: ${literalOf(this.kind)}`,
-      toRdfTypes: code`toRdfTypes: readonly ${this.reusables.imports.NamedNode}[]`,
+      shaclTypes: code`shaclTypes: readonly ${this.reusables.imports.NamedNode}[]`,
     };
     this.fromRdfType.ifJust((fromRdfType) => {
       properties["fromRdfType"] =
@@ -186,7 +179,7 @@ export class ObjectType_RdfTypeProperty extends ObjectType_AbstractProperty {
       patterns.push(
         code`${this.reusables.snippets.sparqlInstancesOfPattern}({ rdfType: ${variables.schema.map((schema) => code`${schema}.properties.${this.name}.fromRdfType`).orDefault(this.rdfjsTermExpression(fromRdfType))}, subject: ${variables.focusIdentifier} })`,
       );
-    }); // else if there are only toRdfTypes, still want to pull in rdf:type on the instance so we can recreate it with CONSTRUCT.
+    }); // else if there are only shaclTypes, still want to pull in rdf:type on the instance so we can recreate it with CONSTRUCT.
     // Pull in any rdf:type on the instance.
     patterns = patterns.concat(
       code`{ triples: [{ subject: ${variables.focusIdentifier}, predicate: ${this.rdfjsTermExpression(rdf.type)}, object: ${rdfTypeVariable} }], type: "bgp" as const }`,
@@ -223,9 +216,9 @@ type: "optional" as const
     return Maybe.of(
       code`"@type":
           ${
-            this.toRdfTypes.length === 1
-              ? code`${literalOf(this.toRdfTypes[0].value)}`
-              : code`${arrayOf(...this.toRdfTypes.map((toRdfType) => toRdfType.value))}`
+            this.shaclTypes.length === 1
+              ? code`${literalOf(this.shaclTypes[0].value)}`
+              : code`${arrayOf(...this.shaclTypes.map((toRdfType) => toRdfType.value))}`
           }`,
     );
   }
@@ -242,7 +235,7 @@ type: "optional" as const
     return [
       code`\
 if (!${variables.ignoreRdfType}) {
-  ${variables.resource}.add(${this.rdfjsTermExpression(rdf.type)}, ${this._schema.expression}.toRdfTypes, ${variables.graph});
+  ${variables.resource}.add(${this.rdfjsTermExpression(rdf.type)}, ${this._schema.expression}.shaclTypes, ${variables.graph});
 }`,
     ];
   }

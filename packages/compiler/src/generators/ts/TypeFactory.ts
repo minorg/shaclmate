@@ -280,14 +280,13 @@ export class TypeFactory {
           )
         : Maybe.empty();
 
-    const rdfTypeProperty =
-      astType.fromRdfType.isJust() || astType.toRdfTypes.length > 0
+    const shaclTypeProperty =
+      astType.shaclTypes.length > 0
         ? Maybe.of(
-            new ObjectType.RdfTypeProperty({
+            new ObjectType.ShaclTypeProperty({
               ...this.constructorParameters,
-              fromRdfType: astType.fromRdfType,
               objectType: objectTypeStub,
-              toRdfTypes: astType.toRdfTypes,
+              shaclTypes: astType.shaclTypes,
             }),
           )
         : Maybe.empty();
@@ -322,8 +321,8 @@ export class TypeFactory {
 
         for (const specialProperty of [
           discriminantProperty,
-          rdfTypeProperty,
           identifierProperty,
+          shaclTypeProperty,
         ]) {
           specialProperty.ifJust((specialProperty) => {
             properties.splice(0, 0, specialProperty);
@@ -333,7 +332,7 @@ export class TypeFactory {
         return properties;
       },
       name: objectTypeName,
-      rdfTypeProperty,
+      shaclTypeProperty,
       recursive: astType.recursive,
       shapeIdentifier: astType.shapeIdentifier,
       synthetic: astType.synthetic,

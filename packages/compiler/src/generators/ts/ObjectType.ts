@@ -41,8 +41,8 @@ import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_
 import { ObjectType_jsonObjectType } from "./_ObjectType/ObjectType_jsonObjectType.js";
 import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import type { ObjectType_Property } from "./_ObjectType/ObjectType_Property.js";
-import { ObjectType_RdfTypeProperty } from "./_ObjectType/ObjectType_RdfTypeProperty.js";
 import { ObjectType_ShaclProperty } from "./_ObjectType/ObjectType_ShaclProperty.js";
+import { ObjectType_ShaclTypeProperty } from "./_ObjectType/ObjectType_ShaclTypeProperty.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import {
@@ -78,7 +78,7 @@ import type { Type } from "./Type.js";
 import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
 
 export class ObjectType extends AbstractUserDefinedType {
-  private readonly rdfTypeProperty: Maybe<ObjectType.RdfTypeProperty>;
+  private readonly shaclTypeProperty: Maybe<ObjectType.ShaclTypeProperty>;
 
   protected override equalsFunctionExpression =
     ObjectType_equalsFunctionExpression;
@@ -139,7 +139,7 @@ export class ObjectType extends AbstractUserDefinedType {
     identifierProperty,
     identifierType,
     lazyProperties,
-    rdfTypeProperty,
+    shaclTypeProperty,
     recursive,
     synthetic,
     ...superParameters
@@ -149,7 +149,7 @@ export class ObjectType extends AbstractUserDefinedType {
     identifierProperty: Maybe<ObjectType.IdentifierProperty>;
     identifierType: BlankNodeType | IdentifierType | IriType;
     lazyProperties: (objectType: ObjectType) => readonly ObjectType.Property[];
-    rdfTypeProperty: Maybe<ObjectType.RdfTypeProperty>;
+    shaclTypeProperty: Maybe<ObjectType.ShaclTypeProperty>;
     recursive: boolean;
     synthetic: boolean;
   } & ConstructorParameters<typeof AbstractUserDefinedType>[0]) {
@@ -172,7 +172,7 @@ export class ObjectType extends AbstractUserDefinedType {
     this.identifierType = identifierType;
     // Lazily initialize some members in getters to avoid recursive construction
     this.lazyProperties = lazyProperties;
-    this.rdfTypeProperty = rdfTypeProperty;
+    this.shaclTypeProperty = shaclTypeProperty;
     this.recursive = recursive;
     this.synthetic = synthetic;
   }
@@ -275,12 +275,12 @@ export class ObjectType extends AbstractUserDefinedType {
 
   @Memoize()
   get fromRdfTypeVariable(): Maybe<Code> {
-    return this.rdfTypeProperty.chain((rdfTypeProperty) =>
-      rdfTypeProperty.fromRdfType.map((fromRdfType) =>
+    return this.shaclTypeProperty.chain((shaclTypeProperty) =>
+      shaclTypeProperty.fromRdfType.map((fromRdfType) =>
         this.name
           .map(
             (name) =>
-              code`${name}.schema.properties.${rdfTypeProperty.name}.fromRdfType`,
+              code`${name}.schema.properties.${shaclTypeProperty.name}.fromRdfType`,
           )
           .orDefaultLazy(() => this.rdfjsTermExpression(fromRdfType)),
       ),
@@ -557,6 +557,6 @@ export namespace ObjectType {
     ObjectType_ShaclProperty<TypeT>;
   export const DiscriminantProperty = ObjectType_DiscriminantProperty;
   export type DiscriminantProperty = ObjectType_DiscriminantProperty;
-  export const RdfTypeProperty = ObjectType_RdfTypeProperty;
-  export type RdfTypeProperty = ObjectType_RdfTypeProperty;
+  export const ShaclTypeProperty = ObjectType_ShaclTypeProperty;
+  export type ShaclTypeProperty = ObjectType_ShaclTypeProperty;
 }
