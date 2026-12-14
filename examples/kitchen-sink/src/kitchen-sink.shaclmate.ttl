@@ -75,7 +75,6 @@
         sh:path :classConstraintString
     ] .
 
-
 :ClassPropertiesStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape whose properties have sh:class constraints" ;
