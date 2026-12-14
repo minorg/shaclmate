@@ -12,13 +12,13 @@ export class BlankNodeType extends AbstractIdentifierType<BlankNode> {
   constructor(
     superParameters: Omit<
       ConstructorParameters<typeof AbstractIdentifierType<BlankNode>>[0],
-      "hasValue" | "in_"
+      "hasValue" | "in"
     >,
   ) {
     super({
       ...superParameters,
       hasValue: Maybe.empty(),
-      in_: [],
+      in: [],
     });
   }
 }

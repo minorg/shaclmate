@@ -47,15 +47,14 @@ export abstract class AbstractTermType<
 
   constructor({
     hasValue,
-    in_,
     ...superParameters
   }: {
     hasValue: Maybe<ConstantTermT>;
-    in_: readonly ConstantTermT[];
+    in: readonly ConstantTermT[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
     this.hasValue = hasValue;
-    this.in = in_;
+    this.in = superParameters["in"];
   }
 
   override equals(

@@ -21,6 +21,7 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
   const identifierTypeProperties = {
     classes: nodeShape.classes,
     comments: [],
+    in: [],
     labels: ast.LabelsByType.empty,
     name: Maybe.empty(),
     shapeIdentifier: nodeShape.$identifier(),
@@ -39,7 +40,7 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
       return new ast.IriType({
         ...identifierTypeProperties,
         hasValue: Maybe.empty(),
-        in_: nodeShape.in_
+        in: nodeShape.in_
           .orDefault([])
           .filter((_) => _.termType === "NamedNode"),
       });
@@ -111,49 +112,12 @@ export function transformShapeToAstStructType(
         tsImports: nodeShape.tsImports,
       });
 
-      if (identifierType.kind !== "BlankNode") {
-        structType.addField(
-          new ast.StructType.IdentifierField({
-            structType,
-            type: identifierType,
-          }),
-        );
-      }
-
       this.cachedAstTypesByShapeIdentifier.set(
         nodeShape.$identifier(),
         structType,
       );
 
       return (() => {
-        const rdfTypeFields: ast.StructType.RdfTypeField[] = [];
-
-        if (nodeShape.classes.length > 0) {
-          // Synthesize an rdf:type field from sh:classes
-          const rdfTypeFieldIriType = new ast.IriType({
-            comments: [],
-            hasValues: [],
-            in_: [],
-            labels: ast.LabelsByType.empty,
-            name: Maybe.empty(),
-            shapeIdentifier: nodeShape.$identifier(),
-          });
-          rdfTypeFields.push(
-            new ast.StructType.RdfTypeField({
-              classes: nodeShape.classes,
-              structType,
-              type:
-                nodeShape.classes.length === 1
-                  ? rdfTypeFieldIriType
-                  : new ast.SetType({
-                      itemType: rdfTypeFieldIriType,
-                      minCount: BigInt(nodeShape.classes.length),
-                      mutable: false,
-                    }),
-            }),
-          );
-        }
-
         // Populate fields
         const fieldNames = new Set<string>();
         for (const propertyShape of propertyShapes) {
@@ -165,7 +129,7 @@ export function transformShapeToAstStructType(
             .chain((fieldMaybe) => {
               const field = fieldMaybe.extract();
               if (field) {
-                if (field.kind === "Shacl" && fieldNames.has(field.name)) {
+                if (fieldNames.has(field.name)) {
                   return Left(
                     new Error(
                       `${nodeShape} has duplicate property name: ${field.name}`,

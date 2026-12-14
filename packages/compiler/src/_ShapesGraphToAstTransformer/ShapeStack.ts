@@ -18,7 +18,7 @@ export class ShapeStack {
         }
         return [];
       },
-      get in_(): readonly (Literal | NamedNode)[] {
+      get in(): readonly (Literal | NamedNode)[] {
         for (const shape of stack.toReversed()) {
           const shapeIn = shape.in_.orDefault([]);
           if (shapeIn.length > 0) {
@@ -32,7 +32,7 @@ export class ShapeStack {
 
   readonly constraints: {
     readonly hasValues: readonly (Literal | NamedNode)[];
-    readonly in_: readonly (Literal | NamedNode)[];
+    readonly in: readonly (Literal | NamedNode)[];
   };
 
   get defaultValue(): Maybe<Literal | NamedNode> {
