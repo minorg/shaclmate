@@ -29,9 +29,9 @@ export class SetType<
   } & ConstructorParameters<typeof AbstractCollectionType<ItemTypeT>>[0]) {
     super(superParameters);
     this.minCount = minCount;
-    invariant(this.minCount >= 0n);
+    invariant(this.minCount >= 0n, "immutable set minCount must be >= 0");
     if (this._mutable) {
-      invariant(this.minCount === 0n);
+      invariant(this.minCount === 0n, "mutable set minCount must be 0");
     }
   }
 

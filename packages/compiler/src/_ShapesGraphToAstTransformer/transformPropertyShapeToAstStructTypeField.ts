@@ -87,26 +87,6 @@ function fieldName(
   throw new Error(`${propertyShape}: unable to infer name`);
 }
 
-function propertyCardinality(propertyShape: input.PropertyShape): {
-  maxCount: bigint;
-  minCount: bigint;
-} {
-  let maxCount = propertyShape.maxCount.orDefault(
-    BigInt(Number.MAX_SAFE_INTEGER),
-  );
-  let minCount = propertyShape.minCount.orDefault(0n);
-  if (minCount < 0n) {
-    minCount = 0n;
-  }
-  if (propertyShape.hasValues.length > minCount) {
-    minCount = BigInt(propertyShape.hasValues.length);
-  }
-  if (maxCount < minCount) {
-    maxCount = minCount;
-  }
-  return { maxCount, minCount };
-}
-
 function transformPropertyShapeToAstCardinalityType(
   this: ShapesGraphToAstTransformer,
   propertyShape: input.PropertyShape,
@@ -121,7 +101,19 @@ function transformPropertyShapeToAstCardinalityType(
   return transformShapeToAstType
     .call(this, propertyShape, shapeStack)
     .chain((propertyShapeAstType) => {
-      const { maxCount, minCount } = propertyCardinality(propertyShape);
+      let maxCount = propertyShape.maxCount.orDefault(
+        BigInt(Number.MAX_SAFE_INTEGER),
+      );
+      let minCount = propertyShape.minCount.orDefault(0n);
+      if (minCount < 0n) {
+        minCount = 0n;
+      }
+      if (propertyShape.hasValues.length > minCount) {
+        minCount = BigInt(propertyShape.hasValues.length);
+      }
+      if (maxCount < minCount) {
+        maxCount = minCount;
+      }
 
       if (propertyShapeAstType.kind === "DefaultValue") {
         if (minCount > 0n) {

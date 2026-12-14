@@ -44,8 +44,11 @@ export class SetType<
       name: Maybe.empty(),
       shapeIdentifier: itemType.shapeIdentifier,
     });
-    invariant(minCount >= 0n);
-    invariant(hasValues.length >= minCount);
+    invariant(minCount >= 0n, "set minCount must be >= 0");
+    invariant(
+      hasValues.length >= minCount,
+      "set hasValues length must be >= minCount",
+    );
     this.hasValues = hasValues;
     this.minCount = minCount;
   }
