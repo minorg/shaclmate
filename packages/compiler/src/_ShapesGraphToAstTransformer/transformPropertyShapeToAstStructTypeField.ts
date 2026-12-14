@@ -172,6 +172,8 @@ function transformPropertyShapeToAstCardinalityType(
       }
       return Either.of(
         new ast.SetType({
+          hasValues:
+            propertyShape.hasValues.length !== 1 ? propertyShape.hasValues : [],
           itemType: propertyShapeAstType,
           minCount,
           mutable: propertyShape.mutable.orDefault(false),
@@ -445,7 +447,6 @@ export function transformPropertyShapeToAstStructTypeField(
                 ),
                 display: propertyShape.display,
                 labels: shapeLabels(propertyShape),
-                minCount: propertyCardinality(propertyShape).minCount,
                 mutable: propertyShape.mutable.orDefault(false),
                 name: fieldName.call(this, propertyShape, structType),
                 order: propertyShape.order.orDefault(0),

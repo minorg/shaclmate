@@ -11,7 +11,6 @@ export class ObjectType_ShaclProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
   private readonly display: boolean;
-  private readonly minCount: bigint;
 
   override readonly kind = "Shacl";
   override readonly mutable: boolean;
@@ -21,7 +20,6 @@ export class ObjectType_ShaclProperty<
 
   constructor({
     display,
-    minCount,
     mutable,
     path,
     recursive,
@@ -29,7 +27,6 @@ export class ObjectType_ShaclProperty<
     ...superParameters
   }: {
     display: boolean;
-    minCount: bigint;
     mutable: boolean;
     path: PropertyPath;
     recursive: boolean;
@@ -37,7 +34,6 @@ export class ObjectType_ShaclProperty<
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
     this.display = display;
-    this.minCount = minCount;
     this.mutable = mutable;
     this.path = path;
     this.recursive = recursive;
@@ -111,11 +107,27 @@ export class ObjectType_ShaclProperty<
 
   @Memoize()
   get jsonObjectMember(): ObjectType_AbstractProperty["jsonObjectMember"] {
+    let optional: boolean = false;
+    switch (this.type.kind) {
+      case "LazyOption":
+        optional = true;
+        break;
+      case "Option":
+        optional = true;
+        break;
+      case "LazySet":
+        optional = this.type.partialType.minCount === 0n;
+        break;
+      case "Set":
+        optional = this.type.minCount === 0n;
+        break;
+    }
+
     return Maybe.of({
       description: this.description,
       label: this.label,
       name: this.name,
-      optional: this.minCount === 0n && this.type.kind !== "DefaultValue",
+      optional,
       recursive: this.recursive,
       type: this.recursive
         ? () => this.type.jsonValueType

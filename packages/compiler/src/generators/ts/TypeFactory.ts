@@ -611,7 +611,6 @@ export class TypeFactory {
       descriptions: astStructField.descriptions,
       display: astStructField.display,
       labels: astStructField.labels,
-      minCount: astStructField.minCount,
       mutable: astStructField.mutable,
       name: this.tsName(astStructField.name),
       objectType,
