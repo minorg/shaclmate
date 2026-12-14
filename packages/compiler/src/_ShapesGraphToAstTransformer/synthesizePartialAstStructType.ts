@@ -33,7 +33,6 @@ export function synthesizePartialAstStructType(
   partialAstStructType = new ast.StructType({
     comments: [],
     extern: false,
-    fromRdfType: Maybe.empty(),
     identifierType,
     labels: ast.LabelsByType.empty,
     name: Maybe.of(syntheticName),
@@ -41,15 +40,8 @@ export function synthesizePartialAstStructType(
       `urn:shaclmate:synthetic:${syntheticName}`,
     ),
     synthetic: true,
-    toRdfTypes: [],
     tsImports: [],
   });
-  partialAstStructType.addField(
-    new ast.StructType.IdentifierField({
-      structType: partialAstStructType,
-      type: identifierType,
-    }),
-  );
 
   this.syntheticAstStructTypes.push(partialAstStructType);
 
