@@ -209,6 +209,7 @@ import { snippets_ShaclProperty_Schema } from "./_snippets/snippets_ShaclPropert
 import { snippets_ShaclProperty_fromRdf } from "./_snippets/snippets_ShaclProperty_fromRdf.js";
 import { snippets_ShaclProperty_sparqlConstructTriples } from "./_snippets/snippets_ShaclProperty_sparqlConstructTriples.js";
 import { snippets_ShaclProperty_sparqlWherePatterns } from "./_snippets/snippets_ShaclProperty_sparqlWherePatterns.js";
+import { snippets_ShaclTypeProperty_fromRdf } from "./_snippets/snippets_ShaclTypeProperty_fromRdf.js";
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
@@ -257,7 +258,6 @@ import { snippets_booleanEquals } from "./_snippets/snippets_booleanEquals.js";
 import { snippets_compactRecord } from "./_snippets/snippets_compactRecord.js";
 import { snippets_constrainPrimitive } from "./_snippets/snippets_constrainPrimitive.js";
 import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_deduplicateSparqlPatterns.js";
-import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
@@ -1330,6 +1330,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get ShaclTypeProperty_fromRdf(): Snippet {
+    return this.snippet(snippets_ShaclTypeProperty_fromRdf);
+  }
+
+  @Memoize()
   get SparqlConstructQueryFunction(): Snippet {
     return this.snippet(snippets_SparqlConstructQueryFunction);
   }
@@ -1567,11 +1572,6 @@ export class Snippets {
   @Memoize()
   get deduplicateSparqlPatterns(): Snippet {
     return this.snippet(snippets_deduplicateSparqlPatterns);
-  }
-
-  @Memoize()
-  get ensureRdfResourceType(): Snippet {
-    return this.snippet(snippets_ensureRdfResourceType);
   }
 
   @Memoize()

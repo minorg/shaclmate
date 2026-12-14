@@ -4,8 +4,8 @@ import { rdf, rdfs } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-import type { CodeThunk } from "../CodeThunk.js";
-import { SchemaObject } from "../SchemaObject.js";
+
+import type { SchemaObject } from "../SchemaObject.js";
 import {
   arrayOf,
   type Code,
@@ -47,7 +47,7 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
       configuration,
       descriptions: [],
       labels: ObjectType_AbstractProperty.LabelsByType.empty,
-      name: `${configuration.syntheticNamePrefix}rdfType`,
+      name: `${configuration.syntheticNamePrefix}shaclType`,
     });
     this.shaclTypes = shaclTypes;
     invariant(shaclTypes.length > 0);
@@ -79,34 +79,21 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
 
   @Memoize()
   override get schema(): Maybe<SchemaObject<SchemaObject.UserDefinedType>> {
-    return Maybe.of(this._schema);
+    // Will be part of the ObjectType's schema
+    return Maybe.empty();
   }
 
   @Memoize()
-  private get _schema(): SchemaObject<SchemaObject.UserDefinedType> {
-    const properties: Record<string, CodeThunk> = {
-      kind: code`kind: ${literalOf(this.kind)}`,
-      shaclTypes: code`shaclTypes: ${arrayOf(...this.shaclTypes.map((toRdfType) => this.rdfjsTermExpression(toRdfType)))}`,
-    };
-    const typeMembers: Record<string, CodeThunk> = {
-      kind: code`kind: ${literalOf(this.kind)}`,
-      shaclTypes: code`shaclTypes: readonly ${this.reusables.imports.NamedNode}[]`,
-    };
-    this.fromRdfType.ifJust((fromRdfType) => {
-      properties["fromRdfType"] =
-        code`fromRdfType: ${this.rdfjsTermExpression(fromRdfType)}`;
-      typeMembers["fromRdfType"] =
-        code`fromRdfType: ${this.reusables.imports.NamedNode}`;
-    });
-
-    return new SchemaObject({
-      properties,
-      type: new SchemaObject.UserDefinedType({
-        members: typeMembers,
-        name: Maybe.empty(),
-      }),
-      variable: this.schemaVariable,
-    });
+  private get shaclTypesExpression(): Code {
+    return this.objectType.schemaVariable
+      .map(
+        (objectTypeSchemaVariable) =>
+          code`${objectTypeSchemaVariable}.shaclTypes`,
+      )
+      .orDefaultLazy(
+        () =>
+          code`${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`,
+      );
   }
 
   override createInitializer(): Maybe<Code> {
@@ -132,11 +119,11 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
   }: Parameters<
     ObjectType_AbstractProperty["fromRdfResourceValuesInitializer"]
   >[0]): Maybe<Code> {
-    return this.fromRdfType.map(
-      () =>
-        code`${this.name}: !${variables.ignoreRdfType} ? ${this.reusables.snippets.ensureRdfResourceType}(${variables.focusResource}, ${arrayOf(
-          code`(${this._schema.expression}).fromRdfType`,
-        )}, ${{ graph: variables.graph }}) : ${this.reusables.imports.Right}(true as const)`,
+    const { options: _options, ...otherVariables } = variables;
+    const parameters: Record<string, Code> = otherVariables;
+    parameters["shaclTypes"] = this.shaclTypesExpression;
+    return Maybe.of(
+      code`${this.reusables.snippets.ShaclTypeProperty_fromRdf}(${parameters})`,
     );
   }
 
@@ -175,11 +162,11 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
     const rdfTypeVariable = code`${this.reusables.imports.dataFactory}.variable!(\`\${${variables.variablePrefix}}RdfType\`)`;
 
     let patterns: Code[] = [];
-    this.fromRdfType.ifJust((fromRdfType) => {
+    for (const [shaclTypeI, shaclType] of this.shaclTypes.entries()) {
       patterns.push(
-        code`${this.reusables.snippets.sparqlInstancesOfPattern}({ rdfType: ${variables.schema.map((schema) => code`${schema}.properties.${this.name}.fromRdfType`).orDefault(this.rdfjsTermExpression(fromRdfType))}, subject: ${variables.focusIdentifier} })`,
+        code`${this.reusables.snippets.sparqlInstancesOfPattern}({ rdfType: ${this.objectType.schemaVariable.map((objectTypeSchemaVariable) => code`${objectTypeSchemaVariable}.shaclTypes[${literalOf(shaclTypeI)}]`).orDefault(this.rdfjsTermExpression(shaclType))}, subject: ${variables.focusIdentifier} })`,
       );
-    }); // else if there are only shaclTypes, still want to pull in rdf:type on the instance so we can recreate it with CONSTRUCT.
+    }
     // Pull in any rdf:type on the instance.
     patterns = patterns.concat(
       code`{ triples: [{ subject: ${variables.focusIdentifier}, predicate: ${this.rdfjsTermExpression(rdf.type)}, object: ${rdfTypeVariable} }], type: "bgp" as const }`,
@@ -235,7 +222,7 @@ type: "optional" as const
     return [
       code`\
 if (!${variables.ignoreRdfType}) {
-  ${variables.resource}.add(${this.rdfjsTermExpression(rdf.type)}, ${this._schema.expression}.shaclTypes, ${variables.graph});
+  ${variables.resource}.add(${this.rdfjsTermExpression(rdf.type)}, ${this.shaclTypesExpression}, ${variables.graph});
 }`,
     ];
   }

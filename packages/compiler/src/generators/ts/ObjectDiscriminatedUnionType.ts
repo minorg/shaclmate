@@ -59,7 +59,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     return this.members.flatMap((member) => {
       switch (member.type.kind) {
         case "Object":
-          return member.type.fromRdfTypeVariable.toList();
+          return member.type.shaclTypesVariable.toList();
         case "ObjectDiscriminatedUnion":
           return member.type.fromRdfTypeVariables;
         case "ObjectIntersection":

@@ -8,7 +8,10 @@ import { type Code, code } from "../ts-poet-wrapper.js";
 
 export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
   protected readonly jsonTypeFactory: AbstractType.JsonTypeFactory;
-  protected readonly objectType: { readonly name: Maybe<string> };
+  protected readonly objectType: {
+    readonly name: Maybe<string>;
+    schemaVariable: Maybe<Code>;
+  };
 
   /**
    * Optional parameter to include in the parameters object of constructor function.
@@ -104,7 +107,10 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
   }: {
     jsonTypeFactory: AbstractType.JsonTypeFactory;
     name: string;
-    objectType: { readonly name: Maybe<string> };
+    objectType: {
+      readonly name: Maybe<string>;
+      readonly schemaVariable: Maybe<Code>;
+    };
   } & ConstructorParameters<typeof AbstractConstruct>[0]) {
     super(superParameters);
     this.jsonTypeFactory = jsonTypeFactory;
@@ -207,7 +213,6 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
    *     - filter: an instance of the object's filterType or undefined
    *     - focusIdentifier: identifier (rdfjs.NamedNode or rdfjs.Variable) of the object that is the focus of the patterns
    *     - ignoreRdfType: whether the RDF type of objects/object unions should be ignored
-   *     - schema: an instance of the object's schema if available
    *     - preferredLanguages: array of preferred language code (strings)
    *     - variablePrefix: prefix to use for new SPARQL variables
    *
@@ -221,7 +226,6 @@ export abstract class ObjectType_AbstractProperty extends AbstractConstruct {
       focusIdentifier: Code;
       ignoreRdfType: Code;
       preferredLanguages: Code;
-      schema: Maybe<Code>;
       variablePrefix: Code;
     };
   }): Maybe<{ condition?: Code; patterns: Code }>;

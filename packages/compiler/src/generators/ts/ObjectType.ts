@@ -1,3 +1,4 @@
+import type { NamedNode } from "@rdfjs/types";
 import { NodeKind } from "@shaclmate/shacl-ast";
 
 import { camelCase } from "change-case";
@@ -70,16 +71,21 @@ import { AbstractUserDefinedType } from "./AbstractUserDefinedType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
+import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import type { Type } from "./Type.js";
-import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
+import {
+  arrayOf,
+  type Code,
+  code,
+  joinCode,
+  literalOf,
+} from "./ts-poet-wrapper.js";
 
 export class ObjectType extends AbstractUserDefinedType {
-  private readonly shaclTypeProperty: Maybe<ObjectType.ShaclTypeProperty>;
-
   protected override equalsFunctionExpression =
     ObjectType_equalsFunctionExpression;
   protected override equalsFunctionType = ObjectType_equalsFunctionType;
@@ -129,6 +135,7 @@ export class ObjectType extends AbstractUserDefinedType {
   ] as const;
   override readonly kind = "Object";
   override readonly recursive: boolean;
+  readonly shaclTypes: readonly NamedNode[];
   readonly synthetic: boolean;
   override readonly validationFunction: AbstractUserDefinedType["validationFunction"] =
     Maybe.empty();
@@ -139,8 +146,8 @@ export class ObjectType extends AbstractUserDefinedType {
     identifierProperty,
     identifierType,
     lazyProperties,
-    shaclTypeProperty,
     recursive,
+    shaclTypes,
     synthetic,
     ...superParameters
   }: {
@@ -149,8 +156,8 @@ export class ObjectType extends AbstractUserDefinedType {
     identifierProperty: Maybe<ObjectType.IdentifierProperty>;
     identifierType: BlankNodeType | IdentifierType | IriType;
     lazyProperties: (objectType: ObjectType) => readonly ObjectType.Property[];
-    shaclTypeProperty: Maybe<ObjectType.ShaclTypeProperty>;
     recursive: boolean;
+    shaclTypes: readonly NamedNode[];
     synthetic: boolean;
   } & ConstructorParameters<typeof AbstractUserDefinedType>[0]) {
     super(superParameters);
@@ -172,7 +179,7 @@ export class ObjectType extends AbstractUserDefinedType {
     this.identifierType = identifierType;
     // Lazily initialize some members in getters to avoid recursive construction
     this.lazyProperties = lazyProperties;
-    this.shaclTypeProperty = shaclTypeProperty;
+    this.shaclTypes = shaclTypes;
     this.recursive = recursive;
     this.synthetic = synthetic;
   }
@@ -185,15 +192,6 @@ export class ObjectType extends AbstractUserDefinedType {
   @Memoize()
   get _toRdfResourceFunction(): Callable {
     return ObjectType__toRdfResourceFunction.call(this);
-  }
-
-  get jsonValueType(): AbstractUserDefinedType["jsonObjectType"] {
-    return this.jsonObjectType;
-  }
-
-  @Memoize()
-  override get fromJsFunction(): Maybe<AbstractUserDefinedType.FromJsFunction> {
-    return ObjectType_fromJsFunction.call(this);
   }
 
   @Memoize()
@@ -216,49 +214,6 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  override get jsonObjectType(): AbstractUserDefinedType["jsonObjectType"] {
-    return ObjectType_jsonObjectType.call(this);
-  }
-
-  @Memoize()
-  override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
-    return new SchemaObject({
-      properties: {
-        ...super.schema.properties,
-        properties: () =>
-          code`properties: { ${joinCode(
-            this.properties.flatMap((property) =>
-              property.schema
-                .map((propertySchema) => [
-                  code`${property.name}: ${propertySchema.literalExpression}`,
-                ])
-                .orDefault([]),
-            ),
-            { on: "," },
-          )} }`,
-      },
-      type: new SchemaObject.UserDefinedType({
-        members: {
-          ...super.schema.type.members,
-          properties: () =>
-            code`properties: { ${joinCode(
-              this.properties.flatMap((property) =>
-                property.schema
-                  .map((propertySchema) => [
-                    code`${property.name}: ${propertySchema.type.literalExpression}`,
-                  ])
-                  .orDefault([]),
-              ),
-              { on: "," },
-            )} }`,
-        },
-        name: super.schema.type.name,
-      }),
-      variable: super.schema.variable,
-    });
-  }
-
-  @Memoize()
   get focusSparqlConstructTriplesFunction(): Callable {
     return ObjectType_focusSparqlConstructTriplesFunction.call(this);
   }
@@ -269,22 +224,13 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get fromRdfResourceFunction(): Callable {
-    return ObjectType_fromRdfResourceFunction.call(this);
+  override get fromJsFunction(): Maybe<AbstractUserDefinedType.FromJsFunction> {
+    return ObjectType_fromJsFunction.call(this);
   }
 
   @Memoize()
-  get fromRdfTypeVariable(): Maybe<Code> {
-    return this.shaclTypeProperty.chain((shaclTypeProperty) =>
-      shaclTypeProperty.fromRdfType.map((fromRdfType) =>
-        this.name
-          .map(
-            (name) =>
-              code`${name}.schema.properties.${shaclTypeProperty.name}.fromRdfType`,
-          )
-          .orDefaultLazy(() => this.rdfjsTermExpression(fromRdfType)),
-      ),
-    );
+  get fromRdfResourceFunction(): Callable {
+    return ObjectType_fromRdfResourceFunction.call(this);
   }
 
   @Memoize()
@@ -300,6 +246,15 @@ export class ObjectType extends AbstractUserDefinedType {
   @Memoize()
   get identifierTypeAlias(): Code {
     return code`${this.name.unsafeCoerce()}.Identifier`;
+  }
+
+  @Memoize()
+  override get jsonObjectType(): AbstractUserDefinedType["jsonObjectType"] {
+    return ObjectType_jsonObjectType.call(this);
+  }
+
+  get jsonValueType(): AbstractUserDefinedType["jsonObjectType"] {
+    return this.jsonObjectType;
   }
 
   @Memoize()
@@ -338,6 +293,78 @@ export class ObjectType extends AbstractUserDefinedType {
             return false;
         }
       })
+    );
+  }
+
+  @Memoize()
+  override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
+    const properties: Record<string, CodeThunk> = {
+      ...super.schema.properties,
+    };
+    const typeMembers: Record<string, CodeThunk> = {
+      ...super.schema.type.members,
+    };
+
+    if (this.properties.length > 0) {
+      properties["properties"] = () =>
+        code`properties: { ${joinCode(
+          this.properties.flatMap((property) =>
+            property.schema
+              .map((propertySchema) => [
+                code`${property.name}: ${propertySchema.literalExpression}`,
+              ])
+              .orDefault([]),
+          ),
+          { on: "," },
+        )} }`;
+
+      typeMembers["properties"] = () =>
+        code`properties: { ${joinCode(
+          this.properties.flatMap((property) =>
+            property.schema
+              .map((propertySchema) => [
+                code`${property.name}: ${propertySchema.type.literalExpression}`,
+              ])
+              .orDefault([]),
+          ),
+          { on: "," },
+        )} }`;
+    }
+
+    if (this.shaclTypes.length > 0) {
+      properties["shaclTypes"] =
+        code`${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`;
+      typeMembers["shaclTypes"] =
+        code`shaclTypes: readonly ${this.reusables.imports.NamedNode}[]`;
+    }
+
+    return new SchemaObject({
+      properties,
+      type: new SchemaObject.UserDefinedType({
+        members: typeMembers,
+        name: super.schema.type.name,
+      }),
+      variable: super.schema.variable,
+    });
+  }
+
+  @Memoize()
+  get schemaVariable(): Maybe<Code> {
+    return this.name.map((name) => code`${name}.schema`);
+  }
+
+  @Memoize()
+  get shaclTypesVariable(): Maybe<Code> {
+    if (this.shaclTypes.length === 0) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isJust()) {
+      return this.name.map((name) => code`${name}.schema.shaclTypes`);
+    }
+
+    return Maybe.of(
+      code`${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`,
     );
   }
 

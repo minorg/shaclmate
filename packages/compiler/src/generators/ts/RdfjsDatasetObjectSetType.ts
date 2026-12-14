@@ -103,7 +103,7 @@ async ${methodSignatures.objects.name}(${methodSignatures.objects.parameters}): 
           switch (namedObjectType.kind) {
             case "Object":
               fromRdfTypeVariables =
-                namedObjectType.fromRdfTypeVariable.toList();
+                namedObjectType.shaclTypesVariable.toList();
               break;
             case "ObjectDiscriminatedUnion":
               fromRdfTypeVariables = namedObjectType.fromRdfTypeVariables;

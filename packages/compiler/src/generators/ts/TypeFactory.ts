@@ -40,6 +40,17 @@ import { StringType } from "./StringType.js";
 import { TermType } from "./TermType.js";
 import type { TsGenerator } from "./TsGenerator.js";
 import type { Type } from "./Type.js";
+import { type Code, code } from "./ts-poet-wrapper.js";
+
+function objectTypeStub({ name }: { name: Maybe<string> }): {
+  name: Maybe<string>;
+  schemaVariable: Maybe<Code>;
+} {
+  return {
+    name,
+    schemaVariable: name.map((name) => code`${name}.schema`),
+  };
+}
 
 export class TypeFactory {
   private readonly configuration: TsGenerator.Configuration;
@@ -148,7 +159,9 @@ export class TypeFactory {
               new ObjectType.IdentifierProperty({
                 ...this.constructorParameters,
                 name: `${this.configuration.syntheticNamePrefix}identifier`,
-                objectType: { name: objectDiscriminatedUnionTypeName },
+                objectType: objectTypeStub({
+                  name: objectDiscriminatedUnionTypeName,
+                }),
                 type: objectDiscriminatedUnionIdentifierType,
               }),
             )
@@ -212,7 +225,9 @@ export class TypeFactory {
               new ObjectType.IdentifierProperty({
                 ...this.constructorParameters,
                 name: `${this.configuration.syntheticNamePrefix}identifier`,
-                objectType: { name: objectIntersectionTypeName },
+                objectType: objectTypeStub({
+                  name: objectIntersectionTypeName,
+                }),
                 type: objectIntersectionIdentifierType,
               }),
             )
@@ -255,13 +270,15 @@ export class TypeFactory {
     const objectTypeName = astType.name.map((name) =>
       this.tsName(name, { synthetic: astType.synthetic }),
     );
-    const objectTypeStub = { name: objectTypeName };
+    const objectTypeStub_ = objectTypeStub({
+      name: objectTypeName,
+    });
 
     const discriminantProperty = astType.name.map(
       (name) =>
         new ObjectType.DiscriminantProperty({
           ...this.constructorParameters,
-          objectType: objectTypeStub,
+          objectType: objectTypeStub_,
           value: name,
         }),
     );
@@ -274,19 +291,8 @@ export class TypeFactory {
             new ObjectType.IdentifierProperty({
               ...this.constructorParameters,
               name: `${this.configuration.syntheticNamePrefix}identifier`,
-              objectType: objectTypeStub,
+              objectType: objectTypeStub_,
               type: identifierType,
-            }),
-          )
-        : Maybe.empty();
-
-    const shaclTypeProperty =
-      astType.shaclTypes.length > 0
-        ? Maybe.of(
-            new ObjectType.ShaclTypeProperty({
-              ...this.constructorParameters,
-              objectType: objectTypeStub,
-              shaclTypes: astType.shaclTypes,
             }),
           )
         : Maybe.empty();
@@ -319,6 +325,17 @@ export class TypeFactory {
             }),
           );
 
+        const shaclTypeProperty =
+          astType.shaclTypes.length > 0
+            ? Maybe.of(
+                new ObjectType.ShaclTypeProperty({
+                  ...this.constructorParameters,
+                  objectType,
+                  shaclTypes: astType.shaclTypes,
+                }),
+              )
+            : Maybe.empty();
+
         for (const specialProperty of [
           discriminantProperty,
           identifierProperty,
@@ -332,8 +349,8 @@ export class TypeFactory {
         return properties;
       },
       name: objectTypeName,
-      shaclTypeProperty,
       recursive: astType.recursive,
+      shaclTypes: astType.shaclTypes,
       shapeIdentifier: astType.shapeIdentifier,
       synthetic: astType.synthetic,
     });
