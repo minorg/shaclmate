@@ -1,4 +1,4 @@
-import { Either, Left, Maybe } from "purify-ts";
+import { Either, Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
