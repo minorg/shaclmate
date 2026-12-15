@@ -107,19 +107,24 @@ export function transformShapeToAstCompoundType(
                 );
               }
 
-              if (
-                memberI > 0 &&
-                compoundType.members.some((existingMember) =>
-                  ast.Type.equals(memberType, existingMember.type),
-                )
-              ) {
-                return Left(
-                  new Error(
-                    `${shape} has duplicate ${compoundTypeKind} member type: ${memberType}`,
-                  ),
-                );
+              // Check for duplicate types
+              for (const [
+                existingMemberI,
+                existingMemberType,
+              ] of memberShapeTypes.entries()) {
+                if (existingMemberI === memberI) {
+                  continue;
+                }
+                if (ast.Type.equals(memberType, existingMemberType)) {
+                  return Left(
+                    new Error(
+                      `${shape} has duplicate ${compoundTypeKind} member type: ${memberType}`,
+                    ),
+                  );
+                }
               }
 
+              // Check for duplicate discriminant values
               let memberDiscriminantValue: number | string | undefined;
               if (compoundTypeKind === "DiscriminatedUnion") {
                 if (isNodeShape(memberShape)) {
@@ -149,9 +154,9 @@ export function transformShapeToAstCompoundType(
             return Either.of(Maybe.of(compoundType));
           },
         )
-        .ifLeft(() => {
-          this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
-        });
+        .ifLeft(() =>
+          this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier()),
+        );
     },
   );
 }
