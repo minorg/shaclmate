@@ -11,7 +11,6 @@ function ObjectType__toRdfResourceFunctionExpression(this: ObjectType): Code {
     object: code`parameters.object`,
     resource: code`parameters.resource`,
     resourceSet: code`parameters.resourceSet`,
-    schema: this.schemaVariable,
   };
 
   for (const property of this.properties) {
