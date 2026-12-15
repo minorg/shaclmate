@@ -21,6 +21,8 @@ export function shapeNodeKinds(
     defaultPropertyShapeNodeKinds?: ReadonlySet<NodeKind>;
   },
 ): Either<Error, ReadonlySet<NodeKind>> {
+  // TODO: consult the inherited constraints here, not shape
+
   const explicitNodeKinds = shape.nodeKind
     .map(NodeKind.fromIri)
     .orDefault(new Set());
