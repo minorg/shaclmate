@@ -22,9 +22,6 @@ export class InheritedConstraints {
     return this.#datatype;
   }
 
-  /**
-   * The nearest default value in the stack.
-   */
   get defaultValue(): Maybe<Literal | NamedNode> {
     for (const shape of this.stack.toReversed()) {
       if (!isPropertyShape(shape)) {
@@ -44,6 +41,23 @@ export class InheritedConstraints {
 
   get in(): Maybe<readonly (Literal | NamedNode)[]> {
     return this.#in;
+  }
+
+  get maxCount(): Maybe<bigint> {
+    const [bottom] = this.stack;
+    return bottom && isPropertyShape(bottom) ? bottom.maxCount : Maybe.empty();
+  }
+
+  get minCount(): Maybe<bigint> {
+    const [bottom] = this.stack;
+    return bottom && isPropertyShape(bottom) ? bottom.minCount : Maybe.empty();
+  }
+
+  get uniqueLang(): boolean {
+    const [bottom] = this.stack;
+    return bottom && isPropertyShape(bottom)
+      ? bottom.uniqueLang.orDefault(false)
+      : false;
   }
 
   pop(shape: input.UndiscriminatedShape): this {
