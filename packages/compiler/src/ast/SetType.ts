@@ -1,6 +1,6 @@
 import type { Literal, NamedNode } from "@rdfjs/types";
 import { Maybe } from "purify-ts";
-import { invariant } from "ts-invariant";
+import { InvariantError, invariant } from "ts-invariant";
 import { AbstractCollectionType } from "./AbstractCollectionType.js";
 import { arrayEquals, termEquals } from "./equals.js";
 
@@ -45,10 +45,11 @@ export class SetType<
       shapeIdentifier: itemType.shapeIdentifier,
     });
     invariant(minCount >= 0n, "set minCount must be >= 0");
-    invariant(
-      hasValues.length >= minCount,
-      "set hasValues length must be >= minCount",
-    );
+    if (minCount < hasValues.length) {
+      throw new InvariantError(
+        `set hasValues length (${hasValues.length}) must be >= minCount (${minCount})`,
+      );
+    }
     this.hasValues = hasValues;
     this.minCount = minCount;
   }
