@@ -19,7 +19,7 @@ export function transformShapeNodeConstraintToAstType(
   }
 
   return currentValueNodeConstraints
-    .push(shape)
+    .push(shape) // Push the current shape so the sh:node "inherits" constraints from it. Both apply to the current value node.
     .chain((currentValueNodeConstraints) =>
       this.shapesGraph
         .nodeShape(shapeNode)

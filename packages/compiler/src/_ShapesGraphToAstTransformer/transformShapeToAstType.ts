@@ -44,7 +44,7 @@ export function transformShapeToAstType(
   for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
     const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
-      currentValueNodeConstraints,
+      currentValueNodeConstraints, // Don't push the shape here, let the delegate functions do that.
       shape,
     );
     if (astTypeEither.isLeft()) {

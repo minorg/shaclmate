@@ -19,7 +19,7 @@ export function transformShapeToAstCompoundType(
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
   return Eithers.chain3(
-    currentValueNodeConstraints.push(shape),
+    currentValueNodeConstraints.push(shape), // Push the current shape so the sh:and/sh:or/et al. shapes "inherit" constraints from it.
     Either.sequence(
       shape.and
         .orDefault([])

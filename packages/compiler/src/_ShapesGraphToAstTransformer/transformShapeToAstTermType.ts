@@ -28,7 +28,7 @@ export function transformShapeToAstTermType(
   shape: input.UndiscriminatedShape,
 ): Either<Error, AstTermType> {
   return Eithers.chain2(
-    currentValueNodeConstraints.push(shape),
+    currentValueNodeConstraints.push(shape), // Most constraints on AST term types are per-value and thus "inheritable" from outer shapes.
     shapeNodeKinds.call(this, currentValueNodeConstraints, shape),
   ).chain(([currentValueNodeConstraints, nodeKinds]) => {
     const hasValues: readonly (Literal | NamedNode)[] =
@@ -91,17 +91,17 @@ export function transformShapeToAstTermType(
           invariant(in_.every((in_) => in_.termType === "Literal"));
           termType = new ast.LiteralType({
             ...astAbstractTypeProperties,
-            datatype: shape.datatype,
+            datatype: currentValueNodeConstraints.datatype,
             hasValue:
               hasValues.length === 1 ? Maybe.of(hasValues[0]) : Maybe.empty(),
             in: in_,
-            languageIn: shape.languageIn
+            languageIn: currentValueNodeConstraints.languageIn
               .map((languageIn) => [...new Set(languageIn)])
               .orDefault([]),
-            maxExclusive: shape.maxExclusive,
-            maxInclusive: shape.maxInclusive,
-            minExclusive: shape.minExclusive,
-            minInclusive: shape.minInclusive,
+            maxExclusive: currentValueNodeConstraints.maxExclusive,
+            maxInclusive: currentValueNodeConstraints.maxInclusive,
+            minExclusive: currentValueNodeConstraints.minExclusive,
+            minInclusive: currentValueNodeConstraints.minInclusive,
           });
           break;
         }

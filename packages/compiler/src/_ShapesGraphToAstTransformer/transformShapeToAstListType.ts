@@ -81,14 +81,17 @@ export function transformShapeToAstListType(
     return (() => {
       let emptyListShape: input.UndiscriminatedShape | undefined;
       let nonEmptyListShape: input.NodeShape | undefined;
-      for (const shape of xone) {
+      for (const xoneMemberShape of xone) {
         if (
-          shape.hasValues.length === 1 &&
-          shape.hasValues[0].equals(rdf.nil)
+          xoneMemberShape.hasValues.length === 1 &&
+          xoneMemberShape.hasValues[0].equals(rdf.nil)
         ) {
-          emptyListShape = shape;
-        } else if (isNodeShape(shape) && shape.properties.length >= 2) {
-          nonEmptyListShape = shape;
+          emptyListShape = xoneMemberShape;
+        } else if (
+          isNodeShape(xoneMemberShape) &&
+          xoneMemberShape.properties.length >= 2
+        ) {
+          nonEmptyListShape = xoneMemberShape;
         }
       }
 

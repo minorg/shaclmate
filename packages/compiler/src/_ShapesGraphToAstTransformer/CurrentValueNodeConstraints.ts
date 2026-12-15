@@ -123,6 +123,10 @@ export class CurrentValueNodeConstraints {
     this.uniqueLang = parameters.uniqueLang;
   }
 
+  get isEmpty(): boolean {
+    return this.shapeStack.length === 0;
+  }
+
   /**
    * Push a new shape onto the stack and recalculate the current value node's constraints.
    *

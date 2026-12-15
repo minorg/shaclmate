@@ -92,15 +92,12 @@ function transformPropertyShapeToAstCardinalityType(
   currentValueNodeConstraints: CurrentValueNodeConstraints,
   propertyShape: input.PropertyShape,
 ): Either<Error, ast.Type> {
-  // if (
-  //   propertyShape.path.kind === "PredicatePath" &&
-  //   propertyShape.path.iri.value.endsWith("termProperty")
-  // ) {
-  // }
-
   return transformShapeToAstType
     .call(this, currentValueNodeConstraints, propertyShape)
     .chain((propertyShapeAstType) => {
+      // Don't need to consult the current value node constraints since the property shape would be the only shape in it.
+      invariant(currentValueNodeConstraints.isEmpty);
+
       let maxCount = propertyShape.maxCount.orDefault(
         BigInt(Number.MAX_SAFE_INTEGER),
       );
