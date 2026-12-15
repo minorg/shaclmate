@@ -134,20 +134,6 @@ export class StructType extends AbstractType {
       synthetic: this.synthetic ? true : undefined,
     };
   }
-
-  with({ shaclTypes }: { shaclTypes?: readonly NamedNode[] }): StructType {
-    return new StructType({
-      comments: this.comments,
-      extern: this.extern,
-      identifierType: this.identifierType,
-      labels: this.labels,
-      name: this.name,
-      shaclTypes: shaclTypes ?? this.shaclTypes,
-      shapeIdentifier: this.shapeIdentifier,
-      synthetic: this.synthetic,
-      tsImports: this.tsImports,
-    });
-  }
 }
 
 const nodeKinds: ReadonlySet<NodeKind> = new Set(["BlankNode", "IRI"]);
