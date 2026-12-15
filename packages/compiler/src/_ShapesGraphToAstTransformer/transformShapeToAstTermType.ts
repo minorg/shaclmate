@@ -22,14 +22,14 @@ type AstTermType =
  */
 export function transformShapeToAstTermType(
   this: ShapesGraphToAstTransformer,
-  shape: input.UndiscriminatedShape,
   inheritedConstraints: InheritedConstraints,
+  shape: input.UndiscriminatedShape,
 ): Either<Error, AstTermType> {
   inheritedConstraints.push(shape);
   try {
     return shapeNodeKinds.call(this, shape).chain((nodeKinds) => {
-      const hasValues = inheritedConstraints.constraints.hasValues;
-      const in_ = inheritedConstraints.constraints.in;
+      const hasValues = inheritedConstraints.hasValues;
+      const in_ = inheritedConstraints.in.orDefault([]);
 
       if (in_.length > 0) {
         for (const hasValue of hasValues) {

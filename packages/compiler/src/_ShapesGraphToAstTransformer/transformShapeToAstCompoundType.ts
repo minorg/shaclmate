@@ -15,8 +15,8 @@ import { transformShapeToAstType } from "./transformShapeToAstType.js";
  */
 export function transformShapeToAstCompoundType(
   this: ShapesGraphToAstTransformer,
-  shape: input.UndiscriminatedShape,
   inheritedConstraints: InheritedConstraints,
+  shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
   inheritedConstraints.push(shape);
   try {
@@ -66,7 +66,7 @@ export function transformShapeToAstCompoundType(
 
       if (memberShapes.length === 1) {
         return transformShapeToAstType
-          .call(this, memberShapes[0], inheritedConstraints)
+          .call(this, inheritedConstraints, memberShapes[0])
           .map(Maybe.of);
       }
 
@@ -78,7 +78,7 @@ export function transformShapeToAstCompoundType(
 
       return Either.sequence(
         memberShapes.map((memberShape) =>
-          transformShapeToAstType.call(this, memberShape, inheritedConstraints),
+          transformShapeToAstType.call(this, inheritedConstraints, memberShape),
         ),
       )
         .chain(

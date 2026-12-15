@@ -45,8 +45,8 @@ export class ShapesGraphToAstTransformer {
 
       const nodeShapeAstTypeEither = transformShapeToAstType.call(
         this,
-        nodeShape,
         new InheritedConstraints(), // Start a new InheritedConstraints per named node shape
+        nodeShape,
       );
       if (nodeShapeAstTypeEither.isLeft()) {
         return nodeShapeAstTypeEither;

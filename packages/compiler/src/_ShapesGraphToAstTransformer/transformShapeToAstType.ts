@@ -22,8 +22,8 @@ const tryTransformShapeToAstTypeMethods = [
  */
 export function transformShapeToAstType(
   this: ShapesGraphToAstTransformer,
-  shape: input.UndiscriminatedShape,
   inheritedConstraints: InheritedConstraints,
+  shape: input.UndiscriminatedShape,
 ): Either<Error, ast.Type> {
   if (shape.ignore) {
     // ShapesGraphToAstTransformer and the property shape -> property transformation code skip shapes with .igniroe,
@@ -44,8 +44,8 @@ export function transformShapeToAstType(
   for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
     const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
-      shape,
       inheritedConstraints,
+      shape,
     );
     if (astTypeEither.isLeft()) {
       // Case 1: the shape was the expected type but the transformation failed
@@ -61,7 +61,7 @@ export function transformShapeToAstType(
   // The shape didn't conform to any known types.
   // Fall back to treating the shape as a term type.
   return transformShapeToAstTermType
-    .call(this, shape, inheritedConstraints)
+    .call(this, inheritedConstraints, shape)
     .ifRight((astType) => {
       this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
     });

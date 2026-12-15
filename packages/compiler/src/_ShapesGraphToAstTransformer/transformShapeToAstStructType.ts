@@ -50,8 +50,8 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
 
 export function transformShapeToAstStructType(
   this: ShapesGraphToAstTransformer,
-  shape: input.UndiscriminatedShape,
   inheritedConstraints: InheritedConstraints,
+  shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.StructType>> {
   inheritedConstraints.push(shape);
   try {

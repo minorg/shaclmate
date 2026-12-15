@@ -44,8 +44,8 @@ const empty = Either.of<Error, Maybe<ast.ListType>>(Maybe.empty());
  */
 export function transformShapeToAstListType(
   this: ShapesGraphToAstTransformer,
-  shape: input.UndiscriminatedShape,
   inheritedConstraints: InheritedConstraints,
+  shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.ListType>> {
   inheritedConstraints.push(shape);
   try {
