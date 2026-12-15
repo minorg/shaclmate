@@ -13,23 +13,23 @@ export function transformShapeNodeConstraintToAstType(
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
   // If the shape has an sh:node itself then transform that instead
-  if (!shape.node.isJust()) {
+  const shapeNode = shape.node.extract();
+  if (!shapeNode) {
     return Either.of(Maybe.empty());
   }
 
-  currentValueNodeConstraints.push(shape);
-  try {
-    return this.shapesGraph
-      .nodeShape(shape.node.unsafeCoerce())
-      .chain((nodeShape) =>
-        transformShapeToAstType.call(
-          this,
-          currentValueNodeConstraints,
-          nodeShape,
-        ),
-      )
-      .map(Maybe.of);
-  } finally {
-    currentValueNodeConstraints.pop(shape);
-  }
+  return currentValueNodeConstraints
+    .push(shape)
+    .chain((currentValueNodeConstraints) =>
+      this.shapesGraph
+        .nodeShape(shapeNode)
+        .chain((nodeShape) =>
+          transformShapeToAstType.call(
+            this,
+            currentValueNodeConstraints,
+            nodeShape,
+          ),
+        )
+        .map(Maybe.of),
+    );
 }

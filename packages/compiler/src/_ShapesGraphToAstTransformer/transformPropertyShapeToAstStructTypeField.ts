@@ -402,7 +402,8 @@ export function transformPropertyShapeToAstStructTypeField(
       return Either.of(Maybe.empty());
   }
 
-  const currentValueNodeConstraints = new CurrentValueNodeConstraints(); // Start a new CurrentValueNodeConstraints per property shape
+  // Start a fresh CurrentValueNodeConstraints per property shape since the value node changes.
+  const currentValueNodeConstraints = CurrentValueNodeConstraints.empty;
   return transformPropertyShapeToAstCardinalityType
     .call(this, currentValueNodeConstraints, propertyShape)
     .chain((propertyShapeAstCardinalityType) =>

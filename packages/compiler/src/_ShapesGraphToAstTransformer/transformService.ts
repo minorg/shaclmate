@@ -141,7 +141,7 @@ function transformOperationErrors(
   return Either.sequence(
     inputOperation.errors.map((inputError) =>
       transformShapeToAstType
-        .call(this, new CurrentValueNodeConstraints(), inputError)
+        .call(this, CurrentValueNodeConstraints.empty, inputError)
         .chain((astErrorType) => {
           if (astErrorType.kind !== "Struct") {
             return Left(
@@ -183,7 +183,7 @@ function transformOperationInput(
   const logger = this.logger;
 
   return transformShapeToAstType
-    .call(this, new CurrentValueNodeConstraints(), inputInput)
+    .call(this, CurrentValueNodeConstraints.empty, inputInput)
     .chain((astInputType) => {
       if (astInputType.kind !== "Struct") {
         return Left(

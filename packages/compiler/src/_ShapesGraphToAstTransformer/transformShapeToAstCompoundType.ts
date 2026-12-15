@@ -18,21 +18,24 @@ export function transformShapeToAstCompoundType(
   currentValueNodeConstraints: CurrentValueNodeConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
-  currentValueNodeConstraints.push(shape);
-  try {
-    return Eithers.chain2(
-      Either.sequence(
-        shape.and
-          .orDefault([])
-          .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
-      ),
-
-      Either.sequence(
-        shape.xone
-          .orDefault([])
-          .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
-      ),
-    ).chain(([andConstraintShapes, xoneConstraintShapes]) => {
+  return Eithers.chain3(
+    currentValueNodeConstraints.push(shape),
+    Either.sequence(
+      shape.and
+        .orDefault([])
+        .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+    ),
+    Either.sequence(
+      shape.xone
+        .orDefault([])
+        .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+    ),
+  ).chain(
+    ([
+      currentValueNodeConstraints,
+      andConstraintShapes,
+      xoneConstraintShapes,
+    ]) => {
       let compoundTypeKind: "Intersection" | "DiscriminatedUnion";
       // Distinguish constraints that take arbitrary shapes from those that only take node shapes
       // With the latter we'll do special transformations.
@@ -149,8 +152,6 @@ export function transformShapeToAstCompoundType(
         .ifLeft(() => {
           this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
         });
-    });
-  } finally {
-    currentValueNodeConstraints.pop(shape);
-  }
+    },
+  );
 }

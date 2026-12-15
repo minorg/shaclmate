@@ -45,7 +45,7 @@ export class ShapesGraphToAstTransformer {
 
       const nodeShapeAstTypeEither = transformShapeToAstType.call(
         this,
-        new CurrentValueNodeConstraints(), // Start a new CurrentValueNodeConstraints per named node shape
+        CurrentValueNodeConstraints.empty, // Start from an empty CurrentValueNodeConstraints per named node shape
         nodeShape,
       );
       if (nodeShapeAstTypeEither.isLeft()) {
