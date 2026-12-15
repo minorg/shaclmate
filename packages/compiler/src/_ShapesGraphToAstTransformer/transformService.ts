@@ -7,7 +7,7 @@ import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { OperationHttpBinding } from "../input/input.shaclmate.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import { InheritedConstraints } from "./InheritedConstraints.js";
+import { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { transformPropertyShapeToAstStructTypeField } from "./transformPropertyShapeToAstStructTypeField.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
@@ -141,7 +141,7 @@ function transformOperationErrors(
   return Either.sequence(
     inputOperation.errors.map((inputError) =>
       transformShapeToAstType
-        .call(this, new InheritedConstraints(), inputError)
+        .call(this, new CurrentValueNodeConstraints(), inputError)
         .chain((astErrorType) => {
           if (astErrorType.kind !== "Struct") {
             return Left(
@@ -183,7 +183,7 @@ function transformOperationInput(
   const logger = this.logger;
 
   return transformShapeToAstType
-    .call(this, new InheritedConstraints(), inputInput)
+    .call(this, new CurrentValueNodeConstraints(), inputInput)
     .chain((astInputType) => {
       if (astInputType.kind !== "Struct") {
         return Left(

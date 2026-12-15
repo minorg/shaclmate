@@ -5,8 +5,8 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
-import type { InheritedConstraints } from "./InheritedConstraints.js";
 import { isNodeShape } from "./isNodeShape.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeLabels } from "./shapeLabels.js";
@@ -50,10 +50,10 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
 
 export function transformShapeToAstStructType(
   this: ShapesGraphToAstTransformer,
-  inheritedConstraints: InheritedConstraints,
+  currentValueNodeConstraints: CurrentValueNodeConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.StructType>> {
-  inheritedConstraints.push(shape);
+  currentValueNodeConstraints.push(shape);
   try {
     if (!isNodeShape(shape)) {
       return Either.of(Maybe.empty());
@@ -153,6 +153,6 @@ export function transformShapeToAstStructType(
       });
     });
   } finally {
-    inheritedConstraints.pop(shape);
+    currentValueNodeConstraints.pop(shape);
   }
 }

@@ -17,11 +17,12 @@ import type * as input from "../input/index.js";
 import { isPropertyShape } from "./isPropertyShape.js";
 
 /**
- * Inherited constraints that apply to the current value node.
+ * Constraints that apply to the current value node.
  *
- * It's reset whenever the value node changes i.e., when traversing into a property shape.
+ * Constraint inheritance is calculated from the current stack of shapes that apply to the current value node.
+ * The stack is reset whenever the value node changes i.e., when traversing into a property shape.
  */
-export class InheritedConstraints {
+export class CurrentValueNodeConstraints {
   private readonly stack: input.UndiscriminatedShape[] = [];
 
   #classes: readonly NamedNode[] = [];
@@ -137,7 +138,7 @@ export class InheritedConstraints {
   push(shape: input.UndiscriminatedShape): Either<Error, this> {
     invariant(
       this.stack.length === 0 || !isPropertyShape(shape),
-      "property shape needs a new InheritedConstraints",
+      "property shape needs a new CurrentValueNodeConstraints",
     );
     invariant(
       !this.stack.some((stackShape) => Object.is(stackShape, shape)),
