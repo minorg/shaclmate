@@ -4,8 +4,8 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import type { InheritedConstraints } from "./InheritedConstraints.js";
 import { isNodeShape } from "./isNodeShape.js";
-import type { ShapeStack } from "./ShapeStack.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeLabels } from "./shapeLabels.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
@@ -16,9 +16,9 @@ import { transformShapeToAstType } from "./transformShapeToAstType.js";
 export function transformShapeToAstCompoundType(
   this: ShapesGraphToAstTransformer,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
+  inheritedConstraints: InheritedConstraints,
 ): Either<Error, Maybe<ast.Type>> {
-  shapeStack.push(shape);
+  inheritedConstraints.push(shape);
   try {
     return Eithers.chain2(
       Either.sequence(
@@ -66,7 +66,7 @@ export function transformShapeToAstCompoundType(
 
       if (memberShapes.length === 1) {
         return transformShapeToAstType
-          .call(this, memberShapes[0], shapeStack)
+          .call(this, memberShapes[0], inheritedConstraints)
           .map(Maybe.of);
       }
 
@@ -78,7 +78,7 @@ export function transformShapeToAstCompoundType(
 
       return Either.sequence(
         memberShapes.map((memberShape) =>
-          transformShapeToAstType.call(this, memberShape, shapeStack),
+          transformShapeToAstType.call(this, memberShape, inheritedConstraints),
         ),
       )
         .chain(
@@ -147,6 +147,6 @@ export function transformShapeToAstCompoundType(
         });
     });
   } finally {
-    shapeStack.pop(shape);
+    inheritedConstraints.pop(shape);
   }
 }

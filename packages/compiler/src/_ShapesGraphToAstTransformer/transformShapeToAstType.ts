@@ -2,7 +2,7 @@ import { Either, Left, type Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { ShapeStack } from "./ShapeStack.js";
+import type { InheritedConstraints } from "./InheritedConstraints.js";
 import { transformShapeNodeConstraintToAstType } from "./transformShapeNodeConstraintToAstType.js";
 import { transformShapeToAstCompoundType } from "./transformShapeToAstCompoundType.js";
 import { transformShapeToAstListType } from "./transformShapeToAstListType.js";
@@ -23,7 +23,7 @@ const tryTransformShapeToAstTypeMethods = [
 export function transformShapeToAstType(
   this: ShapesGraphToAstTransformer,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
+  inheritedConstraints: InheritedConstraints,
 ): Either<Error, ast.Type> {
   if (shape.ignore) {
     // ShapesGraphToAstTransformer and the property shape -> property transformation code skip shapes with .igniroe,
@@ -45,7 +45,7 @@ export function transformShapeToAstType(
     const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
       shape,
-      shapeStack,
+      inheritedConstraints,
     );
     if (astTypeEither.isLeft()) {
       // Case 1: the shape was the expected type but the transformation failed
@@ -61,7 +61,7 @@ export function transformShapeToAstType(
   // The shape didn't conform to any known types.
   // Fall back to treating the shape as a term type.
   return transformShapeToAstTermType
-    .call(this, shape, shapeStack)
+    .call(this, shape, inheritedConstraints)
     .ifRight((astType) => {
       this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
     });

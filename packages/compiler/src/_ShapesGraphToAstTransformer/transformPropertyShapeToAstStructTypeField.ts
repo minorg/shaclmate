@@ -8,8 +8,8 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { InheritedConstraints } from "./InheritedConstraints.js";
 import { langStringOrStringToLiteral } from "./langStringOrStringToLiteral.js";
-import { ShapeStack } from "./ShapeStack.js";
 import { shapeLabels } from "./shapeLabels.js";
 import { synthesizePartialAstStructType } from "./synthesizePartialAstStructType.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
@@ -90,7 +90,7 @@ function fieldName(
 function transformPropertyShapeToAstCardinalityType(
   this: ShapesGraphToAstTransformer,
   propertyShape: input.PropertyShape,
-  shapeStack: ShapeStack,
+  inheritedConstraints: InheritedConstraints,
 ): Either<Error, ast.Type> {
   // if (
   //   propertyShape.path.kind === "PredicatePath" &&
@@ -99,7 +99,7 @@ function transformPropertyShapeToAstCardinalityType(
   // }
 
   return transformShapeToAstType
-    .call(this, propertyShape, shapeStack)
+    .call(this, propertyShape, inheritedConstraints)
     .chain((propertyShapeAstType) => {
       let maxCount = propertyShape.maxCount.orDefault(
         BigInt(Number.MAX_SAFE_INTEGER),
@@ -179,11 +179,11 @@ function transformPropertyShapeToAstLazyType(
   {
     propertyShape,
     propertyShapeAstCardinalityType,
-    shapeStack,
+    inheritedConstraints,
   }: {
     propertyShape: input.PropertyShape;
     propertyShapeAstCardinalityType: ast.Type;
-    shapeStack: ShapeStack;
+    inheritedConstraints: InheritedConstraints;
   },
 ): Either<Error, Maybe<ast.LazyOptionType | ast.LazySetType | ast.LazyType>> {
   if (propertyShape.resolve.isNothing()) {
@@ -194,7 +194,7 @@ function transformPropertyShapeToAstLazyType(
     .nodeShape(propertyShape.resolve.extract()!)
     .chain((resolveNodeShape) => {
       const resolveAstItemTypeEither = transformShapeToAstType
-        .call(this, resolveNodeShape, shapeStack)
+        .call(this, resolveNodeShape, inheritedConstraints)
         .chain((resolveAstItemType) => {
           switch (resolveAstItemType.kind) {
             case "Struct":
@@ -402,15 +402,15 @@ export function transformPropertyShapeToAstStructTypeField(
       return Either.of(Maybe.empty());
   }
 
-  const shapeStack = new ShapeStack(); // Start a new ShapeStack per property shape
+  const inheritedConstraints = new InheritedConstraints(); // Start a new InheritedConstraints per property shape
   return transformPropertyShapeToAstCardinalityType
-    .call(this, propertyShape, shapeStack)
+    .call(this, propertyShape, inheritedConstraints)
     .chain((propertyShapeAstCardinalityType) =>
       transformPropertyShapeToAstLazyType
         .call(this, {
           propertyShape,
           propertyShapeAstCardinalityType,
-          shapeStack,
+          inheritedConstraints,
         })
         .chain((propertyShapeAstLazyType) => {
           const propertyShapeAstType = (

@@ -2,7 +2,7 @@ import type { BlankNode, NamedNode } from "@rdfjs/types";
 import { TermMap } from "@rdfx/collection";
 import type { Logger } from "@rdfx/logger";
 import { Either } from "purify-ts";
-import { ShapeStack } from "./_ShapesGraphToAstTransformer/ShapeStack.js";
+import { InheritedConstraints } from "./_ShapesGraphToAstTransformer/InheritedConstraints.js";
 import { transformService } from "./_ShapesGraphToAstTransformer/transformService.js";
 import { transformShapeToAstType } from "./_ShapesGraphToAstTransformer/transformShapeToAstType.js";
 import type * as ast from "./ast/index.js";
@@ -46,7 +46,7 @@ export class ShapesGraphToAstTransformer {
       const nodeShapeAstTypeEither = transformShapeToAstType.call(
         this,
         nodeShape,
-        new ShapeStack(), // Start a new ShapeStack per named node shape
+        new InheritedConstraints(), // Start a new InheritedConstraints per named node shape
       );
       if (nodeShapeAstTypeEither.isLeft()) {
         return nodeShapeAstTypeEither;

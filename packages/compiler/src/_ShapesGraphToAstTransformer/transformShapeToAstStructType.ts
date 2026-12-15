@@ -6,8 +6,8 @@ import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
+import type { InheritedConstraints } from "./InheritedConstraints.js";
 import { isNodeShape } from "./isNodeShape.js";
-import type { ShapeStack } from "./ShapeStack.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeLabels } from "./shapeLabels.js";
 import { shapeNodeKinds } from "./shapeNodeKinds.js";
@@ -51,9 +51,9 @@ function transformNodeShapeNodeKindsToAstIdentifierType(
 export function transformShapeToAstStructType(
   this: ShapesGraphToAstTransformer,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
+  inheritedConstraints: InheritedConstraints,
 ): Either<Error, Maybe<ast.StructType>> {
-  shapeStack.push(shape);
+  inheritedConstraints.push(shape);
   try {
     if (!isNodeShape(shape)) {
       return Either.of(Maybe.empty());
@@ -153,6 +153,6 @@ export function transformShapeToAstStructType(
       });
     });
   } finally {
-    shapeStack.pop(shape);
+    inheritedConstraints.pop(shape);
   }
 }

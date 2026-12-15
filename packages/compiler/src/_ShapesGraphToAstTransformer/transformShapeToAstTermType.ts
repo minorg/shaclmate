@@ -3,7 +3,7 @@ import { invariant } from "ts-invariant";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { ShapeStack } from "./ShapeStack.js";
+import type { InheritedConstraints } from "./InheritedConstraints.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeNodeKinds } from "./shapeNodeKinds.js";
 
@@ -23,13 +23,13 @@ type AstTermType =
 export function transformShapeToAstTermType(
   this: ShapesGraphToAstTransformer,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
+  inheritedConstraints: InheritedConstraints,
 ): Either<Error, AstTermType> {
-  shapeStack.push(shape);
+  inheritedConstraints.push(shape);
   try {
     return shapeNodeKinds.call(this, shape).chain((nodeKinds) => {
-      const hasValues = shapeStack.constraints.hasValues;
-      const in_ = shapeStack.constraints.in;
+      const hasValues = inheritedConstraints.constraints.hasValues;
+      const in_ = inheritedConstraints.constraints.in;
 
       if (in_.length > 0) {
         for (const hasValue of hasValues) {
@@ -120,7 +120,7 @@ export function transformShapeToAstTermType(
         });
       }
 
-      return shapeStack.defaultValue
+      return inheritedConstraints.defaultValue
         .map((defaultValue) => {
           switch (termType.kind) {
             case "BlankNode":
@@ -153,6 +153,6 @@ export function transformShapeToAstTermType(
         .orDefault(Either.of<Error, AstTermType>(termType));
     });
   } finally {
-    shapeStack.pop(shape);
+    inheritedConstraints.pop(shape);
   }
 }
