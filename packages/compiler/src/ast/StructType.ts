@@ -88,7 +88,7 @@ export class StructType extends AbstractType {
 
   get fields(): readonly StructType.Field[] {
     if (!this.finalized) {
-      throw new Error(`${this} is not finalized`);
+      throw new Error(`${this.shapeIdentifier} is not finalized`);
     }
     return this.#fields;
   }
@@ -396,15 +396,10 @@ export namespace StructType {
     override toJSON() {
       return {
         ...super.toJSON(),
-        comments:
-          this.comments.length > 0
-            ? this.comments.map(literalToJson)
-            : undefined,
         descriptions:
           this.descriptions.length > 0
             ? this.descriptions.map(literalToJson)
             : undefined,
-        labels: !this.labels.isEmpty ? this.labels.toJSON() : undefined,
         mutable: this.mutable ? true : undefined,
         name: this.name,
         order: this.order,
