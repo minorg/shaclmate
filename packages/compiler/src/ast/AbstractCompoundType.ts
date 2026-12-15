@@ -53,7 +53,10 @@ export abstract class AbstractCompoundType<
   }
 
   get members(): readonly MemberT[] {
-    invariant(this.finalized);
+    invariant(
+      this.finalized,
+      "compound type is not finalized, can't get members",
+    );
     return this.#members;
   }
 
@@ -73,7 +76,10 @@ export abstract class AbstractCompoundType<
   }
 
   addMember(member: MemberT): void {
-    invariant(!this.finalized);
+    invariant(
+      !this.finalized,
+      "compound type is not finalized, can't add an additional member",
+    );
     this.#members.push(member);
   }
 
