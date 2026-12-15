@@ -43,6 +43,7 @@ export function synthesizePartialAstStructType(
     synthetic: true,
     tsImports: [],
   });
+  partialAstStructType.finalize();
 
   this.syntheticAstStructTypes.push(partialAstStructType);
 
