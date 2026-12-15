@@ -17,7 +17,7 @@ import type * as input from "../input/index.js";
 import { isPropertyShape } from "./isPropertyShape.js";
 
 /**
- * Stack of shapes that apply to the current value node.
+ * Inherited constraints that apply to the current value node.
  *
  * It's reset whenever the value node changes i.e., when traversing into a property shape.
  */
@@ -157,9 +157,6 @@ export class InheritedConstraints {
   private recalculate(): Either<Error, this> {
     return Either.encase(() => {
       const classes: NamedNode[] = [];
-      const patterns: { readonly pattern: string; readonly flags: string }[] =
-        [];
-      let nodeKinds: Set<NodeKind> | undefined;
       let datatype: NamedNode | undefined;
       let in_: readonly ConstantTerm[] | undefined;
       let languageIn: readonly string[] | undefined;
@@ -169,14 +166,19 @@ export class InheritedConstraints {
       let minExclusive: Literal | undefined;
       let minInclusive: Literal | undefined;
       let minLength: bigint | undefined;
+      let nodeKinds: ReadonlySet<NodeKind> | undefined;
+      const patterns: { readonly pattern: string; readonly flags: string }[] =
+        [];
 
       for (const shape of this.stack) {
         shape.nodeKind.map(NodeKind.fromIri).ifJust((shapeNodeKinds) => {
-          nodeKinds = new Set(
-            (nodeKinds ? [...nodeKinds] : []).filter((nodeKind) =>
-              shapeNodeKinds.has(nodeKind),
-            ),
-          );
+          nodeKinds = nodeKinds
+            ? new Set(
+                [...nodeKinds].filter((nodeKind) =>
+                  shapeNodeKinds.has(nodeKind),
+                ),
+              )
+            : shapeNodeKinds;
           if (nodeKinds.size === 0) {
             throw new Error("disjoint sh:nodeKind");
           }
