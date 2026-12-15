@@ -9,7 +9,7 @@ import { NodeKind } from "@shaclmate/shacl-ast";
 import { rdf } from "@tpluscode/rdf-ns-builders";
 
 import { Decimal } from "decimal.js";
-import { Either, Maybe } from "purify-ts";
+import { Either, Maybe, NonEmptyList } from "purify-ts";
 import { invariant } from "ts-invariant";
 
 import type * as input from "../input/index.js";
@@ -20,159 +20,173 @@ import { isPropertyShape } from "./isPropertyShape.js";
  * Constraints that apply to the current value node.
  *
  * Constraint inheritance is calculated from the current stack of shapes that apply to the current value node.
- * The stack is reset whenever the value node changes i.e., when traversing into a property shape.
+ * The stack should be started fresh whenever the value node changes i.e., when traversing into a property shape.
+ *
+ * Constraint compatibility is checked when a shape is pushed on the stack.
+ *
+ * No constraints are inferred, which means that
+ *  - a constraint with a Some value was explicitly specified somewhere in the stack
+ *  - a constraint with a Nothing value wasn't explicitly specified anywhere in the stack
+ *
+ * Instances of this class are immutable. The push operation returns a new instance (copy-on-write).
  */
 export class CurrentValueNodeConstraints {
-  private readonly stack: input.UndiscriminatedShape[] = [];
+  private readonly shapeStack: readonly input.UndiscriminatedShape[];
 
-  #classes: readonly NamedNode[] = [];
-  #datatype: Maybe<NamedNode> = Maybe.empty();
-  #in: Maybe<readonly ConstantTerm[]> = Maybe.empty();
-  #languageIn: Maybe<readonly string[]> = Maybe.empty();
-  #maxExclusive: Maybe<Literal> = Maybe.empty();
-  #maxInclusive: Maybe<Literal> = Maybe.empty();
-  #maxLength: Maybe<bigint> = Maybe.empty();
-  #minExclusive: Maybe<Literal> = Maybe.empty();
-  #minInclusive: Maybe<Literal> = Maybe.empty();
-  #minLength: Maybe<bigint> = Maybe.empty();
-  #nodeKinds: Maybe<ReadonlySet<NodeKind>> = Maybe.empty();
-  #patterns: readonly { readonly pattern: string; readonly flags: string }[] =
-    [];
+  static readonly empty: CurrentValueNodeConstraints =
+    new CurrentValueNodeConstraints({
+      classes: Maybe.empty(),
+      datatype: Maybe.empty(),
+      defaultValue: Maybe.empty(),
+      in: Maybe.empty(),
+      hasValues: Maybe.empty(),
+      languageIn: Maybe.empty(),
+      maxCount: Maybe.empty(),
+      maxExclusive: Maybe.empty(),
+      maxInclusive: Maybe.empty(),
+      maxLength: Maybe.empty(),
+      minCount: Maybe.empty(),
+      minExclusive: Maybe.empty(),
+      minInclusive: Maybe.empty(),
+      minLength: Maybe.empty(),
+      nodeKinds: Maybe.empty(),
+      patterns: Maybe.empty(),
+      shapeStack: [],
+      uniqueLang: Maybe.empty(),
+    });
 
-  get classes(): readonly NamedNode[] {
-    return this.#classes;
+  readonly classes: Maybe<NonEmptyList<NamedNode>>;
+  readonly datatype: Maybe<NamedNode>;
+  readonly defaultValue: Maybe<Literal | NamedNode>;
+  readonly hasValues: Maybe<NonEmptyList<ConstantTerm>>;
+  readonly in: Maybe<NonEmptyList<ConstantTerm>>;
+  readonly languageIn: Maybe<NonEmptyList<string>>;
+  readonly maxCount: Maybe<bigint>;
+  readonly maxExclusive: Maybe<Literal>;
+  readonly maxInclusive: Maybe<Literal>;
+  readonly maxLength: Maybe<bigint>;
+  readonly minCount: Maybe<bigint>;
+  readonly minExclusive: Maybe<Literal>;
+  readonly minInclusive: Maybe<Literal>;
+  readonly minLength: Maybe<bigint>;
+  readonly nodeKinds: Maybe<ReadonlySet<NodeKind>>;
+  readonly patterns: Maybe<
+    NonEmptyList<{
+      readonly pattern: string;
+      readonly flags: string;
+    }>
+  >;
+  readonly uniqueLang: Maybe<boolean>;
+
+  private constructor(parameters: {
+    classes: Maybe<NonEmptyList<NamedNode>>;
+    datatype: Maybe<NamedNode>;
+    defaultValue: Maybe<ConstantTerm>;
+    in: Maybe<NonEmptyList<ConstantTerm>>;
+    hasValues: Maybe<NonEmptyList<ConstantTerm>>;
+    languageIn: Maybe<NonEmptyList<string>>;
+    maxCount: Maybe<bigint>;
+    maxExclusive: Maybe<Literal>;
+    maxInclusive: Maybe<Literal>;
+    maxLength: Maybe<bigint>;
+    minCount: Maybe<bigint>;
+    minExclusive: Maybe<Literal>;
+    minInclusive: Maybe<Literal>;
+    minLength: Maybe<bigint>;
+    nodeKinds: Maybe<ReadonlySet<NodeKind>>;
+    patterns: Maybe<
+      NonEmptyList<{
+        readonly pattern: string;
+        readonly flags: string;
+      }>
+    >;
+    shapeStack: readonly input.UndiscriminatedShape[];
+    uniqueLang: Maybe<boolean>;
+  }) {
+    this.classes = parameters.classes;
+    this.datatype = parameters.datatype;
+    this.defaultValue = parameters.defaultValue;
+    this.hasValues = parameters.hasValues;
+    this.in = parameters.in;
+    this.languageIn = parameters.languageIn;
+    this.maxCount = parameters.maxCount;
+    this.maxExclusive = parameters.maxExclusive;
+    this.maxInclusive = parameters.maxInclusive;
+    this.maxLength = parameters.maxLength;
+    this.minCount = parameters.minCount;
+    this.minExclusive = parameters.minExclusive;
+    this.minInclusive = parameters.minInclusive;
+    this.minLength = parameters.minLength;
+    this.nodeKinds = parameters.nodeKinds;
+    this.patterns = parameters.patterns;
+    this.shapeStack = parameters.shapeStack;
+    this.uniqueLang = parameters.uniqueLang;
   }
 
-  get datatype(): Maybe<NamedNode> {
-    return this.#datatype;
-  }
-
-  get defaultValue(): Maybe<Literal | NamedNode> {
-    for (const shape of this.stack.toReversed()) {
-      if (!isPropertyShape(shape)) {
-        continue;
-      }
-      if (shape.defaultValue.isJust()) {
-        return shape.defaultValue;
-      }
-    }
-    return Maybe.empty();
-  }
-
-  get hasValues(): readonly (Literal | NamedNode)[] {
-    const [bottom] = this.stack;
-    return bottom && isPropertyShape(bottom) ? bottom.hasValues : [];
-  }
-
-  get in(): Maybe<readonly (Literal | NamedNode)[]> {
-    return this.#in;
-  }
-
-  get languageIn(): Maybe<readonly string[]> {
-    return this.#languageIn;
-  }
-
-  get maxCount(): Maybe<bigint> {
-    const [bottom] = this.stack;
-    return bottom && isPropertyShape(bottom) ? bottom.maxCount : Maybe.empty();
-  }
-
-  get maxExclusive(): Maybe<Literal> {
-    return this.#maxExclusive;
-  }
-
-  get maxInclusive(): Maybe<Literal> {
-    return this.#maxInclusive;
-  }
-
-  get maxLength(): Maybe<bigint> {
-    return this.#maxLength;
-  }
-
-  get minCount(): Maybe<bigint> {
-    const [bottom] = this.stack;
-    return bottom && isPropertyShape(bottom) ? bottom.minCount : Maybe.empty();
-  }
-
-  get minExclusive(): Maybe<Literal> {
-    return this.#minExclusive;
-  }
-
-  get minInclusive(): Maybe<Literal> {
-    return this.#minInclusive;
-  }
-
-  get minLength(): Maybe<bigint> {
-    return this.#minLength;
-  }
-
-  get nodeKinds(): Maybe<ReadonlySet<NodeKind>> {
-    return this.#nodeKinds;
-  }
-
-  get patterns(): readonly {
-    readonly pattern: string;
-    readonly flags: string;
-  }[] {
-    return this.#patterns;
-  }
-
-  get uniqueLang(): boolean {
-    const [bottom] = this.stack;
-    return bottom && isPropertyShape(bottom)
-      ? bottom.uniqueLang.orDefault(false)
-      : false;
-  }
-
-  pop(shape: input.UndiscriminatedShape): this {
-    const poppedShape = this.stack.pop();
-    invariant(poppedShape, "stack is empty");
+  /**
+   * Push a new shape onto the stack and recalculate the current value node's constraints.
+   *
+   * Returns a new instance of this class rather than mutating the old instance.
+   * The old instance can simply be discarded without explicitly popping the stack.
+   */
+  push(
+    shape: input.UndiscriminatedShape,
+  ): Either<Error, CurrentValueNodeConstraints> {
     invariant(
-      Object.is(poppedShape, shape),
-      "tried to pop wrong shape from stack",
-    );
-    this.recalculate().unsafeCoerce(); // Can't fail, since the push succeeded
-    return this;
-  }
-
-  push(shape: input.UndiscriminatedShape): Either<Error, this> {
-    invariant(
-      this.stack.length === 0 || !isPropertyShape(shape),
+      this.shapeStack.length === 0 || !isPropertyShape(shape),
       "property shape needs a new CurrentValueNodeConstraints",
     );
     invariant(
-      !this.stack.some((stackShape) => Object.is(stackShape, shape)),
+      !this.shapeStack.some((stackShape) => Object.is(stackShape, shape)),
       "shape already on stack",
     );
 
-    this.stack.push(shape);
-    return this.recalculate()
-      .ifLeft(() => {
-        this.stack.pop();
-      })
-      .mapLeft(
-        (error) => new Error(`${shape}: ${error.message}`, { cause: error }),
-      );
-  }
-
-  private recalculate(): Either<Error, this> {
     return Either.encase(() => {
+      const shapeStack = this.shapeStack.concat(shape);
+
       const classes: NamedNode[] = [];
       let datatype: NamedNode | undefined;
+      let defaultValue: ConstantTerm | undefined;
       let in_: readonly ConstantTerm[] | undefined;
       let languageIn: readonly string[] | undefined;
+      let hasValues: readonly ConstantTerm[] = [];
+      let maxCount: bigint | undefined;
       let maxExclusive: Literal | undefined;
       let maxInclusive: Literal | undefined;
       let maxLength: bigint | undefined;
+      let minCount: bigint | undefined;
       let minExclusive: Literal | undefined;
       let minInclusive: Literal | undefined;
       let minLength: bigint | undefined;
       let nodeKinds: ReadonlySet<NodeKind> | undefined;
       const patterns: { readonly pattern: string; readonly flags: string }[] =
         [];
+      let uniqueLang: boolean | undefined;
 
-      for (const shape of this.stack) {
-        shape.nodeKind.map(NodeKind.fromIri).ifJust((shapeNodeKinds) => {
+      // Get constraints that apply to all values of a property, such as sh:hasValue.
+      // These can only come from a property shape and there can only be one property shape in the stack, at the bottom.
+      const bottomShape = shapeStack[0];
+      if (isPropertyShape(bottomShape)) {
+        hasValues = bottomShape.hasValues.concat();
+        maxCount = bottomShape.maxCount.extract();
+        minCount = bottomShape.minCount.extract();
+        uniqueLang = bottomShape.uniqueLang.extract();
+      }
+
+      // Iterate the shape stack from the top-down to get the innermost sh:defaultValue.
+      for (const shape of shapeStack.toReversed()) {
+        if (isPropertyShape(shape)) {
+          defaultValue = shape.defaultValue.extract();
+          if (defaultValue) {
+            break;
+          }
+        }
+      }
+
+      // Iterate the shape stack from the bottom-up/outer-to-inner to calculate per-value constraints such as sh:class.
+      for (const shape of shapeStack) {
+        const shapeNodeKinds = shape.nodeKind.map(NodeKind.fromIri).extract();
+        if (shapeNodeKinds) {
           nodeKinds = nodeKinds
             ? new Set(
                 [...nodeKinds].filter((nodeKind) =>
@@ -183,7 +197,7 @@ export class CurrentValueNodeConstraints {
           if (nodeKinds.size === 0) {
             throw new Error("disjoint sh:nodeKind");
           }
-        });
+        }
 
         for (const shapeClass of shape.classes) {
           if (!classes.some((class_) => class_.equals(shapeClass))) {
@@ -408,7 +422,6 @@ export class CurrentValueNodeConstraints {
       const isTermIn = (term: ConstantTerm): boolean =>
         in_?.some((other) => other.equals(term)) ?? true;
 
-      const defaultValue = this.defaultValue.extract();
       if (
         defaultValue &&
         (!isTermValid(defaultValue) || !isTermIn(defaultValue))
@@ -416,38 +429,38 @@ export class CurrentValueNodeConstraints {
         throw new Error("sh:defaultValue is invalid");
       }
 
-      const hasValues = this.hasValues;
       if (!hasValues.every((term) => isTermValid(term) && isTermIn(term))) {
         throw new Error("a required sh:hasValue term is invalid");
       }
 
-      const requiredCount = bigintMax(
-        this.minCount.orDefault(0n),
-        BigInt(hasValues.length),
-      );
-      if (
-        requiredCount > this.maxCount.orDefault(BigInt(Number.MAX_SAFE_INTEGER))
-      ) {
+      const requiredCount = bigintMax(minCount ?? 0n, BigInt(hasValues.length));
+      if (requiredCount > (maxCount ?? BigInt(Number.MAX_SAFE_INTEGER))) {
         throw new Error("required values exceed sh:maxCount");
       }
       if (validIn && requiredCount > validIn.length) {
         throw new Error("sh:minCount exceeds the number of valid sh:in values");
       }
 
-      this.#classes = classes;
-      this.#datatype = Maybe.fromNullable(datatype);
-      this.#in = Maybe.fromNullable(in_);
-      this.#languageIn = Maybe.fromNullable(languageIn);
-      this.#maxExclusive = Maybe.fromNullable(maxExclusive);
-      this.#maxInclusive = Maybe.fromNullable(maxInclusive);
-      this.#maxLength = Maybe.fromNullable(maxLength);
-      this.#minExclusive = Maybe.fromNullable(minExclusive);
-      this.#minInclusive = Maybe.fromNullable(minInclusive);
-      this.#minLength = Maybe.fromNullable(minLength);
-      this.#nodeKinds = Maybe.fromNullable(nodeKinds);
-      this.#patterns = patterns;
-
-      return this;
+      return new CurrentValueNodeConstraints({
+        classes: NonEmptyList.fromArray(classes),
+        datatype: Maybe.fromNullable(datatype),
+        defaultValue: Maybe.fromNullable(defaultValue),
+        hasValues: NonEmptyList.fromArray(hasValues),
+        in: NonEmptyList.fromArray(in_ ?? []),
+        languageIn: NonEmptyList.fromArray(languageIn ?? []),
+        maxCount: Maybe.fromNullable(maxCount),
+        maxExclusive: Maybe.fromNullable(maxExclusive),
+        maxInclusive: Maybe.fromNullable(maxInclusive),
+        maxLength: Maybe.fromNullable(maxLength),
+        minCount: Maybe.fromNullable(minCount),
+        minExclusive: Maybe.fromNullable(minExclusive),
+        minInclusive: Maybe.fromNullable(minInclusive),
+        minLength: Maybe.fromNullable(minLength),
+        nodeKinds: Maybe.fromNullable(nodeKinds),
+        patterns: NonEmptyList.fromArray(patterns),
+        shapeStack,
+        uniqueLang: Maybe.fromNullable(uniqueLang),
+      });
     });
   }
 }
@@ -463,7 +476,10 @@ function bigintMin(left: bigint, right: bigint): bigint {
 }
 
 /**
- * Compare two literals, returning -1 if left < right, 1 if left > right, 0 if equal.
+ * Compare two literals, returning:
+ *  < 0 if left < right
+ *  > 0 if left > right
+ *  0 if equal
  *
  * Throws an error if the literals aren't comparable.
  */
