@@ -1,3 +1,4 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix : <http://example.com/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix shaclmate: <http://purl.org/shaclmate/ontology#> .
@@ -27,11 +28,13 @@
 
 :UnionMember1
     a sh:NodeShape ;
+    sh:class :UnionMember1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalNumberProperty .
 
 :UnionMember2
     a sh:NodeShape ;
+    sh:class :UnionMember2 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalStringProperty .
 
