@@ -187,34 +187,6 @@ export const harnesses = {
     }),
     kitchenSink.DisplayStruct,
   ),
-  explicitFromRdfTypeStruct: new Harness(
-    kitchenSink.ExplicitFromRdfTypeStruct.createUnsafe({
-      $identifier,
-      explicitFromRdfTypeString: "test",
-    }),
-    kitchenSink.ExplicitFromRdfTypeStruct,
-  ),
-  explicitFromToRdfTypesStruct: new Harness(
-    kitchenSink.ExplicitFromToRdfTypesStruct.createUnsafe({
-      $identifier,
-      explicitFromToRdfTypesString: "test",
-    }),
-    kitchenSink.ExplicitFromToRdfTypesStruct,
-  ),
-  explicitRdfTypeStruct: new Harness(
-    kitchenSink.ExplicitRdfTypeStruct.createUnsafe({
-      $identifier,
-      explicitRdfTypeString: "test",
-    }),
-    kitchenSink.ExplicitRdfTypeStruct,
-  ),
-  explicitToRdfTypeStruct: new Harness(
-    kitchenSink.ExplicitToRdfTypeStruct.createUnsafe({
-      $identifier,
-      explicitToRdfTypeString: "test",
-    }),
-    kitchenSink.ExplicitToRdfTypeStruct,
-  ),
   indirectRecursiveStruct: new Harness(
     kitchenSink.IndirectRecursiveStruct.createUnsafe({
       indirectRecursiveHelper:
@@ -233,6 +205,7 @@ export const harnesses = {
         "http://example.com/HasValuesStructIri1",
       ),
       hasLiteralValue: "test",
+      type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.HasValuesStruct,
   ),
@@ -413,8 +386,12 @@ export const harnesses = {
         ["test3", "test4"],
       ],
       structList: [
-        kitchenSink.NonClassStruct.createUnsafe({ nonClassString: "Test1" }),
-        kitchenSink.NonClassStruct.createUnsafe({ nonClassString: "Test2" }),
+        kitchenSink.StructListStruct.createUnsafe({
+          structListStructString: "Test1",
+        }),
+        kitchenSink.StructListStruct.createUnsafe({
+          structListStructString: "Test2",
+        }),
       ],
     }),
     kitchenSink.ListsStruct,
@@ -508,29 +485,6 @@ export const harnesses = {
       literalNodeKind: dataFactory.literal("literalNodeKindPropertyValue"),
     }),
     kitchenSink.NodeKindsStruct,
-  ),
-  nonClassStruct: new Harness(
-    kitchenSink.NonClassStruct.createUnsafe({
-      $identifier,
-      nonClassString: "Test",
-    }),
-    kitchenSink.NonClassStruct,
-  ),
-  noRdfTypeDiscriminatedUnionMember1: new Harness(
-    kitchenSink.NoRdfTypeDiscriminatedUnionMember1.createUnsafe({
-      $identifier,
-      noRdfTypeDiscriminatedUnionMember1String: "test",
-    }),
-    kitchenSink.NoRdfTypeDiscriminatedUnion,
-    "NoRdfTypeDiscriminatedUnion",
-  ),
-  noRdfTypeDiscriminatedUnionMember2: new Harness(
-    kitchenSink.NoRdfTypeDiscriminatedUnionMember2.createUnsafe({
-      $identifier,
-      noRdfTypeDiscriminatedUnionMember2String: "test",
-    }),
-    kitchenSink.NoRdfTypeDiscriminatedUnion,
-    "NoRdfTypeDiscriminatedUnion",
   ),
   numericsStruct: new Harness(
     kitchenSink.NumericsStruct.createUnsafe({
@@ -701,13 +655,6 @@ export const harnesses = {
     }),
     kitchenSink.StructIntersectionDiscriminatedUnion,
     "StructIntersectionDiscriminatedUnion",
-  ),
-  targetClassStruct: new Harness(
-    kitchenSink.TargetClassStruct.createUnsafe({
-      $identifier,
-      targetClassString: "test",
-    }),
-    kitchenSink.TargetClassStruct,
   ),
   termsStruct: new Harness(
     kitchenSink.TermsStruct.createUnsafe({
