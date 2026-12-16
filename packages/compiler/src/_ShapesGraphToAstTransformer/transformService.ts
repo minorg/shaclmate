@@ -297,6 +297,7 @@ function transformOperationInput(
             }),
           );
         }
+        astInputType.finalize();
       }
 
       return transformHttpBinding().map((httpBinding) =>
