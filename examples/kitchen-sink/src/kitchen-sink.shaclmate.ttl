@@ -1394,7 +1394,7 @@
             sh:property [
                 sh:maxCount 1 ;
                 sh:minCount 1 ;
-                sh:node :NonClassStruct ;
+                sh:node :StructListStruct ;
                 sh:path rdf:first
             ], [
                 sh:maxCount 1 ;
@@ -1404,6 +1404,14 @@
             ]
         ]
     ) .
+
+:StructListStruct 
+    a sh:NodeShape ;
+    sh:property [
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :structListStructString
+    ] .
 
 :TermsStruct
     a sh:NodeShape ;
