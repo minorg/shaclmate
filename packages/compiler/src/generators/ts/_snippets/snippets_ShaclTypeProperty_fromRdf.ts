@@ -24,10 +24,10 @@ namespace ${syntheticNamePrefix}ShaclTypeProperty {
       return ${imports.Right}(undefined);
     }
 
-    return focusResource.value(${rdfjsTermExpression(rdf.type)}, { graph }).chain(actualRdfTypeValue => actualRdfTypeValue.toIri()).chain(actualRdfType => {
+    return focusResource.value(${rdfjsTermExpression(rdf.type)}, { graph }).chain(actualRdfTypeValue => actualRdfTypeValue.toIri()).chain(() => {
       for (const shaclType of shaclTypes) {
-        if (!resource.isInstanceOf(shaclType, { graph })) {
-          return ${imports.Left}(new Error(\`\${resource.identifier} is not an instance of \${shaclType}\`));
+        if (!focusResource.isInstanceOf(shaclType, { graph })) {
+          return ${imports.Left}(new Error(\`\${focusResource.identifier} is not an instance of \${shaclType}\`));
         }
       }
 

@@ -123,7 +123,7 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
     const parameters: Record<string, Code> = otherVariables;
     parameters["shaclTypes"] = this.shaclTypesExpression;
     return Maybe.of(
-      code`${this.reusables.snippets.ShaclTypeProperty_fromRdf}(${parameters})`,
+      code`${this.name}: ${this.reusables.snippets.ShaclTypeProperty_fromRdf}(${parameters})`,
     );
   }
 

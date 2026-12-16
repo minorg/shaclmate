@@ -13,9 +13,9 @@ export class RdfjsDatasetObjectSetType extends AbstractObjectSetType {
 
     const namedObjectTypeType = code`\
 {
-  filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-  fromRdfResource: ${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>;
-  fromRdfTypes: readonly ${this.reusables.imports.NamedNode}[]
+  readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+  readonly fromRdfResource: ${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>;
+  readonly shaclTypes: readonly ${this.reusables.imports.NamedNode}[][]
 }`;
 
     const parameters = {
@@ -99,21 +99,30 @@ async ${methodSignatures.objects.name}(${methodSignatures.objects.parameters}): 
             filterFunction?: Callable;
           },
         ): Code => {
-          let fromRdfTypeVariables: readonly Code[];
-          switch (namedObjectType.kind) {
-            case "Object":
-              fromRdfTypeVariables =
-                namedObjectType.shaclTypesVariable.toList();
-              break;
-            case "ObjectDiscriminatedUnion":
-              fromRdfTypeVariables = namedObjectType.fromRdfTypeVariables;
-              break;
-            case "ObjectIntersection":
-              fromRdfTypeVariables = [];
-              break;
-          }
+          const shaclTypes: (
+            namedObjectType:
+              | ObjectDiscriminatedUnionType
+              | ObjectIntersectionType
+              | ObjectType,
+          ) => readonly Code[] = (namedObjectType) => {
+            switch (namedObjectType.kind) {
+              case "Object":
+                return namedObjectType.shaclTypesVariable.toList();
+              case "ObjectDiscriminatedUnion":
+                return namedObjectType.members.flatMap((member) =>
+                  shaclTypes(member.type),
+                );
+              case "ObjectIntersection":
+                return [];
+            }
+          };
 
-          return code`{ filter: ${(options?.filterFunction ?? namedObjectType.filterFunction).annotatedUsage}, fromRdfResource: ${namedObjectType.expression}.fromRdfResource, fromRdfTypes: ${arrayOf(...fromRdfTypeVariables)} }`;
+          return code`\
+            {
+              filter: ${(options?.filterFunction ?? namedObjectType.filterFunction).annotatedUsage},
+              fromRdfResource: ${namedObjectType.expression}.fromRdfResource,
+              shaclTypes: ${arrayOf(...shaclTypes(namedObjectType))}
+            }`;
         };
 
         switch (namedObjectType.kind) {
