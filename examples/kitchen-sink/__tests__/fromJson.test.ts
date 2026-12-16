@@ -29,29 +29,28 @@ describe("fromJson", () => {
   }
 
   it("implicit blank node @id", ({ expect }) => {
-    const json = kitchenSink.NonClassStruct.Json.parse({
-      nonClassString: "test",
+    const json = kitchenSink.BlankNodeOrIriIdentifierStruct.Json.parse({
+      blankNodeOrIriIdentifierString: "test",
     }).unsafeCoerce();
     expect(json["@id"].startsWith("_:")).toStrictEqual(true);
-    const struct = kitchenSink.NonClassStruct.fromJson(json).unsafeCoerce();
+    const struct =
+      kitchenSink.BlankNodeOrIriIdentifierStruct.fromJson(json).unsafeCoerce();
     expect(struct.$identifier().termType).toStrictEqual("BlankNode");
     expect(struct.$identifier().value).toStrictEqual(json["@id"].slice(2));
-    expect(struct.nonClassString).toStrictEqual("test");
+    expect(struct.blankNodeOrIriIdentifierString.extract()).toStrictEqual(
+      "test",
+    );
   });
 
   it("default @type", ({ expect }) => {
-    const explicitRdfTypeStructJson =
-      kitchenSink.ExplicitRdfTypeStruct.Json.parse({
-        "@id": "http://example.com/instance",
-        explicitRdfTypeString: "test",
-      }).unsafeCoerce();
-    expect(explicitRdfTypeStructJson["@type"]).toStrictEqual(
-      "http://example.com/RdfType",
-    );
-    const explicitRdfTypeStruct = kitchenSink.ExplicitRdfTypeStruct.fromJson(
-      explicitRdfTypeStructJson,
-    ).unsafeCoerce();
-    expect(explicitRdfTypeStruct.explicitRdfTypeString).toStrictEqual("test");
+    const json = kitchenSink.ClassConstraintStruct.Json.parse({
+      "@id": "http://example.com/instance",
+      classConstraintString: "test",
+    }).unsafeCoerce();
+    expect(json["@type"]).toStrictEqual("http://example.com/Class1");
+    const explicitRdfTypeStruct =
+      kitchenSink.ClassConstraintStruct.fromJson(json).unsafeCoerce();
+    expect(explicitRdfTypeStruct.classConstraintString).toStrictEqual("test");
   });
 
   describe("input transformations", () => {
@@ -86,9 +85,6 @@ describe("fromJson", () => {
             kitchenSink.NumericsStruct.fromJson(
               kitchenSink.NumericsStruct.Json.parse({
                 "@id": "http://example.com/test",
-                "@type":
-                  kitchenSink.NumericsStruct.schema.properties.$rdfType
-                    .fromRdfType.value,
                 decimalNumeric: inputFormat === "number" ? 42.3 : "42.3",
               }).unsafeCoerce(),
             )
@@ -107,9 +103,6 @@ describe("fromJson", () => {
             kitchenSink.NumericsStruct.fromJson(
               kitchenSink.NumericsStruct.Json.parse({
                 "@id": "http://example.com/test",
-                "@type":
-                  kitchenSink.NumericsStruct.schema.properties.$rdfType
-                    .fromRdfType.value,
                 integerNumeric: inputFormat === "number" ? 42 : "42",
               }).unsafeCoerce(),
             )
@@ -137,9 +130,6 @@ describe("fromJson", () => {
             kitchenSink.DatesStruct.fromJson(
               kitchenSink.DatesStruct.Json.parse({
                 "@id": "http://example.com/test",
-                "@type":
-                  kitchenSink.DatesStruct.schema.properties.$rdfType.fromRdfType
-                    .value,
                 date: input,
               }).unsafeCoerce(),
             )
@@ -169,9 +159,6 @@ describe("fromJson", () => {
             kitchenSink.DatesStruct.fromJson(
               kitchenSink.DatesStruct.Json.parse({
                 "@id": "http://example.com/test",
-                "@type":
-                  kitchenSink.DatesStruct.schema.properties.$rdfType.fromRdfType
-                    .value,
                 dateTime: input,
               }).unsafeCoerce(),
             )
