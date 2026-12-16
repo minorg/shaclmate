@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noUnusedVariables: namespace declaration merging
 import { zValidator as honoZodValidator } from "@hono/zod-validator";
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import dataFactory from "@rdfx/data-factory";
@@ -12,6 +13,18 @@ import {
 import { type ClientRequestOptions, hc } from "hono/client";
 import { Either, EitherAsync, Left, Maybe, Right } from "purify-ts";
 import { type ZodType, z } from "zod";
+
+namespace $BlankNode {
+  export function parse(identifier: string): Either<Error, BlankNode> {
+    return $Identifier
+      .parse(identifier)
+      .chain((identifier) =>
+        identifier.termType === "BlankNode"
+          ? Right(identifier)
+          : Left(new Error("expected identifier to be BlankNode")),
+      ) as Either<Error, BlankNode>;
+  }
+}
 
 /**
  * Remove undefined values from a record.
@@ -28,46 +41,6 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
     },
     {} as Record<KeyT, ValueT>,
   );
-}
-
-type $ConversionFunction<
-  SourceT,
-  TargetT,
-  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-> = (
-  source: SourceT,
-  options: { defaultNamespace: DefaultNamespaceT | undefined },
-) => Either<Error, TargetT>;
-
-function $convertToMaybe<
-  DefaultNamespaceT extends NamespaceBuilder,
-  ItemSourceT,
-  ItemTargetT,
->(
-  convertToItem: $ConversionFunction<
-    ItemSourceT,
-    ItemTargetT,
-    DefaultNamespaceT
-  >,
-): $ConversionFunction<
-  ItemSourceT | Maybe<ItemTargetT> | undefined,
-  Maybe<ItemTargetT>,
-  DefaultNamespaceT
-> {
-  return (value, options) => {
-    switch (typeof value) {
-      case "object": {
-        if (Maybe.isMaybe(value)) {
-          return Either.of(value as Maybe<ItemTargetT>);
-        }
-        break;
-      }
-      case "undefined":
-        return Either.of(Maybe.empty());
-    }
-
-    return convertToItem(value, options).map(Maybe.of);
-  };
 }
 
 /**
@@ -101,6 +74,15 @@ export function $errorToProblemDetailsJson(
   return { status: 500 };
 }
 
+type $FromJsFunction<
+  SourceT,
+  TargetT,
+  DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+> = (
+  source: SourceT,
+  options: { defaultNamespace: DefaultNamespaceT | undefined },
+) => Either<Error, TargetT>;
+
 export type $FromJsonFunction<JsonValueT, ValueT, ValueSchemaT> = [
   ValueSchemaT,
 ] extends [undefined]
@@ -123,7 +105,11 @@ export type $FromJsonFunction<JsonValueT, ValueT, ValueSchemaT> = [
       },
     ) => Either<Error, ValueT>;
 
-function $identityConversionFunction<T>(
+namespace $Identifier {
+  export const parse = NTriplesIdentifier.parser(dataFactory);
+}
+
+function $identityFromJsFunction<T>(
   value: T,
   _options: { defaultNamespace: NamespaceBuilder | undefined },
 ): Either<Error, T> {
@@ -137,41 +123,86 @@ function $identityValidationFunction<T>(
   return Either.of(value);
 }
 
-function $iriFromJsonString(
-  jsonString: string,
-  options: Parameters<$FromJsonFunction<string, NamedNode, object>>[1],
-): Either<Error, NamedNode> {
-  return expandIri(jsonString, { ...options, dataFactory: dataFactory });
+namespace $Maybe {
+  export function fromJs<
+    DefaultNamespaceT extends NamespaceBuilder,
+    ItemSourceT,
+    ItemTargetT,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
+  ): $FromJsFunction<
+    ItemSourceT | Maybe<ItemTargetT> | undefined,
+    Maybe<ItemTargetT>,
+    DefaultNamespaceT
+  > {
+    return (value, options) => {
+      switch (typeof value) {
+        case "object": {
+          if (Maybe.isMaybe(value)) {
+            return Either.of(value as Maybe<ItemTargetT>);
+          }
+          break;
+        }
+        case "undefined":
+          return Either.of(Maybe.empty());
+      }
+
+      return itemFromJs(value, options).map(Maybe.of);
+    };
+  }
 }
 
-function $iriToJsonString<IriT extends string = string>(
-  iri: NamedNode<IriT>,
-): IriT {
-  return iri.value;
+namespace $Maybe {
+  export function fromJsonValue<ItemJsonValueT, ItemT, ItemSchemaT>(
+    itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
+  ): $FromJsonFunction<
+    ItemJsonValueT | undefined,
+    Maybe<ItemT>,
+    $Maybe.Schema<ItemSchemaT>
+  > {
+    return (value, options) => {
+      if (value === undefined) {
+        return Either.of(Maybe.empty());
+      }
+      const { schema, ...otherOptions } = options;
+      return itemFromJsonValue(value, {
+        schema: schema.itemType,
+        ...otherOptions,
+      }).map((value) => Maybe.of(value));
+    };
+  }
 }
 
-function $maybeFromJsonValue<ItemJsonValueT, ItemT, ItemSchemaT>(
-  itemFromJsonValue: $FromJsonFunction<ItemJsonValueT, ItemT, ItemSchemaT>,
-): $FromJsonFunction<
-  ItemJsonValueT | undefined,
-  Maybe<ItemT>,
-  $MaybeSchema<ItemSchemaT>
-> {
-  return (value, options) => {
-    if (value === undefined) {
-      return Either.of(Maybe.empty());
-    }
-    const { schema, ...otherOptions } = options;
-    return itemFromJsonValue(value, {
-      schema: schema.itemType,
-      ...otherOptions,
-    }).map((value) => Maybe.of(value));
-  };
+namespace $Maybe {
+  export function is<ItemT>(
+    itemTypeGuard: $TypeGuardFunction<ItemT>,
+  ): $TypeGuardFunction<Maybe<ItemT>> {
+    return (value): value is Maybe<ItemT> =>
+      Maybe.isMaybe(value) && value.map(itemTypeGuard).orDefault(true);
+  }
 }
 
-interface $MaybeSchema<ItemSchemaT> {
-  readonly itemType: ItemSchemaT;
-  readonly kind: "Option";
+namespace $Maybe {
+  export interface Schema<ItemSchemaT> {
+    readonly itemType: ItemSchemaT;
+    readonly kind: "Option";
+  }
+}
+
+namespace $Maybe {
+  export function validate<ItemSchemaT, ItemValueT>(
+    validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
+  ) {
+    return (
+      schema: $Maybe.Schema<ItemSchemaT>,
+      valueMaybe: Maybe<ItemValueT>,
+    ): Either<Error, Maybe<ItemValueT>> =>
+      valueMaybe
+        .map((value) =>
+          validateItem(schema.itemType, value).map(() => valueMaybe),
+        )
+        .orDefault(Either.of(valueMaybe));
+  }
 }
 
 function $monkeyPatchObject<T extends object>(
@@ -203,24 +234,29 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
-export type $ObjectTypeGuardFunction<ObjectT extends $Object> = (
-  object: $Object,
-) => object is ObjectT;
-
-export function $parseBlankNode(identifier: string): Either<Error, BlankNode> {
-  return $parseIdentifier(identifier).chain((identifier) =>
-    identifier.termType === "BlankNode"
-      ? Right(identifier)
-      : Left(new Error("expected identifier to be BlankNode")),
-  ) as Either<Error, BlankNode>;
+namespace $NamedNode {
+  export function fromJsonString(
+    jsonString: string,
+    options: Parameters<$FromJsonFunction<string, NamedNode, object>>[1],
+  ): Either<Error, NamedNode> {
+    return expandIri(jsonString, { ...options, dataFactory: dataFactory });
+  }
 }
 
-const $parseIdentifier = NTriplesIdentifier.parser(dataFactory);
+namespace $NamedNode {
+  export function toJsonString<IriT extends string = string>(
+    namedNode: NamedNode<IriT>,
+  ): IriT {
+    return namedNode.value;
+  }
+}
 
-function $primitiveToJsonValue<PrimitiveT extends boolean | number | string>(
-  primitive: PrimitiveT,
-): PrimitiveT {
-  return primitive;
+namespace $Primitive {
+  export function toJsonValue<PrimitiveT extends boolean | number | string>(
+    primitive: PrimitiveT,
+  ): PrimitiveT {
+    return primitive;
+  }
 }
 
 /**
@@ -320,21 +356,30 @@ function $sequenceRecord<T extends Record<string, unknown>>(
   return Right(result as T);
 }
 
-function $stringFromJsonString<StringT extends string>(
-  jsonString: StringT,
-  _options: Parameters<
-    $FromJsonFunction<StringT, StringT, $StringSchema<StringT>>
-  >[1],
-): Either<Error, StringT> {
-  return Either.of(jsonString);
+namespace $String {
+  export function fromJsonString<StringT extends string>(
+    jsonString: StringT,
+    _options: Parameters<
+      $FromJsonFunction<StringT, StringT, $String.Schema<StringT>>
+    >[1],
+  ): Either<Error, StringT> {
+    return Either.of(jsonString);
+  }
 }
 
-interface $StringSchema<StringT extends string> {
-  readonly datatype: NamedNode;
-  readonly hasValues?: readonly Literal[];
-  readonly in?: readonly StringT[];
-  readonly languageIn?: readonly string[];
-  readonly kind: "String";
+namespace $String {
+  export const is: $TypeGuardFunction<string> = (value) =>
+    typeof value === "string";
+}
+
+namespace $String {
+  export interface Schema<StringT extends string> {
+    readonly datatype: NamedNode;
+    readonly hasValues?: readonly Literal[];
+    readonly in?: readonly StringT[];
+    readonly languageIn?: readonly string[];
+    readonly kind: "String";
+  }
 }
 
 export type $ToLoggableFunction<T> = (value: T) => any;
@@ -342,6 +387,8 @@ export type $ToLoggableFunction<T> = (value: T) => any;
 export type $ToStringFunction<T> = (value: T) => string;
 
 export type $ToStringRecordFunction<T> = (value: T) => Record<string, string>;
+
+type $TypeGuardFunction<T> = (value: unknown) => value is T;
 
 export interface $UnknownError {
   readonly error: Error;
@@ -353,20 +400,6 @@ export namespace $UnknownError {
   export function fromError(error: Error): Discriminated {
     return { error, $type: "$UnknownError" };
   }
-}
-
-function $validateMaybe<ItemSchemaT, ItemValueT>(
-  validateItem: $ValidationFunction<ItemSchemaT, ItemValueT>,
-) {
-  return (
-    schema: $MaybeSchema<ItemSchemaT>,
-    valueMaybe: Maybe<ItemValueT>,
-  ): Either<Error, Maybe<ItemValueT>> =>
-    valueMaybe
-      .map((value) =>
-        validateItem(schema.itemType, value).map(() => valueMaybe),
-      )
-      .orDefault(Either.of(valueMaybe));
 }
 
 type $ValidationFunction<SchemaT, ValueT> = (
@@ -421,14 +454,16 @@ export namespace PaymentRequiredError {
   ) => Either<Error, PaymentRequiredError.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
       $type: Right("PaymentRequiredError" as const),
-      detail: $convertToMaybe($identityConversionFunction)(parameters.detail, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PaymentRequiredError.schema.properties.detail.type,
-          value,
+      detail: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.detail, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PaymentRequiredError.schema.properties.detail.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: PaymentRequiredError.$toString }),
     );
@@ -451,13 +486,22 @@ export namespace PaymentRequiredError {
     readonly $type: "PaymentRequiredError";
   };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      PaymentRequiredError.is(value) &&
+      "$type" in value &&
+      value["$type"] === "PaymentRequiredError";
+  }
+
   export const fromJson: $FromJsonFunction<
     PaymentRequiredError.Json,
     PaymentRequiredError.Discriminated,
     undefined
   > = (jsonObject, options = {}) =>
     $sequenceRecord({
-      detail: $maybeFromJsonValue($stringFromJsonString<string>)(
+      detail: $Maybe.fromJsonValue($String.fromJsonString<string>)(
         jsonObject["detail"],
         {
           ...options,
@@ -468,13 +512,16 @@ export namespace PaymentRequiredError {
 
   export type Identifier = BlankNode;
   export namespace Identifier {
-    export const parse = $parseBlankNode;
+    export const parse = $BlankNode.parse;
   }
 
-  export const isPaymentRequiredError: $ObjectTypeGuardFunction<
-    PaymentRequiredError.Discriminated
-  > = (object): object is PaymentRequiredError.Discriminated =>
-    object.$type === "PaymentRequiredError";
+  export const is: $TypeGuardFunction<PaymentRequiredError> = (
+    value: unknown,
+  ): value is PaymentRequiredError =>
+    typeof value === "object" &&
+    value !== null &&
+    "detail" in value &&
+    $Maybe.is($String.is)(value["detail"]);
 
   export type Json = { detail?: string };
 
@@ -483,6 +530,11 @@ export namespace PaymentRequiredError {
     properties: {
       detail: {
         kind: "Shacl",
+        labels: {
+          unqualified: [
+            "A human-readable explanation specific to this occurrence of the problem.",
+          ],
+        },
         type: {
           itemType: { datatype: $xsd_string, kind: "String" } as const,
           kind: "Option",
@@ -526,14 +578,16 @@ export namespace ForbiddenError {
   ) => Either<Error, ForbiddenError.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
       $type: Right("ForbiddenError" as const),
-      detail: $convertToMaybe($identityConversionFunction)(parameters.detail, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }).chain((value) =>
-        $validateMaybe($identityValidationFunction)(
-          PaymentRequiredError.schema.properties.detail.type,
-          value,
+      detail: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.detail, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PaymentRequiredError.schema.properties.detail.type,
+            value,
+          ),
         ),
-      ),
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: ForbiddenError.$toString }),
     );
@@ -556,13 +610,22 @@ export namespace ForbiddenError {
     readonly $type: "ForbiddenError";
   };
 
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ForbiddenError.is(value) &&
+      "$type" in value &&
+      value["$type"] === "ForbiddenError";
+  }
+
   export const fromJson: $FromJsonFunction<
     ForbiddenError.Json,
     ForbiddenError.Discriminated,
     undefined
   > = (jsonObject, options = {}) =>
     $sequenceRecord({
-      detail: $maybeFromJsonValue($stringFromJsonString<string>)(
+      detail: $Maybe.fromJsonValue($String.fromJsonString<string>)(
         jsonObject["detail"],
         {
           ...options,
@@ -573,13 +636,16 @@ export namespace ForbiddenError {
 
   export type Identifier = BlankNode;
   export namespace Identifier {
-    export const parse = $parseBlankNode;
+    export const parse = $BlankNode.parse;
   }
 
-  export const isForbiddenError: $ObjectTypeGuardFunction<
-    ForbiddenError.Discriminated
-  > = (object): object is ForbiddenError.Discriminated =>
-    object.$type === "ForbiddenError";
+  export const is: $TypeGuardFunction<ForbiddenError> = (
+    value: unknown,
+  ): value is ForbiddenError =>
+    typeof value === "object" &&
+    value !== null &&
+    "detail" in value &&
+    $Maybe.is($String.is)(value["detail"]);
 
   export type Json = { detail?: string };
 
@@ -588,6 +654,11 @@ export namespace ForbiddenError {
     properties: {
       detail: {
         kind: "Shacl",
+        labels: {
+          unqualified: [
+            "A human-readable explanation specific to this occurrence of the problem.",
+          ],
+        },
         type: {
           itemType: { datatype: $xsd_string, kind: "String" } as const,
           kind: "Option",
@@ -615,6 +686,18 @@ export type $Object =
   | PaymentRequiredError.Discriminated;
 
 export namespace $Object {
+  export function isForbiddenError(
+    object: $Object,
+  ): object is ForbiddenError.Discriminated {
+    return object.$type === "ForbiddenError";
+  }
+
+  export function isPaymentRequiredError(
+    object: $Object,
+  ): object is PaymentRequiredError.Discriminated {
+    return object.$type === "PaymentRequiredError";
+  }
+
   export function $toString(object: $Object) {
     switch (object.$type) {
       case "ForbiddenError":
@@ -706,9 +789,12 @@ export namespace ExampleServiceHttpApi {
         (
           await service.get(
             $sequenceRecord({
-              identifier: $iriFromJsonString(c.req.valid("param").identifier, {
-                schema: { kind: "Iri" } as const,
-              }),
+              identifier: $NamedNode.fromJsonString(
+                c.req.valid("param").identifier,
+                {
+                  schema: { kind: "Iri" } as const,
+                },
+              ),
             }).unsafeCoerce(),
           )
         )
@@ -757,7 +843,7 @@ export namespace ExampleServiceHttpApi {
               ((_object) =>
                 JSON.parse(
                   JSON.stringify({
-                    result: $primitiveToJsonValue<string>(_object.result),
+                    result: $Primitive.toJsonValue<string>(_object.result),
                   }),
                 ))(result) as { result: string },
               200,
@@ -791,7 +877,7 @@ export class ExampleServiceHttpClient implements ExampleService {
       const response = await this.honoClient[":identifier"].$get({
         param: {
           identifier: encodeURIComponent(
-            $iriToJsonString<string>(parameters.identifier),
+            $NamedNode.toJsonString<string>(parameters.identifier),
           ),
         },
       });
@@ -824,7 +910,7 @@ export class ExampleServiceHttpClient implements ExampleService {
                 >[1] = {},
               ) =>
                 $sequenceRecord({
-                  result: $stringFromJsonString<string>(jsonObject["result"], {
+                  result: $String.fromJsonString<string>(jsonObject["result"], {
                     ...options,
                     schema: { datatype: $xsd_string, kind: "String" } as const,
                   }),
