@@ -100,7 +100,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
 
           case "ObjectDiscriminatedUnion": {
             /**
-             * Function that recursively flattens the object discriminated unions members into an array of arrays of SHACL types.
+             * Recursively flatten the object discriminated unions members into an array of arrays of SHACL types.
              */
             function shaclTypesExpressions(
               memberObjectType:
@@ -111,7 +111,9 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
               switch (memberObjectType.kind) {
                 case "Object":
                 case "ObjectIntersection":
-                  return memberObjectType.shaclTypesExpression.toList();
+                  return [
+                    memberObjectType.shaclTypesExpression.orDefault(code`[]`),
+                  ];
                 case "ObjectDiscriminatedUnion":
                   return memberObjectType.members.flatMap((member) =>
                     shaclTypesExpressions(member.type),
@@ -120,15 +122,16 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
             }
             return delegatingMethods.concat(code`\
 ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${methodSignatures.objects.syncReturnType} {
-  return this.#objectDiscriminatedUnionsSync<${namedObjectType.expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>([
+  return this.#objectDiscriminatedUnionsSync<${namedObjectType.expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>(
     ${arrayOf(
       ...namedObjectType.members.map((member) => ({
         filter: namedObjectType.filterFunction.annotatedUsage,
         fromRdfResource: code`${namedObjectType.expression}.fromRdfResource`,
         shaclTypes: code`${arrayOf(...shaclTypesExpressions(member.type))}`,
       })),
-    )}
-  ], query);
+    )},
+    query
+  );
 }`);
           }
 
@@ -145,17 +148,18 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       )
         ? [
             code`\
-#objectsSync<$this.typeParameters.ObjectT, $this.typeParameters.ObjectFilterT, $this.typeParameters.ObjectIdentifierT>(
-  namedObjectType: 
+#objectsSync<${this.typeParameters.ObjectT}, ${this.typeParameters.ObjectFilterT}, ${this.typeParameters.ObjectIdentifierT}>(
+  namedObjectType: { 
     readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-    readonly fromRdfResource: $this.reusables.snippets.FromRdfResourceFunction<ObjectT>;
-    readonly shaclTypes: readonly $this.reusables.imports.NamedNode[],
-  $parameters.query
-): $this.reusables.imports.Either<Error, readonly ObjectT[]> {
+    readonly fromRdfResource: ${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>;
+    readonly shaclTypes: readonly ${this.reusables.imports.NamedNode}[],
+  },
+  ${parameters.query}
+): ${this.reusables.imports.Either}<Error, readonly ObjectT[]> {
   const graph = query?.graph ?? this.#graph;
 
   const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-  if (limit <= 0) { return $this.reusables.imports.Right([]); }
+  if (limit <= 0) { return ${this.reusables.imports.Right}([]); }
 
   let offset = query?.offset ?? 0;
   if (offset < 0) { offset = 0; }
@@ -168,12 +172,16 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
   if (query?.identifiers) {
     resources = query.identifiers.map(identifier => ({ resource: resourceSet.resource(identifier) }));
     sortResources = false;
-  } else if (namedObjectType.fromRdfTypes.length > 0) {
-    const identifierSet = new $this.reusables.snippets.IdentifierSet();
+  } else if (namedObjectType.shaclTypes.length > 0) {
+    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
     resources = [];
     sortResources = true;
-    for (const fromRdfType of namedObjectType.fromRdfTypes) {
-      for (const resource of resourceSet.instancesOf(fromRdfType, { graph })) {
+    // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+    // shaclTypes is conjunctive.
+    const primaryShaclType = namedObjectType.shaclTypes[0];
+    const secondaryShaclTypes = namedObjectType.shaclTypes.slice(1);
+    for (const resource of resourceSet.instancesOf(primaryShaclType, { graph })) {
+      if (secondaryShaclTypes.every(shaclType => resource.isInstanceOf(shaclType))) {
         if (!identifierSet.has(resource.identifier)) {
           identifierSet.add(resource.identifier);
           resources.push({ resource });
@@ -181,7 +189,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       }
     }
   } else {
-    const identifierSet = new $this.reusables.snippets.IdentifierSet();
+    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
     resources = [];
     sortResources = true;
     for (const quad of resourceSet.dataset) {
@@ -232,12 +240,12 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
     if (objectI++ >= offset) {
       objects.push(object);
       if (objects.length === limit) {
-        return $this.reusables.imports.Right(objects);
+        return ${this.reusables.imports.Right}(objects);
       }
     }
   }
   return ${this.reusables.imports.Right}(objects);
-  }`,
+}`,
           ]
         : []),
 
@@ -250,15 +258,15 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
 #objectDiscriminatedUnionsSync<${this.typeParameters.ObjectT}, ${this.typeParameters.ObjectFilterT}, ${this.typeParameters.ObjectIdentifierT}>(
   namedObjectTypes: readonly {
     readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-    readonly fromRdfResource: $this.reusables.snippets.FromRdfResourceFunction<ObjectT>;
-    readonly shaclTypes: readonly $this.reusables.imports.NamedNode[][]
+    readonly fromRdfResource: ${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>;
+    readonly shaclTypes: readonly (readonly ${this.reusables.imports.NamedNode}[])[]
   }[],
   ${parameters.query}
 ): ${this.reusables.imports.Either}<Error, readonly ObjectT[]> {
   const graph = query?.graph ?? this.#graph;
 
   const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-  if (limit <= 0) { return $this.reusables.imports.Right([]); }
+  if (limit <= 0) { return ${this.reusables.imports.Right}([]); }
 
   let offset = query?.offset ?? 0;
   if (offset < 0) { offset = 0; }
@@ -271,22 +279,28 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
   if (query?.identifiers) {
     resources = query.identifiers.map(identifier => ({ resource: resourceSet.resource(identifier) }));
     sortResources = false;
-  } else if (namedObjectTypes.every(namedObjectType => namedObjectType.fromRdfTypes.length > 0)) {
-    const identifierSet = new $this.reusables.snippets.IdentifierSet();
+  } else if (namedObjectTypes.every(namedObjectType => namedObjectType.shaclTypes.length > 0 && namedObjectType.shaclTypes.every(shaclTypes => shaclTypes.length > 0))) {
+    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
     resources = [];
     sortResources = true;
     for (const namedObjectType of namedObjectTypes) {
-      for (const fromRdfType of namedObjectType.fromRdfTypes) {
-        for (const resource of resourceSet.instancesOf(fromRdfType, { graph })) {
-          if (!identifierSet.has(resource.identifier)) {
-            identifierSet.add(resource.identifier);
-            resources.push({ namedObjectType, resource });
+      for (const shaclTypes of namedObjectType.shaclTypes) {
+        // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+        // shaclTypes is conjunctive.
+        const primaryShaclType = shaclTypes[0];
+        const secondaryShaclTypes = shaclTypes.slice(1);
+        for (const resource of resourceSet.instancesOf(primaryShaclType, { graph })) {
+          if (secondaryShaclTypes.every(shaclType => resource.isInstanceOf(shaclType))) {
+            if (!identifierSet.has(resource.identifier)) {
+              identifierSet.add(resource.identifier);
+              resources.push({ namedObjectType, resource });
+            }
           }
         }
       }
     }
   } else {
-    const identifierSet = new $this.reusables.snippets.IdentifierSet();
+    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
     resources = [];
     sortResources = true;
     for (const quad of resourceSet.dataset) {
@@ -327,11 +341,11 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
   const objects: ObjectT[] = [];
   for (let { object, namedObjectType, resource } of resources) {
     if (!object) {
-      let objectEither: $this.reusables.imports.Either<Error, ObjectT>;
+      let objectEither: ${this.reusables.imports.Either}<Error, ObjectT>;
       if (namedObjectType) {
         objectEither = namedObjectType.fromRdfResource(resource, fromRdfResourceOptions);
       } else {
-        objectEither = $this.reusables.imports.Left(new Error("no object types"));
+        objectEither = ${this.reusables.imports.Left}(new Error("no object types"));
         for (const tryObjectType of namedObjectTypes) {
           objectEither = tryObjectType.fromRdfResource(resource, fromRdfResourceOptions);
           if (objectEither.isRight()) {
@@ -356,7 +370,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
     if (objectI++ >= offset) {
       objects.push(object);
       if (objects.length === limit) {
-        return $this.reusables.imports.Right(objects);
+        return ${this.reusables.imports.Right}(objects);
       }
     }
   }
