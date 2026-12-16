@@ -4,6 +4,8 @@ import type { ObjectType } from "../ObjectType.js";
 import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
 
 function ObjectType_createFunctionExpression(this: ObjectType): Code {
+  const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
+
   const propertyInitializers = this.properties.flatMap((property) =>
     property
       .createInitializer({
@@ -20,14 +22,26 @@ function ObjectType_createFunctionExpression(this: ObjectType): Code {
     monkeyPatchMethods["toJson"] = this.toJsonObjectFunction.annotatedUsage;
   }
   if (this.configuration.features.has("Object.toString")) {
-    monkeyPatchMethods[`${this.configuration.syntheticNamePrefix}toString`] =
+    monkeyPatchMethods[`${syntheticNamePrefix}toString`] =
       this.toStringFunction.annotatedUsage;
   }
   if (Object.keys(monkeyPatchMethods).length > 0) {
     returnExpression = code`${returnExpression}.map(object => ${this.reusables.snippets.monkeyPatchObject}(object, ${monkeyPatchMethods}))`;
   }
 
-  return code`(${this.createFunctionParameters.variable}${this.createFunctionParameters.hasQuestionToken ? code` = {}` : code``}) => ${returnExpression}`;
+  let body: Code;
+  if (
+    this.properties.some(
+      (property) =>
+        property.kind === "Shacl" && property.type.kind === "DefaultValue",
+    )
+  ) {
+    body = code`{ type ${syntheticNamePrefix}DefaultNamespaceT = NonNullable<typeof ${this.createFunctionParameters.variable}.${syntheticNamePrefix}defaultNamespace>; return ${returnExpression}; }`;
+  } else {
+    body = returnExpression;
+  }
+
+  return code`(${this.createFunctionParameters.variable}${this.createFunctionParameters.hasQuestionToken ? code` = {}` : code``}) => ${body}`;
 }
 
 export function ObjectType_createFunction(this: ObjectType): Callable {
