@@ -69,7 +69,7 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
           : this.jsonTypeFactory.createJsonArrayType(
               this.jsonTypeFactory.createJsonStringType(),
               {
-                default: this.shaclTypes.map((toRdfType) => toRdfType.value),
+                default: this.shaclTypes.map((shaclType) => shaclType.value),
                 minCount: 1n,
               },
             ),
@@ -205,7 +205,7 @@ type: "optional" as const
           ${
             this.shaclTypes.length === 1
               ? code`${literalOf(this.shaclTypes[0].value)}`
-              : code`${arrayOf(...this.shaclTypes.map((toRdfType) => toRdfType.value))}`
+              : code`${arrayOf(...this.shaclTypes.map((shaclType) => shaclType.value))}`
           }`,
     );
   }
