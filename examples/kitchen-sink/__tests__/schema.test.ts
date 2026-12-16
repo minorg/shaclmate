@@ -64,76 +64,7 @@ describe("schema", () => {
     //   ).toHaveProperty("structDiscriminatedUnionMemberCommon");
     // });
 
-    describe("$rdfType", () => {
-      describe("fromRdfType", () => {
-        it("explicit fromRdfType", ({ expect }) => {
-          expect(
-            kitchenSink.ExplicitFromToRdfTypesStruct.schema.properties.$rdfType
-              .fromRdfType.value,
-          ).toStrictEqual("http://example.com/FromRdfType");
-        });
-
-        it("explicit rdfType", ({ expect }) => {
-          expect(
-            kitchenSink.ExplicitRdfTypeStruct.schema.properties.$rdfType
-              .fromRdfType.value,
-          ).toStrictEqual("http://example.com/RdfType");
-        });
-
-        it("implicit class target", ({ expect }) => {
-          expect(
-            kitchenSink.NumericsStruct.schema.properties.$rdfType.fromRdfType
-              .value,
-          ).toStrictEqual("http://example.com/NumericsStruct");
-        });
-
-        it("targetClass", ({ expect }) => {
-          expect(
-            kitchenSink.TargetClassStruct.schema.properties.$rdfType.fromRdfType
-              .value,
-          ).toStrictEqual("http://example.com/RdfType");
-        });
-      });
-
-      describe("toRdfTypes", () => {
-        it("explicit toRdfType", ({ expect }) => {
-          expect(
-            kitchenSink.ExplicitFromToRdfTypesStruct.schema.properties.$rdfType.toRdfTypes
-              .map((_) => _.value)
-              .sort(),
-          ).toEqual([
-            "http://example.com/FromRdfType",
-            "http://example.com/ToRdfType",
-          ]);
-        });
-
-        it("explicit rdfType", ({ expect }) => {
-          expect(
-            kitchenSink.ExplicitRdfTypeStruct.schema.properties.$rdfType.toRdfTypes.map(
-              (_) => _.value,
-            ),
-          ).toEqual(["http://example.com/RdfType"]);
-        });
-
-        it("implicit class target", ({ expect }) => {
-          expect(
-            kitchenSink.NumericsStruct.schema.properties.$rdfType.toRdfTypes.map(
-              (_) => _.value,
-            ),
-          ).toEqual(["http://example.com/NumericsStruct"]);
-        });
-
-        it("targetClass", ({ expect }) => {
-          expect(
-            kitchenSink.TargetClassStruct.schema.properties.$rdfType.toRdfTypes.map(
-              (_) => _.value,
-            ),
-          ).toStrictEqual(["http://example.com/RdfType"]);
-        });
-      });
-    });
-
-    describe("SHACL property", () => {
+    describe("property path property", () => {
       it("label", ({ expect }) => {
         const labels =
           kitchenSink.LabelStruct.schema.properties.labelStructString.labels;
@@ -177,5 +108,17 @@ describe("schema", () => {
         ]);
       });
     });
+  });
+
+  it("shaclTypes", ({ expect }) => {
+    expect(
+      kitchenSink.ClassConstraintStruct.schema.shaclTypes,
+    ).toEqualRdfTermSet([dataFactory.namedNode("http://example.com/Class1")]);
+    expect(
+      kitchenSink.ClassConstraintsStruct.schema.shaclTypes,
+    ).toEqualRdfTermSet([
+      dataFactory.namedNode("http://example.com/Class1"),
+      dataFactory.namedNode("http://example.com/Class2"),
+    ]);
   });
 });
