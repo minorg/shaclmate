@@ -5,12 +5,12 @@ import { harnesses } from "./harnesses.js";
 describe("hash", () => {
   it("known hash", ({ expect }) => {
     const hasher = sha256.create();
-    harnesses.nonClassStruct.companionObject.hash(
+    harnesses.termsStruct.companionObject.hash(
       hasher,
-      harnesses.nonClassStruct.instance,
+      harnesses.termsStruct.instance,
     );
     expect(hasher.hex()).toStrictEqual(
-      "6a95d767e58335664a3c003286250ef462e09ed2b4b0b76c598a0ae16ff0cb37",
+      "04b9547ad25090f79ae59c897e25b9f140962dbd12e0c6da31d99217fc2ffe53",
     );
   });
 });
