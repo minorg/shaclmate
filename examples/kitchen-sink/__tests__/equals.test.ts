@@ -21,14 +21,14 @@ describe("equals", () => {
     expect,
   }) => {
     expect(
-      kitchenSink.NonClassStruct.equals(
-        kitchenSink.NonClassStruct.createUnsafe({
+      kitchenSink.TermsStruct.equals(
+        kitchenSink.TermsStruct.createUnsafe({
           $identifier: dataFactory.blankNode(),
-          nonClassString: "Test",
+          stringTerm: "Test",
         }),
-        kitchenSink.NonClassStruct.createUnsafe({
+        kitchenSink.TermsStruct.createUnsafe({
           $identifier: dataFactory.blankNode(),
-          nonClassString: "Test2",
+          stringTerm: "Test2",
         }),
       ).extract(),
     ).not.toStrictEqual(true);
