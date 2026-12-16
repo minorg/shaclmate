@@ -11,11 +11,13 @@
 
 :LazyObject
     a sh:NodeShape ;
+    sh:class :LazyObject ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalNumberProperty, :optionalStringProperty, :requiredStringProperty .
 
 :RootObject
     a sh:NodeShape ;
+    sh:class :RootObject ;
     sh:nodeKind sh:IRI ;
     sh:property :lazyObjectSetProperty, :optionalLazyProperty, :optionalObjectProperty, :optionalStringProperty, :requiredStringProperty .
 
