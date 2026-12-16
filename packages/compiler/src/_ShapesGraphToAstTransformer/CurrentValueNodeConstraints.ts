@@ -127,6 +127,10 @@ export class CurrentValueNodeConstraints {
     return this.shapeStack.length === 0;
   }
 
+  get top(): Maybe<input.UndiscriminatedShape> {
+    return Maybe.fromNullable(this.shapeStack.at(-1));
+  }
+
   /**
    * Push a new shape onto the stack and recalculate the current value node's constraints.
    *

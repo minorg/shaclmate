@@ -399,6 +399,13 @@ export function transformPropertyShapeToAstStructTypeField(
       return Either.of(Maybe.empty());
   }
 
+  // if (
+  //   fieldName.call(this, propertyShape, structType) ===
+  //   "classWithIdentifierNodeKind"
+  // ) {
+  //   console.log("test");
+  // }
+
   // Start a fresh CurrentValueNodeConstraints per property shape since the value node changes.
   const currentValueNodeConstraints = CurrentValueNodeConstraints.empty;
   return transformPropertyShapeToAstCardinalityType
