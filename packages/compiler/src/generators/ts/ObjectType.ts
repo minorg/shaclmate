@@ -333,7 +333,7 @@ export class ObjectType extends AbstractUserDefinedType {
 
     if (this.shaclTypes.length > 0) {
       properties["shaclTypes"] =
-        code`${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`;
+        code`shaclTypes: ${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`;
       typeMembers["shaclTypes"] =
         code`shaclTypes: readonly ${this.reusables.imports.NamedNode}[]`;
     }
@@ -354,7 +354,7 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get shaclTypesVariable(): Maybe<Code> {
+  get shaclTypesExpression(): Maybe<Code> {
     if (this.shaclTypes.length === 0) {
       return Maybe.empty();
     }

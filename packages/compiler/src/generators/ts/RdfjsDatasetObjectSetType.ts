@@ -1,6 +1,5 @@
 import { Memoize } from "typescript-memoize";
 import { AbstractObjectSetType } from "./AbstractObjectSetType.js";
-import type { Callable } from "./Callable.js";
 import type { ObjectDiscriminatedUnionType } from "./ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
 import type { ObjectType } from "./ObjectType.js";
@@ -10,13 +9,6 @@ export class RdfjsDatasetObjectSetType extends AbstractObjectSetType {
   @Memoize()
   get declaration(): Code {
     const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
-
-    const namedObjectTypeType = code`\
-{
-  readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-  readonly fromRdfResource: ${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>;
-  readonly shaclTypes: readonly ${this.reusables.imports.NamedNode}[][]
-}`;
 
     const parameters = {
       query: `query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>`,
@@ -90,69 +82,56 @@ async ${methodSignatures.objects.name}(${methodSignatures.objects.parameters}): 
           // objectsSync has per-object type logic, not just forwarding
         ];
 
-        const runtimeObjectType = (
-          namedObjectType:
-            | ObjectDiscriminatedUnionType
-            | ObjectIntersectionType
-            | ObjectType,
-          options?: {
-            filterFunction?: Callable;
-          },
-        ): Code => {
-          const shaclTypes: (
-            namedObjectType:
-              | ObjectDiscriminatedUnionType
-              | ObjectIntersectionType
-              | ObjectType,
-          ) => readonly Code[] = (namedObjectType) => {
-            switch (namedObjectType.kind) {
-              case "Object":
-                return namedObjectType.shaclTypesVariable.toList();
-              case "ObjectDiscriminatedUnion":
-                return namedObjectType.members.flatMap((member) =>
-                  shaclTypes(member.type),
-                );
-              case "ObjectIntersection":
-                return [];
-            }
-          };
-
-          return code`\
-            {
-              filter: ${(options?.filterFunction ?? namedObjectType.filterFunction).annotatedUsage},
-              fromRdfResource: ${namedObjectType.expression}.fromRdfResource,
-              shaclTypes: ${arrayOf(...shaclTypes(namedObjectType))}
-            }`;
-        };
-
         switch (namedObjectType.kind) {
-          case "Object": {
+          case "Object":
+          case "ObjectIntersection": {
+            const runtimeObjectType = {
+              filter: namedObjectType.filterFunction.annotatedUsage,
+              fromRdfResource: code`${namedObjectType.expression}.fromRdfResource`,
+              shaclTypes:
+                namedObjectType.shaclTypesExpression.orDefault(code`[]`),
+            };
+
             return delegatingMethods.concat(code`\
 ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${methodSignatures.objects.syncReturnType} {
-  return this.#objectsSync<${namedObjectType.discriminatedType.unsafeCoerce().expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>(${runtimeObjectType(namedObjectType)}, query);
+  return this.#objectsSync<${namedObjectType.discriminatedType.unsafeCoerce().expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>(${runtimeObjectType}, query);
 }`);
           }
-          case "ObjectDiscriminatedUnion":
+
+          case "ObjectDiscriminatedUnion": {
+            /**
+             * Function that recursively flattens the object discriminated unions members into an array of arrays of SHACL types.
+             */
+            function shaclTypesExpressions(
+              memberObjectType:
+                | ObjectDiscriminatedUnionType
+                | ObjectIntersectionType
+                | ObjectType,
+            ): readonly Code[] {
+              switch (memberObjectType.kind) {
+                case "Object":
+                case "ObjectIntersection":
+                  return memberObjectType.shaclTypesExpression.toList();
+                case "ObjectDiscriminatedUnion":
+                  return memberObjectType.members.flatMap((member) =>
+                    shaclTypesExpressions(member.type),
+                  );
+              }
+            }
             return delegatingMethods.concat(code`\
 ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${methodSignatures.objects.syncReturnType} {
   return this.#objectDiscriminatedUnionsSync<${namedObjectType.expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>([
-    ${joinCode(
-      namedObjectType.members.map((member) =>
-        runtimeObjectType(member.type, {
-          filterFunction: namedObjectType.filterFunction,
-        }),
-      ),
-      { on: ", " },
+    ${arrayOf(
+      ...namedObjectType.members.map((member) => ({
+        filter: namedObjectType.filterFunction.annotatedUsage,
+        fromRdfResource: code`${namedObjectType.expression}.fromRdfResource`,
+        shaclTypes: code`${arrayOf(...shaclTypesExpressions(member.type))}`,
+      })),
     )}
   ], query);
 }`);
-          case "ObjectIntersection":
-            return delegatingMethods.concat(code`\
-${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${methodSignatures.objects.syncReturnType} {
-  return this.#objectsSync<${namedObjectType.discriminatedType.unsafeCoerce().expression}, ${namedObjectType.filterType}, ${namedObjectType.identifierTypeAlias}>(${runtimeObjectType(
-    namedObjectType,
-  )}, query);
-}`);
+          }
+
           default:
             namedObjectType satisfies never;
             return [];
@@ -166,11 +145,17 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       )
         ? [
             code`\
-#objectsSync<${this.typeParameters.ObjectT}, ${this.typeParameters.ObjectFilterT}, ${this.typeParameters.ObjectIdentifierT}>(namedObjectType: ${namedObjectTypeType}, ${parameters.query}): ${this.reusables.imports.Either}<Error, readonly ObjectT[]> {
+#objectsSync<$this.typeParameters.ObjectT, $this.typeParameters.ObjectFilterT, $this.typeParameters.ObjectIdentifierT>(
+  namedObjectType: 
+    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+    readonly fromRdfResource: $this.reusables.snippets.FromRdfResourceFunction<ObjectT>;
+    readonly shaclTypes: readonly $this.reusables.imports.NamedNode[],
+  $parameters.query
+): $this.reusables.imports.Either<Error, readonly ObjectT[]> {
   const graph = query?.graph ?? this.#graph;
 
   const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-  if (limit <= 0) { return ${this.reusables.imports.Right}([]); }
+  if (limit <= 0) { return $this.reusables.imports.Right([]); }
 
   let offset = query?.offset ?? 0;
   if (offset < 0) { offset = 0; }
@@ -184,7 +169,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
     resources = query.identifiers.map(identifier => ({ resource: resourceSet.resource(identifier) }));
     sortResources = false;
   } else if (namedObjectType.fromRdfTypes.length > 0) {
-    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
+    const identifierSet = new $this.reusables.snippets.IdentifierSet();
     resources = [];
     sortResources = true;
     for (const fromRdfType of namedObjectType.fromRdfTypes) {
@@ -196,7 +181,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       }
     }
   } else {
-    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
+    const identifierSet = new $this.reusables.snippets.IdentifierSet();
     resources = [];
     sortResources = true;
     for (const quad of resourceSet.dataset) {
@@ -247,7 +232,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
     if (objectI++ >= offset) {
       objects.push(object);
       if (objects.length === limit) {
-        return ${this.reusables.imports.Right}(objects);
+        return $this.reusables.imports.Right(objects);
       }
     }
   }
@@ -262,25 +247,32 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       )
         ? [
             code`\
-#objectDiscriminatedUnionsSync<${this.typeParameters.ObjectT}, ${this.typeParameters.ObjectFilterT}, ${this.typeParameters.ObjectIdentifierT}>(namedObjectTypes: readonly ${namedObjectTypeType}[], ${parameters.query}): ${this.reusables.imports.Either}<Error, readonly ObjectT[]> {
+#objectDiscriminatedUnionsSync<${this.typeParameters.ObjectT}, ${this.typeParameters.ObjectFilterT}, ${this.typeParameters.ObjectIdentifierT}>(
+  namedObjectTypes: readonly {
+    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+    readonly fromRdfResource: $this.reusables.snippets.FromRdfResourceFunction<ObjectT>;
+    readonly shaclTypes: readonly $this.reusables.imports.NamedNode[][]
+  }[],
+  ${parameters.query}
+): ${this.reusables.imports.Either}<Error, readonly ObjectT[]> {
   const graph = query?.graph ?? this.#graph;
 
   const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-  if (limit <= 0) { return ${this.reusables.imports.Right}([]); }
+  if (limit <= 0) { return $this.reusables.imports.Right([]); }
 
   let offset = query?.offset ?? 0;
   if (offset < 0) { offset = 0; }
 
   const fromRdfResourceOptions: Parameters<${this.reusables.snippets.FromRdfResourceFunction}<ObjectT>>[1] = { graph, objectSet: this, preferredLanguages: query?.preferredLanguages };
 
-  let resources: { object?: ObjectT, namedObjectType?: ${namedObjectTypeType}, resource: ${this.reusables.imports.Resource} }[];
+  let resources: { object?: ObjectT, namedObjectType?: (typeof namedObjectTypes)[number], resource: ${this.reusables.imports.Resource} }[];
   const resourceSet = this.${syntheticNamePrefix}resourceSet(); // Access once, in case it's instantiated lazily
   let sortResources: boolean;
   if (query?.identifiers) {
     resources = query.identifiers.map(identifier => ({ resource: resourceSet.resource(identifier) }));
     sortResources = false;
   } else if (namedObjectTypes.every(namedObjectType => namedObjectType.fromRdfTypes.length > 0)) {
-    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
+    const identifierSet = new $this.reusables.snippets.IdentifierSet();
     resources = [];
     sortResources = true;
     for (const namedObjectType of namedObjectTypes) {
@@ -294,7 +286,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
       }
     }
   } else {
-    const identifierSet = new ${this.reusables.snippets.IdentifierSet}();
+    const identifierSet = new $this.reusables.snippets.IdentifierSet();
     resources = [];
     sortResources = true;
     for (const quad of resourceSet.dataset) {
@@ -335,11 +327,11 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
   const objects: ObjectT[] = [];
   for (let { object, namedObjectType, resource } of resources) {
     if (!object) {
-      let objectEither: ${this.reusables.imports.Either}<Error, ObjectT>;
+      let objectEither: $this.reusables.imports.Either<Error, ObjectT>;
       if (namedObjectType) {
         objectEither = namedObjectType.fromRdfResource(resource, fromRdfResourceOptions);
       } else {
-        objectEither = ${this.reusables.imports.Left}(new Error("no object types"));
+        objectEither = $this.reusables.imports.Left(new Error("no object types"));
         for (const tryObjectType of namedObjectTypes) {
           objectEither = tryObjectType.fromRdfResource(resource, fromRdfResourceOptions);
           if (objectEither.isRight()) {
@@ -364,7 +356,7 @@ ${methodSignatures.objects.name}Sync(${methodSignatures.objects.parameters}): ${
     if (objectI++ >= offset) {
       objects.push(object);
       if (objects.length === limit) {
-        return ${this.reusables.imports.Right}(objects);
+        return $this.reusables.imports.Right(objects);
       }
     }
   }
