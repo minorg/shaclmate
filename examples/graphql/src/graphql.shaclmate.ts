@@ -147,30 +147,6 @@ function $compactRecord<KeyT extends string, ValueT extends {}>(
   );
 }
 
-function $ensureRdfResourceType(
-  resource: Resource,
-  types: readonly NamedNode[],
-  options: { graph: Exclude<Quad_Graph, Variable> | undefined },
-): Either<Error, undefined> {
-  return resource
-    .value($rdf_type, options)
-    .chain((actualRdfTypeValue) => actualRdfTypeValue.toIri())
-    .chain((actualRdfType) => {
-      // Check the expected type and its known subtypes
-      for (const type of types) {
-        if (resource.isInstanceOf(type, options)) {
-          return Right(undefined);
-        }
-      }
-
-      return Left(
-        new Error(
-          `${resource.identifier} has unexpected RDF type (actual: ${actualRdfType}, expected one of ${types})`,
-        ),
-      );
-    });
-}
-
 export type $FilterFunction<FilterT, ValueT> = (
   filter: FilterT,
   value: ValueT,
@@ -948,6 +924,51 @@ export namespace $PropertyPath {
   };
 }
 
+namespace $PropertyShapeProperty {
+  export function fromRdf<TypeT, TypeSchemaT>({
+    focusResource,
+    graph,
+    propertySchema,
+    typeFromRdfResourceValues,
+    ...otherParameters
+  }: {
+    propertySchema: $PropertyShapeProperty.Schema<TypeSchemaT>;
+    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      TypeT,
+      TypeSchemaT
+    >;
+  } & Omit<
+    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
+    "propertyPath" | "schema"
+  >): Either<Error, TypeT> {
+    return typeFromRdfResourceValues(
+      focusResource.values(propertySchema.path, { graph, unique: true }),
+      {
+        ...otherParameters,
+        focusResource,
+        graph,
+        propertyPath: propertySchema.path,
+        schema: propertySchema.type,
+      },
+    ).chain((values) => values.head());
+  }
+}
+
+namespace $PropertyShapeProperty {
+  export interface Schema<TypeSchemaT> {
+    readonly kind: "Shacl";
+    readonly labels?: {
+      readonly alternative?: readonly (string | Literal)[];
+      readonly hidden?: readonly (string | Literal)[];
+      readonly name?: readonly (string | Literal)[];
+      readonly preferred?: readonly (string | Literal)[];
+      readonly unqualified?: readonly (string | Literal)[];
+    };
+    readonly path: $PropertyPath;
+    readonly type: TypeSchemaT;
+  }
+}
+
 const $rdf_subject = dataFactory.namedNode(
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#subject",
 );
@@ -1007,48 +1028,38 @@ namespace $Set {
   }
 }
 
-namespace $ShaclProperty {
-  export function fromRdf<TypeT, TypeSchemaT>({
+namespace $ShaclTypeProperty {
+  export function fromRdf({
     focusResource,
+    ignoreRdfType,
     graph,
-    propertySchema,
-    typeFromRdfResourceValues,
-    ...otherParameters
+    shaclTypes,
   }: {
-    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
-    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-      TypeT,
-      TypeSchemaT
-    >;
-  } & Omit<
-    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
-    "propertyPath" | "schema"
-  >): Either<Error, TypeT> {
-    return typeFromRdfResourceValues(
-      focusResource.values(propertySchema.path, { graph, unique: true }),
-      {
-        ...otherParameters,
-        focusResource,
-        graph,
-        propertyPath: propertySchema.path,
-        schema: propertySchema.type,
-      },
-    ).chain((values) => values.head());
-  }
-}
+    graph: Exclude<Quad_Graph, Variable> | undefined;
+    focusResource: Resource;
+    ignoreRdfType: boolean | undefined;
+    shaclTypes: readonly NamedNode[];
+  }): Either<Error, void> {
+    if (ignoreRdfType) {
+      return Right(undefined);
+    }
 
-namespace $ShaclProperty {
-  export interface Schema<TypeSchemaT> {
-    readonly kind: "Shacl";
-    readonly labels?: {
-      readonly alternative?: readonly (string | Literal)[];
-      readonly hidden?: readonly (string | Literal)[];
-      readonly name?: readonly (string | Literal)[];
-      readonly preferred?: readonly (string | Literal)[];
-      readonly unqualified?: readonly (string | Literal)[];
-    };
-    readonly path: $PropertyPath;
-    readonly type: TypeSchemaT;
+    return focusResource
+      .value($rdf_type, { graph })
+      .chain((actualRdfTypeValue) => actualRdfTypeValue.toIri())
+      .chain(() => {
+        for (const shaclType of shaclTypes) {
+          if (!focusResource.isInstanceOf(shaclType, { graph })) {
+            return Left(
+              new Error(
+                `${focusResource.identifier} is not an instance of ${shaclType}`,
+              ),
+            );
+          }
+        }
+
+        return Right(undefined);
+      });
   }
 }
 
@@ -1330,16 +1341,13 @@ export namespace UnionMember2 {
           schema: UnionMember2.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [UnionMember2.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      optionalStringProperty: $ShaclProperty.fromRdf<
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: UnionMember2.schema.shaclTypes,
+      }),
+      optionalStringProperty: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1361,7 +1369,7 @@ export namespace UnionMember2 {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        UnionMember2.schema.properties.$rdfType.toRdfTypes,
+        UnionMember2.schema.shaclTypes,
         parameters.graph,
       );
     }
@@ -1522,11 +1530,6 @@ export namespace UnionMember2 {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember2"),
-        kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember2")],
-      } as const,
       optionalStringProperty: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -1538,6 +1541,7 @@ export namespace UnionMember2 {
         } as const,
       } as const,
     },
+    shaclTypes: [dataFactory.namedNode("http://example.com/UnionMember2")],
   } as const;
 
   export type Schema = typeof schema;
@@ -1587,16 +1591,13 @@ export namespace UnionMember1 {
           schema: UnionMember1.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [UnionMember1.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      optionalNumberProperty: $ShaclProperty.fromRdf<
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: UnionMember1.schema.shaclTypes,
+      }),
+      optionalNumberProperty: $PropertyShapeProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -1618,7 +1619,7 @@ export namespace UnionMember1 {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        UnionMember1.schema.properties.$rdfType.toRdfTypes,
+        UnionMember1.schema.shaclTypes,
         parameters.graph,
       );
     }
@@ -1779,11 +1780,6 @@ export namespace UnionMember1 {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/UnionMember1"),
-        kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/UnionMember1")],
-      } as const,
       optionalNumberProperty: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -1795,6 +1791,7 @@ export namespace UnionMember1 {
         } as const,
       } as const,
     },
+    shaclTypes: [dataFactory.namedNode("http://example.com/UnionMember1")],
   } as const;
 
   export type Schema = typeof schema;
@@ -2085,16 +2082,13 @@ export namespace RootObject {
           schema: RootObject.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [RootObject.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      lazyObjectSetProperty: $ShaclProperty.fromRdf<
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: RootObject.schema.shaclTypes,
+      }),
+      lazyObjectSetProperty: $PropertyShapeProperty.fromRdf<
         $LazySet<$DefaultPartial, LazyObject>,
         $LazySchema<$Collection.Schema<$DefaultPartial.Schema>>
       >({
@@ -2131,7 +2125,7 @@ export namespace RootObject {
               ),
             ),
       }),
-      optionalLazyProperty: $ShaclProperty.fromRdf<
+      optionalLazyProperty: $PropertyShapeProperty.fromRdf<
         $LazyOption<$DefaultPartial, LazyObject>,
         $LazySchema<$Maybe.Schema<$DefaultPartial.Schema>>
       >({
@@ -2166,7 +2160,7 @@ export namespace RootObject {
               ),
             ),
       }),
-      optionalObjectProperty: $ShaclProperty.fromRdf<
+      optionalObjectProperty: $PropertyShapeProperty.fromRdf<
         Maybe<AnonymousObject>,
         $Maybe.Schema<AnonymousObject.Schema>
       >({
@@ -2179,7 +2173,7 @@ export namespace RootObject {
           AnonymousObject.Schema
         >(AnonymousObject.fromRdfResourceValues),
       }),
-      optionalStringProperty: $ShaclProperty.fromRdf<
+      optionalStringProperty: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2192,7 +2186,7 @@ export namespace RootObject {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      requiredStringProperty: $ShaclProperty.fromRdf<
+      requiredStringProperty: $PropertyShapeProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -2211,7 +2205,7 @@ export namespace RootObject {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        RootObject.schema.properties.$rdfType.toRdfTypes,
+        RootObject.schema.shaclTypes,
         parameters.graph,
       );
     }
@@ -2544,11 +2538,6 @@ export namespace RootObject {
         kind: "Identifier",
         type: { kind: "Iri" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/RootObject"),
-        kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/RootObject")],
-      } as const,
       lazyObjectSetProperty: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://example.com/lazyObjectSetProperty"),
@@ -2615,6 +2604,7 @@ export namespace RootObject {
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
     },
+    shaclTypes: [dataFactory.namedNode("http://example.com/RootObject")],
   } as const;
 
   export type Schema = typeof schema;
@@ -2674,16 +2664,13 @@ export namespace LazyObject {
           schema: LazyObject.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [LazyObject.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      optionalNumberProperty: $ShaclProperty.fromRdf<
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: LazyObject.schema.shaclTypes,
+      }),
+      optionalNumberProperty: $PropertyShapeProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -2696,7 +2683,7 @@ export namespace LazyObject {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      optionalStringProperty: $ShaclProperty.fromRdf<
+      optionalStringProperty: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2709,7 +2696,7 @@ export namespace LazyObject {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      requiredStringProperty: $ShaclProperty.fromRdf<
+      requiredStringProperty: $PropertyShapeProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -2728,7 +2715,7 @@ export namespace LazyObject {
     if (!parameters.ignoreRdfType) {
       parameters.resource.add(
         $rdf_type,
-        LazyObject.schema.properties.$rdfType.toRdfTypes,
+        LazyObject.schema.shaclTypes,
         parameters.graph,
       );
     }
@@ -2952,11 +2939,6 @@ export namespace LazyObject {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode("http://example.com/LazyObject"),
-        kind: "RdfType",
-        toRdfTypes: [dataFactory.namedNode("http://example.com/LazyObject")],
-      } as const,
       optionalNumberProperty: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -2985,6 +2967,7 @@ export namespace LazyObject {
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
     },
+    shaclTypes: [dataFactory.namedNode("http://example.com/LazyObject")],
   } as const;
 
   export type Schema = typeof schema;
@@ -3024,7 +3007,7 @@ export namespace AnonymousObject {
     AnonymousObject.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
-      requiredStringProperty: $ShaclProperty.fromRdf<
+      requiredStringProperty: $PropertyShapeProperty.fromRdf<
         string,
         $String.Schema<string>
       >({
@@ -3640,13 +3623,13 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       [
         {
           filter: Union.filter,
-          fromRdfResource: UnionMember1.fromRdfResource,
-          fromRdfTypes: [UnionMember1.schema.properties.$rdfType.fromRdfType],
+          fromRdfResource: Union.fromRdfResource,
+          shaclTypes: [UnionMember1.schema.shaclTypes],
         },
         {
           filter: Union.filter,
-          fromRdfResource: UnionMember2.fromRdfResource,
-          fromRdfTypes: [UnionMember2.schema.properties.$rdfType.fromRdfType],
+          fromRdfResource: Union.fromRdfResource,
+          shaclTypes: [UnionMember2.schema.shaclTypes],
         },
       ],
       query,
@@ -3719,7 +3702,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: LazyObject.filter,
         fromRdfResource: LazyObject.fromRdfResource,
-        fromRdfTypes: [LazyObject.schema.properties.$rdfType.fromRdfType],
+        shaclTypes: LazyObject.schema.shaclTypes,
       },
       query,
     );
@@ -3791,7 +3774,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: RootObject.filter,
         fromRdfResource: RootObject.fromRdfResource,
-        fromRdfTypes: [RootObject.schema.properties.$rdfType.fromRdfType],
+        shaclTypes: RootObject.schema.shaclTypes,
       },
       query,
     );
@@ -3863,7 +3846,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: UnionMember1.filter,
         fromRdfResource: UnionMember1.fromRdfResource,
-        fromRdfTypes: [UnionMember1.schema.properties.$rdfType.fromRdfType],
+        shaclTypes: UnionMember1.schema.shaclTypes,
       },
       query,
     );
@@ -3935,7 +3918,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: UnionMember2.filter,
         fromRdfResource: UnionMember2.fromRdfResource,
-        fromRdfTypes: [UnionMember2.schema.properties.$rdfType.fromRdfType],
+        shaclTypes: UnionMember2.schema.shaclTypes,
       },
       query,
     );
@@ -3950,9 +3933,9 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
     ObjectIdentifierT extends $Identifier,
   >(
     namedObjectType: {
-      filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      fromRdfTypes: readonly NamedNode[];
+      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+      readonly shaclTypes: readonly NamedNode[];
     },
     query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
   ): Either<Error, readonly ObjectT[]> {
@@ -3984,14 +3967,22 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
         resource: resourceSet.resource(identifier),
       }));
       sortResources = false;
-    } else if (namedObjectType.fromRdfTypes.length > 0) {
+    } else if (namedObjectType.shaclTypes.length > 0) {
       const identifierSet = new $IdentifierSet();
       resources = [];
       sortResources = true;
-      for (const fromRdfType of namedObjectType.fromRdfTypes) {
-        for (const resource of resourceSet.instancesOf(fromRdfType, {
-          graph,
-        })) {
+      // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+      // shaclTypes is conjunctive.
+      const primaryShaclType = namedObjectType.shaclTypes[0];
+      const secondaryShaclTypes = namedObjectType.shaclTypes.slice(1);
+      for (const resource of resourceSet.instancesOf(primaryShaclType, {
+        graph,
+      })) {
+        if (
+          secondaryShaclTypes.every((shaclType) =>
+            resource.isInstanceOf(shaclType),
+          )
+        ) {
           if (!identifierSet.has(resource.identifier)) {
             identifierSet.add(resource.identifier);
             resources.push({ resource });
@@ -4075,9 +4066,9 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
     ObjectIdentifierT extends $Identifier,
   >(
     namedObjectTypes: readonly {
-      filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      fromRdfTypes: readonly NamedNode[];
+      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+      readonly shaclTypes: readonly (readonly NamedNode[])[];
     }[],
     query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
   ): Either<Error, readonly ObjectT[]> {
@@ -4103,11 +4094,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
 
     let resources: {
       object?: ObjectT;
-      namedObjectType?: {
-        filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-        fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-        fromRdfTypes: readonly NamedNode[];
-      };
+      namedObjectType?: (typeof namedObjectTypes)[number];
       resource: Resource;
     }[];
     const resourceSet = this.$resourceSet(); // Access once, in case it's instantiated lazily
@@ -4119,20 +4106,34 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       sortResources = false;
     } else if (
       namedObjectTypes.every(
-        (namedObjectType) => namedObjectType.fromRdfTypes.length > 0,
+        (namedObjectType) =>
+          namedObjectType.shaclTypes.length > 0 &&
+          namedObjectType.shaclTypes.every(
+            (shaclTypes) => shaclTypes.length > 0,
+          ),
       )
     ) {
       const identifierSet = new $IdentifierSet();
       resources = [];
       sortResources = true;
       for (const namedObjectType of namedObjectTypes) {
-        for (const fromRdfType of namedObjectType.fromRdfTypes) {
-          for (const resource of resourceSet.instancesOf(fromRdfType, {
+        for (const shaclTypes of namedObjectType.shaclTypes) {
+          // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+          // shaclTypes is conjunctive.
+          const primaryShaclType = shaclTypes[0];
+          const secondaryShaclTypes = shaclTypes.slice(1);
+          for (const resource of resourceSet.instancesOf(primaryShaclType, {
             graph,
           })) {
-            if (!identifierSet.has(resource.identifier)) {
-              identifierSet.add(resource.identifier);
-              resources.push({ namedObjectType, resource });
+            if (
+              secondaryShaclTypes.every((shaclType) =>
+                resource.isInstanceOf(shaclType),
+              )
+            ) {
+              if (!identifierSet.has(resource.identifier)) {
+                identifierSet.add(resource.identifier);
+                resources.push({ namedObjectType, resource });
+              }
             }
           }
         }
