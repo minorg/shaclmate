@@ -337,9 +337,9 @@ export class TypeFactory {
             : Maybe.empty();
 
         for (const specialProperty of [
+          shaclTypeProperty,
           discriminantProperty,
           identifierProperty,
-          shaclTypeProperty,
         ]) {
           specialProperty.ifJust((specialProperty) => {
             properties.splice(0, 0, specialProperty);
