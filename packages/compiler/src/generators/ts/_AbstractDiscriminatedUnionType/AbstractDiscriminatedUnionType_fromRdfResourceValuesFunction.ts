@@ -10,10 +10,7 @@ export function AbstractDiscriminatedUnionType_fromRdfResourceValuesFunctionExpr
   // 2. Pass all of a member's successfully-mapped input values back into the member's mapper so it can potentially reorder them (by e.g., preferred language)
   return code`\
 (inputValues, options) => {
-  const memberInputValues: ${this.reusables.imports.Resource}.Values[] = Array.from({ length: ${this.members.length} }).map(() => ${this.reusables.imports.Resource}.Values.empty({
-    focusResource: inputValues.focusResource,
-    propertyPath: inputValues.propertyPath
-  }));
+  const memberInputValues: ${this.reusables.imports.Resource}.Values[] = Array.from({ length: ${this.members.length} }).map(() => ${this.reusables.imports.Resource}.Values.empty(inputValues));
   for (const inputValue of inputValues) {
     const inputValueAsValues = inputValue.toValues();
     let memberOutputValuesEither: ${this.reusables.imports.Either}<Error, unknown> | undefined;
@@ -37,10 +34,7 @@ ${joinCode(
     }
   }
 
-  let collectedOutputValues: ${this.reusables.imports.Resource}.Values<${this.expression}> = ${this.reusables.imports.Resource}.Values.empty({
-    focusResource: inputValues.focusResource,
-    propertyPath: inputValues.propertyPath
-  });
+  let collectedOutputValues: ${this.reusables.imports.Resource}.Values<${this.expression}> = ${this.reusables.imports.Resource}.Values.empty(inputValues);
   for (let memberI = 0; memberI < ${this.members.length}; memberI++) {
     if (memberInputValues[memberI].length === 0) {
       continue;
