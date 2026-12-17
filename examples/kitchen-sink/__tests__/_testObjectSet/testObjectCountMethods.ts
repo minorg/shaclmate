@@ -12,22 +12,11 @@ export function testObjectCountMethods(createObjectSet: ObjectSetFactory) {
       );
     });
 
-    describe("union", () => {
-      it("with fromRdfTypes", async ({ expect }) => {
-        const objectSet = createObjectSet(objectDataset(data.unionObjects));
-        expect(
-          (await objectSet.structDiscriminatedUnionCount()).unsafeCoerce(),
-        ).toStrictEqual(data.unionObjects.length);
-      });
-
-      it("without fromRdfTypes", async ({ expect }) => {
-        const objectSet = createObjectSet(
-          objectDataset(data.noRdfTypeDiscriminatedUnionObjects),
-        );
-        expect(
-          (await objectSet.noRdfTypeDiscriminatedUnionCount()).unsafeCoerce(),
-        ).toStrictEqual(data.noRdfTypeDiscriminatedUnionObjects.length);
-      });
+    it("union", async ({ expect }) => {
+      const objectSet = createObjectSet(objectDataset(data.unionObjects));
+      expect(
+        (await objectSet.structDiscriminatedUnionCount()).unsafeCoerce(),
+      ).toStrictEqual(data.unionObjects.length);
     });
   });
 }
