@@ -488,10 +488,9 @@ namespace $List {
         .chain((valueLists) =>
           valueLists.chainMap((valueList) =>
             itemFromRdfResourceValues(
-              Resource.Values.fromArray({
+              Resource.Values.fromArray(valueList.toArray(), {
                 focusResource: options.focusResource,
                 propertyPath: options.propertyPath,
-                values: valueList.toArray(),
               }),
               { ...options, schema: options.schema.itemType },
             ),
@@ -601,10 +600,9 @@ namespace $Maybe {
       }).map((values) =>
         values.length > 0
           ? values.map((value) => Maybe.of(value))
-          : Resource.Values.fromValue<Maybe<ItemT>>({
+          : Resource.Values.fromValue<Maybe<ItemT>>(Maybe.empty(), {
               focusResource: options.focusResource,
               propertyPath: options.propertyPath,
-              value: Maybe.empty(),
             }),
       );
   }
@@ -905,10 +903,9 @@ namespace $Set {
       })
         .map((values) => values.toArray())
         .map((valuesArray) =>
-          Resource.Values.fromValue({
+          Resource.Values.fromValue(valuesArray, {
             focusResource: options.focusResource,
             propertyPath: options.propertyPath,
-            value: valuesArray,
           }),
         );
   }
@@ -1120,11 +1117,13 @@ namespace $TermLike {
         }
 
         return Right(
-          Resource.Values.fromArray({
-            focusResource: values.focusResource,
-            propertyPath: values.propertyPath,
-            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-          }),
+          Resource.Values.fromArray(
+            nonLiteralValues.concat(preferredLanguageLiteralValues),
+            {
+              focusResource: values.focusResource,
+              propertyPath: values.propertyPath,
+            },
+          ),
         );
       });
     }
