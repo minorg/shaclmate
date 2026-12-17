@@ -110,15 +110,83 @@ describe("schema", () => {
     });
   });
 
-  it("shaclTypes", ({ expect }) => {
-    expect(
-      kitchenSink.ClassConstraintStruct.schema.shaclTypes,
-    ).toEqualRdfTermSet([dataFactory.namedNode("http://example.com/Class1")]);
-    expect(
-      kitchenSink.ClassConstraintsStruct.schema.shaclTypes,
-    ).toEqualRdfTermSet([
-      dataFactory.namedNode("http://example.com/Class1"),
-      dataFactory.namedNode("http://example.com/Class2"),
-    ]);
+  describe("shaclTypes", () => {
+    it("ClassConstraintStruct", ({ expect }) => {
+      expect(
+        kitchenSink.ClassConstraintStruct.schema.shaclTypes,
+      ).toEqualRdfTermSet([dataFactory.namedNode("http://example.com/Class1")]);
+    });
+
+    it("ClassConstraintAndRdfTypePropertyStruct", ({ expect }) => {
+      expect(
+        kitchenSink.ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes,
+      ).toEqualRdfTermSet([dataFactory.namedNode("http://example.com/Class1")]);
+    });
+
+    it("ClassConstraintsStruct", ({ expect }) => {
+      expect(
+        kitchenSink.ClassConstraintsStruct.schema.shaclTypes,
+      ).toEqualRdfTermSet([
+        dataFactory.namedNode("http://example.com/Class1"),
+        dataFactory.namedNode("http://example.com/Class2"),
+      ]);
+    });
+
+    describe("ClassPropertiesStruct", () => {
+      for (const property of Object.keys(
+        kitchenSink.ClassPropertiesStruct.schema.properties,
+      ) as readonly (keyof typeof kitchenSink.ClassPropertiesStruct.schema.properties)[]) {
+        if (property === "$identifier") {
+          continue;
+        }
+        it(property, ({ expect }) => {
+          switch (property) {
+            case "classWithAnonymousNodeShape":
+              expect(
+                kitchenSink.ClassPropertiesStruct.schema.properties
+                  .classWithAnonymousNodeShape.type.itemType.shaclTypes,
+              ).toEqualRdfTermSet([
+                dataFactory.namedNode("http://example.com/Class"),
+              ]);
+              break;
+            case "classWithIdentifierNodeKind":
+              expect(
+                kitchenSink.ClassPropertiesStruct.schema.properties
+                  .classWithIdentifierNodeKind.type.itemType.shaclTypes,
+              ).toEqualRdfTermSet([
+                dataFactory.namedNode("http://example.com/Class"),
+              ]);
+              break;
+            case "classWithIriNodeKind":
+              expect(
+                kitchenSink.ClassPropertiesStruct.schema.properties
+                  .classWithIriNodeKind.type.itemType.shaclTypes,
+              ).toEqualRdfTermSet([
+                dataFactory.namedNode("http://example.com/Class"),
+              ]);
+              break;
+            case "classWithNamedNodeShape":
+              expect(
+                kitchenSink.ClassPropertiesStruct.schema.properties
+                  .classWithNamedNodeShape.type.itemType.shaclTypes,
+              ).toEqualRdfTermSet([
+                dataFactory.namedNode("http://example.com/Class"),
+              ]);
+              break;
+            case "multiClassWithIdentifierNodeKind":
+              expect(
+                kitchenSink.ClassPropertiesStruct.schema.properties
+                  .multiClassWithIdentifierNodeKind.type.itemType.shaclTypes,
+              ).toEqualRdfTermSet([
+                dataFactory.namedNode("http://example.com/Class1"),
+                dataFactory.namedNode("http://example.com/Class2"),
+              ]);
+              break;
+            default:
+              property satisfies never;
+          }
+        });
+      }
+    });
   });
 });
