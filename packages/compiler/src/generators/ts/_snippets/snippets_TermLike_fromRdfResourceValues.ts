@@ -18,7 +18,19 @@ namespace ${syntheticNamePrefix}TermLike {
       let chain = ${imports.Either}.of<Error, ${imports.Resource}.Values>(values);
 
       if (hasValues && hasValues.length > 0) {
-        chain = chain.chain(values => ${imports.Either}.sequence(hasValues.map(hasValue => values.find(value => value.term.equals(hasValue)))).map(() => values));
+        chain = chain.chain(values => {
+          for (const hasValue of hasValues) {
+            if (!values.find(value => value.term.equals(hasValue))) {
+              const error = new ${imports.Resource}.MissingValueError(${{
+                focusResource: code`values.focusResource`,
+                propertyPath: code`values.propertyPath`,
+              }});
+              error.message = \`values missing \${hasValue}\`;
+              return ${imports.Left}(error);
+            }
+          }
+          return ${imports.Right}(values);
+        });
       }
 
       if (languageIn && languageIn.length > 0) {
