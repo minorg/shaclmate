@@ -820,49 +820,71 @@ export namespace FormStruct {
           defaultNamespace,
         }: { defaultNamespace: $DefaultNamespaceT | undefined },
       ) =>
-        ((parameters) =>
-          $sequenceRecord({
-            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-              defaultNamespace: parameters.$defaultNamespace,
-            }),
-            requiredStringProperty: Either.of(
-              parameters.requiredStringProperty,
-            ),
-          }).map((object) =>
-            $monkeyPatchObject(object, {
-              toJson: ((_object) =>
-                JSON.parse(
-                  JSON.stringify({
-                    "@id":
-                      _object.$identifier().termType === "BlankNode"
-                        ? `_:${_object.$identifier().value}`
-                        : _object.$identifier().value,
-                    requiredStringProperty: $Primitive.toJsonValue<string>(
-                      _object.requiredStringProperty,
-                    ),
-                  }),
-                )) satisfies $ToJsonFunction<
-                {
-                  readonly $identifier: () => $Identifier;
+        (
+          ((parameters) =>
+            $sequenceRecord({
+              $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                defaultNamespace: parameters.$defaultNamespace,
+              }),
+              requiredStringProperty: Either.of(
+                parameters.requiredStringProperty,
+              ),
+            }).map((object) =>
+              $monkeyPatchObject(object, {
+                toJson: ((_object) =>
+                  JSON.parse(
+                    JSON.stringify({
+                      "@id":
+                        _object.$identifier().termType === "BlankNode"
+                          ? `_:${_object.$identifier().value}`
+                          : _object.$identifier().value,
+                      requiredStringProperty: $Primitive.toJsonValue<string>(
+                        _object.requiredStringProperty,
+                      ),
+                    }),
+                  )) satisfies $ToJsonFunction<
+                  {
+                    readonly $identifier: () => $Identifier;
 
-                  /**
-                   * Required string
-                   */
-                  readonly requiredStringProperty: string;
-                },
-                { "@id": string; requiredStringProperty: string }
-              >,
-              $toString: ((_object) =>
-                JSON.stringify(
-                  ((_object) =>
-                    $compactRecord({
-                      $identifier: _object.$identifier().toString(),
-                    }))(_object),
-                )) satisfies $ToStringFunction<{
-                readonly $identifier: () => $Identifier;
-              }>,
-            }),
-          ))({ ...value, $defaultNamespace: defaultNamespace }))(
+                    /**
+                     * Required string
+                     */
+                    readonly requiredStringProperty: string;
+                  },
+                  { "@id": string; requiredStringProperty: string }
+                >,
+                $toString: ((_object) =>
+                  JSON.stringify(
+                    ((_object) =>
+                      $compactRecord({
+                        $identifier: _object.$identifier().toString(),
+                      }))(_object),
+                  )) satisfies $ToStringFunction<{
+                  readonly $identifier: () => $Identifier;
+                }>,
+              }),
+            )) satisfies <
+            $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+          >(parameters: {
+            readonly $defaultNamespace?: $DefaultNamespaceT;
+            readonly $identifier?:
+              | (() => $Identifier)
+              | BlankNode
+              | NamedNode
+              | (keyof $DefaultNamespaceT & string);
+            readonly requiredStringProperty: string;
+          }) => Either<
+            Error,
+            {
+              readonly $identifier: () => $Identifier;
+
+              /**
+               * Required string
+               */
+              readonly requiredStringProperty: string;
+            }
+          >
+        )({ ...value, $defaultNamespace: defaultNamespace }))(
         parameters.nestedStructProperty,
         {
           defaultNamespace: parameters.$defaultNamespace,
