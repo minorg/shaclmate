@@ -106,7 +106,7 @@
         sh:class :Class1, :Class2 ;
         sh:description "Property with multiple sh:class's and an implicit sh:nodeKind sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
-        sh:path :multiClassWithIdentifierNodeKidn
+        sh:path :multiClassWithIdentifierNodeKind
     ], [
         sh:class :Class ;
         sh:description "Property with one sh:class and an explicit sh:nodeKind sh:IRI" ;
@@ -436,7 +436,7 @@
 
 :HasValuesStruct
     a sh:NodeShape ;
-    rdfs:comment "Struct node shape with sh:hasValue properties." ;
+    rdfs:comment "Struct node shape with sh:hasValue properties. sh:minCount will be inferred from the number of sh:hasValue's." ;
     sh:property [
         sh:hasValue :HasValuesStructIri1 ;
         sh:maxCount 1 ;
@@ -1408,6 +1408,7 @@
 :StructListStruct 
     a sh:NodeShape ;
     sh:property [
+        sh:datatype xsd:string ;
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:path :structListStructString
