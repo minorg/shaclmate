@@ -725,7 +725,7 @@ export const harnesses = {
   termsStruct: new Harness(
     kitchenSink.TermsStruct.createUnsafe({
       $identifier,
-      blankNodeTerm: dataFactory.blankNode(),
+      blankNodeTerm: dataFactory.blankNode("fixed"),
       booleanTerm: true,
       dateTerm: new Date("2025-03-06"),
       dateTimeTerm: new Date(1523268000000),
