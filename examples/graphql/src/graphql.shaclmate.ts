@@ -616,11 +616,7 @@ namespace $Maybe {
       }).map((values) =>
         values.length > 0
           ? values.map((value) => Maybe.of(value))
-          : Resource.Values.fromValue<Maybe<ItemT>>({
-              focusResource: options.focusResource,
-              propertyPath: options.propertyPath,
-              value: Maybe.empty(),
-            }),
+          : Resource.Values.fromValue<Maybe<ItemT>>(Maybe.empty(), options),
       );
   }
 }
@@ -1018,13 +1014,7 @@ namespace $Set {
         schema: options.schema.itemType,
       })
         .map((values) => values.toArray())
-        .map((valuesArray) =>
-          Resource.Values.fromValue({
-            focusResource: options.focusResource,
-            propertyPath: options.propertyPath,
-            value: valuesArray,
-          }),
-        );
+        .map((valuesArray) => Resource.Values.fromValue(valuesArray, options));
   }
 }
 
@@ -1142,13 +1132,19 @@ namespace $TermLike {
     let chain = Either.of<Error, Resource.Values>(values);
 
     if (hasValues && hasValues.length > 0) {
-      chain = chain.chain((values) =>
-        Either.sequence(
-          hasValues.map((hasValue) =>
-            values.find((value) => value.term.equals(hasValue)),
-          ),
-        ).map(() => values),
-      );
+      chain = chain.chain((values) => {
+        for (const hasValue of hasValues) {
+          if (!values.find((value) => value.term.equals(hasValue))) {
+            const error = new Resource.MissingValueError({
+              focusResource: values.focusResource,
+              propertyPath: values.propertyPath,
+            });
+            error.message = `values missing ${hasValue}`;
+            return Left(error);
+          }
+        }
+        return Right(values);
+      });
     }
 
     if (languageIn && languageIn.length > 0) {
@@ -1198,11 +1194,10 @@ namespace $TermLike {
         }
 
         return Right(
-          Resource.Values.fromArray({
-            focusResource: values.focusResource,
-            propertyPath: values.propertyPath,
-            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-          }),
+          Resource.Values.fromArray(
+            nonLiteralValues.concat(preferredLanguageLiteralValues),
+            values,
+          ),
         );
       });
     }

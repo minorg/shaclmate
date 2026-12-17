@@ -73,7 +73,7 @@ namespace ${syntheticNamePrefix}TermLike {
             }
           }
 
-          return ${imports.Right}(${imports.Resource}.Values.fromArray({ focusResource: values.focusResource, propertyPath: values.propertyPath, values: nonLiteralValues.concat(preferredLanguageLiteralValues) }));
+          return ${imports.Right}(${imports.Resource}.Values.fromArray(nonLiteralValues.concat(preferredLanguageLiteralValues), values));
         });
       }
 
