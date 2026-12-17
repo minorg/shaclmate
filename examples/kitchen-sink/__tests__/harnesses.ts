@@ -40,33 +40,53 @@ export const harnesses = {
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe(),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
-  // classsStruct: new Harness(
-  //   kitchenSink.ClassPropertiesClass.createUnsafe({
-  //     $identifier,
-  //     iriClass: dataFactory.namedNode(
-  //       "http://example.com/iriClassPropertyInstance",
-  //     ),
-  //     multiClass: dataFactory.namedNode(
-  //       "http://example.com/multiClassPropertyInstance",
-  //     ),
-  //     nodeClassProperty1: kitchenSink.Non.createUnsafe({
-  //       $identifier: dataFactory.namedNode(
-  //         "http://example.com/nodeClassProperty1Instance",
-  //       ),
-  //       nonClass: "test",
-  //     }),
-  //     nodeClassProperty2: kitchenSink.Partial.createUnsafe({
-  //       $identifier: dataFactory.namedNode(
-  //         "http://example.com/nodeClassProperty1Instance",
-  //       ),
-  //       lazilyResolved: "test",
-  //     }),
-  //     singleClass: dataFactory.namedNode(
-  //       "http://example.com/singleClassPropertyInstance",
-  //     ),
-  //   }),
-  //   kitchenSink.ClassProperties,
-  // ),
+  classConstraintStruct: new Harness(
+    kitchenSink.ClassConstraintStruct.createUnsafe({
+      $identifier,
+      classConstraintString: "test",
+    }),
+    kitchenSink.ClassConstraintStruct,
+  ),
+  classConstraintAndRdfTypePropertyStruct: new Harness(
+    kitchenSink.ClassConstraintAndRdfTypePropertyStruct.createUnsafe({
+      $identifier,
+    }),
+    kitchenSink.ClassConstraintAndRdfTypePropertyStruct,
+  ),
+  classConstraintsStruct: new Harness(
+    kitchenSink.ClassConstraintsStruct.createUnsafe({
+      $identifier,
+      classConstraintString: "test",
+    }),
+    kitchenSink.ClassConstraintsStruct,
+  ),
+  classPropertiesStruct: new Harness(
+    kitchenSink.ClassPropertiesStruct.createUnsafe({
+      $identifier,
+      classWithAnonymousNodeShape: {
+        anonymousStructString: "test",
+      },
+      classWithIdentifierNodeKind: {
+        $identifier: dataFactory.namedNode(
+          "http://example.com/classWithIdentifierNodeKind",
+        ),
+      },
+      classWithIriNodeKind: {
+        $identifier: dataFactory.namedNode(
+          "http://example.com/classWithIriNodeKind",
+        ),
+      },
+      classWithNamedNodeShape: kitchenSink.PartialStruct.createUnsafe({
+        lazilyResolved: "test",
+      }),
+      multiClassWithIdentifierNodeKind: {
+        $identifier: dataFactory.namedNode(
+          "http://example.com/multiClassWithIdentifierNodeKind",
+        ),
+      },
+    }),
+    kitchenSink.ClassPropertiesStruct,
+  ),
   convertibleTypesStruct: new Harness(
     kitchenSink.ConvertibleTypesStruct.createUnsafe({
       convertibleIriNonEmptySet: [dataFactory.namedNode("http://example.com")],
@@ -157,6 +177,7 @@ export const harnesses = {
       numberDefaultValue: 1,
       stringDefaultValue: "test",
       trueBooleanDefaultValue: false,
+      type: dataFactory.namedNode("http://example.com/OtherClass"),
     }),
     kitchenSink.DefaultValuesStruct,
   ),
@@ -169,6 +190,7 @@ export const harnesses = {
       numberDefaultValue: 0,
       stringDefaultValue: "",
       trueBooleanDefaultValue: true,
+      type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.DefaultValuesStruct,
   ),
@@ -235,6 +257,7 @@ export const harnesses = {
       inDoubles: 1,
       inIris: dataFactory.namedNode("http://example.com/InIri1"),
       inStrings: "text",
+      type: "http://example.com/Class1",
     }),
     kitchenSink.InPropertiesStruct,
   ),
@@ -576,6 +599,50 @@ export const harnesses = {
       predicatePath: "predicatePathPropertyValue",
     }),
     kitchenSink.PropertyPathsStruct,
+  ),
+  rdfTypePropertyOptionalStructAbsent: new Harness(
+    kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
+      $identifier,
+    }),
+    kitchenSink.RdfTypePropertyOptionalStruct,
+  ),
+  rdfTypePropertyOptionalStructPresent: new Harness(
+    kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
+      $identifier,
+      type: dataFactory.namedNode("http://example.com/Class"),
+    }),
+    kitchenSink.RdfTypePropertyOptionalStruct,
+  ),
+  rdfTypePropertyRequiredStructPresent: new Harness(
+    kitchenSink.RdfTypePropertyRequiredStruct.createUnsafe({
+      $identifier,
+      type: dataFactory.namedNode("http://example.com/Class"),
+    }),
+    kitchenSink.RdfTypePropertyRequiredStruct,
+  ),
+  rdfTypePropertySetStruct0: new Harness(
+    kitchenSink.RdfTypePropertySetStruct.createUnsafe({
+      $identifier,
+      type: dataFactory.namedNode("http://example.com/Class"),
+    }),
+    kitchenSink.RdfTypePropertySetStruct,
+  ),
+  rdfTypePropertySetStruct1: new Harness(
+    kitchenSink.RdfTypePropertySetStruct.createUnsafe({
+      $identifier,
+      type: dataFactory.namedNode("http://example.com/Class"),
+    }),
+    kitchenSink.RdfTypePropertySetStruct,
+  ),
+  rdfTypePropertySetStruct2: new Harness(
+    kitchenSink.RdfTypePropertySetStruct.createUnsafe({
+      $identifier,
+      type: [
+        dataFactory.namedNode("http://example.com/Class1"),
+        dataFactory.namedNode("http://example.com/Class2"),
+      ],
+    }),
+    kitchenSink.RdfTypePropertySetStruct,
   ),
   structDiscriminatedUnionMember1: new Harness(
     kitchenSink.StructDiscriminatedUnionMember1.createUnsafe({
