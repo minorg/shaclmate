@@ -12,7 +12,6 @@
   "optionalNodeOrNodeOrString": {
     "$type": "StructDiscriminatedUnionMember2",
     "@id": "http://example.com/discriminatedUnionMember2a",
-    "@type": "http://example.com/StructDiscriminatedUnionMember2",
     "structDiscriminatedUnionMember2Distinct": "test",
     "structDiscriminatedUnionMemberCommon": "test",
   },
@@ -57,7 +56,6 @@
     {
       "$type": "StructDiscriminatedUnionMember1",
       "@id": "http://example.com/discriminatedUnionMember1c",
-      "@type": "http://example.com/StructDiscriminatedUnionMember1",
       "structDiscriminatedUnionMember1Distinct": "test",
       "structDiscriminatedUnionMemberCommon": "test",
     },
@@ -71,14 +69,12 @@
     {
       "$type": "StructDiscriminatedUnionMember2",
       "@id": "http://example.com/discriminatedUnionMember2b",
-      "@type": "http://example.com/StructDiscriminatedUnionMember2",
       "structDiscriminatedUnionMember2Distinct": "test",
       "structDiscriminatedUnionMemberCommon": "test",
     },
     {
       "$type": "StructDiscriminatedUnionMember1",
       "@id": "http://example.com/discriminatedUnionMember1b",
-      "@type": "http://example.com/StructDiscriminatedUnionMember1",
       "structDiscriminatedUnionMember1Distinct": "test",
       "structDiscriminatedUnionMemberCommon": "test",
     },
