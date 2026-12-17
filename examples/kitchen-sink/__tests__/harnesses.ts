@@ -613,7 +613,7 @@ export const harnesses = {
     }),
     kitchenSink.RdfTypePropertyOptionalStruct,
   ),
-  rdfTypePropertyRequiredStructPresent: new Harness(
+  rdfTypePropertyRequiredStruct: new Harness(
     kitchenSink.RdfTypePropertyRequiredStruct.createUnsafe({
       $identifier,
       type: dataFactory.namedNode("http://example.com/Class"),
@@ -623,7 +623,6 @@ export const harnesses = {
   rdfTypePropertySetStruct0: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
-      type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.RdfTypePropertySetStruct,
   ),
