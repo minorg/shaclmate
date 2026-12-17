@@ -1,8 +1,4 @@
-import {
-  // biome-ignore lint/correctness/noUnusedImports: ast gets removed for no reason
-  type ast,
-  ShapesGraphToAstTransformer,
-} from "@shaclmate/compiler";
+import { type ast, ShapesGraphToAstTransformer } from "@shaclmate/compiler";
 import { invariant } from "ts-invariant";
 import { beforeAll, describe, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
@@ -120,7 +116,6 @@ describe("ShapesGraphToAstTransformer", () => {
               expect(astStructType).toBeDefined();
               const recursiveProperty = astStructType.fields.find(
                 (field) =>
-                  field.kind === "Shacl" &&
                   field.path.termType === "NamedNode" &&
                   field.path.value === recursivePropertyIri,
               );
