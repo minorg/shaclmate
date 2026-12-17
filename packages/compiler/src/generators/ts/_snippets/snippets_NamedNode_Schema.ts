@@ -10,7 +10,7 @@ export const snippets_NamedNode_Schema: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}NamedNode {
   export interface Schema<IriT extends string = string> {
-    readonly hasValues?: readonly ${imports.NamedNode}[];
+    readonly hasValue?: ${imports.NamedNode};
     readonly in?: readonly ${imports.NamedNode}<IriT>[];
     readonly kind: "Iri";
   }

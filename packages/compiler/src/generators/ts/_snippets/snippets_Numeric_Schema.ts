@@ -11,7 +11,7 @@ export const snippets_Numeric_Schema: SnippetFactory = ({
 namespace ${syntheticNamePrefix}Numeric {
   export interface Schema<T> {
     readonly datatype: ${imports.NamedNode};
-    readonly hasValues?: readonly ${imports.Literal}[];
+    readonly hasValue?: ${imports.Literal};
     readonly in?: readonly T[];
     readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
   }

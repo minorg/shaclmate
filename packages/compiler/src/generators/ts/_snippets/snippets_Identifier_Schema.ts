@@ -10,7 +10,7 @@ export const snippets_Identifier_Schema: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Identifier {
   export interface Schema {
-    readonly hasValues?: readonly ${imports.NamedNode}[];
+    readonly hasValue?: ${imports.NamedNode};
     readonly kind: "Identifier";
   }
 }`,

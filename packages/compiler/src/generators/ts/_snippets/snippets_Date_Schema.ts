@@ -11,7 +11,7 @@ export const snippets_Date_Schema: SnippetFactory = ({
 namespace ${syntheticNamePrefix}Date {    
   export interface Schema {
     readonly datatype: ${imports.NamedNode};
-    readonly hasValues?: readonly ${imports.Literal}[];
+    readonly hasValue?: ${imports.Literal};
     readonly in?: readonly Date[];
     readonly kind: "Date" | "DateTime",
   }

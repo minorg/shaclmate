@@ -11,7 +11,7 @@ export const snippets_Boolean_Schema: SnippetFactory = ({
 namespace ${syntheticNamePrefix}Boolean {
   export interface Schema<BooleanT extends boolean> {
     readonly datatype: ${imports.NamedNode};
-    readonly hasValues?: readonly ${imports.Literal}[];
+    readonly hasValue?: ${imports.Literal};
     readonly in?: readonly BooleanT[];
     readonly kind: "Boolean";
   }
