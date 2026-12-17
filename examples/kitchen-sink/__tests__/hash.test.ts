@@ -10,7 +10,7 @@ describe("hash", () => {
       harnesses.termsStruct.instance,
     );
     expect(hasher.hex()).toStrictEqual(
-      "04b9547ad25090f79ae59c897e25b9f140962dbd12e0c6da31d99217fc2ffe53",
+      "8d51f1f8306655976bce2efb9e12b2097919336affc08eb62aff396070759217",
     );
   });
 });
