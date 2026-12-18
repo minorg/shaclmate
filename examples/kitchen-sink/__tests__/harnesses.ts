@@ -167,6 +167,7 @@ export const harnesses = {
   defaultValuesStruct: new Harness(
     kitchenSink.DefaultValuesStruct.createUnsafe({
       $identifier,
+      defaultValuesRequiredString: "test",
     }),
     kitchenSink.DefaultValuesStruct,
   ),
@@ -174,6 +175,7 @@ export const harnesses = {
     kitchenSink.DefaultValuesStruct.createUnsafe({
       falseBooleanDefaultValue: true,
       $identifier,
+      defaultValuesRequiredString: "test",
       numberDefaultValue: 1,
       stringDefaultValue: "test",
       trueBooleanDefaultValue: false,
@@ -186,6 +188,7 @@ export const harnesses = {
       falseBooleanDefaultValue: false,
       dateDefaultValue: new Date("2025-03-06"),
       dateTimeDefaultValue: new Date(1523268000000),
+      defaultValuesRequiredString: "test",
       $identifier,
       numberDefaultValue: 0,
       stringDefaultValue: "",
@@ -255,6 +258,7 @@ export const harnesses = {
       inBooleans: true,
       inDateTimes: new Date("2018-04-09T10:00:00.000Z"),
       inDoubles: 1,
+      inIntegers: 1n,
       inIris: dataFactory.namedNode("http://example.com/InIri1"),
       inStrings: "text",
       type: "http://example.com/Class1",
@@ -270,6 +274,7 @@ export const harnesses = {
   labelStruct: new Harness(
     kitchenSink.LabelStruct.createUnsafe({
       $identifier,
+      labelStructString: "test",
     }),
     kitchenSink.LabelStruct,
   ),
@@ -543,6 +548,7 @@ export const harnesses = {
   overrideName: new Harness(
     kitchenSink.NewName.createUnsafe({
       $identifier,
+      newNameString: "test",
     }),
     kitchenSink.NewName,
     "OverrideNameStruct",
@@ -603,12 +609,14 @@ export const harnesses = {
   rdfTypePropertyOptionalStructAbsent: new Harness(
     kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
       $identifier,
+      rdfTypePropertyOptionalString: "test",
     }),
     kitchenSink.RdfTypePropertyOptionalStruct,
   ),
   rdfTypePropertyOptionalStructPresent: new Harness(
     kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
       $identifier,
+      rdfTypePropertyOptionalString: "test",
       type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.RdfTypePropertyOptionalStruct,
@@ -623,12 +631,14 @@ export const harnesses = {
   rdfTypePropertySetStruct0: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
+      rdfTypePropertySetString: "test",
     }),
     kitchenSink.RdfTypePropertySetStruct,
   ),
   rdfTypePropertySetStruct1: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
+      rdfTypePropertySetString: "test",
       type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.RdfTypePropertySetStruct,
@@ -636,6 +646,7 @@ export const harnesses = {
   rdfTypePropertySetStruct2: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
+      rdfTypePropertySetString: "test",
       type: [
         dataFactory.namedNode("http://example.com/Class1"),
         dataFactory.namedNode("http://example.com/Class2"),

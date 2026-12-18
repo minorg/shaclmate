@@ -134,8 +134,7 @@ describe("fromJson", () => {
               }).unsafeCoerce(),
             )
               .unsafeCoerce()
-              .date.extract()
-              ?.toISOString()
+              .date.toISOString()
               .slice(0, 10),
           ).toStrictEqual(date.toISOString().slice(0, 10));
         });
@@ -163,8 +162,7 @@ describe("fromJson", () => {
               }).unsafeCoerce(),
             )
               .unsafeCoerce()
-              .dateTime.extract()
-              ?.toISOString(),
+              .dateTime.toISOString(),
           ).toStrictEqual(date.toISOString());
         });
       }

@@ -144,7 +144,7 @@ describe("schema", () => {
             case "classWithAnonymousNodeShape":
               expect(
                 kitchenSink.ClassPropertiesStruct.schema.properties
-                  .classWithAnonymousNodeShape.type.itemType.shaclTypes,
+                  .classWithAnonymousNodeShape.type.shaclTypes,
               ).toEqualRdfTermSet([
                 dataFactory.namedNode("http://example.com/Class"),
               ]);
@@ -152,7 +152,7 @@ describe("schema", () => {
             case "classWithIdentifierNodeKind":
               expect(
                 kitchenSink.ClassPropertiesStruct.schema.properties
-                  .classWithIdentifierNodeKind.type.itemType.shaclTypes,
+                  .classWithIdentifierNodeKind.type.shaclTypes,
               ).toEqualRdfTermSet([
                 dataFactory.namedNode("http://example.com/Class"),
               ]);
@@ -160,7 +160,7 @@ describe("schema", () => {
             case "classWithIriNodeKind":
               expect(
                 kitchenSink.ClassPropertiesStruct.schema.properties
-                  .classWithIriNodeKind.type.itemType.shaclTypes,
+                  .classWithIriNodeKind.type.shaclTypes,
               ).toEqualRdfTermSet([
                 dataFactory.namedNode("http://example.com/Class"),
               ]);
@@ -168,7 +168,7 @@ describe("schema", () => {
             case "classWithNamedNodeShape":
               expect(
                 kitchenSink.ClassPropertiesStruct.schema.properties
-                  .classWithNamedNodeShape.type.itemType.shaclTypes,
+                  .classWithNamedNodeShape.type.shaclTypes,
               ).toEqualRdfTermSet([
                 dataFactory.namedNode("http://example.com/Class"),
               ]);
@@ -176,7 +176,7 @@ describe("schema", () => {
             case "multiClassWithIdentifierNodeKind":
               expect(
                 kitchenSink.ClassPropertiesStruct.schema.properties
-                  .multiClassWithIdentifierNodeKind.type.itemType.shaclTypes,
+                  .multiClassWithIdentifierNodeKind.type.shaclTypes,
               ).toEqualRdfTermSet([
                 dataFactory.namedNode("http://example.com/Class1"),
                 dataFactory.namedNode("http://example.com/Class2"),
