@@ -10,6 +10,7 @@ export const data = {
           : dataFactory.namedNode(
               `http://example.com/blankNodeOrIriIdentifier${i}`,
             ),
+      blankNodeOrIriIdentifierString: "test",
     }),
   ),
 

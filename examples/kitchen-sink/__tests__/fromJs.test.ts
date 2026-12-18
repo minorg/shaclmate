@@ -233,6 +233,7 @@ describe("fromJs", () => {
         it("default namespace unspecified", ({ expect }) => {
           const instance = kitchenSink.IriIdentifierStruct.createUnsafe({
             $identifier: "http://example.com/preserved",
+            iriIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(
             dataFactory.namedNode("http://example.com/preserved"),
@@ -243,6 +244,7 @@ describe("fromJs", () => {
           const instance = kitchenSink.IriIdentifierStruct.createUnsafe({
             $defaultNamespace: schema,
             $identifier: "Person",
+            iriIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(schema.Person);
         });

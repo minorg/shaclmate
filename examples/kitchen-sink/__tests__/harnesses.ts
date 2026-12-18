@@ -23,21 +23,27 @@ export const harnesses = {
   blankNodeOrIriIdentifierStructWithExplicitBlankNodeIdentifier: new Harness(
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
       $identifier: dataFactory.blankNode(),
+      blankNodeOrIriIdentifierString: "test",
     }),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   blankNodeOrIriIdentifierStructWithExplicitIriIdentifier: new Harness(
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
       $identifier,
+      blankNodeOrIriIdentifierString: "test",
     }),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   blankNodeIdentifierStruct: new Harness(
-    kitchenSink.BlankNodeIdentifierStruct.createUnsafe({}),
+    kitchenSink.BlankNodeIdentifierStruct.createUnsafe({
+      blankNodeIdentifierString: "test",
+    }),
     kitchenSink.BlankNodeIdentifierStruct,
   ),
   blankNodeOrIriIdentifierStructWithoutExplicitIdentifier: new Harness(
-    kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe(),
+    kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
+      blankNodeOrIriIdentifierString: "test",
+    }),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   classConstraintStruct: new Harness(
@@ -50,6 +56,7 @@ export const harnesses = {
   classConstraintAndRdfTypePropertyStruct: new Harness(
     kitchenSink.ClassConstraintAndRdfTypePropertyStruct.createUnsafe({
       $identifier,
+      classConstraintAndRdfTypePropertyString: "test",
     }),
     kitchenSink.ClassConstraintAndRdfTypePropertyStruct,
   ),
@@ -268,6 +275,7 @@ export const harnesses = {
   iriIdentifierStruct: new Harness(
     kitchenSink.IriIdentifierStruct.createUnsafe({
       $identifier,
+      iriIdentifierString: "test",
     }),
     kitchenSink.IriIdentifierStruct,
   ),

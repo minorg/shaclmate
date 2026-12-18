@@ -37,9 +37,7 @@ describe("fromJson", () => {
       kitchenSink.BlankNodeOrIriIdentifierStruct.fromJson(json).unsafeCoerce();
     expect(struct.$identifier().termType).toStrictEqual("BlankNode");
     expect(struct.$identifier().value).toStrictEqual(json["@id"].slice(2));
-    expect(struct.blankNodeOrIriIdentifierString.extract()).toStrictEqual(
-      "test",
-    );
+    expect(struct.blankNodeOrIriIdentifierString).toStrictEqual("test");
   });
 
   it("default @type", ({ expect }) => {
