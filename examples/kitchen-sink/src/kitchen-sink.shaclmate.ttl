@@ -7,6 +7,31 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+:anchorString
+    a sh:PropertyShape ;
+    sh:datatype xsd:string ;
+    sh:description "Required property used to 'anchor' a node shape that only has optional/empty set properties, in order to ensure the shape is solution-generating in SPARQL without using sh:class (because e.g., there's a conflicting rdf:type property)." ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :anchorString .
+
+:partialString
+    a sh:PropertyShape ;
+    sh:datatype xsd:string ;
+    sh:description "Property of partial structs as well as the larger resolved struct" ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :partialString .
+
+:resolvedString
+    a sh:PropertyShape ;
+    sh:datatype xsd:string ;
+    sh:description "Property of resolved structs but not the partial structs" ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path :resolvedString .
+
+
 :AnonymousTypesStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape with anonymous property types." ;
@@ -27,35 +52,19 @@
 
 :BlankNodeIdentifierStruct
     a sh:NodeShape ;
+    sh:class :BlankNodeIdentifierStruct ;
     rdfs:comment "Struct node shape that can only have a blank node as an identifier. This generates code without an identifier property." ;
-    sh:nodeKind sh:BlankNode ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :blankNodeIdentifierString
-    ] .
+    sh:nodeKind sh:BlankNode .
 
 :BlankNodeOrIriIdentifierStruct
     a sh:NodeShape ;
-    rdfs:comment "Struct node shape that can have a blank node or IRI as an identifier" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :blankNodeOrIriIdentifierString
-    ] .
+    sh:class :BlankNodeOrIriIdentifierStruct ;
+    rdfs:comment "Struct node shape that can have a blank node or IRI as an identifier" .
 
 :ClassConstraintStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape with one sh:class constraint" ;
-    sh:class :Class1 ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :classConstraintString
-    ] .
+    sh:class :Class1 .
 
 :ClassConstraintAndRdfTypePropertyStruct
     a sh:NodeShape ;
@@ -65,23 +74,12 @@
         sh:name "types" ;
         sh:nodeKind sh:IRI ;
         sh:path rdf:type
-    ], [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :classConstraintAndRdfTypePropertyString
-    ] .
+    ], :anchorString .
 
 :ClassConstraintsStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape with multiple sh:class constraints" ;
-    sh:class :Class1, :Class2 ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :classConstraintString
-    ] .
+    sh:class :Class1, :Class2 .
 
 :ClassPropertiesStruct
     a sh:NodeShape ;
@@ -415,13 +413,7 @@
         sh:defaultValue :Class ;
         sh:maxCount 1 ;
         sh:path rdf:type ;
-    ], [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:description "Required property to make the struct solution-generating" ;
-        sh:path :defaultValuesRequiredString
-    ] .
+    ], :anchorString .
 
 :DirectRecursiveStruct
     a sh:NodeShape ;
@@ -522,24 +514,16 @@
 :IgnoredStruct
     shaclmate:ignore true ;
     a sh:NodeShape ;
-    rdfs:comment "Struct node shape that's ignored by SHACLmate. References (sh:node) to this shape from non-ignored shapes will produce errors." ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:path :ignoredString
-    ] .
+    sh:class :IgnoredStruct ;
+    rdfs:comment "Struct node shape that's ignored by SHACLmate. References (sh:node) to this shape from non-ignored shapes will produce errors." .
 
 :InIdentifierStruct
     a sh:NodeShape ;
+    sh:class :InIdentifierStruct ;
     rdfs:comment "Struct node shape with sh:in constraining its identifier." ;
     sh:in (:InIdentifierStructInstance1
         :InIdentifierStructInstance2
-    ) ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :inIdentifierString
-    ] .
+    ) .
 
 :InIri
     a sh:NodeShape ;
@@ -631,14 +615,9 @@
 
 :IriIdentifierStruct
     a sh:NodeShape ;
+    sh:class :IriIdentifierStruct ;
     rdfs:comment "A node shape that only allows IRI identifiers." ;
-    sh:nodeKind sh:IRI ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :iriIdentifierString
-    ] .
+    sh:nodeKind sh:IRI .
 
 :IriList
     a sh:NodeShape ;
@@ -744,12 +723,7 @@
 :LazilyResolvedBlankNodeOrIriIdentifierStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape resolved by LazyPropertiesStruct" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString, :resolvedString .
 
 :LazilyResolvedDiscriminatedUnion
     a sh:NodeShape ;
@@ -760,32 +734,17 @@
 
 :LazilyResolvedDiscriminatedUnionMember1
     a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString, :resolvedString .
 
 :LazilyResolvedDiscriminatedUnionMember2
     a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString, :resolvedString .
 
 :LazilyResolvedIriIdentifierStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape resolved by LazyPropertiesStruct" ;
     sh:nodeKind sh:IRI ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString, :resolvedString .
 
 :LazyPropertiesStruct
     a sh:NodeShape ;
@@ -1089,12 +1048,7 @@
     shaclmate:name "NewName" ;
     a sh:NodeShape ;
     rdfs:comment "Struct node shape that overrides its default name (derived from the identifier) using shaclmate:name; sh:name is only for property shapes" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :newNameString
-    ] .
+    sh:property :anchorString .
 
 :PartialDiscriminatedUnion
     a sh:NodeShape ;
@@ -1106,32 +1060,17 @@
 :PartialDiscriminatedUnionMember1
     sh:class :StructDiscriminatedUnionMember1 ;
     a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString .
 
 :PartialDiscriminatedUnionMember2
     sh:class :StructDiscriminatedUnionMember2 ;
     a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString .
 
 :PartialStruct
     a sh:NodeShape ;
     rdfs:comment "Struct node shape used as a partial by LazyPropertiesStruct" ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :lazilyResolved
-    ] .
+    sh:property :partialString .
 
 :PropertyCardinalitiesStruct
     a sh:NodeShape ;
@@ -1225,13 +1164,7 @@
         sh:nodeKind sh:IRI ;
         sh:maxCount 1 ;
         sh:path rdf:type ;
-    ], [
-        sh:datatype xsd:string ;
-        sh:description "Required property to make the struct solution-generating in SPARQL" ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :rdfTypePropertyOptionalString ;
-    ] .
+    ], :anchorString .
 
 :RdfTypePropertyRequiredStruct
     a sh:NodeShape ;
@@ -1249,13 +1182,7 @@
     sh:property [
         sh:nodeKind sh:IRI ;
         sh:path rdf:type ;
-    ], [
-        sh:datatype xsd:string ;
-        sh:description "Required property to make the struct solution-generating in SPARQL" ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :rdfTypePropertySetString ;
-    ] .
+    ], :anchorString .
 
 :RecursiveDiscriminatedUnion
     a sh:NodeShape ;
@@ -1457,12 +1384,7 @@
 
 :StructListStruct 
     a sh:NodeShape ;
-    sh:property [
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-        sh:minCount 1 ;
-        sh:path :structListStructString
-    ] .
+    sh:class :StructListStruct .
 
 :TermsStruct
     a sh:NodeShape ;
