@@ -213,7 +213,13 @@ describe("fromRdf", () => {
       it("absent", ({ expect }) => {
         expect(
           kitchenSink.RdfTypePropertyOptionalStruct.fromRdfResource(
-            createResourceSet().resource(dataFactory.blankNode()),
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(
+                kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
+                  .rdfTypePropertyOptionalString.path,
+                dataFactory.literal("test"),
+              ),
           )
             .unsafeCoerce()
             .type.extract(),
@@ -226,7 +232,12 @@ describe("fromRdf", () => {
           kitchenSink.RdfTypePropertyOptionalStruct.fromRdfResource(
             createResourceSet()
               .resource(dataFactory.blankNode())
-              .add(rdf.type, rdfType),
+              .add(rdf.type, rdfType)
+              .add(
+                kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
+                  .rdfTypePropertyOptionalString.path,
+                dataFactory.literal("test"),
+              ),
           )
             .unsafeCoerce()
             .type.extract(),
@@ -260,7 +271,12 @@ describe("fromRdf", () => {
           kitchenSink.RdfTypePropertySetStruct.fromRdfResource(
             createResourceSet()
               .resource(dataFactory.blankNode())
-              .add(rdf.type, rdfType),
+              .add(rdf.type, rdfType)
+              .add(
+                kitchenSink.RdfTypePropertySetStruct.schema.properties
+                  .rdfTypePropertySetString.path,
+                dataFactory.literal("test"),
+              ),
           ).unsafeCoerce().type,
         ).toEqualRdfTermSet([rdfType]);
       });

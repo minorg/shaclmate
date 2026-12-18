@@ -49,7 +49,7 @@ describe("toRdf", async () => {
         .ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes) {
         expect(resource.isInstanceOf(shaclType)).toStrictEqual(true);
       }
-      expect(resource.dataset).toBeRdfDatasetOfSize(1); // Only the rdf:type
+      expect(resource.dataset).toBeRdfDatasetOfSize(2); // The rdf:type and required string property
     });
 
     it("ClassConstraintsStruct", ({ expect }) => {
@@ -66,11 +66,13 @@ describe("toRdf", async () => {
   });
 
   describe("default values", () => {
-    it("should not anything when no values are specified", ({ expect }) => {
+    it("should not serialize default value properties when no values are specified", ({
+      expect,
+    }) => {
       const resource = kitchenSink.DefaultValuesStruct.toRdfResource(
         harnesses.defaultValuesStruct.instance,
       );
-      expect(resource.dataset).toBeRdfDatasetOfSize(0);
+      expect(resource.dataset).toBeRdfDatasetOfSize(1); // Only the required property
     });
 
     it("should not serialize specified values that are the same as the defaults", ({
@@ -79,7 +81,7 @@ describe("toRdf", async () => {
       const resource = kitchenSink.DefaultValuesStruct.toRdfResource(
         harnesses.defaultValuesStructOverriddenSame.instance,
       );
-      expect(resource.dataset).toBeRdfDatasetOfSize(1); // Should be 0. Dates don't work correctly because they attach the current time at deserialization.
+      expect(resource.dataset).toBeRdfDatasetOfSize(2); // Should be 1 (the required property). Dates don't work correctly because they attach the current time at deserialization.
     });
 
     it("should serialize specified values that are different from the defaults", ({
@@ -111,7 +113,7 @@ describe("toRdf", async () => {
     expect(instance.structList.extract()).toBeUndefined();
 
     const resource = kitchenSink.ListsStruct.toRdfResource(instance);
-    expect(resource.dataset).toBeRdfDatasetOfSize(0);
+    expect(resource.dataset).toBeRdfDatasetOfSize(1); // The required property
   });
 
   describe("sh:path rdf:type", () => {
@@ -119,8 +121,8 @@ describe("toRdf", async () => {
       resource: Resource,
       ...rdfTypes: readonly NamedNode[]
     ) {
-      expect(resource.dataset).toBeRdfIsomorphic(
-        rdfTypes.map((rdfType) =>
+      expect(resource.dataset).toBeRdfDatasetContaining(
+        ...rdfTypes.map((rdfType) =>
           dataFactory.quad(resource.identifier, rdf.type, rdfType),
         ),
       );
