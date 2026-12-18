@@ -82,12 +82,14 @@
         sh:class :Class ;
         sh:description "Property with one sh:class and a named sh:node" ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node :PartialStruct ;
         sh:path :classWithNamedNodeShape
     ], [
         sh:class :Class ;
         sh:description "Property with one sh:class and an anonymous sh:node" ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node [
             sh:property [
                 sh:datatype xsd:string ;
@@ -101,16 +103,19 @@
         sh:class :Class ;
         sh:description "Property with one sh:class and an implicit sh:nodeKind sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :classWithIdentifierNodeKind
     ], [
         sh:class :Class1, :Class2 ;
         sh:description "Property with multiple sh:class's and an implicit sh:nodeKind sh:BlankNodeOrIRI" ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :multiClassWithIdentifierNodeKind
     ], [
         sh:class :Class ;
         sh:description "Property with one sh:class and an explicit sh:nodeKind sh:IRI" ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:nodeKind sh:IRI ;
         sh:path :classWithIriNodeKind
     ] .
@@ -357,14 +362,17 @@
     sh:property [
         sh:datatype xsd:date ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :date
     ], [
         sh:datatype xsd:dateTime ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :dateTime
     ], [
         sh:datatype xsd:dateTimeStamp ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :dateTimeStamp
     ] .
 
@@ -399,6 +407,12 @@
         sh:defaultValue :Class ;
         sh:maxCount 1 ;
         sh:path rdf:type ;
+    ], [
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:description "Required property to make the struct solution-generating" ;
+        sh:path :defaultValuesStructRequired
     ] .
 
 :DirectRecursiveStruct
@@ -515,6 +529,7 @@
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inIdentifierString
     ] .
 
@@ -540,34 +555,40 @@
             2e0
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inDoubles
     ], [
         sh:in ("text"
             "html"
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inStrings
     ], [
         sh:in (true
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inBooleans
     ], [
         sh:in ("2018-04-09T10:00:00.000Z"^^xsd:dateTime
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inDateTimes
     ], [
         sh:in (1
             2
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inIntegers
     ], [
         sh:in (:InIri1
             :InIri2
         ) ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :inIris
     ], [
         sh:in ( :Class1 :Class2 ) ;
@@ -664,6 +685,8 @@
         sh:datatype xsd:string ;
         sh:description "Property description (en)"@en, "Property description (fr)"@fr, "Property description (no language)" ;
         sh:name "Property name (en)"@en, "Property name (fr)"@fr, "Property name (no language)" ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :labelStructString
     ] .
 
@@ -673,9 +696,11 @@
     sh:property [
         sh:datatype rdf:langString ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :langString
     ], [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :langStringOrString ;
         sh:xone ([
                 sh:datatype rdf:langString
@@ -686,6 +711,7 @@
         )
     ], [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :stringOrLangString ;
         sh:xone ([
                 sh:datatype xsd:string
@@ -838,18 +864,22 @@
     rdfs:comment "Struct node shape that uses the list shapes in properties." ;
     sh:property [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node :StructList ;
         sh:path :structList
     ], [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node :IriList ;
         sh:path :iriList
     ], [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node :StringList ;
         sh:path :stringList
     ], [
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:node :StringListList ;
         sh:path :stringListList
     ] .
@@ -959,6 +989,7 @@
 
 :NumericsStruct
     a sh:NodeShape ;
+    sh:class :NumericsStruct ;
     rdfs:comment "Struct node shape with properties that have numeric sh:datatype's" ;
     sh:property [
         sh:datatype xsd:byte ;
@@ -1056,6 +1087,7 @@
     sh:property [
         sh:datatype xsd:string ;
         sh:maxCount 1 ;
+        sh:minCount 1 ;
         sh:path :newNameString
     ] .
 
@@ -1166,6 +1198,7 @@
 
 :PropertyPathsStruct
     a sh:NodeShape ;
+    sh:class :PropertyPathsStruct ;
     rdfs:comment "Struct node shape that uses different property path types in its properties" ;
     sh:property [
         sh:maxCount 1 ;
@@ -1187,6 +1220,12 @@
         sh:nodeKind sh:IRI ;
         sh:maxCount 1 ;
         sh:path rdf:type ;
+    ], [
+        sh:datatype xsd:string ;
+        sh:description "Required property to make the struct solution-generating in SPARQL" ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :rdfTypePropertyOptionalString ;
     ] .
 
 :RdfTypePropertyRequiredStruct
@@ -1205,6 +1244,12 @@
     sh:property [
         sh:nodeKind sh:IRI ;
         sh:path rdf:type ;
+    ], [
+        sh:datatype xsd:string ;
+        sh:description "Required property to make the struct solution-generating in SPARQL" ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :rdfTypePropertySetString ;
     ] .
 
 :RecursiveDiscriminatedUnion
@@ -1416,6 +1461,7 @@
 
 :TermsStruct
     a sh:NodeShape ;
+    sh:class :TermsStruct ;
     rdfs:comment "Struct node shape with properties that are not nested objects" ;
     sh:property [
         sh:maxCount 1 ;
