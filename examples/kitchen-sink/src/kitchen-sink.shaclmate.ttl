@@ -412,7 +412,7 @@
         sh:maxCount 1 ;
         sh:minCount 1 ;
         sh:description "Required property to make the struct solution-generating" ;
-        sh:path :defaultValuesStructRequired
+        sh:path :defaultValuesRequiredString
     ] .
 
 :DirectRecursiveStruct
@@ -692,15 +692,14 @@
 
 :LangStringStruct
     a sh:NodeShape ;
+    sh:class :LangStringStruct ;
     rdfs:comment "Struct node shape with rdf:langString properties" ;
     sh:property [
         sh:datatype rdf:langString ;
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :langString
     ], [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :langStringOrString ;
         sh:xone ([
                 sh:datatype rdf:langString
@@ -711,7 +710,6 @@
         )
     ], [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :stringOrLangString ;
         sh:xone ([
                 sh:datatype xsd:string
@@ -861,25 +859,22 @@
 
 :ListsStruct
     a sh:NodeShape ;
+    sh:class :ListsStruct ;
     rdfs:comment "Struct node shape that uses the list shapes in properties." ;
     sh:property [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:node :StructList ;
         sh:path :structList
     ], [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:node :IriList ;
         sh:path :iriList
     ], [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:node :StringList ;
         sh:path :stringList
     ], [
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:node :StringListList ;
         sh:path :stringListList
     ] .
