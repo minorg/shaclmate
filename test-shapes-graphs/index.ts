@@ -156,12 +156,12 @@ const testShapesGraphsLiteral = {
 
   kitchenSinkExample: {
     counts: {
-      namedDiscriminatedUnionTypes: 8,
+      namedDiscriminatedUnionTypes: 7,
       namedIntersectionTypes: 3,
-      namedStructTypes: 59,
-      nodeShapes: 153,
+      namedStructTypes: 58,
+      nodeShapes: 152,
       propertyGroups: 0,
-      propertyShapes: 193,
+      propertyShapes: 183,
     },
     description: "Kitchen sink example",
     filePaths: [
