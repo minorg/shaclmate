@@ -68,7 +68,7 @@ export class DefaultValueType<
           (sourceType) => sourceType.expression,
         ),
         { on: "|" },
-      )}, ${this.itemType.expression}>(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
+      )}, ${this.itemType.expression}, ${this.configuration.syntheticNamePrefix}DefaultNamespaceT>(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
       sourceTypes: itemFromJsFunction.sourceTypes
         .filter((sourceType) => sourceType.jsType.typeof !== "undefined")
         .concat({
