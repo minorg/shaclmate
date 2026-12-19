@@ -23,47 +23,39 @@ export const harnesses = {
   blankNodeOrIriIdentifierStructWithExplicitBlankNodeIdentifier: new Harness(
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
       $identifier: dataFactory.blankNode(),
-      blankNodeOrIriIdentifierString: "test",
     }),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   blankNodeOrIriIdentifierStructWithExplicitIriIdentifier: new Harness(
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
       $identifier,
-      blankNodeOrIriIdentifierString: "test",
     }),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   blankNodeIdentifierStruct: new Harness(
-    kitchenSink.BlankNodeIdentifierStruct.createUnsafe({
-      blankNodeIdentifierString: "test",
-    }),
+    kitchenSink.BlankNodeIdentifierStruct.createUnsafe(),
     kitchenSink.BlankNodeIdentifierStruct,
   ),
   blankNodeOrIriIdentifierStructWithoutExplicitIdentifier: new Harness(
-    kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe({
-      blankNodeOrIriIdentifierString: "test",
-    }),
+    kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe(),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
   classConstraintStruct: new Harness(
     kitchenSink.ClassConstraintStruct.createUnsafe({
       $identifier,
-      classConstraintString: "test",
     }),
     kitchenSink.ClassConstraintStruct,
   ),
   classConstraintAndRdfTypePropertyStruct: new Harness(
     kitchenSink.ClassConstraintAndRdfTypePropertyStruct.createUnsafe({
       $identifier,
-      classConstraintAndRdfTypePropertyString: "test",
+      anchorString: "test",
     }),
     kitchenSink.ClassConstraintAndRdfTypePropertyStruct,
   ),
   classConstraintsStruct: new Harness(
     kitchenSink.ClassConstraintsStruct.createUnsafe({
       $identifier,
-      classConstraintString: "test",
     }),
     kitchenSink.ClassConstraintsStruct,
   ),
@@ -84,7 +76,7 @@ export const harnesses = {
         ),
       },
       classWithNamedNodeShape: kitchenSink.PartialStruct.createUnsafe({
-        lazilyResolved: "test",
+        partialString: "test",
       }),
       multiClassWithIdentifierNodeKind: {
         $identifier: dataFactory.namedNode(
@@ -174,15 +166,15 @@ export const harnesses = {
   defaultValuesStruct: new Harness(
     kitchenSink.DefaultValuesStruct.createUnsafe({
       $identifier,
-      defaultValuesRequiredString: "test",
+      anchorString: "test",
     }),
     kitchenSink.DefaultValuesStruct,
   ),
   defaultValuesStructOverriddenDifferent: new Harness(
     kitchenSink.DefaultValuesStruct.createUnsafe({
-      falseBooleanDefaultValue: true,
       $identifier,
-      defaultValuesRequiredString: "test",
+      anchorString: "test",
+      falseBooleanDefaultValue: true,
       numberDefaultValue: 1,
       stringDefaultValue: "test",
       trueBooleanDefaultValue: false,
@@ -192,10 +184,10 @@ export const harnesses = {
   ),
   defaultValuesStructOverriddenSame: new Harness(
     kitchenSink.DefaultValuesStruct.createUnsafe({
+      anchorString: "test",
       falseBooleanDefaultValue: false,
       dateDefaultValue: new Date("2025-03-06"),
       dateTimeDefaultValue: new Date(1523268000000),
-      defaultValuesRequiredString: "test",
       $identifier,
       numberDefaultValue: 0,
       stringDefaultValue: "",
@@ -255,7 +247,6 @@ export const harnesses = {
       $identifier: dataFactory.namedNode(
         "http://example.com/InIdentifierStructInstance1",
       ),
-      inIdentifierString: "doesn't matter",
     }),
     kitchenSink.InIdentifierStruct,
   ),
@@ -275,7 +266,6 @@ export const harnesses = {
   iriIdentifierStruct: new Harness(
     kitchenSink.IriIdentifierStruct.createUnsafe({
       $identifier,
-      iriIdentifierString: "test",
     }),
     kitchenSink.IriIdentifierStruct,
   ),
@@ -324,14 +314,16 @@ export const harnesses = {
           $identifier: dataFactory.namedNode(
             "http://example.com/lazilyResolvedBlankNodeOrIriIdentifierInstance1",
           ),
-          lazilyResolved: "test required empty",
+          partialString: "partial required empty",
+          resolvedString: "resolved required empty",
         }),
       requiredPartialToResolvedBlankNodeOrIriIdentifier:
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode(
             "http://example.com/lazilyResolvedBlankNodeOrIriIdentifierInstance2",
           ),
-          lazilyResolved: "test required empty",
+          partialString: "partial required empty",
+          resolvedString: "resolved required empty",
         }),
     }),
     kitchenSink.LazyPropertiesStruct,
@@ -344,59 +336,75 @@ export const harnesses = {
       optionalLazyToResolvedBlankNodeOrIriIdentifier:
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance1"),
-          lazilyResolved:
-            "optionalLazyToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString:
+            "partial optionalLazyToResolvedBlankNodeOrIriIdentifier",
+          resolvedString:
+            "resolved optionalLazyToResolvedBlankNodeOrIriIdentifier",
         }),
       optionalLazyToResolvedDiscriminatedUnion:
         kitchenSink.LazilyResolvedDiscriminatedUnionMember1.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance2"),
-          lazilyResolved: "optionalLazyToResolvedDiscriminatedUnionProperty",
+          partialString: "partial optionalLazyToResolvedDiscriminatedUnion",
+          resolvedString: "resolved optionalLazyToResolvedDiscriminatedUnion",
         }),
       optionalLazyToResolvedIriIdentifier:
         kitchenSink.LazilyResolvedIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance3"),
-          lazilyResolved: "optionalLazyToResolvedIriIdentifierProperty",
+          partialString: "partial optionalLazyToResolvedIriIdentifier",
+          resolvedString: "resolved optionalLazyToResolvedIriIdentifier",
         }),
       optionalPartialToResolvedBlankNodeOrIriIdentifier:
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance4"),
-          lazilyResolved:
-            "optionalPartialToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString:
+            "partial optionalPartialToResolvedBlankNodeOrIriIdentifier",
+          resolvedString:
+            "resolved optionalPartialToResolvedBlankNodeOrIriIdentifier",
         }),
       optionalPartialToResolvedDiscriminatedUnion:
         kitchenSink.LazilyResolvedDiscriminatedUnionMember1.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance5"),
-          lazilyResolved: "optionalPartialToResolvedDiscriminatedUnionProperty",
+          partialString: "partial optionalPartialToResolvedDiscriminatedUnion",
+          resolvedString:
+            "resolved optionalPartialToResolvedDiscriminatedUnion",
         }),
       optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion:
         kitchenSink.LazilyResolvedDiscriminatedUnionMember1.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance6"),
-          lazilyResolved:
-            "optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnionProperty",
+          partialString:
+            "partial optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion",
+          resolvedString:
+            "partial optionalPartialDiscriminatedUnionToResolvedDiscriminatedUnion",
         }),
       requiredLazyToResolvedBlankNodeOrIriIdentifier:
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance7"),
-          lazilyResolved:
-            "requiredLazyToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString:
+            "partial requiredLazyToResolvedBlankNodeOrIriIdentifier",
+          resolvedString:
+            "resolved requiredLazyToResolvedBlankNodeOrIriIdentifier",
         }),
       requiredPartialToResolvedBlankNodeOrIriIdentifier:
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance8"),
-          lazilyResolved:
-            "requiredPartialToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString:
+            "partial requiredPartialToResolvedBlankNodeOrIriIdentifier",
+          resolvedString:
+            "resolved requiredPartialToResolvedBlankNodeOrIriIdentifier",
         }),
       setLazyToResolvedBlankNodeOrIriIdentifier: [
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance9"),
-          lazilyResolved: "setLazyToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString: "partial setLazyToResolvedBlankNodeOrIriIdentifier",
+          resolvedString: "resolved setLazyToResolvedBlankNodeOrIriIdentifier",
         }),
       ],
       setPartialToResolvedBlankNodeOrIriIdentifier: [
         kitchenSink.LazilyResolvedBlankNodeOrIriIdentifierStruct.createUnsafe({
           $identifier: dataFactory.namedNode("http://example.com/instance10"),
-          lazilyResolved:
-            "setPartialToResolvedBlankNodeOrIriIdentifierProperty",
+          partialString: "partial setPartialToResolvedBlankNodeOrIriIdentifier",
+          resolvedString:
+            "resolved setPartialToResolvedBlankNodeOrIriIdentifier",
         }),
       ],
     }),
@@ -422,12 +430,8 @@ export const harnesses = {
         ["test3", "test4"],
       ],
       structList: [
-        kitchenSink.StructListStruct.createUnsafe({
-          structListStructString: "Test1",
-        }),
-        kitchenSink.StructListStruct.createUnsafe({
-          structListStructString: "Test2",
-        }),
+        kitchenSink.StructListStruct.createUnsafe(),
+        kitchenSink.StructListStruct.createUnsafe(),
       ],
     }),
     kitchenSink.ListsStruct,
@@ -556,7 +560,7 @@ export const harnesses = {
   overrideName: new Harness(
     kitchenSink.NewName.createUnsafe({
       $identifier,
-      newNameString: "test",
+      anchorString: "test",
     }),
     kitchenSink.NewName,
     "OverrideNameStruct",
@@ -617,14 +621,14 @@ export const harnesses = {
   rdfTypePropertyOptionalStructAbsent: new Harness(
     kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
       $identifier,
-      rdfTypePropertyOptionalString: "test",
+      anchorString: "test",
     }),
     kitchenSink.RdfTypePropertyOptionalStruct,
   ),
   rdfTypePropertyOptionalStructPresent: new Harness(
     kitchenSink.RdfTypePropertyOptionalStruct.createUnsafe({
       $identifier,
-      rdfTypePropertyOptionalString: "test",
+      anchorString: "test",
       type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.RdfTypePropertyOptionalStruct,
@@ -639,14 +643,14 @@ export const harnesses = {
   rdfTypePropertySetStruct0: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
-      rdfTypePropertySetString: "test",
+      anchorString: "test",
     }),
     kitchenSink.RdfTypePropertySetStruct,
   ),
   rdfTypePropertySetStruct1: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
-      rdfTypePropertySetString: "test",
+      anchorString: "test",
       type: dataFactory.namedNode("http://example.com/Class"),
     }),
     kitchenSink.RdfTypePropertySetStruct,
@@ -654,7 +658,7 @@ export const harnesses = {
   rdfTypePropertySetStruct2: new Harness(
     kitchenSink.RdfTypePropertySetStruct.createUnsafe({
       $identifier,
-      rdfTypePropertySetString: "test",
+      anchorString: "test",
       type: [
         dataFactory.namedNode("http://example.com/Class1"),
         dataFactory.namedNode("http://example.com/Class2"),

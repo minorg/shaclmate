@@ -79,46 +79,36 @@ describe("fromRdf", () => {
 
   describe("shaclTypes", () => {
     it("reject missing single shaclType", ({ expect }) => {
-      const resource = createResourceSet().resource(dataFactory.blankNode());
-      resource.add(
-        kitchenSink.ClassConstraintStruct.schema.properties
-          .classConstraintString.path,
-        dataFactory.literal("test"),
-      );
       expect(
-        kitchenSink.ClassConstraintStruct.fromRdfResource(resource),
+        kitchenSink.ClassConstraintStruct.fromRdfResource(
+          createResourceSet().resource(dataFactory.blankNode()),
+        ),
       ).toBeLeft();
     });
 
     it("reject wrong single shaclTypes", ({ expect }) => {
-      const resource = createResourceSet().resource(dataFactory.blankNode());
-      resource.add(
-        kitchenSink.ClassConstraintStruct.schema.properties
-          .classConstraintString.path,
-        dataFactory.literal("test"),
-      );
-      resource.add(
-        rdf.type,
-        dataFactory.namedNode("http://example.com/WrongClass"),
-      );
       expect(
-        kitchenSink.ClassConstraintStruct.fromRdfResource(resource),
+        kitchenSink.ClassConstraintStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
+            .add(
+              rdf.type,
+              dataFactory.namedNode("http://example.com/WrongClass"),
+            ),
+        ),
       ).toBeLeft();
     });
 
     it("reject missing one of two shaclTypes", ({ expect }) => {
-      const resource = createResourceSet().resource(dataFactory.blankNode());
-      resource.add(
-        kitchenSink.ClassConstraintsStruct.schema.properties
-          .classConstraintString.path,
-        dataFactory.literal("test"),
-      );
-      resource.add(
-        rdf.type,
-        kitchenSink.ClassConstraintsStruct.schema.shaclTypes[0],
-      );
       expect(
-        kitchenSink.ClassConstraintsStruct.fromRdfResource(resource),
+        kitchenSink.ClassConstraintsStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
+            .add(
+              rdf.type,
+              kitchenSink.ClassConstraintsStruct.schema.shaclTypes[0],
+            ),
+        ),
       ).toBeLeft();
     });
 
@@ -141,9 +131,7 @@ describe("fromRdf", () => {
     });
 
     it("accept unknown sub-class type", ({ expect }) => {
-      const instance = kitchenSink.ClassConstraintStruct.createUnsafe({
-        classConstraintString: "test",
-      });
+      const instance = kitchenSink.ClassConstraintStruct.createUnsafe();
       const dataset = datasetFactory.dataset();
       for (const quad of kitchenSink.ClassConstraintStruct.toRdfResource(
         instance,
@@ -217,7 +205,7 @@ describe("fromRdf", () => {
               .resource(dataFactory.blankNode())
               .add(
                 kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
-                  .rdfTypePropertyOptionalString.path,
+                  .anchorString.path,
                 dataFactory.literal("test"),
               ),
           )
@@ -235,7 +223,7 @@ describe("fromRdf", () => {
               .add(rdf.type, rdfType)
               .add(
                 kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
-                  .rdfTypePropertyOptionalString.path,
+                  .anchorString.path,
                 dataFactory.literal("test"),
               ),
           )
@@ -274,7 +262,7 @@ describe("fromRdf", () => {
               .add(rdf.type, rdfType)
               .add(
                 kitchenSink.RdfTypePropertySetStruct.schema.properties
-                  .rdfTypePropertySetString.path,
+                  .anchorString.path,
                 dataFactory.literal("test"),
               ),
           ).unsafeCoerce().type,
@@ -398,15 +386,9 @@ describe("fromRdf", () => {
     describe("identifier", () => {
       it("reject invalid identifier values", ({ expect }) => {
         const instance = kitchenSink.InIdentifierStruct.fromRdfResource(
-          createResourceSet()
-            .resource(
-              dataFactory.namedNode("http://example.com/InvalidIdentifier"),
-            )
-            .add(
-              kitchenSink.InIdentifierStruct.schema.properties
-                .inIdentifierString.path,
-              dataFactory.literal("whatever"),
-            ),
+          createResourceSet().resource(
+            dataFactory.namedNode("http://example.com/InvalidIdentifier"),
+          ),
         ).extract();
         expect(instance).toBeInstanceOf(Error);
       });

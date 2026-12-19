@@ -114,21 +114,24 @@ describe("lazyProperties", () => {
       $identifier: dataFactory.namedNode(
         "http://example.com/lazilyResolvedBlankNodeOrIriIdentifierInstance",
       ),
-      lazilyResolved: "test",
+      partialString: "partial",
+      resolvedString: "resolved",
     });
   const expectedLazilyResolvedIriIdentifierInstance =
     kitchenSink.LazilyResolvedIriIdentifierStruct.createUnsafe({
       $identifier: dataFactory.namedNode(
         "http://example.com/lazilyResolvedIriIdentifierInstance",
       ),
-      lazilyResolved: "test",
+      partialString: "partial",
+      resolvedString: "resolved",
     });
   const expectedLazilyResolvedDiscriminatedUnionInstance =
     kitchenSink.LazilyResolvedDiscriminatedUnionMember1.createUnsafe({
       $identifier: dataFactory.namedNode(
         "http://example.com/lazilyResolvedDiscriminatedUnionInstance",
       ),
-      lazilyResolved: "test",
+      partialString: "partial",
+      resolvedString: "resolved",
     });
 
   beforeAll(() => {

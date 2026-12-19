@@ -29,15 +29,14 @@ describe("fromJson", () => {
   }
 
   it("implicit blank node @id", ({ expect }) => {
-    const json = kitchenSink.BlankNodeOrIriIdentifierStruct.Json.parse({
-      blankNodeOrIriIdentifierString: "test",
-    }).unsafeCoerce();
+    const json = kitchenSink.BlankNodeOrIriIdentifierStruct.Json.parse(
+      {},
+    ).unsafeCoerce();
     expect(json["@id"].startsWith("_:")).toStrictEqual(true);
     const struct =
       kitchenSink.BlankNodeOrIriIdentifierStruct.fromJson(json).unsafeCoerce();
     expect(struct.$identifier().termType).toStrictEqual("BlankNode");
     expect(struct.$identifier().value).toStrictEqual(json["@id"].slice(2));
-    expect(struct.blankNodeOrIriIdentifierString).toStrictEqual("test");
   });
 
   it("default @type", ({ expect }) => {
@@ -46,9 +45,7 @@ describe("fromJson", () => {
       classConstraintString: "test",
     }).unsafeCoerce();
     expect(json["@type"]).toStrictEqual("http://example.com/Class1");
-    const explicitRdfTypeStruct =
-      kitchenSink.ClassConstraintStruct.fromJson(json).unsafeCoerce();
-    expect(explicitRdfTypeStruct.classConstraintString).toStrictEqual("test");
+    kitchenSink.ClassConstraintStruct.fromJson(json).unsafeCoerce();
   });
 
   describe("input transformations", () => {

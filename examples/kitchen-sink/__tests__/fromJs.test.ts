@@ -206,7 +206,6 @@ describe("fromJs", () => {
         it("default namespace unspecified", ({ expect }) => {
           const instance = kitchenSink.InIdentifierStruct.createUnsafe({
             $identifier: "http://example.com/InIdentifierStructInstance1",
-            inIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(
             dataFactory.namedNode(
@@ -219,7 +218,6 @@ describe("fromJs", () => {
           const instance = kitchenSink.InIdentifierStruct.createUnsafe({
             $defaultNamespace: schema,
             $identifier: "http://example.com/InIdentifierStructInstance1",
-            inIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(
             dataFactory.namedNode(
@@ -233,7 +231,6 @@ describe("fromJs", () => {
         it("default namespace unspecified", ({ expect }) => {
           const instance = kitchenSink.IriIdentifierStruct.createUnsafe({
             $identifier: "http://example.com/preserved",
-            iriIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(
             dataFactory.namedNode("http://example.com/preserved"),
@@ -244,7 +241,6 @@ describe("fromJs", () => {
           const instance = kitchenSink.IriIdentifierStruct.createUnsafe({
             $defaultNamespace: schema,
             $identifier: "Person",
-            iriIdentifierString: "test",
           });
           expect(instance.$identifier()).toEqualRdfTerm(schema.Person);
         });
@@ -329,7 +325,8 @@ describe("fromJs", () => {
         $identifier: dataFactory.namedNode(
           "http://example.com/lazilyResolvedBlankNodeOrIriIdentifierInstance",
         ),
-        lazilyResolved: "test",
+        partialString: "test partial",
+        resolvedString: "test resolved",
       });
 
     const expectedLazilyResolvedDiscriminatedUnionInstance =
@@ -337,7 +334,8 @@ describe("fromJs", () => {
         $identifier: dataFactory.namedNode(
           "http://example.com/lazilyResolvedDiscriminatedUnionInstance",
         ),
-        lazilyResolved: "test",
+        partialString: "test partial",
+        resolvedString: "test resolved",
       });
 
     it("from undefined", async ({ expect }) => {
