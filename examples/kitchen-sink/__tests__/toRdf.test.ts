@@ -28,7 +28,7 @@ describe("toRdf", async () => {
   ).unsafeCoerce();
 
   describe("shaclTypes", () => {
-    it("ClassConstraintStruct", ({ expect }) => {
+    it("single sh:class", ({ expect }) => {
       const resource =
         harnesses.classConstraintStruct.companionObject.toRdfResource(
           harnesses.classConstraintStruct.instance,
@@ -37,10 +37,26 @@ describe("toRdf", async () => {
         .shaclTypes) {
         expect(resource.isInstanceOf(shaclType)).toStrictEqual(true);
       }
-      expect(resource.dataset).toBeRdfDatasetOfSize(2);
+      expect(resource.dataset).toBeRdfDatasetOfSize(
+        kitchenSink.ClassConstraintStruct.schema.shaclTypes.length,
+      );
     });
 
-    it("ClassConstraintAndRdfTypePropertyStruct", () => {
+    it("multiple sh:class", ({ expect }) => {
+      const resource =
+        harnesses.classConstraintsStruct.companionObject.toRdfResource(
+          harnesses.classConstraintsStruct.instance,
+        );
+      for (const shaclType of kitchenSink.ClassConstraintsStruct.schema
+        .shaclTypes) {
+        expect(resource.isInstanceOf(shaclType)).toStrictEqual(true);
+      }
+      expect(resource.dataset).toBeRdfDatasetOfSize(
+        kitchenSink.ClassConstraintsStruct.schema.shaclTypes.length,
+      );
+    });
+
+    it("sh:class + sh:property [ sh:path rdf:type ]", () => {
       const resource =
         harnesses.classConstraintAndRdfTypePropertyStruct.companionObject.toRdfResource(
           harnesses.classConstraintAndRdfTypePropertyStruct.instance,
@@ -50,18 +66,6 @@ describe("toRdf", async () => {
         expect(resource.isInstanceOf(shaclType)).toStrictEqual(true);
       }
       expect(resource.dataset).toBeRdfDatasetOfSize(2); // The rdf:type and required string property
-    });
-
-    it("ClassConstraintsStruct", ({ expect }) => {
-      const resource =
-        harnesses.classConstraintsStruct.companionObject.toRdfResource(
-          harnesses.classConstraintsStruct.instance,
-        );
-      for (const shaclType of kitchenSink.ClassConstraintsStruct.schema
-        .shaclTypes) {
-        expect(resource.isInstanceOf(shaclType)).toStrictEqual(true);
-      }
-      expect(resource.dataset).toBeRdfDatasetOfSize(3); // Two rdf:type's and a property
     });
   });
 
