@@ -9,7 +9,6 @@
 shaclmate:HttpErrorStatusCode
     a sh:NodeShape ;
     rdfs:comment "Enumeration of both client error (4xx) and server error (5xx) response codes." ;
-    sh:datatype xsd:int ;
     sh:in (400
         401
         402
@@ -67,7 +66,6 @@ shaclmate:HttpMethod
 shaclmate:HttpSuccessStatusCode
     a sh:NodeShape ;
     rdfs:comment "Enumeration of HTTP successful (2xx) status codes." ;
-    sh:datatype xsd:int ;
     sh:in (200
         201
         202
