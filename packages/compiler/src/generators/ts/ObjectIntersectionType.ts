@@ -95,7 +95,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get createFunctionParameters(): ObjectType.CreateFunctionParameters {
+  get createFunctionParameters(): Maybe<ObjectType.CreateFunctionParameters> {
     return ObjectIntersectionType_createFunctionParameters.call(this);
   }
 
@@ -240,8 +240,10 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
     }
 
     if (this.configuration.features.has("Object.create")) {
-      staticModuleDeclarations["CreateParameters"] =
-        code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${this.createFunctionParameters.type.inlineExpression};`;
+      this.createFunctionParameters.ifJust((createFunctionParameters) => {
+        staticModuleDeclarations["CreateParameters"] =
+          code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
+      });
       addFunctionDeclaration(this.createFunction);
       addFunctionDeclaration(this.createUnsafeFunction);
     }

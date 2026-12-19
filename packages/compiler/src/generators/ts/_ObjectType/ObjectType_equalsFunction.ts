@@ -11,6 +11,9 @@ export function ObjectType_equalsFunctionExpression(this: ObjectType): Code {
   for (const property of this.properties) {
     chain.push(...property.equalsExpression({ variables }).toList());
   }
+  if (chain.length === 0) {
+    return code`() => ${this.reusables.snippets.EqualsResult}.Equal`;
+  }
 
   return code`\
 (left, right) =>

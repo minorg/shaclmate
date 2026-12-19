@@ -200,7 +200,7 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get createFunctionParameters(): ObjectType.CreateFunctionParameters {
+  get createFunctionParameters(): Maybe<ObjectType.CreateFunctionParameters> {
     return ObjectType_createFunctionParameters.call(this);
   }
 
@@ -414,10 +414,12 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   protected override get inlineExpression(): Code {
-    return code`{ ${joinCode(
-      this.properties.flatMap((property) => property.declaration.toList()),
-      { on: "\n\n" },
-    )} }`;
+    const propertyDeclarations = this.properties.flatMap((property) =>
+      property.declaration.toList(),
+    );
+    return propertyDeclarations.length > 0
+      ? code`{ ${joinCode(propertyDeclarations, { on: "\n\n" })} }`
+      : code`object`;
   }
 
   @Memoize()
@@ -502,8 +504,10 @@ export class ObjectType extends AbstractUserDefinedType {
     }
 
     if (this.configuration.features.has("Object.create")) {
-      staticModuleDeclarations["CreateParameters"] =
-        code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${this.createFunctionParameters.type.inlineExpression};`;
+      this.createFunctionParameters.ifJust((createFunctionParameters) => {
+        staticModuleDeclarations["CreateParameters"] =
+          code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
+      });
       addFunctionDeclaration(this.createFunction);
       addFunctionDeclaration(this.createUnsafeFunction);
     }
