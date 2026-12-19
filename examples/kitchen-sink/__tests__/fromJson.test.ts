@@ -125,11 +125,13 @@ describe("fromJson", () => {
             kitchenSink.DatesStruct.fromJson(
               kitchenSink.DatesStruct.Json.parse({
                 "@id": "http://example.com/test",
+                "@type": kitchenSink.DatesStruct.schema.shaclTypes[0].value,
                 date: input,
               }).unsafeCoerce(),
             )
               .unsafeCoerce()
-              .date.toISOString()
+              .date.unsafeCoerce()
+              .toISOString()
               .slice(0, 10),
           ).toStrictEqual(date.toISOString().slice(0, 10));
         });
@@ -153,11 +155,13 @@ describe("fromJson", () => {
             kitchenSink.DatesStruct.fromJson(
               kitchenSink.DatesStruct.Json.parse({
                 "@id": "http://example.com/test",
+                "@type": kitchenSink.DatesStruct.schema.shaclTypes[0].value,
                 dateTime: input,
               }).unsafeCoerce(),
             )
               .unsafeCoerce()
-              .dateTime.toISOString(),
+              .dateTime.unsafeCoerce()
+              .toISOString(),
           ).toStrictEqual(date.toISOString());
         });
       }

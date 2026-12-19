@@ -364,21 +364,19 @@
 
 :DatesStruct
     a sh:NodeShape ;
+    sh:class :DatesStruct ;
     rdfs:comment "Struct node shape with properties that have date sh:datatype's" ;
     sh:property [
         sh:datatype xsd:date ;
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :date
     ], [
         sh:datatype xsd:dateTime ;
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :dateTime
     ], [
         sh:datatype xsd:dateTimeStamp ;
         sh:maxCount 1 ;
-        sh:minCount 1 ;
         sh:path :dateTimeStamp
     ] .
 
