@@ -160,14 +160,10 @@ describe("ShapesGraphToAstTransformer", () => {
             );
             break;
           case "defaultValueInConflict":
-            expect(errorMessage).includes(
-              "default value conflicts with in value",
-            );
+            expect(errorMessage).includes("sh:defaultValue is invalid");
             break;
           case "defaultValueMultipleHasValues":
-            expect(errorMessage).includes(
-              "default value and multiple has-values",
-            );
+            expect(errorMessage).includes("required values exceed sh:maxCount");
             break;
           case "ignoredNodeShapeReference":
             expect(errorMessage).includes("reference to ignored");
