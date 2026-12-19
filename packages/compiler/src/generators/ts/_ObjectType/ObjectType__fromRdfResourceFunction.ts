@@ -33,7 +33,7 @@ function ObjectType__fromRdfResourceFunctionExpression(this: ObjectType): Code {
   invariant(Object.keys(propertyFromRdfResourceValuesInitializers).length > 0);
   chains.push({
     expression: code`${this.reusables.snippets.sequenceRecord}({ ${joinCode(propertyFromRdfResourceValuesInitializers, { on: ", " })} })`,
-    variable: "properties",
+    variable: `${this.createFunctionParameters.isNothing() ? "_" : ""}properties`,
   });
 
   return code`\
@@ -42,7 +42,7 @@ function ObjectType__fromRdfResourceFunctionExpression(this: ObjectType): Code {
     .reduce(
       (acc, { expression, variable }) =>
         code`(${expression}).chain(${variable} => ${acc})`,
-      code`(${this.createFunction.annotatedUsage}(properties))`,
+      code`(${this.createFunction.annotatedUsage}(${this.createFunctionParameters.isJust() ? "properties" : ""}))`,
     )}`;
 }
 
