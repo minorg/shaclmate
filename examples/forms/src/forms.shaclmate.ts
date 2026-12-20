@@ -69,8 +69,9 @@ namespace $Array {
 namespace $Array {
   export function toJson<ItemT, ItemJsonValueT>(
     itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
-  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[]> {
-    return (array) => array.map(itemToJsonValue);
+  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[] | undefined> {
+    return (array) =>
+      array.length > 0 ? array.map(itemToJsonValue) : undefined;
   }
 }
 
@@ -420,6 +421,14 @@ namespace $NamedNode {
     typeof value["equals"] === "function" &&
     "value" in value &&
     typeof value["value"] === "string";
+}
+
+namespace $NonEmptyArray {
+  export function toJson<ItemT, ItemJsonValueT>(
+    itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
+  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[]> {
+    return (array) => array.map(itemToJsonValue);
+  }
 }
 
 namespace $Numeric {
@@ -1369,7 +1378,7 @@ export namespace FormStruct {
               ),
             }),
           ))(_formStruct.nestedStructProperty),
-        nonEmptyStringSetProperty: $Array.toJson(
+        nonEmptyStringSetProperty: $NonEmptyArray.toJson(
           $Primitive.toJsonValue<string>,
         )(_formStruct.nonEmptyStringSetProperty),
         optionalStringProperty: $Maybe.toJsonValue(
