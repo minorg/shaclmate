@@ -131,7 +131,6 @@ describe("toJson", () => {
         "@id":
           harnesses.rdfTypePropertyRequiredStruct.instance.$identifier().value,
         "@type": harnesses.rdfTypePropertyRequiredStruct.instance.type.value,
-        anchorString: "test",
       });
     });
 

@@ -270,7 +270,7 @@ export class ObjectType_PropertyShapeProperty<
     ObjectType_AbstractProperty["fromJsonObjectInitializer"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.name}: (${this.type.fromJsonValueFunction.unannotatedUsage})(${variables.jsonObject}["${this.name}"], { ...${variables.options}, schema: ${this.typeSchemaVariable} })`,
+      code`${this.name}: (${this.type.fromJsonValueFunction.unannotatedUsage})(${variables.jsonObject}[${literalOf(this.jsonName)}], { ...${variables.options}, schema: ${this.typeSchemaVariable} })`,
     );
   }
 
@@ -352,7 +352,7 @@ export class ObjectType_PropertyShapeProperty<
     ObjectType_AbstractProperty["toJsonObjectInitializer"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.name}: (${this.type.toJsonValueFunction.unannotatedUsage})(${variables.object}.${this.name})`,
+      code`${literalOf(this.jsonName)}: (${this.type.toJsonValueFunction.unannotatedUsage})(${variables.object}.${this.name})`,
     );
   }
 
