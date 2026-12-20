@@ -1,13 +1,25 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { ScriptTarget } from "typescript/ast";
+import { createFileSystemLayer } from "typescript/fs";
+import {
+  API,
+  type CompilerOptions,
+  type Diagnostic,
+  ModuleKind,
+  ModuleResolutionKind,
+} from "typescript/sync";
 
-const compilerOptions: ts.CompilerOptions = {
-  // @tsconfig/node18
-  // lib: ["ES2022"],
-  module: ts.ModuleKind.Node16,
-  moduleResolution: ts.ModuleResolutionKind.Node16,
-  target: ts.ScriptTarget.ES2022,
+// import { createFileSystemLayer } from "typescript/fs";
+// import { API, type Diagnostic } from "typescript/sync";
+
+const compilerOptions: CompilerOptions = {
+  // @tsconfig/node22
+  lib: ["es2024", "ESNext.Array", "ESNext.Collection", "ESNext.Iterator"],
+  module: ModuleKind.NodeNext,
+  moduleResolution: ModuleResolutionKind.Node16,
+  target: ScriptTarget.ES2022,
+  types: ["node"],
 
   // @tsconfig/strictest
   strict: true,
@@ -22,44 +34,38 @@ const compilerOptions: ts.CompilerOptions = {
   noUnusedLocals: true,
   noUnusedParameters: true,
   isolatedModules: true,
-  esModuleInterop: true,
   skipLibCheck: true,
 };
 
 const thisDirectoryPath = path.dirname(fileURLToPath(import.meta.url));
 
-export function compileTs(source: string, sourceDirectoryPath?: string) {
-  const host = ts.createCompilerHost(compilerOptions, true);
-
+export function compileTs(
+  source: string,
+  sourceDirectoryPath?: string,
+): Diagnostic[] {
   const generatedFilePath = path.join(
     sourceDirectoryPath ?? thisDirectoryPath,
     "generated.ts",
   );
-  host.getCurrentDirectory = () => thisDirectoryPath;
-  host.getSourceFile = (fileName, languageVersion) => {
-    if (fileName === generatedFilePath) {
-      return ts.createSourceFile(fileName, source, languageVersion);
-    }
-    return ts.sys.readFile(fileName)
-      ? ts.createSourceFile(
-          fileName,
-          ts.sys.readFile(fileName)!,
-          languageVersion,
-        )
-      : undefined;
-  };
 
-  // Capture output in memory
-  const outputs = new Map<string, string>();
-  host.writeFile = (fileName, content) => {
-    outputs.set(fileName, content);
-  };
+  using api = new API();
+  using snapshot = api.createSnapshot({
+    fileSystem: createFileSystemLayer([[generatedFilePath, source]]),
+    createPrograms: [{ rootFiles: [generatedFilePath], compilerOptions }],
+  });
+  using program = snapshot.operation.createdPrograms[0]!;
 
-  const program = ts.createProgram([generatedFilePath], compilerOptions, host);
-  const emitResult = program.emit();
-  return emitResult.diagnostics
-    .concat(ts.getPreEmitDiagnostics(program))
-    .filter(
-      (diagnostic) => diagnostic.category !== 1 || diagnostic.code !== 6133,
-    ); // Ignore unused code
+  const diagnostics = [
+    ...program.getGlobalDiagnostics(),
+    ...program.getProgramDiagnostics(),
+    ...program.getSyntacticDiagnostics(),
+    ...program.getSemanticDiagnostics(),
+  ];
+
+  const emitOutput = program.emitToString();
+  diagnostics.push(...emitOutput.diagnostics);
+
+  return diagnostics.filter(
+    (diagnostic) => diagnostic.category !== 1 || diagnostic.code !== 6133,
+  ); // Ignore unused code
 }
