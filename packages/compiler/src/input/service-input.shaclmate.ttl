@@ -35,8 +35,8 @@ shaclmate:Operation-input
 shaclmate:Operation-name
     shaclmate:display true ;
     a sh:PropertyShape ;
-    sh:description "Identifier-safe name of the operation, incorporated into generated code." ;
     sh:datatype xsd:string ;
+    sh:description "Identifier-safe name of the operation, incorporated into generated code." ;
     sh:maxCount 1 ;
     sh:path shaclmate:name .
 
@@ -100,8 +100,8 @@ shaclmate:OperationHttpBinding-statusCode
 
 shaclmate:OperationHttpBinding-urlTemplate
     a sh:PropertyShape ;
-    sh:description "RFC 6570 URI template for the HTTP request. Variables in the template must correspond to properties of the parameter. Any other properties of the parameter are serialized into the HTTP requets body following the given/inferred content type." ;
     sh:datatype xsd:string ;
+    sh:description "RFC 6570 URI template for the HTTP request. Variables in the template must correspond to properties of the parameter. Any other properties of the parameter are serialized into the HTTP requets body following the given/inferred content type." ;
     sh:maxCount 1 ;
     sh:minCount 1 ;
     sh:path schema:urlTemplate .
@@ -178,15 +178,15 @@ shaclmate:OperationOutputSpecificProperties
 
 shaclmate:Service
     a sh:NodeShape ;
-    sh:class shaclmate:Service ;
     rdfs:comment "Service with operations" ;
+    sh:class shaclmate:Service ;
     sh:property shaclmate:Service-name, shaclmate:Service-operation, shaclmate:comment, shaclmate:label .
 
 shaclmate:Service-name
     shaclmate:display true ;
     a sh:PropertyShape ;
-    sh:description "Identifier-safe name of the service" ;
     sh:datatype xsd:string ;
+    sh:description "Identifier-safe name of the service" ;
     sh:maxCount 1 ;
     sh:path shaclmate:name .
 
