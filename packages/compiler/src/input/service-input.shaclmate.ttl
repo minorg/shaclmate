@@ -177,7 +177,8 @@ shaclmate:OperationOutputSpecificProperties
     sh:property shaclmate:OperationOutput-httpBinding .
 
 shaclmate:Service
-    a rdfs:Class, sh:NodeShape ;
+    a sh:NodeShape ;
+    sh:class shaclmate:Service ;
     rdfs:comment "Service with operations" ;
     sh:property shaclmate:Service-name, shaclmate:Service-operation, shaclmate:comment, shaclmate:label .
 
