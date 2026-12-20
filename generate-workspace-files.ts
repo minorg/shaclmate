@@ -406,6 +406,7 @@ const workspaces = {
           "@rdfx/parser",
           "@rdfx/resource",
           "@rdfx/serializer",
+          "@tpluscode/rdf-ns-builders",
           "get-stream",
           "purify-ts",
           "rdf-validate-shacl",

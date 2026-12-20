@@ -10,6 +10,7 @@ import parsers from "@rdfx/parser";
 import { ResourceSet } from "@rdfx/resource";
 import { serialize } from "@rdfx/serializer";
 import { ValidationReport } from "@shaclmate/shacl-ast";
+import { sh } from "@tpluscode/rdf-ns-builders";
 import { getStreamAsArray } from "get-stream";
 import { type Either, EitherAsync, Maybe } from "purify-ts";
 import tmp from "tmp-promise";
@@ -124,7 +125,7 @@ export class JenaValidator extends Validator {
             for (const rdfTypeQuad of validationReportDataset.match(
               null,
               null,
-              ValidationReport.schema.properties.$rdfType.fromRdfType,
+              sh.ValidationReport,
             )) {
               return await liftEither(
                 ValidationReport.fromRdfResource(

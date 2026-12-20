@@ -9,6 +9,7 @@
     "@rdfx/parser": "0.0.79",
     "@rdfx/resource": "0.0.79",
     "@rdfx/serializer": "0.0.79",
+    "@tpluscode/rdf-ns-builders": "~7.0.0",
     "get-stream": "~9.0.1",
     "purify-ts": "~2.1.4",
     "rdf-validate-shacl": "0.6.5",
