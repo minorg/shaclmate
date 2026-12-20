@@ -96,7 +96,7 @@ export class ShapesGraph extends AbstractShapesGraph<
       const resourceSet = new ResourceSet({ dataFactory, dataset });
 
       for (const resource of resourceSet.instancesOf(
-        generated.Service.schema.properties.$rdfType.fromRdfType,
+        generated.Service.schema.shaclTypes[0],
       )) {
         const serviceEither = generated.Service.fromRdfResource(resource);
         if (serviceEither.isLeft()) {
