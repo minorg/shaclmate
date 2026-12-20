@@ -74,7 +74,6 @@ describe("toJson", () => {
           kitchenSink.ClassConstraintAndRdfTypePropertyStruct.schema
             .shaclTypes[0].value,
         anchorString: "test",
-        types: [], // Not populated on construction, so not serialized
       });
     });
 

@@ -34,8 +34,4 @@
     "$type": "BlankNode",
     "@id": "http://example.com",
   },
-  "setIriOrString": [],
-  "setNodeOrLiteral": [],
-  "setNodeOrNodeOrString": [],
-  "setTerm": [],
 }

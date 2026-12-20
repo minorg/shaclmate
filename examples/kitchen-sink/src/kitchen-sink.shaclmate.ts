@@ -221,8 +221,9 @@ namespace $Array {
 namespace $Array {
   export function toJson<ItemT, ItemJsonValueT>(
     itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
-  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[]> {
-    return (array) => array.map(itemToJsonValue);
+  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[] | undefined> {
+    return (array) =>
+      array.length > 0 ? array.map(itemToJsonValue) : undefined;
   }
 }
 
@@ -3179,6 +3180,14 @@ namespace $NamedNode {
     namedNode: NamedNode<IriT>,
   ): IriT {
     return namedNode.value;
+  }
+}
+
+namespace $NonEmptyArray {
+  export function toJson<ItemT, ItemJsonValueT>(
+    itemToJsonValue: $ToJsonFunction<ItemT, ItemJsonValueT>,
+  ): $ToJsonFunction<readonly ItemT[], ItemJsonValueT[]> {
+    return (array) => array.map(itemToJsonValue);
   }
 }
 
@@ -22203,7 +22212,7 @@ export namespace RdfTypePropertySetStruct {
         ...options,
         schema: RdfTypePropertySetStruct.schema.properties.anchorString.type,
       }),
-      type: $Array.fromJson($NamedNode.fromJsonString)(jsonObject["type"], {
+      type: $Array.fromJson($NamedNode.fromJsonString)(jsonObject["@type"], {
         ...options,
         schema: RdfTypePropertySetStruct.schema.properties.type.type,
       }),
@@ -22254,7 +22263,11 @@ export namespace RdfTypePropertySetStruct {
     "type" in value &&
     $Array.is($NamedNode.is)(value["type"]);
 
-  export type Json = { "@id": string; anchorString: string; type?: string[] };
+  export type Json = {
+    "@id": string;
+    anchorString: string;
+    "@type"?: string[];
+  };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -22275,7 +22288,7 @@ export namespace RdfTypePropertySetStruct {
           description:
             "Required property used to 'anchor' a node shape that only has optional/empty set properties, in order to ensure the shape is solution-generating in SPARQL without using sh:class (because e.g., there's a conflicting rdf:type property).",
         }),
-        type: z
+        "@type": z
           .preprocess(
             (v) => (v === undefined ? v : Array.isArray(v) ? v : [v]),
             z.array(z.string().min(1)),
@@ -22391,7 +22404,7 @@ export namespace RdfTypePropertySetStruct {
         anchorString: $Primitive.toJsonValue<string>(
           _rdfTypePropertySetStruct.anchorString,
         ),
-        type: $Array.toJson($NamedNode.toJsonString<string>)(
+        "@type": $Array.toJson($NamedNode.toJsonString<string>)(
           _rdfTypePropertySetStruct.type,
         ),
       }),
@@ -22676,7 +22689,7 @@ export namespace RdfTypePropertyRequiredStruct {
         schema:
           RdfTypePropertyRequiredStruct.schema.properties.$identifier.type,
       }),
-      type: $NamedNode.fromJsonString(jsonObject["type"], {
+      type: $NamedNode.fromJsonString(jsonObject["@type"], {
         ...options,
         schema: RdfTypePropertyRequiredStruct.schema.properties.type.type,
       }),
@@ -22726,7 +22739,7 @@ export namespace RdfTypePropertyRequiredStruct {
     "type" in value &&
     $NamedNode.is(value["type"]);
 
-  export type Json = { "@id": string; type: string };
+  export type Json = { "@id": string; "@type": string };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -22743,7 +22756,7 @@ export namespace RdfTypePropertyRequiredStruct {
           .string()
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
-        type: z.string().min(1),
+        "@type": z.string().min(1),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -22842,7 +22855,7 @@ export namespace RdfTypePropertyRequiredStruct {
           _rdfTypePropertyRequiredStruct.$identifier().termType === "BlankNode"
             ? `_:${_rdfTypePropertyRequiredStruct.$identifier().value}`
             : _rdfTypePropertyRequiredStruct.$identifier().value,
-        type: $NamedNode.toJsonString<string>(
+        "@type": $NamedNode.toJsonString<string>(
           _rdfTypePropertyRequiredStruct.type,
         ),
       }),
@@ -23217,7 +23230,7 @@ export namespace RdfTypePropertyOptionalStruct {
         schema: RdfTypePropertySetStruct.schema.properties.anchorString.type,
       }),
       type: $Maybe.fromJsonValue($NamedNode.fromJsonString)(
-        jsonObject["type"],
+        jsonObject["@type"],
         {
           ...options,
           schema: RdfTypePropertyOptionalStruct.schema.properties.type.type,
@@ -23272,7 +23285,7 @@ export namespace RdfTypePropertyOptionalStruct {
     "type" in value &&
     $Maybe.is($NamedNode.is)(value["type"]);
 
-  export type Json = { "@id": string; anchorString: string; type?: string };
+  export type Json = { "@id": string; anchorString: string; "@type"?: string };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -23293,7 +23306,7 @@ export namespace RdfTypePropertyOptionalStruct {
           description:
             "Required property used to 'anchor' a node shape that only has optional/empty set properties, in order to ensure the shape is solution-generating in SPARQL without using sh:class (because e.g., there's a conflicting rdf:type property).",
         }),
-        type: z.string().min(1).optional(),
+        "@type": z.string().min(1).optional(),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -23404,7 +23417,7 @@ export namespace RdfTypePropertyOptionalStruct {
         anchorString: $Primitive.toJsonValue<string>(
           _rdfTypePropertyOptionalStruct.anchorString,
         ),
-        type: $Maybe.toJsonValue($NamedNode.toJsonString<string>)(
+        "@type": $Maybe.toJsonValue($NamedNode.toJsonString<string>)(
           _rdfTypePropertyOptionalStruct.type,
         ),
       }),
@@ -25665,7 +25678,7 @@ export namespace PropertyCardinalitiesStruct {
         emptySet: $Array.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.emptySet,
         ),
-        nonEmptySet: $Array.toJson($Primitive.toJsonValue<string>)(
+        nonEmptySet: $NonEmptyArray.toJson($Primitive.toJsonValue<string>)(
           _propertyCardinalitiesStruct.nonEmptySet,
         ),
         optional: $Maybe.toJsonValue($Primitive.toJsonValue<string>)(
@@ -42111,7 +42124,7 @@ export namespace LanguageInStruct {
           _languageInStruct.$identifier().termType === "BlankNode"
             ? `_:${_languageInStruct.$identifier().value}`
             : _languageInStruct.$identifier().value,
-        languageIn: $Array.toJson($LangString.toJsonObject)(
+        languageIn: $NonEmptyArray.toJson($LangString.toJsonObject)(
           _languageInStruct.languageIn,
         ),
       }),
@@ -46570,7 +46583,7 @@ export namespace InPropertiesStruct {
         $ConstNamedNode.fromJsonString<
           "http://example.com/Class1" | "http://example.com/Class2"
         >,
-      )(jsonObject["type"], {
+      )(jsonObject["@type"], {
         ...options,
         schema: InPropertiesStruct.schema.properties.type.type,
       }),
@@ -46650,7 +46663,7 @@ export namespace InPropertiesStruct {
     inIntegers: "1" | "2";
     inIris: "http://example.com/InIri1" | "http://example.com/InIri2";
     inStrings: "text" | "html";
-    type?: "http://example.com/Class1" | "http://example.com/Class2";
+    "@type"?: "http://example.com/Class1" | "http://example.com/Class2";
   };
 
   export namespace Json {
@@ -46677,7 +46690,7 @@ export namespace InPropertiesStruct {
           "http://example.com/InIri2",
         ]),
         inStrings: z.enum(["text", "html"]),
-        type: z
+        "@type": z
           .enum(["http://example.com/Class1", "http://example.com/Class2"])
           .optional(),
       }) satisfies z.ZodType<Json>;
@@ -46877,7 +46890,7 @@ export namespace InPropertiesStruct {
         inStrings: $Primitive.toJsonValue<"text" | "html">(
           _inPropertiesStruct.inStrings,
         ),
-        type: $Maybe.toJsonValue(
+        "@type": $Maybe.toJsonValue(
           $NamedNode.toJsonString<
             "http://example.com/Class1" | "http://example.com/Class2"
           >,
@@ -48468,7 +48481,7 @@ export namespace HasValuesStruct {
           schema: HasValuesStruct.schema.properties.hasLiteralValue.type,
         },
       ),
-      type: $NamedNode.fromJsonString(jsonObject["type"], {
+      type: $NamedNode.fromJsonString(jsonObject["@type"], {
         ...options,
         schema: HasValuesStruct.schema.properties.type.type,
       }),
@@ -48526,7 +48539,7 @@ export namespace HasValuesStruct {
     "@id": string;
     hasIriValue: string;
     hasLiteralValue: string;
-    type: string;
+    "@type": string;
   };
 
   export namespace Json {
@@ -48546,7 +48559,7 @@ export namespace HasValuesStruct {
           .default(() => `_:${dataFactory.blankNode().value}`),
         hasIriValue: z.string().min(1),
         hasLiteralValue: z.string(),
-        type: z.string().min(1),
+        "@type": z.string().min(1),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -48679,7 +48692,7 @@ export namespace HasValuesStruct {
         hasLiteralValue: $Primitive.toJsonValue<string>(
           _hasValuesStruct.hasLiteralValue,
         ),
-        type: $NamedNode.toJsonString<string>(_hasValuesStruct.type),
+        "@type": $NamedNode.toJsonString<string>(_hasValuesStruct.type),
       }),
     );
 
@@ -50615,7 +50628,7 @@ export namespace DefaultValuesStruct {
           DefaultValuesStruct.schema.properties.trueBooleanDefaultValue.type,
       }),
       type: $DefaultValue.fromJsonValue($NamedNode.fromJsonString)(
-        jsonObject["type"],
+        jsonObject["@type"],
         {
           ...options,
           schema: DefaultValuesStruct.schema.properties.type.type,
@@ -50695,7 +50708,7 @@ export namespace DefaultValuesStruct {
     numberDefaultValue: number;
     stringDefaultValue: string;
     trueBooleanDefaultValue: boolean;
-    type: string;
+    "@type": string;
   };
 
   export namespace Json {
@@ -50723,7 +50736,7 @@ export namespace DefaultValuesStruct {
         numberDefaultValue: z.number(),
         stringDefaultValue: z.string(),
         trueBooleanDefaultValue: z.boolean(),
-        type: z.string().min(1),
+        "@type": z.string().min(1),
       }) satisfies z.ZodType<Json>;
     }
 
@@ -50939,7 +50952,7 @@ export namespace DefaultValuesStruct {
         trueBooleanDefaultValue: $Primitive.toJsonValue<boolean>(
           _defaultValuesStruct.trueBooleanDefaultValue,
         ),
-        type: $NamedNode.toJsonString<string>(_defaultValuesStruct.type),
+        "@type": $NamedNode.toJsonString<string>(_defaultValuesStruct.type),
       }),
     );
 
@@ -58958,7 +58971,7 @@ export namespace ConvertibleTypesStruct {
         convertibleIri: $NamedNode.toJsonString<string>(
           _convertibleTypesStruct.convertibleIri,
         ),
-        convertibleIriNonEmptySet: $Array.toJson(
+        convertibleIriNonEmptySet: $NonEmptyArray.toJson(
           $NamedNode.toJsonString<string>,
         )(_convertibleTypesStruct.convertibleIriNonEmptySet),
         convertibleIriOption: $Maybe.toJsonValue(
@@ -58970,9 +58983,9 @@ export namespace ConvertibleTypesStruct {
         convertibleLiteral: $Literal.toJsonObject(
           _convertibleTypesStruct.convertibleLiteral,
         ),
-        convertibleLiteralNonEmptySet: $Array.toJson($Literal.toJsonObject)(
-          _convertibleTypesStruct.convertibleLiteralNonEmptySet,
-        ),
+        convertibleLiteralNonEmptySet: $NonEmptyArray.toJson(
+          $Literal.toJsonObject,
+        )(_convertibleTypesStruct.convertibleLiteralNonEmptySet),
         convertibleLiteralOption: $Maybe.toJsonValue($Literal.toJsonObject)(
           _convertibleTypesStruct.convertibleLiteralOption,
         ),
@@ -58982,7 +58995,7 @@ export namespace ConvertibleTypesStruct {
         convertibleTerm: $Term.toJsonObject(
           _convertibleTypesStruct.convertibleTerm,
         ),
-        convertibleTermNonEmptySet: $Array.toJson($Term.toJsonObject)(
+        convertibleTermNonEmptySet: $NonEmptyArray.toJson($Term.toJsonObject)(
           _convertibleTypesStruct.convertibleTermNonEmptySet,
         ),
         convertibleTermOption: $Maybe.toJsonValue($Term.toJsonObject)(
