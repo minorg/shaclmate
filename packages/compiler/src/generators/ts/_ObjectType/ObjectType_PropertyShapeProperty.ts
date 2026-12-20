@@ -1,6 +1,8 @@
 import type { PropertyPath } from "@rdfx/resource";
+
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
@@ -11,6 +13,7 @@ export class ObjectType_PropertyShapeProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
   private readonly display: boolean;
+  private readonly jsonName: string;
 
   override readonly kind = "Shacl";
   override readonly mutable: boolean;
@@ -20,6 +23,7 @@ export class ObjectType_PropertyShapeProperty<
 
   constructor({
     display,
+    jsonName,
     mutable,
     path,
     recursive,
@@ -27,6 +31,7 @@ export class ObjectType_PropertyShapeProperty<
     ...superParameters
   }: {
     display: boolean;
+    jsonName: string;
     mutable: boolean;
     path: PropertyPath;
     recursive: boolean;
@@ -34,6 +39,7 @@ export class ObjectType_PropertyShapeProperty<
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
     this.display = display;
+    this.jsonName = jsonName;
     this.mutable = mutable;
     this.path = path;
     this.recursive = recursive;
@@ -126,7 +132,7 @@ export class ObjectType_PropertyShapeProperty<
     return Maybe.of({
       description: this.description,
       label: this.label,
-      name: this.name,
+      name: this.jsonName,
       optional,
       recursive: this.recursive,
       type: this.recursive

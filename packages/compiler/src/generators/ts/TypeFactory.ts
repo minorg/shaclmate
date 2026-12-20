@@ -628,6 +628,7 @@ export class TypeFactory {
       comments: astStructField.comments,
       descriptions: astStructField.descriptions,
       display: astStructField.display,
+      jsonName: this.tsName(astStructField.jsonName),
       labels: astStructField.labels,
       mutable: astStructField.mutable,
       name: this.tsName(astStructField.name),
