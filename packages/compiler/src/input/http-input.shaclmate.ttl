@@ -9,46 +9,46 @@
 shaclmate:HttpErrorStatusCode
     a sh:NodeShape ;
     rdfs:comment "Enumeration of both client error (4xx) and server error (5xx) response codes." ;
-    sh:in (400
-        401
-        402
-        403
-        404
-        405
-        406
-        407
-        408
-        409
-        410
-        411
-        412
-        413
-        414
-        415
-        416
-        417
-        418
-        421
-        422
-        423
-        424
-        425
-        426
-        428
-        429
-        431
-        451
-        500
-        501
-        502
-        503
-        504
-        505
-        506
-        507
-        508
-        510
-        511
+    sh:in ("400"^^xsd:int
+        "401"^^xsd:int
+        "402"^^xsd:int
+        "403"^^xsd:int
+        "404"^^xsd:int
+        "405"^^xsd:int
+        "406"^^xsd:int
+        "407"^^xsd:int
+        "408"^^xsd:int
+        "409"^^xsd:int
+        "410"^^xsd:int
+        "411"^^xsd:int
+        "412"^^xsd:int
+        "413"^^xsd:int
+        "414"^^xsd:int
+        "415"^^xsd:int
+        "416"^^xsd:int
+        "417"^^xsd:int
+        "418"^^xsd:int
+        "421"^^xsd:int
+        "422"^^xsd:int
+        "423"^^xsd:int
+        "424"^^xsd:int
+        "425"^^xsd:int
+        "426"^^xsd:int
+        "428"^^xsd:int
+        "429"^^xsd:int
+        "431"^^xsd:int
+        "451"^^xsd:int
+        "500"^^xsd:int
+        "501"^^xsd:int
+        "502"^^xsd:int
+        "503"^^xsd:int
+        "504"^^xsd:int
+        "505"^^xsd:int
+        "506"^^xsd:int
+        "507"^^xsd:int
+        "508"^^xsd:int
+        "510"^^xsd:int
+        "511"^^xsd:int
     ) .
 
 shaclmate:HttpMethod
@@ -66,15 +66,15 @@ shaclmate:HttpMethod
 shaclmate:HttpSuccessStatusCode
     a sh:NodeShape ;
     rdfs:comment "Enumeration of HTTP successful (2xx) status codes." ;
-    sh:in (200
-        201
-        202
-        203
-        204
-        205
-        206
-        207
-        208
-        226
+    sh:in ("200"^^xsd:int
+        "201"^^xsd:int
+        "202"^^xsd:int
+        "203"^^xsd:int
+        "204"^^xsd:int
+        "205"^^xsd:int
+        "206"^^xsd:int
+        "207"^^xsd:int
+        "208"^^xsd:int
+        "226"^^xsd:int
     ) .
 
