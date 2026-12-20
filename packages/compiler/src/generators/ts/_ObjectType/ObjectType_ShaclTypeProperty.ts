@@ -158,43 +158,14 @@ export class ObjectType_ShaclTypeProperty extends ObjectType_AbstractProperty {
   >[0]): ReturnType<
     ObjectType_AbstractProperty["sparqlWherePatternsExpression"]
   > {
-    const rdfClassVariable = code`${this.reusables.imports.dataFactory}.variable!(\`\${${variables.variablePrefix}}RdfClass\`)`;
-    const rdfTypeVariable = code`${this.reusables.imports.dataFactory}.variable!(\`\${${variables.variablePrefix}}RdfType\`)`;
-
-    let patterns: Code[] = [];
-    for (const [shaclTypeI, shaclType] of this.shaclTypes.entries()) {
-      patterns.push(
-        code`${this.reusables.snippets.sparqlInstancesOfPattern}({ rdfType: ${this.objectType.schemaVariable.map((objectTypeSchemaVariable) => code`${objectTypeSchemaVariable}.shaclTypes[${literalOf(shaclTypeI)}]`).orDefault(this.rdfjsTermExpression(shaclType))}, subject: ${variables.focusIdentifier} })`,
-      );
-    }
-    // Pull in any rdf:type on the instance.
-    patterns = patterns.concat(
-      code`{ triples: [{ subject: ${variables.focusIdentifier}, predicate: ${this.rdfjsTermExpression(rdf.type)}, object: ${rdfTypeVariable} }], type: "bgp" as const }`,
-      code`{
-patterns: [
-  {
-    triples: [
-      {
-        subject: ${rdfTypeVariable},
-        predicate: {
-          items: [${this.rdfjsTermExpression(rdfs.subClassOf)}],
-          pathType: "+" as const,
-          type: "path" as const
-        },
-        object: ${rdfClassVariable}
-      }
-    ],
-    type: "bgp" as const
-  }
-],
-type: "optional" as const
-}`,
-    );
-
     return Maybe.of({
-      patterns: code`${variables.ignoreRdfType} ? [] : [${joinCode(patterns, {
-        on: ",",
-      })}]`,
+      patterns: code`\
+${this.reusables.snippets.ShaclTypeProperty_sparqlWherePatterns}(${{
+        focusIdentifier: variables.focusIdentifier,
+        ignoreRdfType: variables.ignoreRdfType,
+        shaclTypes: this.shaclTypesExpression,
+        variablePrefix: variables.variablePrefix,
+      }})`,
     });
   }
 

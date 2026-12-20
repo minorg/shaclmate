@@ -211,6 +211,7 @@ import { snippets_Set_fromRdfResourceValues } from "./_snippets/snippets_Set_fro
 import { snippets_Set_sparqlConstructTriples } from "./_snippets/snippets_Set_sparqlConstructTriples.js";
 import { snippets_Set_sparqlWherePatterns } from "./_snippets/snippets_Set_sparqlWherePatterns.js";
 import { snippets_ShaclTypeProperty_fromRdf } from "./_snippets/snippets_ShaclTypeProperty_fromRdf.js";
+import { snippets_ShaclTypeProperty_sparqlWherePatterns } from "./_snippets/snippets_ShaclTypeProperty_sparqlWherePatterns.js";
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
@@ -1338,6 +1339,11 @@ export class Snippets {
   @Memoize()
   get ShaclTypeProperty_fromRdf(): Snippet {
     return this.snippet(snippets_ShaclTypeProperty_fromRdf);
+  }
+
+  @Memoize()
+  get ShaclTypeProperty_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_ShaclTypeProperty_sparqlWherePatterns);
   }
 
   @Memoize()

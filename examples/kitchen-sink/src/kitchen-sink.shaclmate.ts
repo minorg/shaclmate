@@ -4144,6 +4144,80 @@ namespace $ShaclTypeProperty {
   }
 }
 
+namespace $ShaclTypeProperty {
+  export function sparqlWherePatterns({
+    focusIdentifier,
+    ignoreRdfType,
+    shaclTypes,
+    variablePrefix,
+  }: {
+    focusIdentifier: NamedNode | Variable;
+    ignoreRdfType: boolean | undefined;
+    shaclTypes: readonly NamedNode[];
+    variablePrefix: string;
+  }): readonly $SparqlPattern[] {
+    if (ignoreRdfType) {
+      return [];
+    }
+
+    const rdfClassVariable = dataFactory.variable!(`${variablePrefix}RdfClass`);
+    const rdfTypeVariable = dataFactory.variable!(`${variablePrefix}RdfType`);
+
+    return shaclTypes
+      .map(
+        (shaclType) =>
+          ({
+            triples: [
+              {
+                subject: focusIdentifier,
+                predicate: {
+                  items: [
+                    $rdf_type,
+                    { items: [$rdfs_subClassOf], pathType: "*", type: "path" },
+                  ],
+                  pathType: "/",
+                  type: "path",
+                },
+                object: shaclType,
+              },
+            ],
+            type: "bgp",
+          }) as $SparqlPattern,
+      )
+      .concat(
+        {
+          triples: [
+            {
+              subject: focusIdentifier,
+              predicate: $rdf_type,
+              object: rdfTypeVariable,
+            },
+          ],
+          type: "bgp",
+        },
+        {
+          patterns: [
+            {
+              triples: [
+                {
+                  subject: rdfTypeVariable,
+                  predicate: {
+                    items: [$rdfs_subClassOf],
+                    pathType: "+",
+                    type: "path",
+                  },
+                  object: rdfClassVariable,
+                },
+              ],
+              type: "bgp",
+            },
+          ],
+          type: "optional",
+        },
+      );
+  }
+}
+
 function $sortSparqlPatterns(
   patterns: readonly $SparqlPattern[],
 ): readonly $SparqlPattern[] {
@@ -4190,35 +4264,6 @@ type $SparqlConstructQueryStringFunction<FilterT> = (
 ) => string;
 
 type $SparqlFilterPattern = sparqljs.FilterPattern & { lift?: boolean };
-
-/**
- * A sparqljs.Pattern that's the equivalent of ?subject rdf:type/rdfs:subClassOf* ?rdfType .
- */
-function $sparqlInstancesOfPattern({
-  rdfType,
-  subject,
-}: {
-  rdfType: NamedNode | Variable;
-  subject: sparqljs.Triple["subject"];
-}): sparqljs.BgpPattern {
-  return {
-    triples: [
-      {
-        subject,
-        predicate: {
-          items: [
-            $rdf_type,
-            { items: [$rdfs_subClassOf], pathType: "*", type: "path" },
-          ],
-          pathType: "/",
-          type: "path",
-        },
-        object: rdfType,
-      },
-    ],
-    type: "bgp",
-  };
-}
 
 type $SparqlPattern =
   | Exclude<sparqljs.Pattern, sparqljs.FilterPattern>
@@ -13200,49 +13245,12 @@ export namespace TermsStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: TermsStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: TermsStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -14118,49 +14126,12 @@ export namespace StructListStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: StructListStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: StructListStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -23795,49 +23766,12 @@ export namespace PropertyPathsStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: PropertyPathsStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: PropertyPathsStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -25973,49 +25907,12 @@ export namespace PartialStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: PartialStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: PartialStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -26501,49 +26398,12 @@ export namespace PartialDiscriminatedUnionMember2 {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: PartialDiscriminatedUnionMember2.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: PartialDiscriminatedUnionMember2.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -27047,49 +26907,12 @@ export namespace PartialDiscriminatedUnionMember1 {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: PartialDiscriminatedUnionMember1.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: PartialDiscriminatedUnionMember1.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -29763,49 +29586,12 @@ export namespace NumericsStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: NumericsStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: NumericsStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -33136,49 +32922,12 @@ export namespace MutablePropertiesStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: MutablePropertiesStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: MutablePropertiesStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -34352,49 +34101,12 @@ export namespace ListsStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: ListsStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: ListsStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -42950,49 +42662,12 @@ export namespace LangStringStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: LangStringStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: LangStringStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -44252,49 +43927,12 @@ export namespace IriIdentifierStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: IriIdentifierStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: IriIdentifierStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -47174,49 +46812,12 @@ export namespace InIdentifierStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: InIdentifierStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: InIdentifierStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -51395,49 +50996,12 @@ export namespace DatesStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: DatesStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: DatesStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -60639,51 +60203,14 @@ export namespace ClassPropertiesStruct {
                 );
               }
               patterns = patterns.concat(
-                parameters.ignoreRdfType
-                  ? []
-                  : [
-                      $sparqlInstancesOfPattern({
-                        rdfType: dataFactory.namedNode(
-                          "http://example.com/Class",
-                        ),
-                        subject: parameters.focusIdentifier,
-                      }),
-                      {
-                        triples: [
-                          {
-                            subject: parameters.focusIdentifier,
-                            predicate: $rdf_type,
-                            object: dataFactory.variable!(
-                              `${parameters.variablePrefix}RdfType`,
-                            ),
-                          },
-                        ],
-                        type: "bgp" as const,
-                      },
-                      {
-                        patterns: [
-                          {
-                            triples: [
-                              {
-                                subject: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfType`,
-                                ),
-                                predicate: {
-                                  items: [$rdfs_subClassOf],
-                                  pathType: "+" as const,
-                                  type: "path" as const,
-                                },
-                                object: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfClass`,
-                                ),
-                              },
-                            ],
-                            type: "bgp" as const,
-                          },
-                        ],
-                        type: "optional" as const,
-                      },
-                    ],
+                $ShaclTypeProperty.sparqlWherePatterns({
+                  focusIdentifier: parameters.focusIdentifier,
+                  ignoreRdfType: parameters.ignoreRdfType,
+                  shaclTypes: [
+                    dataFactory.namedNode("http://example.com/Class"),
+                  ],
+                  variablePrefix: parameters.variablePrefix,
+                }),
               );
               patterns = patterns.concat(
                 $PropertyShapeProperty.sparqlWherePatterns({
@@ -60749,51 +60276,14 @@ export namespace ClassPropertiesStruct {
                 );
               }
               patterns = patterns.concat(
-                parameters.ignoreRdfType
-                  ? []
-                  : [
-                      $sparqlInstancesOfPattern({
-                        rdfType: dataFactory.namedNode(
-                          "http://example.com/Class",
-                        ),
-                        subject: parameters.focusIdentifier,
-                      }),
-                      {
-                        triples: [
-                          {
-                            subject: parameters.focusIdentifier,
-                            predicate: $rdf_type,
-                            object: dataFactory.variable!(
-                              `${parameters.variablePrefix}RdfType`,
-                            ),
-                          },
-                        ],
-                        type: "bgp" as const,
-                      },
-                      {
-                        patterns: [
-                          {
-                            triples: [
-                              {
-                                subject: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfType`,
-                                ),
-                                predicate: {
-                                  items: [$rdfs_subClassOf],
-                                  pathType: "+" as const,
-                                  type: "path" as const,
-                                },
-                                object: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfClass`,
-                                ),
-                              },
-                            ],
-                            type: "bgp" as const,
-                          },
-                        ],
-                        type: "optional" as const,
-                      },
-                    ],
+                $ShaclTypeProperty.sparqlWherePatterns({
+                  focusIdentifier: parameters.focusIdentifier,
+                  ignoreRdfType: parameters.ignoreRdfType,
+                  shaclTypes: [
+                    dataFactory.namedNode("http://example.com/Class"),
+                  ],
+                  variablePrefix: parameters.variablePrefix,
+                }),
               );
               return patterns;
             })({
@@ -60841,51 +60331,14 @@ export namespace ClassPropertiesStruct {
                 );
               }
               patterns = patterns.concat(
-                parameters.ignoreRdfType
-                  ? []
-                  : [
-                      $sparqlInstancesOfPattern({
-                        rdfType: dataFactory.namedNode(
-                          "http://example.com/Class",
-                        ),
-                        subject: parameters.focusIdentifier,
-                      }),
-                      {
-                        triples: [
-                          {
-                            subject: parameters.focusIdentifier,
-                            predicate: $rdf_type,
-                            object: dataFactory.variable!(
-                              `${parameters.variablePrefix}RdfType`,
-                            ),
-                          },
-                        ],
-                        type: "bgp" as const,
-                      },
-                      {
-                        patterns: [
-                          {
-                            triples: [
-                              {
-                                subject: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfType`,
-                                ),
-                                predicate: {
-                                  items: [$rdfs_subClassOf],
-                                  pathType: "+" as const,
-                                  type: "path" as const,
-                                },
-                                object: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfClass`,
-                                ),
-                              },
-                            ],
-                            type: "bgp" as const,
-                          },
-                        ],
-                        type: "optional" as const,
-                      },
-                    ],
+                $ShaclTypeProperty.sparqlWherePatterns({
+                  focusIdentifier: parameters.focusIdentifier,
+                  ignoreRdfType: parameters.ignoreRdfType,
+                  shaclTypes: [
+                    dataFactory.namedNode("http://example.com/Class"),
+                  ],
+                  variablePrefix: parameters.variablePrefix,
+                }),
               );
               return patterns;
             })({
@@ -60947,57 +60400,15 @@ export namespace ClassPropertiesStruct {
                 );
               }
               patterns = patterns.concat(
-                parameters.ignoreRdfType
-                  ? []
-                  : [
-                      $sparqlInstancesOfPattern({
-                        rdfType: dataFactory.namedNode(
-                          "http://example.com/Class1",
-                        ),
-                        subject: parameters.focusIdentifier,
-                      }),
-                      $sparqlInstancesOfPattern({
-                        rdfType: dataFactory.namedNode(
-                          "http://example.com/Class2",
-                        ),
-                        subject: parameters.focusIdentifier,
-                      }),
-                      {
-                        triples: [
-                          {
-                            subject: parameters.focusIdentifier,
-                            predicate: $rdf_type,
-                            object: dataFactory.variable!(
-                              `${parameters.variablePrefix}RdfType`,
-                            ),
-                          },
-                        ],
-                        type: "bgp" as const,
-                      },
-                      {
-                        patterns: [
-                          {
-                            triples: [
-                              {
-                                subject: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfType`,
-                                ),
-                                predicate: {
-                                  items: [$rdfs_subClassOf],
-                                  pathType: "+" as const,
-                                  type: "path" as const,
-                                },
-                                object: dataFactory.variable!(
-                                  `${parameters.variablePrefix}RdfClass`,
-                                ),
-                              },
-                            ],
-                            type: "bgp" as const,
-                          },
-                        ],
-                        type: "optional" as const,
-                      },
-                    ],
+                $ShaclTypeProperty.sparqlWherePatterns({
+                  focusIdentifier: parameters.focusIdentifier,
+                  ignoreRdfType: parameters.ignoreRdfType,
+                  shaclTypes: [
+                    dataFactory.namedNode("http://example.com/Class1"),
+                    dataFactory.namedNode("http://example.com/Class2"),
+                  ],
+                  variablePrefix: parameters.variablePrefix,
+                }),
               );
               return patterns;
             })({
@@ -62054,53 +61465,12 @@ export namespace ClassConstraintsStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: ClassConstraintsStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            $sparqlInstancesOfPattern({
-              rdfType: ClassConstraintsStruct.schema.shaclTypes[1],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: ClassConstraintsStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -62505,49 +61875,12 @@ export namespace ClassConstraintStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: ClassConstraintStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: ClassConstraintStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -63075,50 +62408,12 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType:
-                ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
@@ -63629,49 +62924,12 @@ export namespace BlankNodeOrIriIdentifierStruct {
       );
     }
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: BlankNodeOrIriIdentifierStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: BlankNodeOrIriIdentifierStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
@@ -64023,49 +63281,12 @@ export namespace BlankNodeIdentifierStruct {
   > = (parameters) => {
     let patterns: $SparqlPattern[] = [];
     patterns = patterns.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            $sparqlInstancesOfPattern({
-              rdfType: BlankNodeIdentifierStruct.schema.shaclTypes[0],
-              subject: parameters.focusIdentifier,
-            }),
-            {
-              triples: [
-                {
-                  subject: parameters.focusIdentifier,
-                  predicate: $rdf_type,
-                  object: dataFactory.variable!(
-                    `${parameters.variablePrefix}RdfType`,
-                  ),
-                },
-              ],
-              type: "bgp" as const,
-            },
-            {
-              patterns: [
-                {
-                  triples: [
-                    {
-                      subject: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfType`,
-                      ),
-                      predicate: {
-                        items: [$rdfs_subClassOf],
-                        pathType: "+" as const,
-                        type: "path" as const,
-                      },
-                      object: dataFactory.variable!(
-                        `${parameters.variablePrefix}RdfClass`,
-                      ),
-                    },
-                  ],
-                  type: "bgp" as const,
-                },
-              ],
-              type: "optional" as const,
-            },
-          ],
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: BlankNodeIdentifierStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
     );
     return patterns;
   };
