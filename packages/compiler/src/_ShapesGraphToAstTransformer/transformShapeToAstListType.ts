@@ -154,8 +154,8 @@ export function transformShapeToAstListType(
             return transformPropertyShapeToAstStructTypeField
               .call(this, {
                 // Just need a dummy ast.StructType here to get the properties transformed.
+                astStructType: listPropertiesStructType,
                 propertyShape: firstPropertyShape,
-                structType: listPropertiesStructType,
               })
               .chain((firstFieldMaybe) => {
                 const firstField = firstFieldMaybe.extract();
@@ -179,8 +179,8 @@ export function transformShapeToAstListType(
                 return transformPropertyShapeToAstStructTypeField
                   .call(this, {
                     // Just need a dummy ast.StructType here to get the properties transformed.
+                    astStructType: listPropertiesStructType,
                     propertyShape: restPropertyShape,
-                    structType: listPropertiesStructType,
                   })
                   .chain((restFieldMaybe) => {
                     const restField = restFieldMaybe.extract();

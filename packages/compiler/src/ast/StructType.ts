@@ -159,6 +159,11 @@ export namespace StructType {
     readonly display: boolean;
 
     /**
+     * Name of the JSON object member corresponding to this field.
+     */
+    readonly jsonName: string;
+
+    /**
      * The field should be mutable in generated code i.e., it should be re-assignable. The field value may or may
      * not be mutable.
      */
@@ -193,6 +198,7 @@ export namespace StructType {
       descriptions,
       display,
       mutable,
+      jsonName,
       name,
       order,
       path,
@@ -203,6 +209,7 @@ export namespace StructType {
     }: {
       descriptions: readonly Literal[];
       display: boolean;
+      jsonName: string;
       mutable: boolean;
       name: string;
       order: number;
@@ -215,6 +222,7 @@ export namespace StructType {
       this.descriptions = descriptions;
       this.display = display;
       this.mutable = mutable;
+      this.jsonName = jsonName;
       this.name = name;
       this.order = order;
       this.path = path;
@@ -408,6 +416,23 @@ export namespace StructType {
         shapeIdentifier: this.shapeIdentifier,
         type: this.type.toJSON(),
       };
+    }
+
+    with({ structType }: { structType?: StructType }): Field {
+      return new Field({
+        comments: this.comments,
+        descriptions: this.descriptions,
+        display: this.display,
+        jsonName: this.jsonName,
+        labels: this.labels,
+        mutable: this.mutable,
+        name: this.name,
+        order: this.order,
+        path: this.path,
+        shapeIdentifier: this.shapeIdentifier,
+        structType: structType ?? this.structType,
+        type: this.type,
+      });
     }
   }
 }

@@ -290,12 +290,7 @@ function transformOperationInput(
           tsImports: [],
         });
         for (const field of fields) {
-          astInputType.addField(
-            new ast.StructType.Field({
-              ...field,
-              structType: astInputType,
-            }),
-          );
+          astInputType.addField(field.with({ structType: astInputType }));
         }
         astInputType.finalize();
       }
@@ -319,8 +314,7 @@ function transformOperationOutput(
   }
   return transformPropertyShapeToAstStructTypeField
     .call(this, {
-      propertyShape: inputOutput,
-      structType: new ast.StructType({
+      astStructType: new ast.StructType({
         comments: [],
         extern: false,
         identifierType: new ast.IdentifierType({
@@ -336,6 +330,7 @@ function transformOperationOutput(
         synthetic: true,
         tsImports: [],
       }),
+      propertyShape: inputOutput,
     })
     .chain((astOutputTypeMaybe) => {
       const astOutputType = astOutputTypeMaybe.unsafeCoerce().type;

@@ -1,10 +1,12 @@
 import { Curie } from "@rdfx/iri";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-import { sh } from "@tpluscode/rdf-ns-builders";
+import { rdf, sh } from "@tpluscode/rdf-ns-builders";
+
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import type { AbstractContainerType } from "../ast/AbstractContainerType.js";
 import * as ast from "../ast/index.js";
+
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
@@ -14,12 +16,40 @@ import { shapeLabels } from "./shapeLabels.js";
 import { synthesizePartialAstStructType } from "./synthesizePartialAstStructType.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
-const namePreferredLanguages = ["en", "mul", ""];
+function inferAstStructTypeFieldJsonName({
+  astStructType,
+  astStructTypeFieldName,
+  propertyShape,
+}: {
+  astStructType: ast.StructType;
+  astStructTypeFieldName: string;
+  propertyShape: input.PropertyShape;
+}): string {
+  if (propertyShape.jsonName.isJust()) {
+    return propertyShape.jsonName.extract();
+  }
 
-function fieldName(
+  if (
+    astStructType.shaclTypes.length === 0 &&
+    propertyShape.path.termType === "NamedNode" &&
+    propertyShape.path.equals(rdf.type)
+  ) {
+    // If there's no sh:class and the property shape has sh:path rdf:type, use @type for its jsonName.
+    return "@type";
+  }
+
+  return astStructTypeFieldName;
+}
+
+function inferAstStructTypeFieldName(
   this: ShapesGraphToAstTransformer,
-  propertyShape: input.PropertyShape,
-  structType: ast.StructType,
+  {
+    astStructType,
+    propertyShape,
+  }: {
+    astStructType: ast.StructType;
+    propertyShape: input.PropertyShape;
+  },
 ): string {
   // Explicit shaclmate:name
   const shaclmateName = propertyShape.shaclmateName.extract();
@@ -49,10 +79,10 @@ function fieldName(
   // like ex:NodeShape-property
   const propertyShapeIdentifier = propertyShape.$identifier();
   if (
-    propertyShapeIdentifier.termType === "NamedNode" &&
-    structType.shapeIdentifier.termType === "NamedNode"
+    astStructType.shapeIdentifier.termType === "NamedNode" &&
+    propertyShapeIdentifier.termType === "NamedNode"
   ) {
-    const propertyShapeIdentifierPrefix = `${structType.shapeIdentifier.value}-`;
+    const propertyShapeIdentifierPrefix = `${astStructType.shapeIdentifier.value}-`;
     if (
       propertyShapeIdentifier.value.startsWith(propertyShapeIdentifierPrefix) &&
       propertyShapeIdentifier.value.length >
@@ -382,11 +412,11 @@ function transformPropertyShapeToAstLazyType(
 export function transformPropertyShapeToAstStructTypeField(
   this: ShapesGraphToAstTransformer,
   {
+    astStructType,
     propertyShape,
-    structType,
   }: {
+    astStructType: ast.StructType;
     propertyShape: input.PropertyShape;
-    structType: ast.StructType;
   },
 ): Either<Error, Maybe<ast.StructType.Field>> {
   if (propertyShape.ignore) {
@@ -398,13 +428,6 @@ export function transformPropertyShapeToAstStructTypeField(
     case "http://www.w3.org/ns/shacl#Warning":
       return Either.of(Maybe.empty());
   }
-
-  // if (
-  //   fieldName.call(this, propertyShape, structType) ===
-  //   "classWithIdentifierNodeKind"
-  // ) {
-  //   console.log("test");
-  // }
 
   // Start a fresh CurrentValueNodeConstraints per property shape since the value node changes.
   const currentValueNodeConstraints = CurrentValueNodeConstraints.empty;
@@ -435,6 +458,14 @@ export function transformPropertyShapeToAstStructTypeField(
             );
           }
 
+          const astStructTypeFieldName = inferAstStructTypeFieldName.call(
+            this,
+            {
+              astStructType,
+              propertyShape,
+            },
+          );
+
           return Either.of(
             Maybe.of(
               new ast.StructType.Field({
@@ -443,13 +474,18 @@ export function transformPropertyShapeToAstStructTypeField(
                   langStringOrStringToLiteral,
                 ),
                 display: propertyShape.display,
+                jsonName: inferAstStructTypeFieldJsonName({
+                  astStructType,
+                  astStructTypeFieldName,
+                  propertyShape,
+                }),
                 labels: shapeLabels(propertyShape),
                 mutable: propertyShape.mutable.orDefault(false),
-                name: fieldName.call(this, propertyShape, structType),
+                name: astStructTypeFieldName,
                 order: propertyShape.order.orDefault(0),
                 path: propertyShape.path,
                 shapeIdentifier: propertyShape.$identifier(),
-                structType,
+                structType: astStructType,
                 type: propertyShapeAstType,
               }),
             ),
@@ -457,3 +493,5 @@ export function transformPropertyShapeToAstStructTypeField(
         }),
     );
 }
+
+const namePreferredLanguages = ["en", "mul", ""];

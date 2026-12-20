@@ -108,7 +108,7 @@ export function transformShapeToAstStructType(
           // Remove the placeholder if the transformation fails.
           // If this node shape's properties (directly or indirectly) refer to the node shape itself,
           // we'll return this placeholder.
-          const structType = new ast.StructType({
+          const astStructType = new ast.StructType({
             comments: shape.comments,
             extern: isNodeShape(shape) ? shape.extern.orDefault(false) : false,
             identifierType,
@@ -122,7 +122,7 @@ export function transformShapeToAstStructType(
 
           this.cachedAstTypesByShapeIdentifier.set(
             shape.$identifier(),
-            structType,
+            astStructType,
           );
 
           return (() => {
@@ -141,8 +141,8 @@ export function transformShapeToAstStructType(
 
                 const fieldEither = transformPropertyShapeToAstStructTypeField
                   .call(this, {
+                    astStructType,
                     propertyShape,
-                    structType,
                   })
                   .chain((fieldMaybe) => {
                     const field = fieldMaybe.extract();
@@ -154,7 +154,7 @@ export function transformShapeToAstStructType(
                           ),
                         );
                       }
-                      structType.addField(field);
+                      astStructType.addField(field);
                     }
                     return Either.of<Error, void>(undefined);
                   });
@@ -164,10 +164,10 @@ export function transformShapeToAstStructType(
               }
             }
 
-            structType.finalize();
+            astStructType.finalize();
 
             return Either.of<Error, Maybe<ast.StructType>>(
-              Maybe.of(structType),
+              Maybe.of(astStructType),
             );
           })().ifLeft(() => {
             this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
