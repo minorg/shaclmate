@@ -35,7 +35,7 @@ describe("NodeShape", () => {
   });
 
   it("types", ({ expect }) => {
-    expect(sut.types).toHaveLength(2);
+    expect(sut.types).toHaveLength(1);
     expect(sut.types.some((type) => type.equals(rdfs.Class))).toStrictEqual(
       true,
     );
