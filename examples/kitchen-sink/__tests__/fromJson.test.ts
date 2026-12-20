@@ -28,24 +28,48 @@ describe("fromJson", () => {
     });
   }
 
-  it("implicit blank node @id", ({ expect }) => {
-    const json = kitchenSink.BlankNodeOrIriIdentifierStruct.Json.parse(
-      {},
-    ).unsafeCoerce();
-    expect(json["@id"].startsWith("_:")).toStrictEqual(true);
-    const struct =
-      kitchenSink.BlankNodeOrIriIdentifierStruct.fromJson(json).unsafeCoerce();
-    expect(struct.$identifier().termType).toStrictEqual("BlankNode");
-    expect(struct.$identifier().value).toStrictEqual(json["@id"].slice(2));
-  });
+  describe("default values", () => {
+    it("Json.parse infers blank node @id", ({ expect }) => {
+      const json = kitchenSink.BlankNodeOrIriIdentifierStruct.Json.parse(
+        {},
+      ).unsafeCoerce();
+      expect(json["@id"].startsWith("_:")).toStrictEqual(true);
+      const struct =
+        kitchenSink.BlankNodeOrIriIdentifierStruct.fromJson(
+          json,
+        ).unsafeCoerce();
+      expect(struct.$identifier().termType).toStrictEqual("BlankNode");
+      expect(struct.$identifier().value).toStrictEqual(json["@id"].slice(2));
+    });
 
-  it("default @type", ({ expect }) => {
-    const json = kitchenSink.ClassConstraintStruct.Json.parse({
-      "@id": "http://example.com/instance",
-      classConstraintString: "test",
-    }).unsafeCoerce();
-    expect(json["@type"]).toStrictEqual("http://example.com/Class1");
-    kitchenSink.ClassConstraintStruct.fromJson(json).unsafeCoerce();
+    it("Json.parse infers default @type string from single sh:class", ({
+      expect,
+    }) => {
+      const json = kitchenSink.ClassConstraintStruct.Json.parse({
+        "@id": "http://example.com/instance",
+      }).unsafeCoerce();
+      expect(json["@type"]).toStrictEqual(
+        kitchenSink.ClassConstraintStruct.schema.shaclTypes[0].value,
+      );
+      kitchenSink.ClassConstraintStruct.fromJson(json).unsafeCoerce();
+    });
+
+    it("Json.parse infers default @type array from multiple sh:class", ({
+      expect,
+    }) => {
+      const json = kitchenSink.ClassConstraintsStruct.Json.parse({
+        "@id": "http://example.com/instance",
+      }).unsafeCoerce();
+      expect(kitchenSink.ClassConstraintsStruct.schema.shaclTypes).toHaveLength(
+        2,
+      );
+      expect(json["@type"]).toEqual(
+        kitchenSink.ClassConstraintsStruct.schema.shaclTypes.map(
+          (_) => _.value,
+        ),
+      );
+      kitchenSink.ClassConstraintsStruct.fromJson(json).unsafeCoerce();
+    });
   });
 
   describe("input transformations", () => {
