@@ -125,7 +125,7 @@ export class SetType<
   @Memoize()
   override get toJsonValueFunction(): AbstractCollectionType<ItemTypeT>["toJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.Array_toJson}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
+      code`${this.minCount > 0n ? this.reusables.snippets.NonEmptyArray_toJson : this.reusables.snippets.Array_toJson}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
     );
   }
 

@@ -9,8 +9,8 @@ export const snippets_Array_toJson: SnippetFactory = ({
     `${syntheticNamePrefix}Array.toJson`,
     code`\
 namespace ${syntheticNamePrefix}Array {
-  export function toJson<ItemT, ItemJsonValueT>(itemToJsonValue: ${snippets.ToJsonFunction}<ItemT, ItemJsonValueT>): ${snippets.ToJsonFunction}<readonly ItemT[], ItemJsonValueT[]> {
-    return (array) => array.map(itemToJsonValue);
+  export function toJson<ItemT, ItemJsonValueT>(itemToJsonValue: ${snippets.ToJsonFunction}<ItemT, ItemJsonValueT>): ${snippets.ToJsonFunction}<readonly ItemT[], ItemJsonValueT[] | undefined> {
+    return (array) => array.length > 0 ? array.map(itemToJsonValue) : undefined;
   }
 }`,
   );

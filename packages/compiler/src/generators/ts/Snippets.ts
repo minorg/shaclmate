@@ -188,6 +188,7 @@ import { snippets_NamedNode_parse } from "./_snippets/snippets_NamedNode_parse.j
 import { snippets_NamedNode_sparqlWherePatterns } from "./_snippets/snippets_NamedNode_sparqlWherePatterns.js";
 import { snippets_NamedNode_toJsonObject } from "./_snippets/snippets_NamedNode_toJsonObject.js";
 import { snippets_NamedNode_toJsonString } from "./_snippets/snippets_NamedNode_toJsonString.js";
+import { snippets_NonEmptyArray_toJson } from "./_snippets/snippets_NonEmptyArray_toJson.js";
 import { snippets_Numeric } from "./_snippets/snippets_Numeric.js";
 import { snippets_Numeric_Filter } from "./_snippets/snippets_Numeric_Filter.js";
 import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js";
@@ -1222,6 +1223,11 @@ export class Snippets {
   @Memoize()
   get NamedNode_toJsonString(): Snippet {
     return this.snippet(snippets_NamedNode_toJsonString);
+  }
+
+  @Memoize()
+  get NonEmptyArray_toJson(): Snippet {
+    return this.snippet(snippets_NonEmptyArray_toJson);
   }
 
   @Memoize()

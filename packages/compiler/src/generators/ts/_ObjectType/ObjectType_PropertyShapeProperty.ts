@@ -118,6 +118,9 @@ export class ObjectType_PropertyShapeProperty<
       case "LazyOption":
         optional = true;
         break;
+      case "List":
+        optional = true;
+        break;
       case "Option":
         optional = true;
         break;
