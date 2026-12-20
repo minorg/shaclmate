@@ -20,6 +20,10 @@ export function ObjectType_filterFunctionExpression(this: ObjectType): Code {
         );
       });
   }
+  if (statements.length === 0) {
+    return code`(_filter, _value) => true`;
+  }
+
   statements.push(code`return true;`);
 
   return code`(filter, value) => { ${joinCode(statements)} }`;

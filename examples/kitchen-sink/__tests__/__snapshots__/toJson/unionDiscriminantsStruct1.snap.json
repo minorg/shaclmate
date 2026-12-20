@@ -7,7 +7,6 @@
   "optionalNodeOrNodeOrString": {
     "$type": "StructDiscriminatedUnionMember1",
     "@id": "http://example.com/discriminatedUnionMember1a",
-    "@type": "http://example.com/StructDiscriminatedUnionMember1",
     "structDiscriminatedUnionMember1Distinct": "test",
     "structDiscriminatedUnionMemberCommon": "test",
   },
@@ -22,14 +21,12 @@
   "requiredNodeOrLiteral": {
     "$type": "StructDiscriminatedUnionMember1",
     "@id": "http://example.com/discriminatedUnionMember1c",
-    "@type": "http://example.com/StructDiscriminatedUnionMember1",
     "structDiscriminatedUnionMember1Distinct": "test",
     "structDiscriminatedUnionMemberCommon": "test",
   },
   "requiredNodeOrNodeOrString": {
     "$type": "StructDiscriminatedUnionMember1",
     "@id": "http://example.com/discriminatedUnionMember1b",
-    "@type": "http://example.com/StructDiscriminatedUnionMember1",
     "structDiscriminatedUnionMember1Distinct": "test",
     "structDiscriminatedUnionMemberCommon": "test",
   },
@@ -37,8 +34,4 @@
     "$type": "BlankNode",
     "@id": "http://example.com",
   },
-  "setIriOrString": [],
-  "setNodeOrLiteral": [],
-  "setNodeOrNodeOrString": [],
-  "setTerm": [],
 }

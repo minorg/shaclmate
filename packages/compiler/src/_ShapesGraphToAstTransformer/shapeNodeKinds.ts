@@ -1,8 +1,10 @@
+import type { Literal, NamedNode } from "@rdfjs/types";
 import { NodeKind } from "@shaclmate/shacl-ast";
 import { Either, Left, Maybe } from "purify-ts";
-import { invariant } from "ts-invariant";
+import { InvariantError, invariant } from "ts-invariant";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
 import { isNodeShape } from "./isNodeShape.js";
 import { isPropertyShape } from "./isPropertyShape.js";
@@ -15,122 +17,104 @@ const defaultPropertyShapeNodeKinds: ReadonlySet<NodeKind> = new Set([
 
 export function shapeNodeKinds(
   this: ShapesGraphToAstTransformer,
+  currentValueNodeConstraints: CurrentValueNodeConstraints,
   shape: input.UndiscriminatedShape,
   options?: {
     defaultNodeShapeNodeKinds: ReadonlySet<NodeKind>;
     defaultPropertyShapeNodeKinds?: ReadonlySet<NodeKind>;
   },
 ): Either<Error, ReadonlySet<NodeKind>> {
-  const explicitNodeKinds = shape.nodeKind
-    .map(NodeKind.fromIri)
-    .orDefault(new Set());
+  if (!Object.is(currentValueNodeConstraints.top.extract(), shape)) {
+    throw new InvariantError("shape should be pushed by caller");
+  }
+
+  const explicitNodeKinds = currentValueNodeConstraints.nodeKinds.orDefault(
+    new Set(),
+  );
 
   // Consider constraints that dictate certain node kinds, like sh:datatype dictates a Literal nodeKind.
   const constraintExcludeNodeKinds = new Set<NodeKind>();
   const constraintIncludeNodeKinds = new Set<NodeKind>();
-  for (const [constraint, { excludeNodeKinds, includeNodeKinds }] of [
-    [
-      "sh:class",
-      shape.classes.length > 0
-        ? { excludeNodeKinds: ["Literal" as const] }
-        : {},
-    ],
-    [
-      "sh:datatype",
-      {
-        includeNodeKinds: shape.datatype
-          .map(() => ["Literal" as const])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "sh:defaultValue",
-      {
-        includeNodeKinds: isPropertyShape(shape)
-          ? shape.defaultValue
-              .map((value) => NodeKind.fromTermType(value.termType))
-              .toList()
-          : [],
-      },
-    ],
-    [
-      "sh:hasValue",
-      {
-        includeNodeKinds: shape.hasValues.map((value) =>
-          NodeKind.fromTermType(value.termType),
-        ),
-      },
-    ],
-    [
-      "sh:in",
-      {
-        includeNodeKinds: shape.in_
-          .orDefault([])
-          .map((in_) => NodeKind.fromTermType(in_.termType)),
-      },
-    ],
-    [
-      "sh:languageIn",
-      shape.languageIn.orDefault([]).length > 0
-        ? { includeNodeKinds: ["Literal" as const] }
-        : {},
-    ],
-    [
-      "sh:maxExclusive",
-      {
-        includeNodeKinds: shape.maxExclusive
-          .map(() => ["Literal" as const])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "sh:maxInclusive",
-      {
-        includeNodeKinds: shape.maxInclusive
-          .map(() => ["Literal" as const])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "sh:minExclusive",
-      {
-        includeNodeKinds: shape.minExclusive
-          .map(() => ["Literal"])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "sh:minInclusive",
-      {
-        includeNodeKinds: shape.minInclusive
-          .map(() => ["Literal"])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "sh:node",
-      {
-        includeNodeKinds: shape.node
-          .chain((node) => this.shapesGraph.nodeShape(node).toMaybe())
-          .chain((nodeShape) => shapeNodeKinds.call(this, nodeShape).toMaybe())
-          .map((nodeKinds) => [...nodeKinds])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
-    [
-      "shaclmate:resolve",
-      {
-        includeNodeKinds: (isPropertyShape(shape)
-          ? shape.resolve
-          : Maybe.empty()
+
+  const constraintRules: Record<
+    string,
+    {
+      excludeNodeKinds?: readonly NodeKind[];
+      includeNodeKinds?: readonly NodeKind[];
+    }
+  > = {
+    "sh:class": currentValueNodeConstraints.classes.isJust()
+      ? { excludeNodeKinds: ["Literal"] }
+      : {},
+    "sh:defaultValue": {
+      includeNodeKinds: currentValueNodeConstraints.defaultValue
+        .map((value) => NodeKind.fromTermType(value.termType))
+        .toList(),
+    },
+    "sh:hasValue": {
+      includeNodeKinds: (
+        currentValueNodeConstraints.hasValues.extract() ?? []
+      ).flatMap((value) => NodeKind.fromTermType(value.termType)),
+    },
+    "sh:in": {
+      includeNodeKinds: (
+        currentValueNodeConstraints.in.extract() ??
+        ([] as readonly (Literal | NamedNode)[])
+      ).map((in_) => NodeKind.fromTermType(in_.termType)),
+    },
+    "sh:node": {
+      includeNodeKinds: shape.node
+        .chain((node) => this.shapesGraph.nodeShape(node).toMaybe())
+        .chain((nodeShape) =>
+          currentValueNodeConstraints
+            .push(nodeShape)
+            .chain((currentValueNodeConstraints) =>
+              shapeNodeKinds.call(this, currentValueNodeConstraints, nodeShape),
+            )
+            .toMaybe(),
         )
-          .chain((resolve) => this.shapesGraph.nodeShape(resolve).toMaybe())
-          .chain((nodeShape) => shapeNodeKinds.call(this, nodeShape).toMaybe())
-          .map((nodeKinds) => [...nodeKinds])
-          .orDefault([]) as readonly NodeKind[],
-      },
-    ],
+        .map((nodeKinds) => [...nodeKinds])
+        .orDefault([]),
+    },
+    "shaclmate:resolve": {
+      includeNodeKinds: (isPropertyShape(shape) ? shape.resolve : Maybe.empty())
+        .chain((resolve) => this.shapesGraph.nodeShape(resolve).toMaybe())
+        .chain((nodeShape) =>
+          currentValueNodeConstraints
+            .push(nodeShape)
+            .chain((currentValueNodeConstraints) =>
+              shapeNodeKinds.call(this, currentValueNodeConstraints, nodeShape),
+            )
+            .toMaybe(),
+        )
+        .map((nodeKinds) => [...nodeKinds])
+        .orDefault([]),
+    },
+  };
+
+  for (const constraint of [
+    "datatype",
+    "languageIn",
+    "maxExclusive",
+    "maxInclusive",
+    "maxLength",
+    "minExclusive",
+    "minInclusive",
+    "minLength",
+    "patterns",
+    "uniqueLang",
   ] as const) {
+    if (currentValueNodeConstraints[constraint].isJust()) {
+      constraintRules[constraint] = {
+        includeNodeKinds: ["Literal"],
+      };
+    }
+  }
+
+  for (const [
+    constraint,
+    { excludeNodeKinds, includeNodeKinds },
+  ] of Object.entries(constraintRules)) {
     for (const excludeNodeKind of excludeNodeKinds ?? []) {
       if (
         explicitNodeKinds.size > 0 &&

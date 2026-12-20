@@ -13,7 +13,7 @@ function ObjectType_focusSparqlWherePatternsFunctionExpression(
     preferredLanguages: code`parameters.preferredLanguages`,
     focusIdentifier: code`parameters.focusIdentifier`,
     ignoreRdfType: code`parameters.ignoreRdfType`,
-    schema: this.name.map((name) => code`${name}.schema`),
+    schema: this.schemaVariable,
     variablePrefix: code`parameters.variablePrefix`,
   };
 

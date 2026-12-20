@@ -11,7 +11,7 @@ export const snippets_Term_Schema: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Term {    
   export interface Schema<TermT extends ${snippets.Term}> {
-    readonly hasValues?: readonly Exclude<TermT, ${imports.BlankNode}>[];
+    readonly hasValue?: Exclude<TermT, ${imports.BlankNode}>;
     readonly in?: readonly Exclude<TermT, ${imports.BlankNode}>[];
     readonly kind: "Term";
     readonly types: readonly TermT["termType"][];

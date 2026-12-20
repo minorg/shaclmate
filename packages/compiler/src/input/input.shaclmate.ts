@@ -134,7 +134,7 @@ namespace $Boolean {
 namespace $Boolean {
   export interface Schema<BooleanT extends boolean> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly BooleanT[];
     readonly kind: "Boolean";
   }
@@ -189,10 +189,14 @@ namespace $ConstNamedNode {
 }
 
 namespace $DefaultValue {
-  export function fromJs<ItemSourceT, ItemTargetT>(
-    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT>,
+  export function fromJs<
+    ItemSourceT,
+    ItemTargetT,
+    DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    itemFromJs: $FromJsFunction<ItemSourceT, ItemTargetT, DefaultNamespaceT>,
     defaultValue: ItemSourceT,
-  ): $FromJsFunction<ItemSourceT | undefined, ItemTargetT> {
+  ): $FromJsFunction<ItemSourceT | undefined, ItemTargetT, DefaultNamespaceT> {
     return (value, options) => {
       if (typeof value === "undefined") {
         return itemFromJs(defaultValue, options);
@@ -230,30 +234,6 @@ namespace $DefaultValue {
     readonly itemType: ItemSchemaT;
     readonly kind: "DefaultValue";
   }
-}
-
-function $ensureRdfResourceType(
-  resource: Resource,
-  types: readonly NamedNode[],
-  options: { graph: Exclude<Quad_Graph, Variable> | undefined },
-): Either<Error, undefined> {
-  return resource
-    .value($rdf_type, options)
-    .chain((actualRdfTypeValue) => actualRdfTypeValue.toIri())
-    .chain((actualRdfType) => {
-      // Check the expected type and its known subtypes
-      for (const type of types) {
-        if (resource.isInstanceOf(type, options)) {
-          return Right(undefined);
-        }
-      }
-
-      return Left(
-        new Error(
-          `${resource.identifier} has unexpected RDF type (actual: ${actualRdfType}, expected one of ${types})`,
-        ),
-      );
-    });
 }
 
 namespace $Float {
@@ -355,7 +335,7 @@ namespace $Identifier {
 
 namespace $Identifier {
   export interface Schema {
-    readonly hasValues?: readonly NamedNode[];
+    readonly hasValue?: NamedNode;
     readonly kind: "Identifier";
   }
 }
@@ -488,12 +468,11 @@ namespace $List {
         .chain((valueLists) =>
           valueLists.chainMap((valueList) =>
             itemFromRdfResourceValues(
-              Resource.Values.fromArray({
-                focusResource: options.focusResource,
-                propertyPath: options.propertyPath,
-                values: valueList.toArray(),
-              }),
-              { ...options, schema: options.schema.itemType },
+              Resource.Values.fromArray(valueList.toArray(), options),
+              {
+                ...options,
+                schema: options.schema.itemType,
+              },
             ),
           ),
         ) // Resource.Values<Resource.Values> to Resource.Values<item type arrays>
@@ -549,7 +528,7 @@ namespace $Literal {
 
 namespace $Literal {
   export interface Schema {
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly Literal[];
     readonly kind: "Literal";
     readonly languageIn?: readonly string[];
@@ -601,11 +580,7 @@ namespace $Maybe {
       }).map((values) =>
         values.length > 0
           ? values.map((value) => Maybe.of(value))
-          : Resource.Values.fromValue<Maybe<ItemT>>({
-              focusResource: options.focusResource,
-              propertyPath: options.propertyPath,
-              value: Maybe.empty(),
-            }),
+          : Resource.Values.fromValue<Maybe<ItemT>>(Maybe.empty(), options),
       );
   }
 }
@@ -722,7 +697,7 @@ namespace $NamedNode {
 
 namespace $NamedNode {
   export interface Schema<IriT extends string = string> {
-    readonly hasValues?: readonly NamedNode[];
+    readonly hasValue?: NamedNode;
     readonly in?: readonly NamedNode<IriT>[];
     readonly kind: "Iri";
   }
@@ -731,7 +706,7 @@ namespace $NamedNode {
 namespace $Numeric {
   export interface Schema<T> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly T[];
     readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
   }
@@ -803,6 +778,51 @@ export namespace $PropertyPath {
         return false;
     }
   };
+}
+
+namespace $PropertyShapeProperty {
+  export function fromRdf<TypeT, TypeSchemaT>({
+    focusResource,
+    graph,
+    propertySchema,
+    typeFromRdfResourceValues,
+    ...otherParameters
+  }: {
+    propertySchema: $PropertyShapeProperty.Schema<TypeSchemaT>;
+    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
+      TypeT,
+      TypeSchemaT
+    >;
+  } & Omit<
+    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
+    "propertyPath" | "schema"
+  >): Either<Error, TypeT> {
+    return typeFromRdfResourceValues(
+      focusResource.values(propertySchema.path, { graph, unique: true }),
+      {
+        ...otherParameters,
+        focusResource,
+        graph,
+        propertyPath: propertySchema.path,
+        schema: propertySchema.type,
+      },
+    ).chain((values) => values.head());
+  }
+}
+
+namespace $PropertyShapeProperty {
+  export interface Schema<TypeSchemaT> {
+    readonly kind: "Shacl";
+    readonly labels?: {
+      readonly alternative?: readonly (string | Literal)[];
+      readonly hidden?: readonly (string | Literal)[];
+      readonly name?: readonly (string | Literal)[];
+      readonly preferred?: readonly (string | Literal)[];
+      readonly unqualified?: readonly (string | Literal)[];
+    };
+    readonly path: $PropertyPath;
+    readonly type: TypeSchemaT;
+  }
 }
 
 const $rdf_langString = dataFactory.namedNode(
@@ -904,58 +924,42 @@ namespace $Set {
         schema: options.schema.itemType,
       })
         .map((values) => values.toArray())
-        .map((valuesArray) =>
-          Resource.Values.fromValue({
-            focusResource: options.focusResource,
-            propertyPath: options.propertyPath,
-            value: valuesArray,
-          }),
-        );
+        .map((valuesArray) => Resource.Values.fromValue(valuesArray, options));
   }
 }
 
-namespace $ShaclProperty {
-  export function fromRdf<TypeT, TypeSchemaT>({
+namespace $ShaclTypeProperty {
+  export function fromRdf({
     focusResource,
+    ignoreRdfType,
     graph,
-    propertySchema,
-    typeFromRdfResourceValues,
-    ...otherParameters
+    shaclTypes,
   }: {
-    propertySchema: $ShaclProperty.Schema<TypeSchemaT>;
-    typeFromRdfResourceValues: $FromRdfResourceValuesFunction<
-      TypeT,
-      TypeSchemaT
-    >;
-  } & Omit<
-    Parameters<$FromRdfResourceValuesFunction<TypeT, TypeSchemaT>>[1],
-    "propertyPath" | "schema"
-  >): Either<Error, TypeT> {
-    return typeFromRdfResourceValues(
-      focusResource.values(propertySchema.path, { graph, unique: true }),
-      {
-        ...otherParameters,
-        focusResource,
-        graph,
-        propertyPath: propertySchema.path,
-        schema: propertySchema.type,
-      },
-    ).chain((values) => values.head());
-  }
-}
+    graph: Exclude<Quad_Graph, Variable> | undefined;
+    focusResource: Resource;
+    ignoreRdfType: boolean | undefined;
+    shaclTypes: readonly NamedNode[];
+  }): Either<Error, void> {
+    if (ignoreRdfType) {
+      return Right(undefined);
+    }
 
-namespace $ShaclProperty {
-  export interface Schema<TypeSchemaT> {
-    readonly kind: "Shacl";
-    readonly labels?: {
-      readonly alternative?: readonly (string | Literal)[];
-      readonly hidden?: readonly (string | Literal)[];
-      readonly name?: readonly (string | Literal)[];
-      readonly preferred?: readonly (string | Literal)[];
-      readonly unqualified?: readonly (string | Literal)[];
-    };
-    readonly path: $PropertyPath;
-    readonly type: TypeSchemaT;
+    return focusResource
+      .value($rdf_type, { graph })
+      .chain((actualRdfTypeValue) => actualRdfTypeValue.toIri())
+      .chain(() => {
+        for (const shaclType of shaclTypes) {
+          if (!focusResource.isInstanceOf(shaclType, { graph })) {
+            return Left(
+              new Error(
+                `${focusResource.identifier} is not an instance of ${shaclType}`,
+              ),
+            );
+          }
+        }
+
+        return Right(undefined);
+      });
   }
 }
 
@@ -986,7 +990,7 @@ namespace $String {
 namespace $String {
   export interface Schema<StringT extends string> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly StringT[];
     readonly languageIn?: readonly string[];
     readonly kind: "String";
@@ -1046,7 +1050,7 @@ namespace $Term {
 
 namespace $Term {
   export interface Schema<TermT extends $Term> {
-    readonly hasValues?: readonly Exclude<TermT, BlankNode>[];
+    readonly hasValue?: Exclude<TermT, BlankNode>;
     readonly in?: readonly Exclude<TermT, BlankNode>[];
     readonly kind: "Term";
     readonly types: readonly TermT["termType"][];
@@ -1057,23 +1061,30 @@ namespace $TermLike {
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
     Resource.Value,
     {
-      readonly hasValues?: readonly (Literal | NamedNode)[];
+      readonly hasValue?: Literal | NamedNode;
       readonly languageIn?: readonly string[];
     }
-  > = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+  > = (values, { preferredLanguages, schema }) => {
     let chain = Either.of<Error, Resource.Values>(values);
 
-    if (hasValues && hasValues.length > 0) {
-      chain = chain.chain((values) =>
-        Either.sequence(
-          hasValues.map((hasValue) =>
-            values.find((value) => value.term.equals(hasValue)),
-          ),
-        ).map(() => values),
-      );
+    const hasValue = schema.hasValue;
+    if (hasValue) {
+      chain = chain.chain((values) => {
+        if (!values.some((value) => value.term.equals(hasValue))) {
+          return Left(
+            new Resource.ValueError({
+              focusResource: values.focusResource,
+              message: `values missing ${hasValue}`,
+              propertyPath: values.propertyPath,
+            }),
+          );
+        }
+        return Right(values);
+      });
     }
 
-    if (languageIn && languageIn.length > 0) {
+    const languageIn = schema.languageIn ?? [];
+    if (languageIn.length > 0) {
       chain = chain.chain((values) =>
         values.chainMap((value) =>
           value.toLiteral().chain((literal) =>
@@ -1120,11 +1131,10 @@ namespace $TermLike {
         }
 
         return Right(
-          Resource.Values.fromArray({
-            focusResource: values.focusResource,
-            propertyPath: values.propertyPath,
-            values: nonLiteralValues.concat(preferredLanguageLiteralValues),
-          }),
+          Resource.Values.fromArray(
+            nonLiteralValues.concat(preferredLanguageLiteralValues),
+            values,
+          ),
         );
       });
     }
@@ -1214,16 +1224,7 @@ export namespace ValidationResult {
           schema: ValidationResult.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [ValidationResult.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      details: $ShaclProperty.fromRdf<
+      details: $PropertyShapeProperty.fromRdf<
         readonly (BlankNode | NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -1236,7 +1237,7 @@ export namespace ValidationResult {
           $Term.Schema<BlankNode | NamedNode | Literal>
         >($Term.fromRdfResourceValues<BlankNode | NamedNode | Literal>),
       }),
-      focusNode: $ShaclProperty.fromRdf<
+      focusNode: $PropertyShapeProperty.fromRdf<
         BlankNode | NamedNode | Literal,
         $Term.Schema<BlankNode | NamedNode | Literal>
       >({
@@ -1248,7 +1249,7 @@ export namespace ValidationResult {
           BlankNode | NamedNode | Literal
         >,
       }),
-      message: $ShaclProperty.fromRdf<
+      message: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -1261,7 +1262,7 @@ export namespace ValidationResult {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      path: $ShaclProperty.fromRdf<
+      path: $PropertyShapeProperty.fromRdf<
         Maybe<$PropertyPath>,
         $Maybe.Schema<$PropertyPath.Schema>
       >({
@@ -1274,7 +1275,7 @@ export namespace ValidationResult {
           $PropertyPath.Schema
         >($PropertyPath.fromRdfResourceValues),
       }),
-      severity: $ShaclProperty.fromRdf<
+      severity: $PropertyShapeProperty.fromRdf<
         Severity,
         $NamedNode.Schema<Severity["value"]>
       >({
@@ -1286,7 +1287,7 @@ export namespace ValidationResult {
           Severity["value"]
         >,
       }),
-      sourceConstraintComponent: $ShaclProperty.fromRdf<
+      sourceConstraintComponent: $PropertyShapeProperty.fromRdf<
         NamedNode,
         $NamedNode.Schema<string>
       >({
@@ -1297,7 +1298,7 @@ export namespace ValidationResult {
           ValidationResult.schema.properties.sourceConstraintComponent,
         typeFromRdfResourceValues: $NamedNode.fromRdfResourceValues<string>,
       }),
-      sourceShape: $ShaclProperty.fromRdf<
+      sourceShape: $PropertyShapeProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -1310,7 +1311,7 @@ export namespace ValidationResult {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      value: $ShaclProperty.fromRdf<
+      value: $PropertyShapeProperty.fromRdf<
         Maybe<BlankNode | NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<BlankNode | NamedNode | Literal>>
       >({
@@ -1505,15 +1506,6 @@ export namespace ValidationResult {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode(
-          "http://www.w3.org/ns/shacl#ValidationResult",
-        ),
-        kind: "RdfType",
-        toRdfTypes: [
-          dataFactory.namedNode("http://www.w3.org/ns/shacl#ValidationResult"),
-        ],
-      } as const,
       details: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#detail"),
@@ -1622,23 +1614,17 @@ export namespace ValidationReport {
           schema: ValidationReport.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [ValidationReport.schema.properties.$rdfType.fromRdfType],
-            {
-              graph: options.graph,
-            },
-          )
-        : Right(true as const),
-      conforms: $ShaclProperty.fromRdf<boolean, $Boolean.Schema<boolean>>({
+      conforms: $PropertyShapeProperty.fromRdf<
+        boolean,
+        $Boolean.Schema<boolean>
+      >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: ValidationReport.schema.properties.conforms,
         typeFromRdfResourceValues: $Boolean.fromRdfResourceValues<boolean>,
       }),
-      results: $ShaclProperty.fromRdf<
+      results: $PropertyShapeProperty.fromRdf<
         readonly ValidationResult[],
         $Collection.Schema<ValidationResult.Schema>
       >({
@@ -1651,7 +1637,7 @@ export namespace ValidationReport {
           ValidationResult.Schema
         >(ValidationResult.fromRdfResourceValues),
       }),
-      shapesGraphWellFormed: $ShaclProperty.fromRdf<
+      shapesGraphWellFormed: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -1783,15 +1769,6 @@ export namespace ValidationReport {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode(
-          "http://www.w3.org/ns/shacl#ValidationReport",
-        ),
-        kind: "RdfType",
-        toRdfTypes: [
-          dataFactory.namedNode("http://www.w3.org/ns/shacl#ValidationReport"),
-        ],
-      } as const,
       conforms: {
         kind: "Shacl",
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#conforms"),
@@ -1848,6 +1825,11 @@ export type PropertyShapeSpecificProperties = {
 
   readonly groups: readonly $Identifier[];
 
+  /**
+   * Name to use for a JSON object member corresponding to this property. Overrides shaclmate:name, sh:name, and other name sources for that purpose.
+   */
+  readonly jsonName: Maybe<string>;
+
   readonly lessThan: readonly NamedNode[];
 
   readonly lessThanOrEquals: readonly NamedNode[];
@@ -1889,7 +1871,7 @@ export namespace PropertyShapeSpecificProperties {
             PropertyShapeSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      defaultValue: $ShaclProperty.fromRdf<
+      defaultValue: $PropertyShapeProperty.fromRdf<
         Maybe<NamedNode | Literal>,
         $Maybe.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -1903,7 +1885,7 @@ export namespace PropertyShapeSpecificProperties {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      descriptions: $ShaclProperty.fromRdf<
+      descriptions: $PropertyShapeProperty.fromRdf<
         readonly LangStringOrString[],
         $Collection.Schema<LangStringOrString.Schema>
       >({
@@ -1917,7 +1899,7 @@ export namespace PropertyShapeSpecificProperties {
           LangStringOrString.Schema
         >(LangStringOrString.fromRdfResourceValues),
       }),
-      disjoint: $ShaclProperty.fromRdf<
+      disjoint: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1931,7 +1913,7 @@ export namespace PropertyShapeSpecificProperties {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      display: $ShaclProperty.fromRdf<
+      display: $PropertyShapeProperty.fromRdf<
         boolean,
         $DefaultValue.Schema<$Boolean.Schema<boolean>>
       >({
@@ -1945,7 +1927,7 @@ export namespace PropertyShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      equals: $ShaclProperty.fromRdf<
+      equals: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1959,7 +1941,7 @@ export namespace PropertyShapeSpecificProperties {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      groups: $ShaclProperty.fromRdf<
+      groups: $PropertyShapeProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -1973,7 +1955,21 @@ export namespace PropertyShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      lessThan: $ShaclProperty.fromRdf<
+      jsonName: $PropertyShapeProperty.fromRdf<
+        Maybe<string>,
+        $Maybe.Schema<$String.Schema<string>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema:
+          PropertyShapeSpecificProperties.schema.properties.jsonName,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          string,
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
+      }),
+      lessThan: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -1987,7 +1983,7 @@ export namespace PropertyShapeSpecificProperties {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      lessThanOrEquals: $ShaclProperty.fromRdf<
+      lessThanOrEquals: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -2001,7 +1997,7 @@ export namespace PropertyShapeSpecificProperties {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      maxCount: $ShaclProperty.fromRdf<
+      maxCount: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2015,7 +2011,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      minCount: $ShaclProperty.fromRdf<
+      minCount: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2029,7 +2025,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      names: $ShaclProperty.fromRdf<
+      names: $PropertyShapeProperty.fromRdf<
         readonly LangStringOrString[],
         $Collection.Schema<LangStringOrString.Schema>
       >({
@@ -2042,7 +2038,7 @@ export namespace PropertyShapeSpecificProperties {
           LangStringOrString.Schema
         >(LangStringOrString.fromRdfResourceValues),
       }),
-      order: $ShaclProperty.fromRdf<
+      order: $PropertyShapeProperty.fromRdf<
         Maybe<number>,
         $Maybe.Schema<$Numeric.Schema<number>>
       >({
@@ -2055,14 +2051,17 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<number>
         >($Float.fromRdfResourceValues<number>),
       }),
-      path: $ShaclProperty.fromRdf<$PropertyPath, $PropertyPath.Schema>({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: PropertyShapeSpecificProperties.schema.properties.path,
-        typeFromRdfResourceValues: $PropertyPath.fromRdfResourceValues,
-      }),
-      qualifiedMaxCount: $ShaclProperty.fromRdf<
+      path: $PropertyShapeProperty.fromRdf<$PropertyPath, $PropertyPath.Schema>(
+        {
+          ...options,
+          focusResource: resource,
+          ignoreRdfType: true,
+          propertySchema:
+            PropertyShapeSpecificProperties.schema.properties.path,
+          typeFromRdfResourceValues: $PropertyPath.fromRdfResourceValues,
+        },
+      ),
+      qualifiedMaxCount: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2076,7 +2075,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      qualifiedMinCount: $ShaclProperty.fromRdf<
+      qualifiedMinCount: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -2090,7 +2089,7 @@ export namespace PropertyShapeSpecificProperties {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      qualifiedValueShape: $ShaclProperty.fromRdf<
+      qualifiedValueShape: $PropertyShapeProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -2104,7 +2103,7 @@ export namespace PropertyShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      qualifiedValueShapesDisjoint: $ShaclProperty.fromRdf<
+      qualifiedValueShapesDisjoint: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2119,7 +2118,7 @@ export namespace PropertyShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      resolve: $ShaclProperty.fromRdf<
+      resolve: $PropertyShapeProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -2133,7 +2132,7 @@ export namespace PropertyShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      uniqueLang: $ShaclProperty.fromRdf<
+      uniqueLang: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2166,8 +2165,9 @@ export namespace PropertyShapeSpecificProperties {
     parameters: PropertyShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>,
   ) => Either<Error, PropertyShapeSpecificProperties.Discriminated> = (
     parameters,
-  ) =>
-    $sequenceRecord({
+  ) => {
+    type $DefaultNamespaceT = NonNullable<typeof parameters.$defaultNamespace>;
+    return $sequenceRecord({
       $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
@@ -2202,12 +2202,10 @@ export namespace PropertyShapeSpecificProperties {
             value,
           ),
         ),
-      display: $DefaultValue.fromJs($identityFromJsFunction, false)(
-        parameters.display,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ),
+      display: $DefaultValue.fromJs<boolean, boolean, $DefaultNamespaceT>(
+        $identityFromJsFunction,
+        false,
+      )(parameters.display, { defaultNamespace: parameters.$defaultNamespace }),
       equals: $Set
         .fromJsScalar($NamedNode.fromJs)(parameters.equals, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2225,6 +2223,16 @@ export namespace PropertyShapeSpecificProperties {
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
             PropertyShapeSpecificProperties.schema.properties.groups.type,
+            value,
+          ),
+        ),
+      jsonName: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.jsonName, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.jsonName.type,
             value,
           ),
         ),
@@ -2362,6 +2370,7 @@ export namespace PropertyShapeSpecificProperties {
         $toString: PropertyShapeSpecificProperties.$toString,
       }),
     );
+  };
 
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -2393,6 +2402,7 @@ export namespace PropertyShapeSpecificProperties {
           | (keyof $DefaultNamespaceT & string)
           | undefined
         )[];
+    readonly jsonName?: string | Maybe<string>;
     readonly lessThan?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
@@ -2488,6 +2498,8 @@ export namespace PropertyShapeSpecificProperties {
     $Array.is($NamedNode.is)(value["equals"]) &&
     "groups" in value &&
     $Array.is($Identifier.is)(value["groups"]) &&
+    "jsonName" in value &&
+    $Maybe.is($String.is)(value["jsonName"]) &&
     "lessThan" in value &&
     $Array.is($NamedNode.is)(value["lessThan"]) &&
     "lessThanOrEquals" in value &&
@@ -2569,6 +2581,16 @@ export namespace PropertyShapeSpecificProperties {
         type: {
           itemType: { kind: "Identifier" } as const,
           kind: "Set",
+        } as const,
+      } as const,
+      jsonName: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#jsonName",
+        ),
+        type: {
+          itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Option",
         } as const,
       } as const,
       lessThan: {
@@ -2805,7 +2827,7 @@ export namespace BaseShape {
           schema: BaseShape.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      altLabels: $ShaclProperty.fromRdf<
+      altLabels: $PropertyShapeProperty.fromRdf<
         readonly LangStringOrString[],
         $Collection.Schema<LangStringOrString.Schema>
       >({
@@ -2818,7 +2840,7 @@ export namespace BaseShape {
           LangStringOrString.Schema
         >(LangStringOrString.fromRdfResourceValues),
       }),
-      and: $ShaclProperty.fromRdf<
+      and: $PropertyShapeProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -2835,7 +2857,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      classes: $ShaclProperty.fromRdf<
+      classes: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -2848,7 +2870,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      comments: $ShaclProperty.fromRdf<
+      comments: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -2861,7 +2883,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      datatype: $ShaclProperty.fromRdf<
+      datatype: $PropertyShapeProperty.fromRdf<
         Maybe<NamedNode>,
         $Maybe.Schema<$NamedNode.Schema<string>>
       >({
@@ -2874,7 +2896,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      deactivated: $ShaclProperty.fromRdf<
+      deactivated: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2887,7 +2909,7 @@ export namespace BaseShape {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      flags: $ShaclProperty.fromRdf<
+      flags: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -2900,7 +2922,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      hasValues: $ShaclProperty.fromRdf<
+      hasValues: $PropertyShapeProperty.fromRdf<
         readonly (NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -2913,7 +2935,7 @@ export namespace BaseShape {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      hiddenLabels: $ShaclProperty.fromRdf<
+      hiddenLabels: $PropertyShapeProperty.fromRdf<
         readonly LangStringOrString[],
         $Collection.Schema<LangStringOrString.Schema>
       >({
@@ -2926,7 +2948,7 @@ export namespace BaseShape {
           LangStringOrString.Schema
         >(LangStringOrString.fromRdfResourceValues),
       }),
-      ignore: $ShaclProperty.fromRdf<
+      ignore: $PropertyShapeProperty.fromRdf<
         boolean,
         $DefaultValue.Schema<$Boolean.Schema<boolean>>
       >({
@@ -2939,7 +2961,7 @@ export namespace BaseShape {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      in_: $ShaclProperty.fromRdf<
+      in_: $PropertyShapeProperty.fromRdf<
         Maybe<readonly (NamedNode | Literal)[]>,
         $Maybe.Schema<$Collection.Schema<$Term.Schema<NamedNode | Literal>>>
       >({
@@ -2957,7 +2979,7 @@ export namespace BaseShape {
           >($Term.fromRdfResourceValues<NamedNode | Literal>),
         ),
       }),
-      isDefinedBy: $ShaclProperty.fromRdf<
+      isDefinedBy: $PropertyShapeProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -2970,7 +2992,7 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      labels: $ShaclProperty.fromRdf<
+      labels: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -2983,7 +3005,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      languageIn: $ShaclProperty.fromRdf<
+      languageIn: $PropertyShapeProperty.fromRdf<
         Maybe<readonly string[]>,
         $Maybe.Schema<$Collection.Schema<$String.Schema<string>>>
       >({
@@ -3000,7 +3022,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      maxExclusive: $ShaclProperty.fromRdf<
+      maxExclusive: $PropertyShapeProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -3013,7 +3035,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      maxInclusive: $ShaclProperty.fromRdf<
+      maxInclusive: $PropertyShapeProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -3026,7 +3048,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      maxLength: $ShaclProperty.fromRdf<
+      maxLength: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -3039,7 +3061,7 @@ export namespace BaseShape {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      message: $ShaclProperty.fromRdf<
+      message: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -3052,7 +3074,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      minExclusive: $ShaclProperty.fromRdf<
+      minExclusive: $PropertyShapeProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -3065,7 +3087,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      minInclusive: $ShaclProperty.fromRdf<
+      minInclusive: $PropertyShapeProperty.fromRdf<
         Maybe<Literal>,
         $Maybe.Schema<$Literal.Schema>
       >({
@@ -3078,7 +3100,7 @@ export namespace BaseShape {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      minLength: $ShaclProperty.fromRdf<
+      minLength: $PropertyShapeProperty.fromRdf<
         Maybe<bigint>,
         $Maybe.Schema<$Numeric.Schema<bigint>>
       >({
@@ -3091,7 +3113,7 @@ export namespace BaseShape {
           $Numeric.Schema<bigint>
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
-      mutable: $ShaclProperty.fromRdf<
+      mutable: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -3104,7 +3126,7 @@ export namespace BaseShape {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      node: $ShaclProperty.fromRdf<
+      node: $PropertyShapeProperty.fromRdf<
         Maybe<$Identifier>,
         $Maybe.Schema<$Identifier.Schema>
       >({
@@ -3117,7 +3139,7 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      nodeKind: $ShaclProperty.fromRdf<
+      nodeKind: $PropertyShapeProperty.fromRdf<
         Maybe<
           NamedNode<
             | "http://www.w3.org/ns/shacl#BlankNode"
@@ -3171,7 +3193,7 @@ export namespace BaseShape {
           >,
         ),
       }),
-      not: $ShaclProperty.fromRdf<
+      not: $PropertyShapeProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -3184,7 +3206,7 @@ export namespace BaseShape {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      or: $ShaclProperty.fromRdf<
+      or: $PropertyShapeProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -3201,7 +3223,7 @@ export namespace BaseShape {
           ),
         ),
       }),
-      pattern: $ShaclProperty.fromRdf<
+      pattern: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -3214,7 +3236,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      prefLabels: $ShaclProperty.fromRdf<
+      prefLabels: $PropertyShapeProperty.fromRdf<
         readonly LangStringOrString[],
         $Collection.Schema<LangStringOrString.Schema>
       >({
@@ -3227,7 +3249,7 @@ export namespace BaseShape {
           LangStringOrString.Schema
         >(LangStringOrString.fromRdfResourceValues),
       }),
-      severity: $ShaclProperty.fromRdf<
+      severity: $PropertyShapeProperty.fromRdf<
         Maybe<Severity>,
         $Maybe.Schema<$NamedNode.Schema<Severity["value"]>>
       >({
@@ -3240,7 +3262,7 @@ export namespace BaseShape {
           $NamedNode.Schema<Severity["value"]>
         >($NamedNode.fromRdfResourceValues<Severity["value"]>),
       }),
-      shaclmateName: $ShaclProperty.fromRdf<
+      shaclmateName: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -3253,7 +3275,7 @@ export namespace BaseShape {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      targetClasses: $ShaclProperty.fromRdf<
+      targetClasses: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3266,7 +3288,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      targetNodes: $ShaclProperty.fromRdf<
+      targetNodes: $PropertyShapeProperty.fromRdf<
         readonly (NamedNode | Literal)[],
         $Collection.Schema<$Term.Schema<NamedNode | Literal>>
       >({
@@ -3279,7 +3301,7 @@ export namespace BaseShape {
           $Term.Schema<NamedNode | Literal>
         >($Term.fromRdfResourceValues<NamedNode | Literal>),
       }),
-      targetObjectsOf: $ShaclProperty.fromRdf<
+      targetObjectsOf: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3292,7 +3314,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      targetSubjectsOf: $ShaclProperty.fromRdf<
+      targetSubjectsOf: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3305,7 +3327,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      types: $ShaclProperty.fromRdf<
+      types: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -3318,7 +3340,7 @@ export namespace BaseShape {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      xone: $ShaclProperty.fromRdf<
+      xone: $PropertyShapeProperty.fromRdf<
         Maybe<readonly $Identifier[]>,
         $Maybe.Schema<$Collection.Schema<$Identifier.Schema>>
       >({
@@ -3346,8 +3368,9 @@ export namespace BaseShape {
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
     parameters?: BaseShape.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, BaseShape.Discriminated> = (parameters = {}) =>
-    $sequenceRecord({
+  ) => Either<Error, BaseShape.Discriminated> = (parameters = {}) => {
+    type $DefaultNamespaceT = NonNullable<typeof parameters.$defaultNamespace>;
+    return $sequenceRecord({
       $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
@@ -3442,12 +3465,10 @@ export namespace BaseShape {
             value,
           ),
         ),
-      ignore: $DefaultValue.fromJs($identityFromJsFunction, false)(
-        parameters.ignore,
-        {
-          defaultNamespace: parameters.$defaultNamespace,
-        },
-      ),
+      ignore: $DefaultValue.fromJs<boolean, boolean, $DefaultNamespaceT>(
+        $identityFromJsFunction,
+        false,
+      )(parameters.ignore, { defaultNamespace: parameters.$defaultNamespace }),
       in_: $Maybe
         .fromJs($List.fromJs($identityFromJsFunction))(parameters.in_, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -3723,6 +3744,7 @@ export namespace BaseShape {
     }).map((object) =>
       $monkeyPatchObject(object, { $toString: BaseShape.$toString }),
     );
+  };
 
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -4510,17 +4532,11 @@ export type NodeShapeSpecificProperties = {
 
   readonly extern: Maybe<boolean>;
 
-  readonly fromRdfType: Maybe<NamedNode>;
-
   readonly ignoredProperties: Maybe<readonly NamedNode[]>;
 
   readonly properties: readonly $Identifier[];
 
-  readonly rdfType: Maybe<NamedNode>;
-
   readonly subClassOf: readonly NamedNode[];
-
-  readonly toRdfTypes: readonly NamedNode[];
 
   readonly tsImports: readonly string[];
 };
@@ -4539,7 +4555,7 @@ export namespace NodeShapeSpecificProperties {
             NodeShapeSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      closed: $ShaclProperty.fromRdf<
+      closed: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -4552,7 +4568,7 @@ export namespace NodeShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      discriminantValue: $ShaclProperty.fromRdf<
+      discriminantValue: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -4566,7 +4582,7 @@ export namespace NodeShapeSpecificProperties {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      extern: $ShaclProperty.fromRdf<
+      extern: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
         $Maybe.Schema<$Boolean.Schema<boolean>>
       >({
@@ -4579,21 +4595,7 @@ export namespace NodeShapeSpecificProperties {
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-      fromRdfType: $ShaclProperty.fromRdf<
-        Maybe<NamedNode>,
-        $Maybe.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.fromRdfType,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
-      ignoredProperties: $ShaclProperty.fromRdf<
+      ignoredProperties: $PropertyShapeProperty.fromRdf<
         Maybe<readonly NamedNode[]>,
         $Maybe.Schema<$Collection.Schema<$NamedNode.Schema<string>>>
       >({
@@ -4611,7 +4613,7 @@ export namespace NodeShapeSpecificProperties {
           ),
         ),
       }),
-      properties: $ShaclProperty.fromRdf<
+      properties: $PropertyShapeProperty.fromRdf<
         readonly $Identifier[],
         $Collection.Schema<$Identifier.Schema>
       >({
@@ -4625,20 +4627,7 @@ export namespace NodeShapeSpecificProperties {
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
       }),
-      rdfType: $ShaclProperty.fromRdf<
-        Maybe<NamedNode>,
-        $Maybe.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema: NodeShapeSpecificProperties.schema.properties.rdfType,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
-      subClassOf: $ShaclProperty.fromRdf<
+      subClassOf: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
         $Collection.Schema<$NamedNode.Schema<string>>
       >({
@@ -4652,21 +4641,7 @@ export namespace NodeShapeSpecificProperties {
           $NamedNode.Schema<string>
         >($NamedNode.fromRdfResourceValues<string>),
       }),
-      toRdfTypes: $ShaclProperty.fromRdf<
-        readonly NamedNode[],
-        $Collection.Schema<$NamedNode.Schema<string>>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.toRdfTypes,
-        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
-          NamedNode,
-          $NamedNode.Schema<string>
-        >($NamedNode.fromRdfResourceValues<string>),
-      }),
-      tsImports: $ShaclProperty.fromRdf<
+      tsImports: $PropertyShapeProperty.fromRdf<
         readonly string[],
         $Collection.Schema<$String.Schema<string>>
       >({
@@ -4731,16 +4706,6 @@ export namespace NodeShapeSpecificProperties {
             value,
           ),
         ),
-      fromRdfType: $Maybe
-        .fromJs($NamedNode.fromJs)(parameters.fromRdfType, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.fromRdfType.type,
-            value,
-          ),
-        ),
       ignoredProperties: $Maybe
         .fromJs($List.fromJs($NamedNode.fromJs))(parameters.ignoredProperties, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4762,16 +4727,6 @@ export namespace NodeShapeSpecificProperties {
             value,
           ),
         ),
-      rdfType: $Maybe
-        .fromJs($NamedNode.fromJs)(parameters.rdfType, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.rdfType.type,
-            value,
-          ),
-        ),
       subClassOf: $Set
         .fromJsScalar($NamedNode.fromJs)(parameters.subClassOf, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -4779,16 +4734,6 @@ export namespace NodeShapeSpecificProperties {
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
             NodeShapeSpecificProperties.schema.properties.subClassOf.type,
-            value,
-          ),
-        ),
-      toRdfTypes: $Set
-        .fromJsScalar($NamedNode.fromJs)(parameters.toRdfTypes, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Array.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.toRdfTypes.type,
             value,
           ),
         ),
@@ -4820,10 +4765,6 @@ export namespace NodeShapeSpecificProperties {
     readonly closed?: boolean | Maybe<boolean>;
     readonly discriminantValue?: string | Maybe<string>;
     readonly extern?: boolean | Maybe<boolean>;
-    readonly fromRdfType?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | Maybe<NamedNode>;
     readonly ignoredProperties?:
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[]
       | Maybe<readonly NamedNode[]>;
@@ -4837,15 +4778,7 @@ export namespace NodeShapeSpecificProperties {
           | (keyof $DefaultNamespaceT & string)
           | undefined
         )[];
-    readonly rdfType?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | Maybe<NamedNode>;
     readonly subClassOf?:
-      | (keyof $DefaultNamespaceT & string)
-      | NamedNode
-      | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
-    readonly toRdfTypes?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[];
@@ -4906,18 +4839,12 @@ export namespace NodeShapeSpecificProperties {
     $Maybe.is($String.is)(value["discriminantValue"]) &&
     "extern" in value &&
     $Maybe.is($Boolean.is)(value["extern"]) &&
-    "fromRdfType" in value &&
-    $Maybe.is($NamedNode.is)(value["fromRdfType"]) &&
     "ignoredProperties" in value &&
     $Maybe.is($Array.is($NamedNode.is))(value["ignoredProperties"]) &&
     "properties" in value &&
     $Array.is($Identifier.is)(value["properties"]) &&
-    "rdfType" in value &&
-    $Maybe.is($NamedNode.is)(value["rdfType"]) &&
     "subClassOf" in value &&
     $Array.is($NamedNode.is)(value["subClassOf"]) &&
-    "toRdfTypes" in value &&
-    $Array.is($NamedNode.is)(value["toRdfTypes"]) &&
     "tsImports" in value &&
     $Array.is($String.is)(value["tsImports"]);
 
@@ -4956,13 +4883,6 @@ export namespace NodeShapeSpecificProperties {
           kind: "Option",
         } as const,
       } as const,
-      fromRdfType: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#fromRdfType",
-        ),
-        type: { itemType: { kind: "Iri" } as const, kind: "Option" } as const,
-      } as const,
       ignoredProperties: {
         kind: "Shacl",
         path: dataFactory.namedNode(
@@ -4984,23 +4904,9 @@ export namespace NodeShapeSpecificProperties {
           kind: "Set",
         } as const,
       } as const,
-      rdfType: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#rdfType",
-        ),
-        type: { itemType: { kind: "Iri" } as const, kind: "Option" } as const,
-      } as const,
       subClassOf: {
         kind: "Shacl",
         path: $rdfs_subClassOf,
-        type: { itemType: { kind: "Iri" } as const, kind: "Set" } as const,
-      } as const,
-      toRdfTypes: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#toRdfType",
-        ),
         type: { itemType: { kind: "Iri" } as const, kind: "Set" } as const,
       } as const,
       tsImports: {
@@ -5153,11 +5059,7 @@ export namespace Shape {
     Shape.Schema
   > = (inputValues, options) => {
     const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
-      () =>
-        Resource.Values.empty({
-          focusResource: inputValues.focusResource,
-          propertyPath: inputValues.propertyPath,
-        }),
+      () => Resource.Values.empty(inputValues),
     );
     for (const inputValue of inputValues) {
       const inputValueAsValues = inputValue.toValues();
@@ -5198,10 +5100,8 @@ export namespace Shape {
       }
     }
 
-    let collectedOutputValues: Resource.Values<Shape> = Resource.Values.empty({
-      focusResource: inputValues.focusResource,
-      propertyPath: inputValues.propertyPath,
-    });
+    let collectedOutputValues: Resource.Values<Shape> =
+      Resource.Values.empty(inputValues);
     for (let memberI = 0; memberI < 2; memberI++) {
       if (memberInputValues[memberI].length === 0) {
         continue;
@@ -5305,14 +5205,13 @@ export namespace Service {
           schema: Service.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $rdfType: !options.ignoreRdfType
-        ? $ensureRdfResourceType(
-            resource,
-            [Service.schema.properties.$rdfType.fromRdfType],
-            { graph: options.graph },
-          )
-        : Right(true as const),
-      comments: $ShaclProperty.fromRdf<
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: Service.schema.shaclTypes,
+      }),
+      comments: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -5325,7 +5224,7 @@ export namespace Service {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      labels: $ShaclProperty.fromRdf<
+      labels: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -5338,7 +5237,7 @@ export namespace Service {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      name: $ShaclProperty.fromRdf<
+      name: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -5351,7 +5250,7 @@ export namespace Service {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      operations: $ShaclProperty.fromRdf<
+      operations: $PropertyShapeProperty.fromRdf<
         readonly Operation[],
         $Collection.Schema<Operation.Schema>
       >({
@@ -5512,15 +5411,6 @@ export namespace Service {
         kind: "Identifier",
         type: { kind: "Identifier" } as const,
       } as const,
-      $rdfType: {
-        fromRdfType: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#Service",
-        ),
-        kind: "RdfType",
-        toRdfTypes: [
-          dataFactory.namedNode("http://purl.org/shaclmate/ontology#Service"),
-        ],
-      } as const,
       comments: {
         kind: "Shacl",
         path: $rdfs_comment,
@@ -5554,6 +5444,9 @@ export namespace Service {
         },
       } as const,
     },
+    shaclTypes: [
+      dataFactory.namedNode("http://purl.org/shaclmate/ontology#Service"),
+    ],
   } as const;
 
   export type Schema = typeof schema;
@@ -5588,7 +5481,7 @@ export namespace PropertyGroup {
           schema: PropertyGroup.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comments: $ShaclProperty.fromRdf<
+      comments: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -5601,7 +5494,7 @@ export namespace PropertyGroup {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      labels: $ShaclProperty.fromRdf<
+      labels: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -5785,7 +5678,7 @@ export namespace OperationOutputSpecificProperties {
               .type,
         })
         .chain((values) => values.head()),
-      httpBinding: $ShaclProperty.fromRdf<
+      httpBinding: $PropertyShapeProperty.fromRdf<
         Maybe<OperationOutputHttpBinding>,
         $Maybe.Schema<OperationOutputHttpBinding.Schema>
       >({
@@ -5980,7 +5873,7 @@ export namespace OperationOutputHttpBinding {
           schema: OperationOutputHttpBinding.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      contentType: $ShaclProperty.fromRdf<
+      contentType: $PropertyShapeProperty.fromRdf<
         Maybe<OperationOutputHttpBindingContentType>,
         $Maybe.Schema<$String.Schema<OperationOutputHttpBindingContentType>>
       >({
@@ -6264,7 +6157,7 @@ export namespace OperationInputSpecificProperties {
             OperationInputSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      httpBinding: $ShaclProperty.fromRdf<
+      httpBinding: $PropertyShapeProperty.fromRdf<
         Maybe<OperationInputHttpBinding>,
         $Maybe.Schema<OperationInputHttpBinding.Schema>
       >({
@@ -6458,7 +6351,7 @@ export namespace OperationInputHttpBinding {
           schema: OperationInputHttpBinding.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      contentType: $ShaclProperty.fromRdf<
+      contentType: $PropertyShapeProperty.fromRdf<
         Maybe<OperationInputHttpBindingContentType>,
         $Maybe.Schema<$String.Schema<OperationInputHttpBindingContentType>>
       >({
@@ -6749,7 +6642,7 @@ export namespace OperationHttpBinding {
           schema: OperationHttpBinding.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      method: $ShaclProperty.fromRdf<
+      method: $PropertyShapeProperty.fromRdf<
         Maybe<HttpMethod>,
         $Maybe.Schema<$String.Schema<HttpMethod>>
       >({
@@ -6762,7 +6655,7 @@ export namespace OperationHttpBinding {
           $String.Schema<HttpMethod>
         >($String.fromRdfResourceValues<HttpMethod>),
       }),
-      statusCode: $ShaclProperty.fromRdf<
+      statusCode: $PropertyShapeProperty.fromRdf<
         Maybe<HttpSuccessStatusCode>,
         $Maybe.Schema<$Numeric.Schema<HttpSuccessStatusCode>>
       >({
@@ -6775,7 +6668,10 @@ export namespace OperationHttpBinding {
           $Numeric.Schema<HttpSuccessStatusCode>
         >($Int.fromRdfResourceValues<HttpSuccessStatusCode>),
       }),
-      urlTemplate: $ShaclProperty.fromRdf<string, $String.Schema<string>>({
+      urlTemplate: $PropertyShapeProperty.fromRdf<
+        string,
+        $String.Schema<string>
+      >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
@@ -6979,7 +6875,7 @@ export namespace OperationErrorSpecificProperties {
             OperationErrorSpecificProperties.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      httpBinding: $ShaclProperty.fromRdf<
+      httpBinding: $PropertyShapeProperty.fromRdf<
         Maybe<OperationErrorHttpBinding>,
         $Maybe.Schema<OperationErrorHttpBinding.Schema>
       >({
@@ -7160,7 +7056,7 @@ export namespace OperationErrorHttpBinding {
           schema: OperationErrorHttpBinding.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      statusCode: $ShaclProperty.fromRdf<
+      statusCode: $PropertyShapeProperty.fromRdf<
         HttpErrorStatusCode,
         $Numeric.Schema<HttpErrorStatusCode>
       >({
@@ -7443,7 +7339,7 @@ export namespace Operation {
           schema: Operation.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comments: $ShaclProperty.fromRdf<
+      comments: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -7456,7 +7352,7 @@ export namespace Operation {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      errors: $ShaclProperty.fromRdf<
+      errors: $PropertyShapeProperty.fromRdf<
         readonly OperationError[],
         $Collection.Schema<OperationError.Schema>
       >({
@@ -7469,7 +7365,7 @@ export namespace Operation {
           OperationError.Schema
         >(OperationError.fromRdfResourceValues),
       }),
-      httpBinding: $ShaclProperty.fromRdf<
+      httpBinding: $PropertyShapeProperty.fromRdf<
         Maybe<OperationHttpBinding>,
         $Maybe.Schema<OperationHttpBinding.Schema>
       >({
@@ -7482,7 +7378,7 @@ export namespace Operation {
           OperationHttpBinding.Schema
         >(OperationHttpBinding.fromRdfResourceValues),
       }),
-      input: $ShaclProperty.fromRdf<
+      input: $PropertyShapeProperty.fromRdf<
         Maybe<OperationInput>,
         $Maybe.Schema<OperationInput.Schema>
       >({
@@ -7495,7 +7391,7 @@ export namespace Operation {
           OperationInput.Schema
         >(OperationInput.fromRdfResourceValues),
       }),
-      labels: $ShaclProperty.fromRdf<
+      labels: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -7508,7 +7404,7 @@ export namespace Operation {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      name: $ShaclProperty.fromRdf<
+      name: $PropertyShapeProperty.fromRdf<
         Maybe<string>,
         $Maybe.Schema<$String.Schema<string>>
       >({
@@ -7521,7 +7417,7 @@ export namespace Operation {
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-      output: $ShaclProperty.fromRdf<
+      output: $PropertyShapeProperty.fromRdf<
         Maybe<OperationOutput>,
         $Maybe.Schema<OperationOutput.Schema>
       >({
@@ -7826,7 +7722,7 @@ export namespace Ontology {
           schema: Ontology.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      comments: $ShaclProperty.fromRdf<
+      comments: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -7839,7 +7735,7 @@ export namespace Ontology {
           $Literal.Schema
         >($Literal.fromRdfResourceValues),
       }),
-      labels: $ShaclProperty.fromRdf<
+      labels: $PropertyShapeProperty.fromRdf<
         readonly Literal[],
         $Collection.Schema<$Literal.Schema>
       >({
@@ -8015,11 +7911,7 @@ export namespace LangStringOrString {
     LangStringOrString.Schema
   > = (inputValues, options) => {
     const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
-      () =>
-        Resource.Values.empty({
-          focusResource: inputValues.focusResource,
-          propertyPath: inputValues.propertyPath,
-        }),
+      () => Resource.Values.empty(inputValues),
     );
     for (const inputValue of inputValues) {
       const inputValueAsValues = inputValue.toValues();
@@ -8061,10 +7953,7 @@ export namespace LangStringOrString {
     }
 
     let collectedOutputValues: Resource.Values<LangStringOrString> =
-      Resource.Values.empty({
-        focusResource: inputValues.focusResource,
-        propertyPath: inputValues.propertyPath,
-      });
+      Resource.Values.empty(inputValues);
     for (let memberI = 0; memberI < 2; memberI++) {
       if (memberInputValues[memberI].length === 0) {
         continue;

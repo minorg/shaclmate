@@ -10,11 +10,20 @@ import "@rdfx/testing";
 import type { Maybe } from "purify-ts";
 
 describe("fromRdf", () => {
+  function createResourceSet(): ResourceSet {
+    return new ResourceSet({ dataFactory, dataset: datasetFactory.dataset() });
+  }
+
   for (const [idString, harness] of Object.entries(harnesses)) {
     const id = idString as keyof typeof harnesses;
-    if (id === "listSetsStruct") {
-      // fromRdf won't preserve order on listDiscriminatedUnionSet, so the equals fails.
-      continue;
+
+    switch (id) {
+      case "listSetsStruct":
+        // fromRdf won't preserve order on listDiscriminatedUnionSet, so the equals fails.
+        continue;
+      case "classConstraintAndRdfTypePropertyStruct":
+        // types is not populated on instantiation but is on fromRdf
+        continue;
     }
 
     it(`${id} round trip`, ({ expect }) => {
@@ -41,11 +50,9 @@ describe("fromRdf", () => {
 
   describe("rdf:List", () => {
     it("reject malformed list", ({ expect }) => {
-      const resourceSet = new ResourceSet({
-        dataFactory,
-        dataset: datasetFactory.dataset(),
-      });
-      const instanceResource = resourceSet.resource(dataFactory.blankNode());
+      const instanceResource = createResourceSet().resource(
+        dataFactory.blankNode(),
+      );
       instanceResource.add(
         kitchenSink.ListsStruct.schema.properties.stringList.path,
         dataFactory.blankNode(),
@@ -56,10 +63,7 @@ describe("fromRdf", () => {
     });
 
     it("reject mistyped list", ({ expect }) => {
-      const resourceSet = new ResourceSet({
-        dataFactory,
-        dataset: datasetFactory.dataset(),
-      });
+      const resourceSet = createResourceSet();
       const instanceResource = resourceSet.resource(dataFactory.blankNode());
       const listResource = resourceSet.resource(dataFactory.blankNode());
       instanceResource.add(
@@ -73,101 +77,63 @@ describe("fromRdf", () => {
     });
   });
 
-  describe("rdf:type", () => {
-    it("explicit fromRdfType ignore default rdf:type", ({ expect }) => {
-      const resource = new ResourceSet({
-        dataFactory,
-        dataset: datasetFactory.dataset(),
-      }).resource(dataFactory.blankNode());
-      resource.add(
-        rdf.type,
-        dataFactory.namedNode("http://example.com/ExplicitFromToRdfTypes"),
-      );
-      resource.add(
-        kitchenSink.ExplicitFromToRdfTypesStruct.schema.properties
-          .explicitFromToRdfTypesString.path,
-        dataFactory.literal("test"),
-      );
-
-      const fromRdfInstance =
-        kitchenSink.ExplicitFromToRdfTypesStruct.fromRdfResource(resource);
-      expect(fromRdfInstance).toBeLeft();
-    });
-
-    it("explicit fromRdfType accept non-default rdf:type", ({ expect }) => {
-      const resource = new ResourceSet({
-        dataFactory,
-        dataset: datasetFactory.dataset(),
-      }).resource(dataFactory.blankNode());
-      resource.add(
-        rdf.type,
-        dataFactory.namedNode("http://example.com/FromRdfType"),
-      );
-      resource.add(
-        kitchenSink.ExplicitFromToRdfTypesStruct.schema.properties
-          .explicitFromToRdfTypesString.path,
-        dataFactory.literal("test"),
-      );
-
-      const fromRdfInstance =
-        kitchenSink.ExplicitFromToRdfTypesStruct.fromRdfResource(resource);
-      expect(fromRdfInstance.isRight()).toBe(true);
-    });
-
-    it("ignore extraneous RDF type", ({ expect }) => {
-      const expectedInstance = harnesses.explicitRdfTypeStruct.instance;
-      const actualResource =
-        harnesses.explicitRdfTypeStruct.companionObject.toRdfResource(
-          expectedInstance,
-        );
+  describe("shaclTypes", () => {
+    it("reject missing single shaclType", ({ expect }) => {
       expect(
-        kitchenSink.ExplicitFromToRdfTypesStruct.schema.properties.$rdfType
-          .fromRdfType.value,
-      ).not.toStrictEqual("http://example.com/ExtraneousRdfType");
-      const actualRdfTypeQuads = [
-        ...actualResource.dataset.match(actualResource.identifier, rdf.type),
-      ];
-      expect(actualRdfTypeQuads).toHaveLength(1);
-      const extraneousRdfType = dataFactory.namedNode(
-        "http://example.com/ExtraneousRdfType",
-      );
-      expect(
-        actualRdfTypeQuads[0].object.equals(extraneousRdfType),
-      ).toStrictEqual(false);
-      expect(
-        kitchenSink.ExplicitRdfTypeStruct.equals(
-          expectedInstance,
-          kitchenSink.ExplicitRdfTypeStruct.fromRdfResource(
-            actualResource,
-          ).unsafeCoerce(),
-        ).isRight(),
-      ).toStrictEqual(true);
-      actualResource.dataset.add(
-        dataFactory.quad(
-          actualResource.identifier,
-          rdf.type,
-          extraneousRdfType,
+        kitchenSink.ClassConstraintStruct.fromRdfResource(
+          createResourceSet().resource(dataFactory.blankNode()),
         ),
-      );
-      expect([
-        ...actualResource.dataset.match(actualResource.identifier, rdf.type),
-      ]).toHaveLength(2);
+      ).toBeLeft();
+    });
+
+    it("reject wrong single shaclTypes", ({ expect }) => {
       expect(
-        kitchenSink.ExplicitRdfTypeStruct.equals(
-          expectedInstance,
-          kitchenSink.ExplicitRdfTypeStruct.fromRdfResource(
-            actualResource,
+        kitchenSink.ClassConstraintStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
+            .add(
+              rdf.type,
+              dataFactory.namedNode("http://example.com/WrongClass"),
+            ),
+        ),
+      ).toBeLeft();
+    });
+
+    it("reject missing one of two shaclTypes", ({ expect }) => {
+      expect(
+        kitchenSink.ClassConstraintsStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
+            .add(
+              rdf.type,
+              kitchenSink.ClassConstraintsStruct.schema.shaclTypes[0],
+            ),
+        ),
+      ).toBeLeft();
+    });
+
+    it("ignore extraneous rdf:type", ({ expect }) => {
+      const expectedInstance = harnesses.classConstraintStruct.instance;
+      const resource =
+        kitchenSink.ClassConstraintStruct.toRdfResource(expectedInstance);
+      resource.add(
+        rdf.type,
+        dataFactory.namedNode("http://example.com/WrongClass"),
+      );
+      expect(
+        kitchenSink.ClassConstraintStruct.equals(
+          kitchenSink.ClassConstraintStruct.fromRdfResource(
+            resource,
           ).unsafeCoerce(),
-        ).isRight(),
+          expectedInstance,
+        ).unsafeCoerce(),
       ).toStrictEqual(true);
     });
 
     it("accept unknown sub-class type", ({ expect }) => {
-      const instance = kitchenSink.ExplicitRdfTypeStruct.createUnsafe({
-        explicitRdfTypeString: "test",
-      });
+      const instance = kitchenSink.ClassConstraintStruct.createUnsafe();
       const dataset = datasetFactory.dataset();
-      for (const quad of kitchenSink.ExplicitRdfTypeStruct.toRdfResource(
+      for (const quad of kitchenSink.ClassConstraintStruct.toRdfResource(
         instance,
       ).dataset) {
         if (!quad.predicate.equals(rdf.type)) {
@@ -175,12 +141,12 @@ describe("fromRdf", () => {
         }
       }
       const instanceResource = new ResourceSet({
-        dataFactory,
         dataset,
+        dataFactory,
       }).resource(instance.$identifier());
       // Deserialization shouldn't work since there's no rdf:type statement
       expect(
-        kitchenSink.ExplicitRdfTypeStruct.fromRdfResource(instanceResource),
+        kitchenSink.ClassConstraintStruct.fromRdfResource(instanceResource),
       ).toBeLeft();
       // Add rdf:type <subclass> statement
       dataset.add(
@@ -195,167 +161,339 @@ describe("fromRdf", () => {
         dataFactory.quad(
           dataFactory.namedNode("http://example.com/newSubType"),
           rdfs.subClassOf,
-          kitchenSink.ExplicitRdfTypeStruct.schema.properties.$rdfType
-            .fromRdfType,
+          kitchenSink.ClassConstraintStruct.schema.shaclTypes[0],
         ),
       );
 
       expect(
-        kitchenSink.ExplicitRdfTypeStruct.equals(
+        kitchenSink.ClassConstraintStruct.equals(
           instance,
-          kitchenSink.ExplicitRdfTypeStruct.fromRdfResource(
+          kitchenSink.ClassConstraintStruct.fromRdfResource(
             instanceResource,
           ).unsafeCoerce(),
         ).unsafeCoerce(),
       ).toStrictEqual(true);
     });
+
+    it("sh:class + sh:property with sh:path rdf:type deserialization", ({
+      expect,
+    }) => {
+      const harnessInstance =
+        harnesses.classConstraintAndRdfTypePropertyStruct.instance;
+      expect(
+        kitchenSink.ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes,
+      ).toHaveLength(1);
+      expect(harnessInstance.types).toHaveLength(0);
+      const fromRdfInstance =
+        kitchenSink.ClassConstraintAndRdfTypePropertyStruct.fromRdfResource(
+          kitchenSink.ClassConstraintAndRdfTypePropertyStruct.toRdfResource(
+            harnessInstance,
+          ),
+        ).unsafeCoerce();
+      expect(fromRdfInstance.types).toEqualRdfTermSet(
+        kitchenSink.ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes.concat(),
+      );
+    });
+  });
+
+  describe("sh:property with sh:path rdf:type", () => {
+    describe("optional", () => {
+      it("absent", ({ expect }) => {
+        expect(
+          kitchenSink.RdfTypePropertyOptionalStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(
+                kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
+                  .anchorString.path,
+                dataFactory.literal("test"),
+              ),
+          )
+            .unsafeCoerce()
+            .type.extract(),
+        ).toBeUndefined();
+      });
+
+      it("present", ({ expect }) => {
+        const rdfType = dataFactory.namedNode("http://example.com/Class");
+        expect(
+          kitchenSink.RdfTypePropertyOptionalStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(rdf.type, rdfType)
+              .add(
+                kitchenSink.RdfTypePropertyOptionalStruct.schema.properties
+                  .anchorString.path,
+                dataFactory.literal("test"),
+              ),
+          )
+            .unsafeCoerce()
+            .type.extract(),
+        ).toEqualRdfTerm(rdfType);
+      });
+    });
+
+    it("required", ({ expect }) => {
+      const rdfType = dataFactory.namedNode("http://example.com/Class");
+      expect(
+        kitchenSink.RdfTypePropertyRequiredStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
+            .add(rdf.type, rdfType),
+        ).unsafeCoerce().type,
+      ).toEqualRdfTerm(rdfType);
+    });
+
+    describe("set", () => {
+      it("0", ({ expect }) => {
+        expect(
+          kitchenSink.RdfTypePropertySetStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(
+                kitchenSink.RdfTypePropertySetStruct.schema.properties
+                  .anchorString.path,
+                dataFactory.literal("test"),
+              ),
+          ).unsafeCoerce().type,
+        ).toEqualRdfTermSet([]);
+      });
+
+      it("1", ({ expect }) => {
+        const rdfType = dataFactory.namedNode("http://example.com/Class");
+        expect(
+          kitchenSink.RdfTypePropertySetStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(rdf.type, rdfType)
+              .add(
+                kitchenSink.RdfTypePropertySetStruct.schema.properties
+                  .anchorString.path,
+                dataFactory.literal("test"),
+              ),
+          ).unsafeCoerce().type,
+        ).toEqualRdfTermSet([rdfType]);
+      });
+
+      it("2", ({ expect }) => {
+        const rdfTypes = [
+          dataFactory.namedNode("http://example.com/Class1"),
+          dataFactory.namedNode("http://example.com/Class2"),
+        ];
+        expect(
+          kitchenSink.RdfTypePropertySetStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.blankNode())
+              .add(rdf.type, rdfTypes)
+              .add(
+                kitchenSink.RdfTypePropertySetStruct.schema.properties
+                  .anchorString.path,
+                dataFactory.literal("test"),
+              ),
+          ).unsafeCoerce().type,
+        ).toEqualRdfTermSet(rdfTypes);
+      });
+    });
   });
 
   describe("sh:hasValue", () => {
+    it("accept valid values", ({ expect }) => {
+      const resource = createResourceSet().resource(dataFactory.blankNode());
+
+      const properties = kitchenSink.HasValuesStruct.schema.properties;
+      for (const property of Object.keys(
+        properties,
+      ) as readonly (keyof typeof kitchenSink.HasValuesStruct.schema.properties)[]) {
+        switch (property) {
+          case "$identifier":
+            break;
+          case "hasIriValue":
+          case "hasLiteralValue":
+          case "type":
+            resource.add(
+              properties[property].path,
+              properties[property].type.hasValue,
+            );
+            break;
+          default:
+            property satisfies never;
+        }
+      }
+
+      const fromRdfInstance =
+        kitchenSink.HasValuesStruct.fromRdfResource(resource).unsafeCoerce();
+      for (const property of Object.keys(
+        properties,
+      ) as readonly (keyof typeof kitchenSink.HasValuesStruct.schema.properties)[]) {
+        switch (property) {
+          case "$identifier":
+            break;
+          case "hasIriValue":
+          case "type":
+            expect(fromRdfInstance[property]).toEqualRdfTerm(
+              properties[property].type.hasValue,
+            );
+            break;
+          case "hasLiteralValue":
+            expect(fromRdfInstance[property]).toStrictEqual(
+              properties[property].type.hasValue.value,
+            );
+            break;
+          default:
+            property satisfies never;
+        }
+      }
+    });
+
     it("reject invalid values", ({ expect }) => {
-      const dataset = datasetFactory.dataset();
-      const identifier = dataFactory.blankNode();
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          kitchenSink.HasValuesStruct.schema.properties.hasIriValue.path,
-          dataFactory.namedNode(
-            "http://example.com/HasValuePropertiesClassIri1",
-          ),
-        ),
-      );
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          kitchenSink.HasValuesStruct.schema.properties.hasLiteralValue.path,
-          dataFactory.literal("nottest"),
-        ),
-      );
+      const resource = createResourceSet().resource(dataFactory.blankNode());
+
+      const properties = kitchenSink.HasValuesStruct.schema.properties;
+      for (const property of Object.keys(
+        properties,
+      ) as readonly (keyof typeof kitchenSink.HasValuesStruct.schema.properties)[]) {
+        switch (property) {
+          case "$identifier":
+            break;
+          case "hasIriValue":
+            resource.add(
+              properties[property].path,
+              dataFactory.namedNode("http://example.com/WrongIri"),
+            );
+            break;
+          case "hasLiteralValue":
+            resource.add(
+              properties[property].path,
+              dataFactory.literal("nottest"),
+            );
+            break;
+          case "type":
+            resource.add(
+              properties[property].path,
+              dataFactory.namedNode("http://example.com/WrongClass"),
+            );
+            break;
+          default:
+            property satisfies never;
+        }
+      }
+
+      const actualEither =
+        kitchenSink.HasValuesStruct.fromRdfResource(resource);
+      expect(actualEither).toBeLeft();
+      // expect(instance.hasLiteralValueProperty.isNothing()).toStrictEqual(true);
+    });
+
+    it("reject missing values", ({ expect }) => {
       expect(
         kitchenSink.HasValuesStruct.fromRdfResource(
-          new ResourceSet({ dataFactory, dataset }).resource(identifier),
+          createResourceSet().resource(dataFactory.blankNode()),
         ),
       ).toBeLeft();
-      // expect(instance.hasLiteralValueProperty.isNothing()).toStrictEqual(true);
     });
   });
 
   describe("sh:in", () => {
-    it("reject invalid identifier values", ({ expect }) => {
-      const dataset = datasetFactory.dataset();
-      const identifier = dataFactory.namedNode(
-        "http://example.com/InvalidIdentifier",
-      );
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          kitchenSink.InIdentifierStruct.schema.properties.inIdentifierString
-            .path,
-          dataFactory.literal("whatever"),
-        ),
-      );
-      const instance = kitchenSink.InIdentifierStruct.fromRdfResource(
-        new ResourceSet({ dataFactory, dataset }).resource(identifier),
-      ).extract();
-      expect(instance).toBeInstanceOf(Error);
-    });
-
-    it("reject invalid IRI property values", ({ expect }) => {
-      const dataset = datasetFactory.dataset();
-      const identifier = dataFactory.blankNode();
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          kitchenSink.InPropertiesStruct.schema.properties.inIris.path,
-          dataFactory.namedNode(
-            "http://example.com/WithInPropertiesIriInvalid",
+    describe("identifier", () => {
+      it("reject invalid identifier values", ({ expect }) => {
+        const instance = kitchenSink.InIdentifierStruct.fromRdfResource(
+          createResourceSet().resource(
+            dataFactory.namedNode("http://example.com/InvalidIdentifier"),
           ),
-        ),
-      );
-      const result = kitchenSink.InPropertiesStruct.fromRdfResource(
-        new ResourceSet({ dataFactory, dataset }).resource(identifier),
-      );
-      expect(result).toBeLeft();
-      // expect(result.extract()).toBeInstanceOf(Resource.MistypedValueError);
-    });
+        ).extract();
+        expect(instance).toBeInstanceOf(Error);
+      });
 
-    it("reject invalid literal property values", ({ expect }) => {
-      const dataset = datasetFactory.dataset();
-      const identifier = dataFactory.blankNode();
-      const object = dataFactory.literal("somethingelse");
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          rdf.type,
-          kitchenSink.InPropertiesStruct.schema.properties.$rdfType.fromRdfType,
-        ),
-      );
-      dataset.add(
-        dataFactory.quad(
-          identifier,
-          kitchenSink.InPropertiesStruct.schema.properties.inStrings.path,
-          object,
-        ),
-      );
-      const result = kitchenSink.InPropertiesStruct.fromRdfResource(
-        new ResourceSet({ dataFactory, dataset }).resource(identifier),
-      );
-      expect(result).toBeLeft();
-      expect(result.extract()).toBeInstanceOf(Resource.MistypedValueError);
-    });
+      it("accept right identifier type", ({ expect }) => {
+        expect(
+          kitchenSink.InIdentifierStruct.fromRdfResource(
+            createResourceSet()
+              .resource(
+                dataFactory.namedNode(
+                  "http://example.com/InIdentifierStructInstance1",
+                ),
+              )
+              .add(rdf.type, kitchenSink.InIdentifierStruct.schema.shaclTypes),
+          ).isRight(),
+        ).toBe(true);
+      });
 
-    it("accept right identifier type (sh:in identifier)", ({ expect }) => {
-      expect(
-        kitchenSink.InIdentifierStruct.fromRdfResource(
-          new ResourceSet({ dataFactory, dataset: datasetFactory.dataset() })
-            .resource(
-              dataFactory.namedNode(
-                "http://example.com/InIdentifierStructInstance1",
-              ),
-            )
-            .add(
-              rdf.type,
-              kitchenSink.InIdentifierStruct.schema.properties.$rdfType
-                .fromRdfType,
-            ),
-        ).isRight(),
-      ).toBe(true);
-    });
+      it("reject wrong identifier type (BlankNode)", ({ expect }) => {
+        expect(
+          kitchenSink.IriIdentifierStruct.fromRdfResource(
+            createResourceSet().resource(dataFactory.blankNode()),
+          ),
+        ).toBeLeft();
+      });
 
-    it("reject wrong identifier type (BlankNode)", ({ expect }) => {
-      expect(
-        kitchenSink.IriIdentifierStruct.fromRdfResource(
-          new ResourceSet({ dataFactory, dataset: datasetFactory.dataset() })
-            .resource(dataFactory.blankNode())
-            .add(rdf.type, dataFactory.namedNode("http://example.com/type")),
-        ),
-      ).toBeLeft();
-    });
-
-    it("reject wrong identifier type (wrong IRI)", ({ expect }) => {
-      expect(
-        kitchenSink.InIdentifierStruct.fromRdfResource(
-          new ResourceSet({ dataFactory, dataset: datasetFactory.dataset() })
-            .resource(
+      it("reject wrong identifier type (wrong IRI)", ({ expect }) => {
+        expect(
+          kitchenSink.InIdentifierStruct.fromRdfResource(
+            createResourceSet().resource(
               dataFactory.namedNode("http://example.com/InIdentifierInstance3"),
-            )
-            .add(rdf.type, dataFactory.namedNode("http://example.com/type")),
-        ),
-      ).toBeLeft();
+            ),
+          ),
+        ).toBeLeft();
+      });
+
+      it("accept right identifier type (NamedNode)", ({ expect }) => {
+        expect(
+          kitchenSink.IriIdentifierStruct.fromRdfResource(
+            createResourceSet()
+              .resource(dataFactory.namedNode("http://example.com/identifier"))
+              .add(rdf.type, kitchenSink.IriIdentifierStruct.schema.shaclTypes),
+          ).isRight(),
+        ).toBe(true);
+      });
     });
 
-    it("accept right identifier type (NamedNode)", ({ expect }) => {
-      expect(
-        kitchenSink.IriIdentifierStruct.fromRdfResource(
-          new ResourceSet({ dataFactory, dataset: datasetFactory.dataset() })
-            .resource(dataFactory.namedNode("http://example.com/identifier"))
+    describe("properties", () => {
+      it("reject invalid IRI property values", ({ expect }) => {
+        const result = kitchenSink.InPropertiesStruct.fromRdfResource(
+          createResourceSet()
+            .resource(dataFactory.blankNode())
             .add(
-              rdf.type,
-              kitchenSink.IriIdentifierStruct.schema.properties.$rdfType
-                .fromRdfType,
+              kitchenSink.InPropertiesStruct.schema.properties.inIris.path,
+              dataFactory.namedNode(
+                "http://example.com/WithInPropertiesIriInvalid",
+              ),
             ),
-        ).isRight(),
-      ).toBe(true);
+        );
+        expect(result).toBeLeft();
+        // expect(result.extract()).toBeInstanceOf(Resource.MistypedValueError);
+      });
+
+      it("reject invalid literal property values", ({ expect }) => {
+        const resource = kitchenSink.InPropertiesStruct.toRdfResource(
+          harnesses.inPropertiesStruct.instance,
+        );
+        kitchenSink.InPropertiesStruct.fromRdfResource(resource).unsafeCoerce();
+        resource.delete(
+          kitchenSink.InPropertiesStruct.schema.properties.inStrings.path,
+        );
+        resource.add(
+          kitchenSink.InPropertiesStruct.schema.properties.inStrings.path,
+          dataFactory.literal("somethingelse"),
+        );
+        const result = kitchenSink.InPropertiesStruct.fromRdfResource(resource);
+        expect(result).toBeLeft();
+        expect(result.extract()).toBeInstanceOf(Resource.MistypedValueError);
+      });
+
+      it("reject wrong rdf:type", ({ expect }) => {
+        const resource = kitchenSink.InPropertiesStruct.toRdfResource(
+          harnesses.inPropertiesStruct.instance,
+        );
+        kitchenSink.InPropertiesStruct.fromRdfResource(resource).unsafeCoerce();
+        resource.delete(rdf.type);
+        resource.add(
+          rdf.type,
+          dataFactory.namedNode("http://example.com/WrongRdfType"),
+        );
+        const result = kitchenSink.InPropertiesStruct.fromRdfResource(resource);
+        expect(result).toBeLeft();
+        expect(result.extract()).toBeInstanceOf(Resource.MistypedValueError);
+      });
     });
   });
 
@@ -447,10 +585,8 @@ describe("fromRdf", () => {
         return;
       }
 
-      resource = new ResourceSet({
-        dataFactory,
-        dataset: datasetFactory.dataset(),
-      }).resource(dataFactory.blankNode());
+      resource = createResourceSet().resource(dataFactory.blankNode());
+      resource.add(rdf.type, kitchenSink.LangStringStruct.schema.shaclTypes);
       for (const [propertyNameString, propertySchema] of Object.entries(
         kitchenSink.LangStringStruct.schema.properties,
       )) {
@@ -458,13 +594,6 @@ describe("fromRdf", () => {
           propertyNameString as keyof typeof kitchenSink.LangStringStruct.schema.properties;
         switch (propertyName) {
           case "$identifier":
-            break;
-          case "$rdfType":
-            resource.add(
-              rdf.type,
-              kitchenSink.LangStringStruct.schema.properties.$rdfType
-                .fromRdfType,
-            );
             break;
           case "langString":
           case "langStringOrString":

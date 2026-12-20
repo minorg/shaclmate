@@ -1,21 +1,18 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_ShaclProperty_sparqlWherePatterns: SnippetFactory = ({
-  imports,
-  snippets,
-  syntheticNamePrefix,
-}) =>
-  conditionalOutput(
-    `${syntheticNamePrefix}ShaclProperty.sparqlWherePatterns`,
-    code`\
-namespace ${syntheticNamePrefix}ShaclProperty {    
+export const snippets_PropertyShapeProperty_sparqlWherePatterns: SnippetFactory =
+  ({ imports, snippets, syntheticNamePrefix }) =>
+    conditionalOutput(
+      `${syntheticNamePrefix}PropertyShapeProperty.sparqlWherePatterns`,
+      code`\
+namespace ${syntheticNamePrefix}PropertyShapeProperty {    
   export function sparqlWherePatterns<FilterT, TypeSchemaT>({ filter, focusIdentifier, ignoreRdfType, preferredLanguages, propertyName, propertySchema, typeSparqlWherePatterns, variablePrefix }: {
     filter: FilterT | undefined;
     focusIdentifier: ${imports.NamedNode} | ${imports.Variable},
     ignoreRdfType: boolean;
     preferredLanguages: readonly string[] | undefined;
-    propertySchema: ${snippets.ShaclProperty_Schema}<TypeSchemaT>;
+    propertySchema: ${snippets.PropertyShapeProperty_Schema}<TypeSchemaT>;
     propertyName: string;
     typeSparqlWherePatterns: ${snippets.ValueSparqlWherePatternsFunction}<FilterT, TypeSchemaT>;
     variablePrefix: string;
@@ -94,4 +91,4 @@ namespace ${syntheticNamePrefix}ShaclProperty {
     });
   }
 }`,
-  );
+    );

@@ -4,8 +4,8 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { isNodeShape } from "./isNodeShape.js";
-import type { ShapeStack } from "./ShapeStack.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeLabels } from "./shapeLabels.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
@@ -15,24 +15,27 @@ import { transformShapeToAstType } from "./transformShapeToAstType.js";
  */
 export function transformShapeToAstCompoundType(
   this: ShapesGraphToAstTransformer,
+  currentValueNodeConstraints: CurrentValueNodeConstraints,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
 ): Either<Error, Maybe<ast.Type>> {
-  shapeStack.push(shape);
-  try {
-    return Eithers.chain2(
-      Either.sequence(
-        shape.and
-          .orDefault([])
-          .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
-      ),
-
-      Either.sequence(
-        shape.xone
-          .orDefault([])
-          .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
-      ),
-    ).chain(([andConstraintShapes, xoneConstraintShapes]) => {
+  return Eithers.chain3(
+    currentValueNodeConstraints.push(shape), // Push the current shape so the sh:and/sh:or/et al. shapes "inherit" constraints from it.
+    Either.sequence(
+      shape.and
+        .orDefault([])
+        .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+    ),
+    Either.sequence(
+      shape.xone
+        .orDefault([])
+        .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+    ),
+  ).chain(
+    ([
+      currentValueNodeConstraints,
+      andConstraintShapes,
+      xoneConstraintShapes,
+    ]) => {
       let compoundTypeKind: "Intersection" | "DiscriminatedUnion";
       // Distinguish constraints that take arbitrary shapes from those that only take node shapes
       // With the latter we'll do special transformations.
@@ -66,7 +69,7 @@ export function transformShapeToAstCompoundType(
 
       if (memberShapes.length === 1) {
         return transformShapeToAstType
-          .call(this, memberShapes[0], shapeStack)
+          .call(this, currentValueNodeConstraints, memberShapes[0])
           .map(Maybe.of);
       }
 
@@ -78,7 +81,11 @@ export function transformShapeToAstCompoundType(
 
       return Either.sequence(
         memberShapes.map((memberShape) =>
-          transformShapeToAstType.call(this, memberShape, shapeStack),
+          transformShapeToAstType.call(
+            this,
+            currentValueNodeConstraints,
+            memberShape,
+          ),
         ),
       )
         .chain(
@@ -100,19 +107,24 @@ export function transformShapeToAstCompoundType(
                 );
               }
 
-              if (
-                memberI > 0 &&
-                compoundType.members.some((existingMember) =>
-                  ast.Type.equals(memberType, existingMember.type),
-                )
-              ) {
-                return Left(
-                  new Error(
-                    `${shape} has duplicate ${compoundTypeKind} member type: ${memberType}`,
-                  ),
-                );
+              // Check for duplicate types
+              for (const [
+                existingMemberI,
+                existingMemberType,
+              ] of memberShapeTypes.entries()) {
+                if (existingMemberI === memberI) {
+                  continue;
+                }
+                if (ast.Type.equals(memberType, existingMemberType)) {
+                  return Left(
+                    new Error(
+                      `${shape} has duplicate ${compoundTypeKind} member type: ${memberType}`,
+                    ),
+                  );
+                }
               }
 
+              // Check for duplicate discriminant values
               let memberDiscriminantValue: number | string | undefined;
               if (compoundTypeKind === "DiscriminatedUnion") {
                 if (isNodeShape(memberShape)) {
@@ -137,14 +149,14 @@ export function transformShapeToAstCompoundType(
               });
             }
 
+            compoundType.finalize();
+
             return Either.of(Maybe.of(compoundType));
           },
         )
-        .ifLeft(() => {
-          this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
-        });
-    });
-  } finally {
-    shapeStack.pop(shape);
-  }
+        .ifLeft(() =>
+          this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier()),
+        );
+    },
+  );
 }

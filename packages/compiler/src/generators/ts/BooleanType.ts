@@ -14,7 +14,7 @@ export class BooleanType extends AbstractPrimitiveType<boolean> {
   protected override readonly builtinTypeGuardFunction = new BuiltinCallable(
     this.reusables.snippets.Boolean_is,
   );
-  protected override readonly decodedIn = this.in_.map((in_) =>
+  protected override readonly decodedIn = this.in.map((in_) =>
     LiteralDecoder.decodeBooleanLiteral(in_).unsafeCoerce(),
   );
 
@@ -34,7 +34,7 @@ export class BooleanType extends AbstractPrimitiveType<boolean> {
   );
   override readonly jsTypes = [{ typeof: "boolean" }] as const;
   override readonly jsonValueType: AbstractPrimitiveType.JsonType =
-    this.jsonTypeFactory.createJsonBooleanType({ in_: this.decodedIn });
+    this.jsonTypeFactory.createJsonBooleanType({ in: this.decodedIn });
   override readonly kind = "Boolean";
   override readonly valueSparqlWherePatternsFunction = new BuiltinCallable(
     this.reusables.snippets.Boolean_sparqlWherePatterns,

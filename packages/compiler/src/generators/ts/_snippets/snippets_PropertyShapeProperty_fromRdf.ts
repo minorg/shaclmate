@@ -1,19 +1,19 @@
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput } from "../ts-poet-wrapper.js";
 
-export const snippets_ShaclProperty_fromRdf: SnippetFactory = ({
+export const snippets_PropertyShapeProperty_fromRdf: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}ShaclProperty.fromRdf`,
+    `${syntheticNamePrefix}PropertyShapeProperty.fromRdf`,
     code`\
-namespace ${syntheticNamePrefix}ShaclProperty {
+namespace ${syntheticNamePrefix}PropertyShapeProperty {
   export function fromRdf<TypeT, TypeSchemaT>(
     { focusResource, graph, propertySchema, typeFromRdfResourceValues, ...otherParameters }:
       {
-        propertySchema: ${snippets.ShaclProperty_Schema}<TypeSchemaT>;
+        propertySchema: ${snippets.PropertyShapeProperty_Schema}<TypeSchemaT>;
         typeFromRdfResourceValues: ${snippets.FromRdfResourceValuesFunction}<TypeT, TypeSchemaT>;
       } & Omit<Parameters<${snippets.FromRdfResourceValuesFunction}<TypeT, TypeSchemaT>>[1], "propertyPath" | "schema">
   ): ${imports.Either}<Error, TypeT> {

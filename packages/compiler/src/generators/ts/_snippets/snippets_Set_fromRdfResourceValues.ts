@@ -14,7 +14,7 @@ namespace ${syntheticNamePrefix}Set {
     return (values, options) =>
       itemFromRdfResourceValues(values, { ...options, schema: options.schema.itemType })\
       .map(values => values.toArray())\
-      .map(valuesArray => ${imports.Resource}.Values.fromValue({ focusResource: options.focusResource, propertyPath: options.propertyPath, value: valuesArray }));
+      .map(valuesArray => ${imports.Resource}.Values.fromValue(valuesArray, options));
   }
 }`,
   );

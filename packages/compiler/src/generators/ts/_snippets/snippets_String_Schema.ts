@@ -11,7 +11,7 @@ export const snippets_String_Schema: SnippetFactory = ({
 namespace ${syntheticNamePrefix}String {
   export interface Schema<StringT extends string> {
     readonly datatype: ${imports.NamedNode};
-    readonly hasValues?: readonly ${imports.Literal}[];
+    readonly hasValue?: ${imports.Literal};
     readonly in?: readonly StringT[];
     readonly languageIn?: readonly string[];
     readonly kind: "String";

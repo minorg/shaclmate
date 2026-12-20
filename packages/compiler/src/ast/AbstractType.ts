@@ -2,14 +2,14 @@ import type { BlankNode, NamedNode } from "@rdfjs/types";
 import type { NodeKind } from "@shaclmate/shacl-ast";
 import type { Maybe } from "purify-ts";
 import { AbstractConstruct } from "./AbstractConstruct.js";
-import { maybeEquals, strictEquals } from "./equals.js";
+import { maybeEquals, setEquals, strictEquals } from "./equals.js";
 
 /**
  * Abstract base class for Types.
  */
 export abstract class AbstractType extends AbstractConstruct {
   /**
-   * Type discriminant
+   * Type discriminant.
    */
   abstract readonly kind: string;
 
@@ -53,7 +53,15 @@ export abstract class AbstractType extends AbstractConstruct {
       return false;
     }
 
+    if (this.kind !== other.kind) {
+      return false;
+    }
+
     if (!maybeEquals(strictEquals)(this.name, other.name)) {
+      return false;
+    }
+
+    if (!setEquals(strictEquals)(this.nodeKinds, other.nodeKinds)) {
       return false;
     }
 

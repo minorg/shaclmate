@@ -1,26 +1,12 @@
-import type { BlankNode, NamedNode } from "@rdfjs/types";
-
-import { AbstractTermType } from "./AbstractTermType.js";
+import { AbstractType } from "./AbstractType.js";
 
 /**
  * A type corresponding to sh:nodeKind sh:BlankNode.
  */
-export class BlankNodeType extends AbstractTermType<NamedNode, BlankNode> {
+export class BlankNodeType extends AbstractType {
   override readonly kind = "BlankNode";
   override readonly nodeKinds = nodeKinds;
-
-  constructor(
-    superParameters: Omit<
-      ConstructorParameters<typeof AbstractTermType<NamedNode, BlankNode>>[0],
-      "hasValues" | "in_"
-    >,
-  ) {
-    super({
-      ...superParameters,
-      hasValues: [],
-      in_: [],
-    });
-  }
+  override readonly recursive = false;
 }
 
 const nodeKinds: ReadonlySet<"BlankNode"> = new Set(["BlankNode"]);

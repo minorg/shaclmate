@@ -29,9 +29,9 @@ export class SetType<
   } & ConstructorParameters<typeof AbstractCollectionType<ItemTypeT>>[0]) {
     super(superParameters);
     this.minCount = minCount;
-    invariant(this.minCount >= 0n);
+    invariant(this.minCount >= 0n, "immutable set minCount must be >= 0");
     if (this._mutable) {
-      invariant(this.minCount === 0n);
+      invariant(this.minCount === 0n, "mutable set minCount must be 0");
     }
   }
 
@@ -125,7 +125,7 @@ export class SetType<
   @Memoize()
   override get toJsonValueFunction(): AbstractCollectionType<ItemTypeT>["toJsonValueFunction"] {
     return new BuiltinCallable(
-      code`${this.reusables.snippets.Array_toJson}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
+      code`${this.minCount > 0n ? this.reusables.snippets.NonEmptyArray_toJson : this.reusables.snippets.Array_toJson}(${this.itemType.toJsonValueFunction.annotatedUsage})`,
     );
   }
 

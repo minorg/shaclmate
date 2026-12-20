@@ -124,22 +124,7 @@ SHACLmate uses `sh:name` to derive identifiers for generated code. Per the SHACL
 
 ### Targets
 
-`sh:targetNode`, `sh:targetClass`, `sh:targetSubjectsOf`, and `sh:targetObjectsOf` are ignored.
-
-#### Implicit class targets
-
-```
-ex:Person
-	a rdfs:Class, sh:NodeShape .
-```
-
-When a node shape is declared as a class, instances of that shape are assumed to have an `rdf:type` of the shape:
-
-```
-ex:examplePerson a ex:Person .
-```
-
-without having to explicit declare a property shape on `rdf:type` for the node shape or have `sh:class` alongside `sh:node` in properties that reference the node shape (a common pattern in SHACL). The generator ignores the latter because the `rdf:type` of a node shape is considered fixed.
+[Target declarations](https://www.w3.org/TR/shacl/#targets) are ignored. The generator also ignores whether a node shape is an `rdfs:Class` or not (implicit class targets).
 
 ### [Property paths](https://www.w3.org/TR/shacl/#property-paths)
 
@@ -149,7 +134,9 @@ without having to explicit declare a property shape on `rdf:type` for the node s
 
 #### [`sh:class`](https://www.w3.org/TR/shacl/#ClassConstraintComponent)
 
-SHACLmate treats sh:class as the equivalent of `sh:nodeKind sh:BlankNodeOrIRI`. RDF types are associated with node shapes rather than properties (see "Implicit class targets", above).
+SHACLmate treats `sh:class` similarly to a node shape with no `sh:property`, generating an object type in TypeScript.
+
+Combining `sh:class` with `sh:property` on `sh:path rdf:type` is experimental.
 
 #### [`sh:datatype`](https://www.w3.org/TR/shacl/#DatatypeConstraintComponent)
 

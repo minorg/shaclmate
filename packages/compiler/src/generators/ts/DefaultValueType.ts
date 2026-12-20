@@ -10,7 +10,7 @@ import { BuiltinCallable } from "./BuiltinCallable.js";
 import { InlineCallable } from "./InlineCallable.js";
 import { SchemaObject } from "./SchemaObject.js";
 import type { Type } from "./Type.js";
-import { type Code, code } from "./ts-poet-wrapper.js";
+import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
 export class DefaultValueType<
   ItemTypeT extends DefaultValueType.ItemType,
@@ -63,7 +63,12 @@ export class DefaultValueType<
       this.itemFromJsFunctionDefault,
     );
     return Maybe.of({
-      code: code`${this.reusables.snippets.DefaultValue_fromJs}(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
+      code: code`${this.reusables.snippets.DefaultValue_fromJs}<${joinCode(
+        itemFromJsFunction.sourceTypes.map(
+          (sourceType) => sourceType.expression,
+        ),
+        { on: "|" },
+      )}, ${this.itemType.expression}, ${this.configuration.syntheticNamePrefix}DefaultNamespaceT>(${itemFromJsFunction.code}, ${this.defaultValueExpression})`,
       sourceTypes: itemFromJsFunction.sourceTypes
         .filter((sourceType) => sourceType.jsType.typeof !== "undefined")
         .concat({

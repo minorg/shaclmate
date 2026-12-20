@@ -188,6 +188,7 @@ import { snippets_NamedNode_parse } from "./_snippets/snippets_NamedNode_parse.j
 import { snippets_NamedNode_sparqlWherePatterns } from "./_snippets/snippets_NamedNode_sparqlWherePatterns.js";
 import { snippets_NamedNode_toJsonObject } from "./_snippets/snippets_NamedNode_toJsonObject.js";
 import { snippets_NamedNode_toJsonString } from "./_snippets/snippets_NamedNode_toJsonString.js";
+import { snippets_NonEmptyArray_toJson } from "./_snippets/snippets_NonEmptyArray_toJson.js";
 import { snippets_Numeric } from "./_snippets/snippets_Numeric.js";
 import { snippets_Numeric_Filter } from "./_snippets/snippets_Numeric_Filter.js";
 import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js";
@@ -200,15 +201,17 @@ import { snippets_Primitive_toJsonObject } from "./_snippets/snippets_Primitive_
 import { snippets_Primitive_toJsonValue } from "./_snippets/snippets_Primitive_toJsonValue.js";
 import { snippets_ProblemDetailsJson } from "./_snippets/snippets_ProblemDetailsJson.js";
 import { snippets_PropertyPath } from "./_snippets/snippets_PropertyPath.js";
+import { snippets_PropertyShapeProperty_Schema } from "./_snippets/snippets_PropertyShapeProperty_Schema.js";
+import { snippets_PropertyShapeProperty_fromRdf } from "./_snippets/snippets_PropertyShapeProperty_fromRdf.js";
+import { snippets_PropertyShapeProperty_sparqlConstructTriples } from "./_snippets/snippets_PropertyShapeProperty_sparqlConstructTriples.js";
+import { snippets_PropertyShapeProperty_sparqlWherePatterns } from "./_snippets/snippets_PropertyShapeProperty_sparqlWherePatterns.js";
 import { snippets_Set_fromJsArray } from "./_snippets/snippets_Set_fromJsArray.js";
 import { snippets_Set_fromJsScalar } from "./_snippets/snippets_Set_fromJsScalar.js";
 import { snippets_Set_fromRdfResourceValues } from "./_snippets/snippets_Set_fromRdfResourceValues.js";
 import { snippets_Set_sparqlConstructTriples } from "./_snippets/snippets_Set_sparqlConstructTriples.js";
 import { snippets_Set_sparqlWherePatterns } from "./_snippets/snippets_Set_sparqlWherePatterns.js";
-import { snippets_ShaclProperty_Schema } from "./_snippets/snippets_ShaclProperty_Schema.js";
-import { snippets_ShaclProperty_fromRdf } from "./_snippets/snippets_ShaclProperty_fromRdf.js";
-import { snippets_ShaclProperty_sparqlConstructTriples } from "./_snippets/snippets_ShaclProperty_sparqlConstructTriples.js";
-import { snippets_ShaclProperty_sparqlWherePatterns } from "./_snippets/snippets_ShaclProperty_sparqlWherePatterns.js";
+import { snippets_ShaclTypeProperty_fromRdf } from "./_snippets/snippets_ShaclTypeProperty_fromRdf.js";
+import { snippets_ShaclTypeProperty_sparqlWherePatterns } from "./_snippets/snippets_ShaclTypeProperty_sparqlWherePatterns.js";
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
@@ -257,7 +260,6 @@ import { snippets_booleanEquals } from "./_snippets/snippets_booleanEquals.js";
 import { snippets_compactRecord } from "./_snippets/snippets_compactRecord.js";
 import { snippets_constrainPrimitive } from "./_snippets/snippets_constrainPrimitive.js";
 import { snippets_deduplicateSparqlPatterns } from "./_snippets/snippets_deduplicateSparqlPatterns.js";
-import { snippets_ensureRdfResourceType } from "./_snippets/snippets_ensureRdfResourceType.js";
 import { snippets_errorToProblemDetailsJson } from "./_snippets/snippets_errorToProblemDetailsJson.js";
 import { snippets_identityFromJsFunction } from "./_snippets/snippets_identityFromJsFunction.js";
 import { snippets_identityValidationFunction } from "./_snippets/snippets_identityValidationFunction.js";
@@ -1225,6 +1227,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get NonEmptyArray_toJson(): Snippet {
+    return this.snippet(snippets_NonEmptyArray_toJson);
+  }
+
+  @Memoize()
   get Numeric(): Snippet {
     return this.snippet(snippets_Numeric);
   }
@@ -1285,6 +1292,26 @@ export class Snippets {
   }
 
   @Memoize()
+  get PropertyShapeProperty_Schema(): Snippet {
+    return this.snippet(snippets_PropertyShapeProperty_Schema);
+  }
+
+  @Memoize()
+  get PropertyShapeProperty_fromRdf(): Snippet {
+    return this.snippet(snippets_PropertyShapeProperty_fromRdf);
+  }
+
+  @Memoize()
+  get PropertyShapeProperty_sparqlConstructTriples(): Snippet {
+    return this.snippet(snippets_PropertyShapeProperty_sparqlConstructTriples);
+  }
+
+  @Memoize()
+  get PropertyShapeProperty_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_PropertyShapeProperty_sparqlWherePatterns);
+  }
+
+  @Memoize()
   get Set_fromJsArray(): Snippet {
     return this.snippet(snippets_Set_fromJsArray);
   }
@@ -1310,23 +1337,13 @@ export class Snippets {
   }
 
   @Memoize()
-  get ShaclProperty_Schema(): Snippet {
-    return this.snippet(snippets_ShaclProperty_Schema);
+  get ShaclTypeProperty_fromRdf(): Snippet {
+    return this.snippet(snippets_ShaclTypeProperty_fromRdf);
   }
 
   @Memoize()
-  get ShaclProperty_fromRdf(): Snippet {
-    return this.snippet(snippets_ShaclProperty_fromRdf);
-  }
-
-  @Memoize()
-  get ShaclProperty_sparqlConstructTriples(): Snippet {
-    return this.snippet(snippets_ShaclProperty_sparqlConstructTriples);
-  }
-
-  @Memoize()
-  get ShaclProperty_sparqlWherePatterns(): Snippet {
-    return this.snippet(snippets_ShaclProperty_sparqlWherePatterns);
+  get ShaclTypeProperty_sparqlWherePatterns(): Snippet {
+    return this.snippet(snippets_ShaclTypeProperty_sparqlWherePatterns);
   }
 
   @Memoize()
@@ -1567,11 +1584,6 @@ export class Snippets {
   @Memoize()
   get deduplicateSparqlPatterns(): Snippet {
     return this.snippet(snippets_deduplicateSparqlPatterns);
-  }
-
-  @Memoize()
-  get ensureRdfResourceType(): Snippet {
-    return this.snippet(snippets_ensureRdfResourceType);
   }
 
   @Memoize()

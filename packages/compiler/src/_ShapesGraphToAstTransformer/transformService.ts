@@ -1,14 +1,13 @@
 import dataFactory from "@rdfx/data-factory";
 import { Curie } from "@rdfx/iri";
 import { Either, Left, Maybe } from "purify-ts";
-import { invariant } from "ts-invariant";
 import { parse as parseUriTemplate } from "uri-template";
 import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { OperationHttpBinding } from "../input/input.shaclmate.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import { ShapeStack } from "./ShapeStack.js";
+import { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { transformPropertyShapeToAstStructTypeField } from "./transformPropertyShapeToAstStructTypeField.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
@@ -142,7 +141,7 @@ function transformOperationErrors(
   return Either.sequence(
     inputOperation.errors.map((inputError) =>
       transformShapeToAstType
-        .call(this, inputError, new ShapeStack())
+        .call(this, CurrentValueNodeConstraints.empty, inputError)
         .chain((astErrorType) => {
           if (astErrorType.kind !== "Struct") {
             return Left(
@@ -184,7 +183,7 @@ function transformOperationInput(
   const logger = this.logger;
 
   return transformShapeToAstType
-    .call(this, inputInput, new ShapeStack())
+    .call(this, CurrentValueNodeConstraints.empty, inputInput)
     .chain((astInputType) => {
       if (astInputType.kind !== "Struct") {
         return Left(
@@ -199,9 +198,7 @@ function transformOperationInput(
         ast.Operation.Input.HttpBinding
       > {
         const propertyNames = new Set(
-          (astInputType as ast.StructType).fields
-            .filter((field) => field.kind === "Shacl")
-            .map((field) => field.name),
+          (astInputType as ast.StructType).fields.map((field) => field.name),
         );
         const propertySourcesByPropertyName = new Map<
           string,
@@ -270,13 +267,15 @@ function transformOperationInput(
         } satisfies ast.Operation.Input.HttpBinding);
       }
 
-      if (!astInputType.extern && astInputType.identifierField.isJust()) {
+      if (
+        !astInputType.extern &&
+        astInputType.identifierType.kind !== "BlankNode"
+      ) {
         // If the struct type has an identifier property, mint a new, anonymous struct type with the other properties
         const fields = astInputType.fields;
         astInputType = new ast.StructType({
           comments: astInputType.comments,
           extern: false,
-          fromRdfType: Maybe.empty(),
           identifierType: new ast.BlankNodeType({
             comments: [],
             labels: ast.LabelsByType.empty,
@@ -285,23 +284,15 @@ function transformOperationInput(
           }),
           labels: astInputType.labels,
           name: Maybe.empty(),
+          shaclTypes: [],
           shapeIdentifier: astInputType.shapeIdentifier,
           synthetic: false,
-          toRdfTypes: [],
           tsImports: [],
         });
         for (const field of fields) {
-          if (field.kind === "Identifier") {
-            continue;
-          }
-          invariant(field.kind === "Shacl");
-          astInputType.addField(
-            new ast.StructType.ShaclField({
-              ...field,
-              structType: astInputType,
-            }),
-          );
+          astInputType.addField(field.with({ structType: astInputType }));
         }
+        astInputType.finalize();
       }
 
       return transformHttpBinding().map((httpBinding) =>
@@ -323,11 +314,9 @@ function transformOperationOutput(
   }
   return transformPropertyShapeToAstStructTypeField
     .call(this, {
-      propertyShape: inputOutput,
-      structType: new ast.StructType({
+      astStructType: new ast.StructType({
         comments: [],
         extern: false,
-        fromRdfType: Maybe.empty(),
         identifierType: new ast.IdentifierType({
           comments: [],
           labels: ast.LabelsByType.empty,
@@ -336,11 +325,12 @@ function transformOperationOutput(
         }),
         labels: ast.LabelsByType.empty,
         name: inputOperation.name,
+        shaclTypes: [],
         shapeIdentifier: inputOperation.$identifier(),
         synthetic: true,
-        toRdfTypes: [],
         tsImports: [],
       }),
+      propertyShape: inputOutput,
     })
     .chain((astOutputTypeMaybe) => {
       const astOutputType = astOutputTypeMaybe.unsafeCoerce().type;

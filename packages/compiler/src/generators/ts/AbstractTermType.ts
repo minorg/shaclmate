@@ -31,11 +31,11 @@ export abstract class AbstractTermType<
   );
   override readonly graphqlArgs: AbstractBuiltinType["graphqlArgs"] =
     Maybe.empty();
-  readonly hasValues: readonly ConstantTermT[];
+  readonly hasValue: Maybe<ConstantTermT>;
   override readonly hashFunction = new BuiltinCallable(
     this.reusables.snippets.Term_hash,
   );
-  readonly in_: readonly ConstantTermT[];
+  readonly in: readonly ConstantTermT[];
   override readonly mutable: boolean = false;
   abstract readonly nodeKinds: ReadonlySet<NodeKind>;
   override readonly recursive = false;
@@ -43,16 +43,15 @@ export abstract class AbstractTermType<
     Maybe.empty();
 
   constructor({
-    hasValues,
-    in_,
+    hasValue,
     ...superParameters
   }: {
-    hasValues: readonly ConstantTermT[];
-    in_: readonly ConstantTermT[];
+    hasValue: Maybe<ConstantTermT>;
+    in: readonly ConstantTermT[];
   } & ConstructorParameters<typeof AbstractBuiltinType>[0]) {
     super(superParameters);
-    this.hasValues = hasValues;
-    this.in_ = in_;
+    this.hasValue = hasValue;
+    this.in = superParameters["in"];
   }
 
   @Memoize()
@@ -78,14 +77,14 @@ export abstract class AbstractTermType<
   > {
     const thisProperties: Record<string, Code> = {};
 
-    if (this.hasValues.length > 0) {
-      thisProperties["hasValues"] =
-        code`hasValues: ${arrayOf(...this.hasValues.map((hasValue) => this.rdfjsTermExpression(hasValue)))}`;
-    }
+    this.hasValue.ifJust((hasValue) => {
+      thisProperties["hasValue"] =
+        code`hasValue: ${this.rdfjsTermExpression(hasValue)}`;
+    });
 
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       thisProperties["in"] =
-        code`in: ${arrayOf(...this.in_.map((in_) => this.valueExpression(in_)))} as const`;
+        code`in: ${arrayOf(...this.in.map((in_) => this.valueExpression(in_)))} as const`;
     }
 
     return new SchemaObject({

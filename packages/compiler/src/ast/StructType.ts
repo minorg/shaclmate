@@ -1,8 +1,6 @@
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-
-import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { AbstractConstruct } from "./AbstractConstruct.js";
@@ -11,11 +9,12 @@ import type { BlankNodeType } from "./BlankNodeType.js";
 import { arrayEquals } from "./equals.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
-import { LabelsByType } from "./LabelsByType.js";
 import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
+  private finalized: boolean = false;
+
   /**
    * Fields of this StructType.
    *
@@ -29,14 +28,6 @@ export class StructType extends AbstractType {
    * Defaults to false.
    */
   readonly extern: boolean;
-
-  /**
-   * The expected rdf:type of instances of this StructType.
-   *
-   * This is usually the identifier of an sh:NodeShape that is also an rdfs:Class (i.e., a node shape with implicit
-   * class targets).
-   */
-  readonly fromRdfType: Maybe<NamedNode>;
 
   /**
    * Identifier type, derived from the node shape's node kinds.
@@ -59,14 +50,6 @@ export class StructType extends AbstractType {
   readonly synthetic: boolean;
 
   /**
-   * rdf:type's that will be added to this object when it's serialized toRdf.
-   *
-   * This is usually the identifier of an sh:NodeShape that is also an rdfs:Class (i.e., a node shape with implicit
-   * class targets).
-   */
-  readonly toRdfTypes: readonly NamedNode[];
-
-  /**
    * TypeScript imports to add to generated code.
    *
    * This is often used in conjunction with extern=true to import the extern'd StructType code in order for generated
@@ -76,39 +59,54 @@ export class StructType extends AbstractType {
    */
   readonly tsImports: readonly string[];
 
+  /**
+   * SHACL types (https://www.w3.org/TR/shacl/#dfn-shacl-types) of this struct, derived from sh:class.
+   */
+  readonly shaclTypes: readonly NamedNode[];
+
   constructor({
     extern,
-    fromRdfType,
     identifierType,
+    shaclTypes,
     synthetic,
-    toRdfTypes,
     tsImports,
     ...superParameters
   }: {
     extern: boolean;
-    fromRdfType: Maybe<NamedNode>;
     identifierType: BlankNodeType | IdentifierType | IriType;
+    shaclTypes: readonly NamedNode[];
     synthetic: boolean;
-    toRdfTypes: readonly NamedNode[];
     tsImports: readonly string[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
     this.extern = extern;
-    this.fromRdfType = fromRdfType;
     this.identifierType = identifierType;
+    this.shaclTypes = shaclTypes;
     this.synthetic = synthetic;
-    this.toRdfTypes = toRdfTypes;
     this.tsImports = tsImports;
   }
 
   get fields(): readonly StructType.Field[] {
+    if (!this.finalized) {
+      throw new Error(`${this.shapeIdentifier} is not finalized`);
+    }
     return this.#fields;
   }
 
-  get identifierField(): Maybe<StructType.IdentifierField> {
-    return Maybe.fromNullable(
-      this.fields.find((field) => field.kind === "Identifier"),
-    );
+  finalize(): void {
+    invariant(!this.finalized);
+
+    this.#fields.sort((left, right) => {
+      if (left.order < right.order) {
+        return -1;
+      }
+      if (left.order > right.order) {
+        return 1;
+      }
+      return 0;
+    });
+
+    this.finalized = true;
   }
 
   override get recursive(): boolean {
@@ -116,6 +114,7 @@ export class StructType extends AbstractType {
   }
 
   addField(field: StructType.Field): void {
+    invariant(!this.finalized, "struct type is already finalized");
     invariant(
       Object.is(field.structType, this),
       "field has unexpected .structType",
@@ -128,24 +127,11 @@ export class StructType extends AbstractType {
     return this.shapeIdentifier.equals(other.shapeIdentifier);
   }
 
-  sortFields(): void {
-    this.#fields.sort((left, right) => {
-      if (left.order < right.order) {
-        return -1;
-      }
-      if (left.order > right.order) {
-        return 1;
-      }
-      return 0;
-    });
-  }
-
   override toJSON() {
     return {
       ...super.toJSON(),
-      fromRdfType: this.fromRdfType.extract(),
+      shaclTypes: this.shaclTypes.length > 0 ? this.shaclTypes : undefined,
       synthetic: this.synthetic ? true : undefined,
-      toRdfTypes: this.toRdfTypes.length > 0 ? this.toRdfTypes : undefined,
     };
   }
 }
@@ -153,70 +139,15 @@ export class StructType extends AbstractType {
 const nodeKinds: ReadonlySet<NodeKind> = new Set(["BlankNode", "IRI"]);
 
 export namespace StructType {
-  abstract class AbstractField extends AbstractConstruct {
-    /**
-     * Type discriminant.
-     */
-    abstract readonly kind: "Identifier" | "Shacl";
-
-    /**
-     * Relative order of this field among the fields of the struct.
-     */
-    abstract readonly order: number;
-
-    /**
-     * Does the field directly or indirectly reference the StructType itself?
-     */
-    abstract readonly recursive: boolean;
-
+  /**
+   * Struct field derived from a SHACL property shape.
+   */
+  export class Field extends AbstractConstruct {
     /**
      * StructType this field belongs to.
      */
     readonly structType: StructType;
 
-    constructor({
-      structType,
-      ...superParameters
-    }: { structType: StructType } & ConstructorParameters<
-      typeof AbstractConstruct
-    >[0]) {
-      super(superParameters);
-      this.structType = structType;
-    }
-
-    override toJSON() {
-      return {
-        ...super.toJSON(),
-        kind: this.kind,
-      };
-    }
-  }
-
-  export class IdentifierField extends AbstractField {
-    override readonly kind = "Identifier";
-    override readonly order = 0;
-    override readonly recursive = false;
-
-    /**
-     * Identifier type.
-     */
-    readonly type: BlankNodeType | IdentifierType | IriType;
-
-    constructor({
-      type,
-      ...superParameters
-    }: {
-      type: BlankNodeType | IdentifierType | IriType;
-    } & Omit<
-      ConstructorParameters<typeof AbstractField>[0],
-      "comments" | "labels"
-    >) {
-      super({ ...superParameters, comments: [], labels: LabelsByType.empty });
-      this.type = type;
-    }
-  }
-
-  export class ShaclField extends AbstractField {
     /**
      * Descriptions from sh:description.
      */
@@ -228,14 +159,9 @@ export namespace StructType {
     readonly display: boolean;
 
     /**
-     * Type discriminant.
+     * Name of the JSON object member corresponding to this field.
      */
-    override readonly kind = "Shacl";
-
-    /**
-     * Minimum cardinality of this field, derived from sh:minCount.
-     */
-    readonly minCount: bigint;
+    readonly jsonName: string;
 
     /**
      * The field should be mutable in generated code i.e., it should be re-assignable. The field value may or may
@@ -271,43 +197,46 @@ export namespace StructType {
     constructor({
       descriptions,
       display,
-      minCount,
       mutable,
+      jsonName,
       name,
       order,
       path,
       shapeIdentifier,
+      structType,
       type,
       ...superParameters
     }: {
       descriptions: readonly Literal[];
       display: boolean;
-      minCount: bigint;
+      jsonName: string;
       mutable: boolean;
       name: string;
       order: number;
       path: PropertyPath;
       shapeIdentifier: BlankNode | NamedNode;
+      structType: StructType;
       type: Type;
-    } & ConstructorParameters<typeof AbstractField>[0]) {
+    } & ConstructorParameters<typeof AbstractConstruct>[0]) {
       super(superParameters);
       this.descriptions = descriptions;
       this.display = display;
-      this.minCount = minCount;
       this.mutable = mutable;
+      this.jsonName = jsonName;
       this.name = name;
       this.order = order;
       this.path = path;
       this.shapeIdentifier = shapeIdentifier;
+      this.structType = structType;
       this.type = type;
     }
 
-    override equals(other: ShaclField): boolean {
+    override equals(other: Field): boolean {
       return this.shapeIdentifier.equals(other.shapeIdentifier);
     }
 
     @Memoize()
-    override get recursive(): boolean {
+    get recursive(): boolean {
       const DEBUG = false;
 
       const rootField = this;
@@ -315,7 +244,7 @@ export namespace StructType {
 
       function helper(
         stack: {
-          field: StructType.ShaclField;
+          field: StructType.Field;
           fieldType?: readonly Type[];
           structType: StructType;
         }[],
@@ -422,7 +351,6 @@ export namespace StructType {
             }
             for (const field of currentFieldType.fields) {
               if (
-                field.kind === "Shacl" &&
                 helper(
                   stack.concat({
                     structType: currentFieldType,
@@ -476,15 +404,10 @@ export namespace StructType {
     override toJSON() {
       return {
         ...super.toJSON(),
-        comments:
-          this.comments.length > 0
-            ? this.comments.map(literalToJson)
-            : undefined,
         descriptions:
           this.descriptions.length > 0
             ? this.descriptions.map(literalToJson)
             : undefined,
-        labels: !this.labels.isEmpty ? this.labels.toJSON() : undefined,
         mutable: this.mutable ? true : undefined,
         name: this.name,
         order: this.order,
@@ -494,7 +417,22 @@ export namespace StructType {
         type: this.type.toJSON(),
       };
     }
-  }
 
-  export type Field = IdentifierField | ShaclField;
+    with({ structType }: { structType?: StructType }): Field {
+      return new Field({
+        comments: this.comments,
+        descriptions: this.descriptions,
+        display: this.display,
+        jsonName: this.jsonName,
+        labels: this.labels,
+        mutable: this.mutable,
+        name: this.name,
+        order: this.order,
+        path: this.path,
+        shapeIdentifier: this.shapeIdentifier,
+        structType: structType ?? this.structType,
+        type: this.type,
+      });
+    }
+  }
 }

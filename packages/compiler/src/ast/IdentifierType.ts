@@ -1,30 +1,16 @@
-import type { BlankNode, NamedNode } from "@rdfjs/types";
 import type { IdentifierNodeKind } from "@shaclmate/shacl-ast";
-
-import { AbstractTermType } from "./AbstractTermType.js";
+import { AbstractType } from "./AbstractType.js";
 
 /**
- * A type corresponding to sh:nodeKind of a blank node or IRI, and not corresponding to a node shape.
+ * A type corresponding to sh:nodeKind sh:BlankNodeOrIRI, and not corresponding to a node shape.
+ *
+ * IdentifierType can't have hasValue or in because would imply the values of the type can only
+ * be IRIs, in which case this would be IriType.
  */
-export class IdentifierType extends AbstractTermType<
-  NamedNode,
-  BlankNode | NamedNode
-> {
+export class IdentifierType extends AbstractType {
   override readonly kind = "Identifier";
   override readonly nodeKinds = nodeKinds;
-
-  constructor(
-    superParameters: Omit<
-      ConstructorParameters<typeof AbstractTermType<NamedNode, BlankNode>>[0],
-      "hasValues" | "in_"
-    >,
-  ) {
-    super({
-      ...superParameters,
-      hasValues: [],
-      in_: [],
-    });
-  }
+  override readonly recursive = false;
 }
 
 const nodeKinds: ReadonlySet<IdentifierNodeKind> = new Set([

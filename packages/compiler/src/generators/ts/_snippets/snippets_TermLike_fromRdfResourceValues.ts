@@ -12,16 +12,27 @@ export const snippets_TermLike_fromRdfResourceValues: SnippetFactory = ({
 namespace ${syntheticNamePrefix}TermLike {
   export const fromRdfResourceValues:
     ${snippets.FromRdfResourceValuesFunction}<${imports.Resource}.Value, {
-      readonly hasValues?: readonly (${imports.Literal} | ${imports.NamedNode})[];
+      readonly hasValue?: ${imports.Literal} | ${imports.NamedNode};
       readonly languageIn?: readonly string[];
-    }> = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+    }> = (values, { preferredLanguages, schema }) => {
       let chain = ${imports.Either}.of<Error, ${imports.Resource}.Values>(values);
 
-      if (hasValues && hasValues.length > 0) {
-        chain = chain.chain(values => ${imports.Either}.sequence(hasValues.map(hasValue => values.find(value => value.term.equals(hasValue)))).map(() => values));
+      const hasValue = schema.hasValue;
+      if (hasValue) {
+        chain = chain.chain(values => {
+          if (!values.some(value => value.term.equals(hasValue))) {
+            return ${imports.Left}(new ${imports.Resource}.ValueError(${{
+              focusResource: code`values.focusResource`,
+              message: code`\`values missing \${hasValue}\``,
+              propertyPath: code`values.propertyPath`,
+            }}));
+          }
+          return ${imports.Right}(values);
+        });
       }
 
-      if (languageIn && languageIn.length > 0) {
+      const languageIn = schema.languageIn ?? [];
+      if (languageIn.length > 0) {
         chain = chain.chain(values => values.chainMap(value => value.toLiteral().chain(literal =>
           languageIn.includes(literal.language) ?
             ${imports.Right}(value) :
@@ -61,7 +72,7 @@ namespace ${syntheticNamePrefix}TermLike {
             }
           }
 
-          return ${imports.Right}(${imports.Resource}.Values.fromArray({ focusResource: values.focusResource, propertyPath: values.propertyPath, values: nonLiteralValues.concat(preferredLanguageLiteralValues) }));
+          return ${imports.Right}(${imports.Resource}.Values.fromArray(nonLiteralValues.concat(preferredLanguageLiteralValues), values));
         });
       }
 

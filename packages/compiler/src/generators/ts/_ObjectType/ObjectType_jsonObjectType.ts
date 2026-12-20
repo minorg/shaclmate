@@ -7,39 +7,27 @@ import { code, literalOf } from "../ts-poet-wrapper.js";
 export function ObjectType_jsonObjectType(
   this: ObjectType,
 ): AbstractUserDefinedType["jsonObjectType"] {
+  const jsonObjectMembers = this.properties.flatMap((property) =>
+    property.jsonObjectMember.toList(),
+  );
+
   // If the JSON object type is { "@id": string }, allow a shorthand of string => that type.
   let shorthand:
     | { transformer: Callable; type: AbstractUserDefinedType.JsonType }
     | undefined;
-  this.identifierProperty.ifJust((identifierProperty) => {
-    const fromJsonObjectInitializerParameters = {
-      variables: { context: code``, jsonObject: code``, options: code`` },
-    };
-    if (
-      this.properties.some(
-        (property) =>
-          !Object.is(property, identifierProperty) &&
-          property
-            .fromJsonObjectInitializer(fromJsonObjectInitializerParameters)
-            .isJust(),
-      )
-    ) {
-      return;
-    }
+  if (jsonObjectMembers.length === 1 && jsonObjectMembers[0].name === "@id") {
+    this.identifierProperty.ifJust((identifierProperty) => {
+      shorthand = {
+        transformer: new InlineCallable(
+          code`(id) => ({ ${literalOf(identifierProperty.jsonObjectMember.unsafeCoerce().name)}: id })`,
+        ),
+        type: identifierProperty.type.jsonValueType,
+      };
+    });
+  }
 
-    shorthand = {
-      transformer: new InlineCallable(
-        code`(id) => ({ ${literalOf(identifierProperty.jsonObjectMember.unsafeCoerce().name)}: id })`,
-      ),
-      type: identifierProperty.type.jsonValueType,
-    };
+  return this.jsonTypeFactory.createJsonObjectType(jsonObjectMembers, {
+    name: this.name.map((name) => [name, "Json"]).extract(),
+    shorthand,
   });
-
-  return this.jsonTypeFactory.createJsonObjectType(
-    this.properties.flatMap((property) => property.jsonObjectMember.toList()),
-    {
-      name: this.name.map((name) => [name, "Json"]).extract(),
-      shorthand,
-    },
-  );
 }

@@ -1,17 +1,19 @@
 import type { PropertyPath } from "@rdfx/resource";
+
 import { Maybe } from "purify-ts";
 import { Memoize } from "typescript-memoize";
+
 import type { CodeThunk } from "../CodeThunk.js";
 import { SchemaObject } from "../SchemaObject.js";
 import type { Type } from "../Type.js";
 import { type Code, code, joinCode, literalOf } from "../ts-poet-wrapper.js";
 import { ObjectType_AbstractProperty } from "./ObjectType_AbstractProperty.js";
 
-export class ObjectType_ShaclProperty<
+export class ObjectType_PropertyShapeProperty<
   TypeT extends Type,
 > extends ObjectType_AbstractProperty {
   private readonly display: boolean;
-  private readonly minCount: bigint;
+  private readonly jsonName: string;
 
   override readonly kind = "Shacl";
   override readonly mutable: boolean;
@@ -21,7 +23,7 @@ export class ObjectType_ShaclProperty<
 
   constructor({
     display,
-    minCount,
+    jsonName,
     mutable,
     path,
     recursive,
@@ -29,7 +31,7 @@ export class ObjectType_ShaclProperty<
     ...superParameters
   }: {
     display: boolean;
-    minCount: bigint;
+    jsonName: string;
     mutable: boolean;
     path: PropertyPath;
     recursive: boolean;
@@ -37,7 +39,7 @@ export class ObjectType_ShaclProperty<
   } & ConstructorParameters<typeof ObjectType_AbstractProperty>[0]) {
     super(superParameters);
     this.display = display;
-    this.minCount = minCount;
+    this.jsonName = jsonName;
     this.mutable = mutable;
     this.path = path;
     this.recursive = recursive;
@@ -111,11 +113,31 @@ export class ObjectType_ShaclProperty<
 
   @Memoize()
   get jsonObjectMember(): ObjectType_AbstractProperty["jsonObjectMember"] {
+    let optional: boolean = false;
+    switch (this.type.kind) {
+      case "LazyOption":
+        optional = true;
+        break;
+      case "List":
+        optional = true;
+        break;
+      case "Option":
+        optional = true;
+        break;
+      case "LazySet":
+        optional = this.type.partialType.minCount === 0n;
+        break;
+      case "Set":
+        // In "plain" JSON APIs empty arrays are usually serialized. In JSON-LD they're usually not.
+        optional = this.type.minCount === 0n;
+        break;
+    }
+
     return Maybe.of({
       description: this.description,
       label: this.label,
-      name: this.name,
-      optional: this.minCount === 0n && this.type.kind !== "DefaultValue",
+      name: this.jsonName,
+      optional,
       recursive: this.recursive,
       type: this.recursive
         ? () => this.type.jsonValueType
@@ -252,7 +274,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["fromJsonObjectInitializer"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.name}: (${this.type.fromJsonValueFunction.unannotatedUsage})(${variables.jsonObject}["${this.name}"], { ...${variables.options}, schema: ${this.typeSchemaVariable} })`,
+      code`${this.name}: (${this.type.fromJsonValueFunction.unannotatedUsage})(${variables.jsonObject}[${literalOf(this.jsonName)}], { ...${variables.options}, schema: ${this.typeSchemaVariable} })`,
     );
   }
 
@@ -263,7 +285,7 @@ export class ObjectType_ShaclProperty<
   >[0]): Maybe<Code> {
     return Maybe.of(
       code`${this.name}:
-        ${this.reusables.snippets.ShaclProperty_fromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
+        ${this.reusables.snippets.PropertyShapeProperty_fromRdf}<${this.type.expression}, ${this.type.schema.type.expression}>({
           ...${variables.options},
           focusResource: ${variables.focusResource},
           ignoreRdfType: true,
@@ -289,7 +311,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlConstructTriplesExpression"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.reusables.snippets.ShaclProperty_sparqlConstructTriples}(${{
+      code`${this.reusables.snippets.PropertyShapeProperty_sparqlConstructTriples}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),
@@ -312,7 +334,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["sparqlWherePatternsExpression"]
   > {
     return Maybe.of({
-      patterns: code`${this.reusables.snippets.ShaclProperty_sparqlWherePatterns}(${{
+      patterns: code`${this.reusables.snippets.PropertyShapeProperty_sparqlWherePatterns}(${{
         filter: this.filterProperty
           .map(({ name }) => code`${variables.filter}?.${name}`)
           .extract(),
@@ -334,7 +356,7 @@ export class ObjectType_ShaclProperty<
     ObjectType_AbstractProperty["toJsonObjectInitializer"]
   >[0]): Maybe<Code> {
     return Maybe.of(
-      code`${this.name}: (${this.type.toJsonValueFunction.unannotatedUsage})(${variables.object}.${this.name})`,
+      code`${literalOf(this.jsonName)}: (${this.type.toJsonValueFunction.unannotatedUsage})(${variables.object}.${this.name})`,
     );
   }
 

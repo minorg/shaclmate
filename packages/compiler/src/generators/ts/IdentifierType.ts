@@ -75,13 +75,13 @@ export class IdentifierType extends AbstractIdentifierType<
       ConstructorParameters<
         typeof AbstractIdentifierType<BlankNode | NamedNode>
       >[0],
-      "hasValues" | "in_"
+      "hasValue" | "in"
     >,
   ) {
     super({
       ...parameters,
-      hasValues: [],
-      in_: [],
+      hasValue: Maybe.empty(),
+      in: [],
     });
   }
 

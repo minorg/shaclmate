@@ -1,4 +1,3 @@
-import { invariant } from "ts-invariant";
 import type { ObjectType } from "../ObjectType.js";
 import { type Code, code, joinCode } from "../ts-poet-wrapper.js";
 
@@ -17,13 +16,17 @@ export function ObjectType_fromJsonObjectFunctionExpression(
   const propertyInitializers = this.properties.flatMap((property) =>
     property.fromJsonObjectInitializer({ variables }).toList(),
   );
-  invariant(propertyInitializers.length > 0);
 
   let optionsParameter = optionsVariable;
   this.name.ifNothing(() => {
     optionsParameter = code`${optionsParameter}: Parameters<${ObjectType_fromJsonObjectFunctionType.call(this)}>[1]`;
   });
   optionsParameter = code`${optionsParameter} = {}`;
+
+  if (propertyInitializers.length === 0) {
+    return code`\
+(_${variables.jsonObject}, _${optionsParameter}) => ${this.createFunction.annotatedUsage}()`;
+  }
 
   return code`\
 (${variables.jsonObject}, ${optionsParameter}) => ${this.reusables.snippets.sequenceRecord}({ ${joinCode(propertyInitializers, { on: "," })} }).chain(${this.createFunction.annotatedUsage})`;

@@ -16,6 +16,7 @@ import tmp from "tmp-promise";
 import which from "which";
 import { execPromisified } from "./execPromisified.js";
 import { Validator } from "./Validator.js";
+import { sh } from "@tpluscode/rdf-ns-builders";
 
 export class PyShaclValidator extends Validator {
   private pyShaclFilePath: string;
@@ -122,7 +123,7 @@ export class PyShaclValidator extends Validator {
             for (const rdfTypeQuad of validationReportDataset.match(
               null,
               null,
-              ValidationReport.schema.properties.$rdfType.fromRdfType,
+              sh.ValidationReport
             )) {
               return await liftEither(
                 ValidationReport.fromRdfResource(

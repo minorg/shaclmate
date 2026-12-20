@@ -18,10 +18,6 @@ export function transformAstToLabeledPropertyGraph(
       };
 
       for (const namedStructTypeField of namedStructType.fields) {
-        if (namedStructTypeField.kind !== "Shacl") {
-          continue;
-        }
-
         let itemType: ast.Type;
 
         switch (namedStructTypeField.type.kind) {

@@ -1,4 +1,4 @@
-import { rdfs, sh } from "@tpluscode/rdf-ns-builders";
+import { sh } from "@tpluscode/rdf-ns-builders";
 import { beforeAll, describe, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
 import type { NodeShape } from "../src/shacl-ast.shaclmate.js";
@@ -35,10 +35,7 @@ describe("NodeShape", () => {
   });
 
   it("types", ({ expect }) => {
-    expect(sut.types).toHaveLength(2);
-    expect(sut.types.some((type) => type.equals(rdfs.Class))).toStrictEqual(
-      true,
-    );
+    expect(sut.types).toHaveLength(1);
     expect(sut.types.some((type) => type.equals(sh.NodeShape))).toStrictEqual(
       true,
     );

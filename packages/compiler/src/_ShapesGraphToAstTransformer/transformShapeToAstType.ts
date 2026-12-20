@@ -1,8 +1,8 @@
-import { Either, Left } from "purify-ts";
+import { Either, Left, type Maybe } from "purify-ts";
 import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { ShapeStack } from "./ShapeStack.js";
+import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { transformShapeNodeConstraintToAstType } from "./transformShapeNodeConstraintToAstType.js";
 import { transformShapeToAstCompoundType } from "./transformShapeToAstCompoundType.js";
 import { transformShapeToAstListType } from "./transformShapeToAstListType.js";
@@ -22,8 +22,8 @@ const tryTransformShapeToAstTypeMethods = [
  */
 export function transformShapeToAstType(
   this: ShapesGraphToAstTransformer,
+  currentValueNodeConstraints: CurrentValueNodeConstraints,
   shape: input.UndiscriminatedShape,
-  shapeStack: ShapeStack,
 ): Either<Error, ast.Type> {
   if (shape.ignore) {
     // ShapesGraphToAstTransformer and the property shape -> property transformation code skip shapes with .igniroe,
@@ -37,28 +37,31 @@ export function transformShapeToAstType(
   }
 
   // Every transformShapeToAst*Type returns Either<Error, Maybe<ast.Type>>:
-  //   * Left/Error: the shape was the expected type but the transformation failed
-  //   * Right+Nothing = the shape wasn't the expected type
-  //   * Right+Some = the shape was the expected type and the transformation succeeded
+  //   1. Left/Error: the shape was the expected type but the transformation failed
+  //   2. Right+Nothing = the shape wasn't the expected type
+  //   3. Right+Some = the shape was the expected type and the transformation succeeded
 
-  for (const tryTransformAstTypeToShapeMethod of tryTransformShapeToAstTypeMethods) {
-    const either = tryTransformAstTypeToShapeMethod.call(
+  for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
+    const astTypeEither = tryTransformShapeToAstTypeMethod.call(
       this,
+      currentValueNodeConstraints, // Don't push the shape here, let the delegate functions do that.
       shape,
-      shapeStack,
     );
-    if (either.isLeft()) {
-      return either;
+    if (astTypeEither.isLeft()) {
+      // Case 1: the shape was the expected type but the transformation failed
+      return astTypeEither;
     }
-    const astType = either.unsafeCoerce().extract();
+    const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
     if (astType) {
-      this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
+      // Case 3: the shape was the expected type and the transformation succeeded
       return Either.of(astType);
-    }
+    } // else Case 2: the shape wasn't the expected type
   }
 
+  // The shape didn't conform to any known types.
+  // Fall back to treating the shape as a term type.
   return transformShapeToAstTermType
-    .call(this, shape, shapeStack)
+    .call(this, currentValueNodeConstraints, shape)
     .ifRight((astType) => {
       this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
     });

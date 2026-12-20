@@ -40,6 +40,17 @@ import { StringType } from "./StringType.js";
 import { TermType } from "./TermType.js";
 import type { TsGenerator } from "./TsGenerator.js";
 import type { Type } from "./Type.js";
+import { type Code, code } from "./ts-poet-wrapper.js";
+
+function objectTypeStub({ name }: { name: Maybe<string> }): {
+  name: Maybe<string>;
+  schemaVariable: Maybe<Code>;
+} {
+  return {
+    name,
+    schemaVariable: name.map((name) => code`${name}.schema`),
+  };
+}
 
 export class TypeFactory {
   private readonly configuration: TsGenerator.Configuration;
@@ -54,7 +65,7 @@ export class TypeFactory {
 
   private cachedObjectTypeShaclPropertiesByShapeIdentifier: TermMap<
     BlankNode | NamedNode,
-    ObjectType.ShaclProperty<Type>
+    ObjectType.PropertyShapeProperty<Type>
   > = new TermMap();
   private cachedTypesByShapeIdentifier: TermMap<BlankNode | NamedNode, Type> =
     new TermMap();
@@ -142,16 +153,19 @@ export class TypeFactory {
     const objectDiscriminatedUnionType = new ObjectDiscriminatedUnionType({
       ...this.constructorParameters,
       comments: astType.comments,
-      identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
-        ? Maybe.of(
-            new ObjectType.IdentifierProperty({
-              ...this.constructorParameters,
-              name: `${this.configuration.syntheticNamePrefix}identifier`,
-              objectType: { name: objectDiscriminatedUnionTypeName },
-              type: objectDiscriminatedUnionIdentifierType,
-            }),
-          )
-        : Maybe.empty(),
+      identifierProperty:
+        objectDiscriminatedUnionIdentifierType.kind !== "BlankNode"
+          ? Maybe.of(
+              new ObjectType.IdentifierProperty({
+                ...this.constructorParameters,
+                name: `${this.configuration.syntheticNamePrefix}identifier`,
+                objectType: objectTypeStub({
+                  name: objectDiscriminatedUnionTypeName,
+                }),
+                type: objectDiscriminatedUnionIdentifierType,
+              }),
+            )
+          : Maybe.empty(),
       identifierType: objectDiscriminatedUnionIdentifierType,
       labels: astType.labels,
       members: astType.members.map((member) => {
@@ -205,16 +219,19 @@ export class TypeFactory {
     const objectIntersectionType = new ObjectIntersectionType({
       ...this.constructorParameters,
       comments: astType.comments,
-      identifierProperty: ast.StructCompoundType.hasIdentifierField(astType)
-        ? Maybe.of(
-            new ObjectType.IdentifierProperty({
-              ...this.constructorParameters,
-              name: `${this.configuration.syntheticNamePrefix}identifier`,
-              objectType: { name: objectIntersectionTypeName },
-              type: objectIntersectionIdentifierType,
-            }),
-          )
-        : Maybe.empty(),
+      identifierProperty:
+        objectIntersectionIdentifierType.kind !== "BlankNode"
+          ? Maybe.of(
+              new ObjectType.IdentifierProperty({
+                ...this.constructorParameters,
+                name: `${this.configuration.syntheticNamePrefix}identifier`,
+                objectType: objectTypeStub({
+                  name: objectIntersectionTypeName,
+                }),
+                type: objectIntersectionIdentifierType,
+              }),
+            )
+          : Maybe.empty(),
       identifierType: objectIntersectionIdentifierType,
       labels: astType.labels,
       members: astType.members.map((member) => {
@@ -253,37 +270,29 @@ export class TypeFactory {
     const objectTypeName = astType.name.map((name) =>
       this.tsName(name, { synthetic: astType.synthetic }),
     );
-    const objectTypeStub = { name: objectTypeName };
+    const objectTypeStub_ = objectTypeStub({
+      name: objectTypeName,
+    });
 
     const discriminantProperty = astType.name.map(
       (name) =>
         new ObjectType.DiscriminantProperty({
           ...this.constructorParameters,
-          objectType: objectTypeStub,
+          objectType: objectTypeStub_,
           value: name,
         }),
     );
 
     const identifierType = this.createIdentifierType(astType.identifierType);
 
-    const identifierProperty = astType.identifierField.map(
-      () =>
-        new ObjectType.IdentifierProperty({
-          ...this.constructorParameters,
-          name: `${this.configuration.syntheticNamePrefix}identifier`,
-          objectType: objectTypeStub,
-          type: identifierType,
-        }),
-    );
-
-    const rdfTypeProperty =
-      astType.fromRdfType.isJust() || astType.toRdfTypes.length > 0
+    const identifierProperty =
+      astType.identifierType.kind !== "BlankNode"
         ? Maybe.of(
-            new ObjectType.RdfTypeProperty({
+            new ObjectType.IdentifierProperty({
               ...this.constructorParameters,
-              fromRdfType: astType.fromRdfType,
-              objectType: objectTypeStub,
-              toRdfTypes: astType.toRdfTypes,
+              name: `${this.configuration.syntheticNamePrefix}identifier`,
+              objectType: objectTypeStub_,
+              type: identifierType,
             }),
           )
         : Maybe.empty();
@@ -298,7 +307,6 @@ export class TypeFactory {
       labels: astType.labels,
       lazyProperties: (objectType: ObjectType) => {
         const properties: ObjectType.Property[] = astType.fields
-          .filter((field) => field.kind === "Shacl")
           .toSorted((left, right) => {
             if (left.order < right.order) {
               return -1;
@@ -311,15 +319,26 @@ export class TypeFactory {
             );
           })
           .map((astField) =>
-            this.createObjectTypeShaclProperty({
+            this.createObjectTypePropertyShapeProperty({
               astStructField: astField,
               objectType,
             }),
           );
 
+        const shaclTypeProperty =
+          astType.shaclTypes.length > 0
+            ? Maybe.of(
+                new ObjectType.ShaclTypeProperty({
+                  ...this.constructorParameters,
+                  objectType,
+                  shaclTypes: astType.shaclTypes,
+                }),
+              )
+            : Maybe.empty();
+
         for (const specialProperty of [
+          shaclTypeProperty,
           discriminantProperty,
-          rdfTypeProperty,
           identifierProperty,
         ]) {
           specialProperty.ifJust((specialProperty) => {
@@ -330,8 +349,8 @@ export class TypeFactory {
         return properties;
       },
       name: objectTypeName,
-      rdfTypeProperty,
       recursive: astType.recursive,
+      shaclTypes: astType.shaclTypes,
       shapeIdentifier: astType.shapeIdentifier,
       synthetic: astType.synthetic,
     });
@@ -426,8 +445,8 @@ export class TypeFactory {
     return new IriType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in_,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
@@ -494,7 +513,6 @@ export class TypeFactory {
       mutable: astType.mutable,
       name: astType.name.map((name) => this.tsName(name)),
       shapeIdentifier: astType.shapeIdentifier,
-      toRdfTypes: astType.toRdfTypes,
     });
   }
 
@@ -514,10 +532,10 @@ export class TypeFactory {
       ) {
         datatypes.add(parameters.defaultValue.datatype);
       }
-      for (const hasValue of astType.hasValues) {
+      astType.hasValue.ifJust((hasValue) => {
         datatypes.add(hasValue.datatype);
-      }
-      for (const value of astType.in_) {
+      });
+      for (const value of astType.in) {
         datatypes.add(value.datatype);
       }
     }
@@ -529,8 +547,8 @@ export class TypeFactory {
         ...this.constructorParameters,
         comments: astType.comments,
         datatype,
-        hasValues: astType.hasValues,
-        in_: astType.in_,
+        hasValue: astType.hasValue,
+        in: astType.in,
         labels: astType.labels,
         languageIn: astType.languageIn,
         name: astType.name.map((name) => this.tsName(name)),
@@ -579,8 +597,8 @@ export class TypeFactory {
     return new LiteralType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in_,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       languageIn: astType.languageIn,
       name: astType.name.map((name) => this.tsName(name)),
@@ -588,13 +606,13 @@ export class TypeFactory {
     });
   }
 
-  private createObjectTypeShaclProperty({
+  private createObjectTypePropertyShapeProperty({
     astStructField,
     objectType,
   }: {
-    astStructField: ast.StructType.ShaclField;
+    astStructField: ast.StructType.Field;
     objectType: ObjectType;
-  }): ObjectType.ShaclProperty<Type> {
+  }): ObjectType.PropertyShapeProperty<Type> {
     {
       const cachedProperty =
         this.cachedObjectTypeShaclPropertiesByShapeIdentifier.get(
@@ -605,13 +623,13 @@ export class TypeFactory {
       }
     }
 
-    const property = new ObjectType.ShaclProperty({
+    const property = new ObjectType.PropertyShapeProperty({
       ...this.constructorParameters,
       comments: astStructField.comments,
       descriptions: astStructField.descriptions,
       display: astStructField.display,
+      jsonName: astStructField.jsonName,
       labels: astStructField.labels,
-      minCount: astStructField.minCount,
       mutable: astStructField.mutable,
       name: this.tsName(astStructField.name),
       objectType,
@@ -660,8 +678,8 @@ export class TypeFactory {
     return new TermType({
       ...this.constructorParameters,
       comments: astType.comments,
-      hasValues: astType.hasValues,
-      in_: astType.in_,
+      hasValue: astType.hasValue,
+      in: astType.in,
       labels: astType.labels,
       name: astType.name.map((name) => this.tsName(name)),
       nodeKinds: astType.nodeKinds,

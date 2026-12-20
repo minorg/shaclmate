@@ -270,9 +270,14 @@ describe("fromJs", () => {
       describe("with sh:in", () => {
         it("default namespace unspecified", ({ expect }) => {
           const instance = kitchenSink.InPropertiesStruct.createUnsafe({
+            inBooleans: true,
+            inDoubles: 1,
+            inDateTimes: new Date(),
+            inIntegers: 1n,
             inIris: "http://example.com/InIri1",
+            inStrings: "text",
           });
-          expect(instance.inIris.extract()).toEqualRdfTerm(
+          expect(instance.inIris).toEqualRdfTerm(
             dataFactory.namedNode("http://example.com/InIri1"),
           );
         });
@@ -280,9 +285,14 @@ describe("fromJs", () => {
         it("default namespace specified", ({ expect }) => {
           const instance = kitchenSink.InPropertiesStruct.createUnsafe({
             $defaultNamespace: schema,
+            inBooleans: true,
+            inDoubles: 1,
+            inDateTimes: new Date(),
+            inIntegers: 1n,
             inIris: "http://example.com/InIri1",
+            inStrings: "text",
           });
-          expect(instance.inIris.extract()).toEqualRdfTerm(
+          expect(instance.inIris).toEqualRdfTerm(
             dataFactory.namedNode("http://example.com/InIri1"),
           );
         });
@@ -315,7 +325,8 @@ describe("fromJs", () => {
         $identifier: dataFactory.namedNode(
           "http://example.com/lazilyResolvedBlankNodeOrIriIdentifierInstance",
         ),
-        lazilyResolved: "test",
+        partialString: "test partial",
+        resolvedString: "test resolved",
       });
 
     const expectedLazilyResolvedDiscriminatedUnionInstance =
@@ -323,7 +334,8 @@ describe("fromJs", () => {
         $identifier: dataFactory.namedNode(
           "http://example.com/lazilyResolvedDiscriminatedUnionInstance",
         ),
-        lazilyResolved: "test",
+        partialString: "test partial",
+        resolvedString: "test resolved",
       });
 
     it("from undefined", async ({ expect }) => {

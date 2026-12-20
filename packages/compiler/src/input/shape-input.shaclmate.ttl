@@ -12,7 +12,8 @@ shaclmate:BaseShape
 
 shaclmate:NodeShape-discriminantValue
     a sh:PropertyShape ;
-    rdfs:comment """The type discriminant value to use when a type in a discriminated union needs to be wrapped in a discriminant envelope.
+    sh:datatype xsd:string ;
+    sh:description """The type discriminant value to use when a type in a discriminated union needs to be wrapped in a discriminant envelope.
 
 Example:
 
@@ -34,7 +35,6 @@ in order to discriminate values at runtime. With shaclmate:discriminantValue fro
 
 { $type: 'date'; value: Date } | { $type: 'dateTime'; value: Date }
 """ ;
-    sh:datatype xsd:string ;
     sh:maxCount 1 ;
     sh:path shaclmate:discriminantValue .
 
@@ -44,24 +44,6 @@ shaclmate:NodeShape-extern
     sh:maxCount 1 ;
     sh:path shaclmate:extern .
 
-shaclmate:NodeShape-fromRdfType
-    a sh:PropertyShape ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:fromRdfType .
-
-shaclmate:NodeShape-rdfType
-    a sh:PropertyShape ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:rdfType .
-
-shaclmate:NodeShape-toRdfType
-    a sh:PropertyShape ;
-    sh:name "toRdfTypes" ;
-    sh:nodeKind sh:IRI ;
-    sh:path shaclmate:toRdfType .
-
 shaclmate:NodeShape-tsImport
     a sh:PropertyShape ;
     sh:datatype xsd:string ;
@@ -70,15 +52,22 @@ shaclmate:NodeShape-tsImport
 
 shaclmate:NodeShapeSpecificProperties
     a sh:NodeShape ;
-    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-extern, shaclmate:NodeShape-fromRdfType, shaclmate:NodeShape-rdfType, shaclmate:NodeShape-toRdfType, shaclmate:NodeShape-tsImport .
+    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-extern, shaclmate:NodeShape-tsImport .
 
 shaclmate:PropertyShape-display
     a sh:PropertyShape ;
-    rdfs:comment "Whether to include this property in a toString()-type display, defaults to false" ;
     sh:datatype xsd:boolean ;
     sh:defaultValue false ;
+    sh:description "Whether to include this property in a toString()-type display, defaults to false" ;
     sh:maxCount 1 ;
     sh:path shaclmate:display .
+
+shaclmate:PropertyShape-jsonName
+    a sh:PropertyShape ;
+    sh:datatype xsd:string ;
+    sh:description "Name to use for a JSON object member corresponding to this property. Overrides shaclmate:name, sh:name, and other name sources for that purpose." ;
+    sh:maxCount 1 ;
+    sh:path shaclmate:jsonName .
 
 shaclmate:PropertyShape-resolve
     a sh:PropertyShape ;
@@ -88,7 +77,7 @@ shaclmate:PropertyShape-resolve
     sh:path shaclmate:resolve .
 
 shaclmate:PropertyShapeSpecificProperties
-    sh:property shaclmate:PropertyShape-display, shaclmate:PropertyShape-resolve .
+    sh:property shaclmate:PropertyShape-display, shaclmate:PropertyShape-jsonName, shaclmate:PropertyShape-resolve .
 
 shaclmate:Shape-altLabel
     a sh:PropertyShape ;
@@ -104,16 +93,16 @@ shaclmate:Shape-hiddenLabel
 
 shaclmate:Shape-ignore
     a sh:PropertyShape ;
-    rdfs:comment "Whether to ignore this shape in code generation, defaults to false" ;
     sh:datatype xsd:boolean ;
     sh:defaultValue false ;
+    sh:description "Whether to ignore this shape in code generation, defaults to false" ;
     sh:maxCount 1 ;
     sh:path shaclmate:ignore .
 
 shaclmate:Shape-mutable
     a sh:PropertyShape ;
-    rdfs:comment "Whether the code generated from the shape should be mutable e.g., a mutable property, a mutable array, etc." ;
     sh:datatype xsd:boolean ;
+    sh:description "Whether the code generated from the shape should be mutable e.g., a mutable property, a mutable array, etc." ;
     sh:maxCount 1 ;
     sh:path shaclmate:mutable .
 
@@ -126,8 +115,8 @@ shaclmate:Shape-prefLabel
 shaclmate:Shape-shaclmateName
     shaclmate:display true ;
     a sh:PropertyShape ;
-    rdfs:comment "Name to use in generated code. Used on node shapes (which don't permit sh:name) and to override sh:name in property shapes." ;
     sh:datatype xsd:string ;
+    sh:description "Name to use in generated code. Used on node shapes (which don't permit sh:name) and to override sh:name in property shapes." ;
     sh:maxCount 1 ;
     sh:name "shaclmateName" ;
     sh:path shaclmate:name .

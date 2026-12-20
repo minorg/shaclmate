@@ -1,4 +1,6 @@
-import type { Maybe } from "purify-ts";
+import type { NamedNode } from "@rdfjs/types";
+
+import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { ObjectIntersectionType__fromRdfResourceFunction } from "./_ObjectIntersectionType/ObjectIntersectionType__fromRdfResourceFunction.js";
@@ -29,11 +31,13 @@ import { AbstractIntersectionType } from "./AbstractIntersectionType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
 import { BuiltinCallable } from "./BuiltinCallable.js";
 import type { Callable } from "./Callable.js";
+import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import type { ObjectType } from "./ObjectType.js";
-import { type Code, code, literalOf } from "./ts-poet-wrapper.js";
+import { SchemaObject } from "./SchemaObject.js";
+import { arrayOf, type Code, code, literalOf } from "./ts-poet-wrapper.js";
 
 export class ObjectIntersectionType extends AbstractIntersectionType<ObjectIntersectionType.MemberType> {
   protected override fromJsonObjectFunctionExpression =
@@ -91,7 +95,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get createFunctionParameters(): ObjectType.CreateFunctionParameters {
+  get createFunctionParameters(): Maybe<ObjectType.CreateFunctionParameters> {
     return ObjectIntersectionType_createFunctionParameters.call(this);
   }
 
@@ -138,6 +142,52 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
       name: this.name.unsafeCoerce(),
       configuration: this.configuration,
     });
+  }
+
+  @Memoize()
+  override get schema(): SchemaObject<SchemaObject.UserDefinedType> {
+    const properties: Record<string, CodeThunk> = {
+      ...super.schema.properties,
+    };
+    const typeMembers: Record<string, CodeThunk> = {
+      ...super.schema.type.members,
+    };
+
+    if (this.shaclTypes.length > 0) {
+      properties["shaclTypes"] =
+        code`shaclTypes: ${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`;
+      typeMembers["shaclTypes"] =
+        code`shaclTypes: readonly ${this.reusables.imports.NamedNode}[]`;
+    }
+
+    return new SchemaObject({
+      properties,
+      type: new SchemaObject.UserDefinedType({
+        members: typeMembers,
+        name: super.schema.type.name,
+      }),
+      variable: super.schema.variable,
+    });
+  }
+
+  @Memoize()
+  get shaclTypes(): readonly NamedNode[] {
+    return this.members.flatMap((member) => member.type.shaclTypes);
+  }
+
+  @Memoize()
+  get shaclTypesExpression(): Maybe<Code> {
+    if (this.shaclTypes.length === 0) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isJust()) {
+      return this.name.map((name) => code`${name}.schema.shaclTypes`);
+    }
+
+    return Maybe.of(
+      code`${arrayOf(...this.shaclTypes.map((shaclType) => this.rdfjsTermExpression(shaclType)))}`,
+    );
   }
 
   @Memoize()
@@ -190,8 +240,10 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
     }
 
     if (this.configuration.features.has("Object.create")) {
-      staticModuleDeclarations["CreateParameters"] =
-        code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${this.createFunctionParameters.type.inlineExpression};`;
+      this.createFunctionParameters.ifJust((createFunctionParameters) => {
+        staticModuleDeclarations["CreateParameters"] =
+          code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
+      });
       addFunctionDeclaration(this.createFunction);
       addFunctionDeclaration(this.createUnsafeFunction);
     }

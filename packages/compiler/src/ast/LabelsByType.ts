@@ -1,4 +1,5 @@
 import type { Literal } from "@rdfjs/types";
+import { invariant } from "ts-invariant";
 import { arrayEquals, termEquals } from "./equals.js";
 import type { LabelType } from "./LabelType.js";
 import { labelTypes } from "./labelTypes.js";
@@ -96,5 +97,38 @@ export class LabelsByType implements Record<LabelType, readonly Literal[]> {
       }
     }
     return json;
+  }
+}
+
+export namespace LabelsByType {
+  export function merge(labelsByTypes: LabelsByType[]): LabelsByType {
+    if (labelsByTypes.length === 1) {
+      return labelsByTypes[0];
+    }
+    invariant(labelsByTypes.length > 0);
+
+    const merged: Record<LabelType, Literal[]> = {
+      alternative: [],
+      hidden: [],
+      name: [],
+      preferred: [],
+      unqualified: [],
+    };
+
+    for (const astLabels_ of labelsByTypes) {
+      for (const labelType of labelTypes) {
+        for (const label of astLabels_[labelType]) {
+          if (
+            !merged[labelType].some((existingLabel) =>
+              existingLabel.equals(label),
+            )
+          ) {
+            merged[labelType].push(label);
+          }
+        }
+      }
+    }
+
+    return new LabelsByType(merged);
   }
 }

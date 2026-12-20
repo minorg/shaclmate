@@ -28,7 +28,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get fromJsonValueFunction(): AbstractIdentifierType<NamedNode>["fromJsonValueFunction"] {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return new BuiltinCallable(
         code`${this.reusables.snippets.ConstNamedNode_fromJsonString}<${this.valueTypeExpression}>`,
       );
@@ -41,7 +41,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get fromJsonObjectFunction(): AbstractIdentifierType<NamedNode>["fromJsonObjectFunction"] {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return new BuiltinCallable(
         code`${this.reusables.snippets.ConstNamedNode_fromJsonObject}<${this.valueTypeExpression}>`,
       );
@@ -68,12 +68,12 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get jsonValueType(): AbstractIdentifierType<NamedNode>["jsonValueType"] {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return super.jsonValueType;
     }
 
     return this.jsonTypeFactory.createJsonStringType({
-      in_: this.in_.map((in_) => in_.value),
+      in: this.in.map((in_) => in_.value),
       inReference:
         this.name.isJust() && this.configuration.features.has("Object.schema")
           ? code`${this.name.extract()!}.schema.in.map(_ => _.value)`
@@ -83,7 +83,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   override get jsonObjectType(): AbstractIdentifierType<NamedNode>["jsonObjectType"] {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return super.jsonObjectType;
     }
 
@@ -97,13 +97,13 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
     invariant(this.jsTypes.length === 1);
     return Maybe.of({
       code:
-        this.in_.length > 0
+        this.in.length > 0
           ? code`${this.reusables.snippets.ConstNamedNode_fromJs}<${this.valueTypeExpression}>`
           : code`${this.reusables.snippets.NamedNode_fromJs}`,
       sourceTypes: [
         {
           expression:
-            this.in_.length > 0
+            this.in.length > 0
               ? this.valueTypeExpression
               : code`(keyof ${this.configuration.syntheticNamePrefix}DefaultNamespaceT & string)`,
           jsType: { typeof: "string" },
@@ -125,9 +125,9 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   get parseFunction(): Callable {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return new InlineCallable(
-        code`(identifier: string) => ${this.reusables.snippets.NamedNode_parse}(identifier).chain((identifier) => { switch (identifier.value) { ${joinCode(this.in_.map((iri) => code`case "${iri.value}": return ${this.reusables.imports.Right}(identifier as ${this.expression});`))} default: return ${this.reusables.imports.Left}(new Error("expected NamedNode identifier to be one of ${this.in_.map((iri) => iri.value).join(" ")}")); } })`,
+        code`(identifier: string) => ${this.reusables.snippets.NamedNode_parse}(identifier).chain((identifier) => { switch (identifier.value) { ${joinCode(this.in.map((iri) => code`case "${iri.value}": return ${this.reusables.imports.Right}(identifier as ${this.expression});`))} default: return ${this.reusables.imports.Left}(new Error("expected NamedNode identifier to be one of ${this.in.map((iri) => iri.value).join(" ")}")); } })`,
       );
     }
     return new BuiltinCallable(this.reusables.snippets.NamedNode_parse);
@@ -135,7 +135,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   protected override get inlineExpression(): Code {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return code`${this.reusables.imports.NamedNode}<${this.inlineValueTypeExpression}>`;
     }
 
@@ -145,19 +145,19 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
   protected override staticModuleDeclarations(
     name: string,
   ): Record<string, Code> {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return super.staticModuleDeclarations(name);
     }
     return {
       ...super.staticModuleDeclarations(name),
-      inValues: code`const inValues = ${arrayOf(...this.in_.map((in_) => in_.value))} as const;`,
+      inValues: code`const inValues = ${arrayOf(...this.in.map((in_) => in_.value))} as const;`,
     };
   }
 
   @Memoize()
   override get schema(): SchemaObject<SchemaObject.BuiltinType> {
     const thisProperties: Record<string, Code> = {};
-    if (this.in_.length > 0 && this.name.isJust()) {
+    if (this.in.length > 0 && this.name.isJust()) {
       thisProperties["in"] =
         code`in: inValues.map(inValue => ${this.reusables.imports.dataFactory}.namedNode(inValue))`;
       thisProperties["inValues"] = code`inValues`;
@@ -174,7 +174,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
 
   @Memoize()
   protected get inlineValueTypeExpression(): Code {
-    if (this.in_.length === 0) {
+    if (this.in.length === 0) {
       return code`string`;
     }
 
@@ -184,7 +184,7 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
       return code`(typeof ${name}.schema)["inValues"][number]`;
     }
 
-    return code`(${this.in_.map((in_) => `"${in_.value}"`).join(" | ")})`;
+    return code`(${this.in.map((in_) => `"${in_.value}"`).join(" | ")})`;
   }
 
   @Memoize()

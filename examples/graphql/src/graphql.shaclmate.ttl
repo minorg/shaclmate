@@ -1,7 +1,5 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix : <http://example.com/> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix shaclmate: <http://purl.org/shaclmate/ontology#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -12,29 +10,33 @@
     sh:property :requiredStringProperty .
 
 :LazyObject
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
+    sh:class :LazyObject ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalNumberProperty, :optionalStringProperty, :requiredStringProperty .
 
 :RootObject
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
+    sh:class :RootObject ;
     sh:nodeKind sh:IRI ;
     sh:property :lazyObjectSetProperty, :optionalLazyProperty, :optionalObjectProperty, :optionalStringProperty, :requiredStringProperty .
 
 :Union
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:xone (:UnionMember1
         :UnionMember2
     ) .
 
 :UnionMember1
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
+    sh:class :UnionMember1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalNumberProperty .
 
 :UnionMember2
-    a owl:Class, sh:NodeShape ;
+    a sh:NodeShape ;
+    sh:class :UnionMember2 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:property :optionalStringProperty .
 

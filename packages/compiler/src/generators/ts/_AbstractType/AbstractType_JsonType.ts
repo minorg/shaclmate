@@ -128,26 +128,25 @@ abstract class AbstractJsonPrimitiveType<
   protected abstract readonly typeof: "boolean" | "number" | "string";
 
   readonly inReference: Maybe<Code>;
-  readonly in_: readonly PrimitiveT[];
+  readonly in: readonly PrimitiveT[];
 
   constructor({
-    in_,
     inReference,
     ...superParameters
   }: {
-    in_: readonly PrimitiveT[];
+    in: readonly PrimitiveT[];
     inReference: Maybe<Code>;
   } & ConstructorParameters<typeof AbstractJsonType>[0]) {
     super(superParameters);
-    this.in_ = in_;
+    this.in = superParameters["in"];
     this.inReference = inReference;
   }
 
   @Memoize()
   protected get inlineExpression(): Code {
-    if (this.in_.length > 0) {
+    if (this.in.length > 0) {
       return joinCode(
-        this.in_.map((value) => code`${literalOf(value)}`),
+        this.in.map((value) => code`${literalOf(value)}`),
         { on: " | " },
       );
     }
@@ -156,14 +155,14 @@ abstract class AbstractJsonPrimitiveType<
 
   @Memoize()
   protected get schemaExpression(): Code {
-    switch (this.in_.length) {
+    switch (this.in.length) {
       case 0: {
         return code`${this.reusables.imports.z}.${this.typeof}()`;
       }
       case 1:
-        return code`${this.reusables.imports.z}.literal(${literalOf(this.in_[0])})`;
+        return code`${this.reusables.imports.z}.literal(${literalOf(this.in[0])})`;
       default:
-        return code`${this.reusables.imports.z}.literal(${this.inReference.orDefault(code`${arrayOf(...this.in_)}`)})`;
+        return code`${this.reusables.imports.z}.literal(${this.inReference.orDefault(code`${arrayOf(...this.in)}`)})`;
     }
   }
 }
@@ -470,7 +469,7 @@ class JsonStringType extends AbstractJsonPrimitiveType<string> {
   }: {
     default_: Maybe<Code | string>;
     format: Maybe<JsonStringType.Format>;
-    in_: readonly string[];
+    in: readonly string[];
     inReference: Maybe<Code>;
     minLength: Maybe<bigint>;
   } & ConstructorParameters<typeof AbstractJsonPrimitiveType<string>>[0]) {
@@ -483,7 +482,7 @@ class JsonStringType extends AbstractJsonPrimitiveType<string> {
   @Memoize()
   protected override get schemaExpression(): Code {
     let schemaExpression: Code;
-    switch (this.in_.length) {
+    switch (this.in.length) {
       case 0: {
         schemaExpression = this.format
           .map((format) => {
@@ -513,11 +512,11 @@ class JsonStringType extends AbstractJsonPrimitiveType<string> {
       }
       case 1:
         invariant(this.format.isNothing());
-        schemaExpression = code`${this.reusables.imports.z}.literal(${literalOf(this.in_[0])})`;
+        schemaExpression = code`${this.reusables.imports.z}.literal(${literalOf(this.in[0])})`;
         break;
       default:
         invariant(this.format.isNothing());
-        schemaExpression = code`${this.reusables.imports.z}.enum(${this.inReference.orDefault(code`${arrayOf(...this.in_)}`)})`;
+        schemaExpression = code`${this.reusables.imports.z}.enum(${this.inReference.orDefault(code`${arrayOf(...this.in)}`)})`;
         break;
     }
     this.default.ifJust((default_) => {
@@ -558,14 +557,14 @@ class JsonTypeFactory {
 
   createJsonBooleanType(
     options?: {
-      in_?: readonly boolean[];
+      in?: readonly boolean[];
       inReference?: Code;
     } & AbstractJsonTypeFactoryMethodOptions,
   ): JsonBooleanType {
     return new JsonBooleanType({
       ...this.constructorParameters,
       ...AbstractJsonTypeFactoryMethodOptions.toConstructorParameters(options),
-      in_: options?.in_ ?? [],
+      in: options?.in ?? [],
       inReference: Maybe.fromNullable(options?.inReference),
     });
   }
@@ -600,14 +599,14 @@ class JsonTypeFactory {
 
   createJsonNumberType(
     options?: {
-      in_?: readonly number[];
+      in?: readonly number[];
       inReference?: Code;
     } & AbstractJsonTypeFactoryMethodOptions,
   ): JsonNumberType {
     return new JsonNumberType({
       ...this.constructorParameters,
       ...AbstractJsonTypeFactoryMethodOptions.toConstructorParameters(options),
-      in_: options?.in_ ?? [],
+      in: options?.in ?? [],
       inReference: Maybe.fromNullable(options?.inReference),
     });
   }
@@ -655,7 +654,7 @@ class JsonTypeFactory {
     options?: {
       default?: Code | string;
       format?: JsonStringType.Format;
-      in_?: readonly string[];
+      in?: readonly string[];
       inReference?: Code;
       minLength?: bigint;
     } & AbstractJsonTypeFactoryMethodOptions,
@@ -665,7 +664,7 @@ class JsonTypeFactory {
       ...AbstractJsonTypeFactoryMethodOptions.toConstructorParameters(options),
       default_: Maybe.fromNullable(options?.default),
       format: Maybe.fromNullable(options?.format),
-      in_: options?.in_ ?? [],
+      in: options?.in ?? [],
       inReference: Maybe.fromNullable(options?.inReference),
       minLength: Maybe.fromNullable(options?.minLength),
     });

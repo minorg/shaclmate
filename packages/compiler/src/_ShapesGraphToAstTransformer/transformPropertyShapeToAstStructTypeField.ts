@@ -1,25 +1,55 @@
 import { Curie } from "@rdfx/iri";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-import { sh } from "@tpluscode/rdf-ns-builders";
+import { rdf, sh } from "@tpluscode/rdf-ns-builders";
+
 import { Either, Left, Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import type { AbstractContainerType } from "../ast/AbstractContainerType.js";
 import * as ast from "../ast/index.js";
+
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
 import { langStringOrStringToLiteral } from "./langStringOrStringToLiteral.js";
-import { ShapeStack } from "./ShapeStack.js";
 import { shapeLabels } from "./shapeLabels.js";
 import { synthesizePartialAstStructType } from "./synthesizePartialAstStructType.js";
 import { transformShapeToAstType } from "./transformShapeToAstType.js";
 
-const namePreferredLanguages = ["en", "mul", ""];
+function inferAstStructTypeFieldJsonName({
+  astStructType,
+  astStructTypeFieldName,
+  propertyShape,
+}: {
+  astStructType: ast.StructType;
+  astStructTypeFieldName: string;
+  propertyShape: input.PropertyShape;
+}): string {
+  if (propertyShape.jsonName.isJust()) {
+    return propertyShape.jsonName.extract();
+  }
 
-function fieldName(
+  if (
+    astStructType.shaclTypes.length === 0 &&
+    propertyShape.path.termType === "NamedNode" &&
+    propertyShape.path.equals(rdf.type)
+  ) {
+    // If there's no sh:class and the property shape has sh:path rdf:type, use @type for its jsonName.
+    return "@type";
+  }
+
+  return astStructTypeFieldName;
+}
+
+function inferAstStructTypeFieldName(
   this: ShapesGraphToAstTransformer,
-  propertyShape: input.PropertyShape,
-  structType: ast.StructType,
+  {
+    astStructType,
+    propertyShape,
+  }: {
+    astStructType: ast.StructType;
+    propertyShape: input.PropertyShape;
+  },
 ): string {
   // Explicit shaclmate:name
   const shaclmateName = propertyShape.shaclmateName.extract();
@@ -49,10 +79,10 @@ function fieldName(
   // like ex:NodeShape-property
   const propertyShapeIdentifier = propertyShape.$identifier();
   if (
-    propertyShapeIdentifier.termType === "NamedNode" &&
-    structType.shapeIdentifier.termType === "NamedNode"
+    astStructType.shapeIdentifier.termType === "NamedNode" &&
+    propertyShapeIdentifier.termType === "NamedNode"
   ) {
-    const propertyShapeIdentifierPrefix = `${structType.shapeIdentifier.value}-`;
+    const propertyShapeIdentifierPrefix = `${astStructType.shapeIdentifier.value}-`;
     if (
       propertyShapeIdentifier.value.startsWith(propertyShapeIdentifierPrefix) &&
       propertyShapeIdentifier.value.length >
@@ -87,41 +117,30 @@ function fieldName(
   throw new Error(`${propertyShape}: unable to infer name`);
 }
 
-function propertyCardinality(propertyShape: input.PropertyShape): {
-  maxCount: bigint;
-  minCount: bigint;
-} {
-  let maxCount = propertyShape.maxCount.orDefault(
-    BigInt(Number.MAX_SAFE_INTEGER),
-  );
-  let minCount = propertyShape.minCount.orDefault(0n);
-  if (minCount < 0n) {
-    minCount = 0n;
-  }
-  if (propertyShape.hasValues.length > minCount) {
-    minCount = BigInt(propertyShape.hasValues.length);
-  }
-  if (maxCount < minCount) {
-    maxCount = minCount;
-  }
-  return { maxCount, minCount };
-}
-
 function transformPropertyShapeToAstCardinalityType(
   this: ShapesGraphToAstTransformer,
+  currentValueNodeConstraints: CurrentValueNodeConstraints,
   propertyShape: input.PropertyShape,
-  shapeStack: ShapeStack,
 ): Either<Error, ast.Type> {
-  // if (
-  //   propertyShape.path.kind === "PredicatePath" &&
-  //   propertyShape.path.iri.value.endsWith("termProperty")
-  // ) {
-  // }
-
   return transformShapeToAstType
-    .call(this, propertyShape, shapeStack)
+    .call(this, currentValueNodeConstraints, propertyShape)
     .chain((propertyShapeAstType) => {
-      const { maxCount, minCount } = propertyCardinality(propertyShape);
+      // Don't need to consult the current value node constraints since the property shape would be the only shape in it.
+      invariant(currentValueNodeConstraints.isEmpty);
+
+      let maxCount = propertyShape.maxCount.orDefault(
+        BigInt(Number.MAX_SAFE_INTEGER),
+      );
+      let minCount = propertyShape.minCount.orDefault(0n);
+      if (minCount < 0n) {
+        minCount = 0n;
+      }
+      if (propertyShape.hasValues.length > minCount) {
+        minCount = BigInt(propertyShape.hasValues.length);
+      }
+      if (maxCount < minCount) {
+        maxCount = minCount;
+      }
 
       if (propertyShapeAstType.kind === "DefaultValue") {
         if (minCount > 0n) {
@@ -172,6 +191,8 @@ function transformPropertyShapeToAstCardinalityType(
       }
       return Either.of(
         new ast.SetType({
+          hasValues:
+            propertyShape.hasValues.length !== 1 ? propertyShape.hasValues : [],
           itemType: propertyShapeAstType,
           minCount,
           mutable: propertyShape.mutable.orDefault(false),
@@ -183,13 +204,13 @@ function transformPropertyShapeToAstCardinalityType(
 function transformPropertyShapeToAstLazyType(
   this: ShapesGraphToAstTransformer,
   {
+    currentValueNodeConstraints,
     propertyShape,
     propertyShapeAstCardinalityType,
-    shapeStack,
   }: {
+    currentValueNodeConstraints: CurrentValueNodeConstraints;
     propertyShape: input.PropertyShape;
     propertyShapeAstCardinalityType: ast.Type;
-    shapeStack: ShapeStack;
   },
 ): Either<Error, Maybe<ast.LazyOptionType | ast.LazySetType | ast.LazyType>> {
   if (propertyShape.resolve.isNothing()) {
@@ -200,7 +221,7 @@ function transformPropertyShapeToAstLazyType(
     .nodeShape(propertyShape.resolve.extract()!)
     .chain((resolveNodeShape) => {
       const resolveAstItemTypeEither = transformShapeToAstType
-        .call(this, resolveNodeShape, shapeStack)
+        .call(this, currentValueNodeConstraints, resolveNodeShape)
         .chain((resolveAstItemType) => {
           switch (resolveAstItemType.kind) {
             case "Struct":
@@ -355,11 +376,13 @@ function transformPropertyShapeToAstLazyType(
                   new ast.LazySetType({
                     ...astAbstractTypeProperties,
                     partialType: new ast.SetType({
+                      hasValues: propertyShape.hasValues,
                       itemType: partialAstItemType,
                       minCount: 0n,
                       mutable: false,
                     }),
                     resolveType: new ast.SetType({
+                      hasValues: [],
                       itemType: resolveAstItemType,
                       minCount: 0n,
                       mutable: false,
@@ -389,13 +412,13 @@ function transformPropertyShapeToAstLazyType(
 export function transformPropertyShapeToAstStructTypeField(
   this: ShapesGraphToAstTransformer,
   {
+    astStructType,
     propertyShape,
-    structType,
   }: {
+    astStructType: ast.StructType;
     propertyShape: input.PropertyShape;
-    structType: ast.StructType;
   },
-): Either<Error, Maybe<ast.StructType.ShaclField>> {
+): Either<Error, Maybe<ast.StructType.Field>> {
   if (propertyShape.ignore) {
     return Either.of(Maybe.empty());
   }
@@ -406,15 +429,16 @@ export function transformPropertyShapeToAstStructTypeField(
       return Either.of(Maybe.empty());
   }
 
-  const shapeStack = new ShapeStack(); // Start a new ShapeStack per property shape
+  // Start a fresh CurrentValueNodeConstraints per property shape since the value node changes.
+  const currentValueNodeConstraints = CurrentValueNodeConstraints.empty;
   return transformPropertyShapeToAstCardinalityType
-    .call(this, propertyShape, shapeStack)
+    .call(this, currentValueNodeConstraints, propertyShape)
     .chain((propertyShapeAstCardinalityType) =>
       transformPropertyShapeToAstLazyType
         .call(this, {
+          currentValueNodeConstraints,
           propertyShape,
           propertyShapeAstCardinalityType,
-          shapeStack,
         })
         .chain((propertyShapeAstLazyType) => {
           const propertyShapeAstType = (
@@ -434,22 +458,34 @@ export function transformPropertyShapeToAstStructTypeField(
             );
           }
 
+          const astStructTypeFieldName = inferAstStructTypeFieldName.call(
+            this,
+            {
+              astStructType,
+              propertyShape,
+            },
+          );
+
           return Either.of(
             Maybe.of(
-              new ast.StructType.ShaclField({
+              new ast.StructType.Field({
                 comments: propertyShape.comments,
                 descriptions: propertyShape.descriptions.map(
                   langStringOrStringToLiteral,
                 ),
                 display: propertyShape.display,
+                jsonName: inferAstStructTypeFieldJsonName({
+                  astStructType,
+                  astStructTypeFieldName,
+                  propertyShape,
+                }),
                 labels: shapeLabels(propertyShape),
-                minCount: propertyCardinality(propertyShape).minCount,
                 mutable: propertyShape.mutable.orDefault(false),
-                name: fieldName.call(this, propertyShape, structType),
+                name: astStructTypeFieldName,
                 order: propertyShape.order.orDefault(0),
                 path: propertyShape.path,
                 shapeIdentifier: propertyShape.$identifier(),
-                structType,
+                structType: astStructType,
                 type: propertyShapeAstType,
               }),
             ),
@@ -457,3 +493,5 @@ export function transformPropertyShapeToAstStructTypeField(
         }),
     );
 }
+
+const namePreferredLanguages = ["en", "mul", ""];

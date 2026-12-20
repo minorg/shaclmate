@@ -10,7 +10,7 @@ export const snippets_Literal_Schema: SnippetFactory = ({
     code`\
 namespace ${syntheticNamePrefix}Literal {
   export interface Schema {
-    readonly hasValues?: readonly ${imports.Literal}[];
+    readonly hasValue?: ${imports.Literal};
     readonly in?: readonly ${imports.Literal}[];
     readonly kind: "Literal";
     readonly languageIn?: readonly string[];

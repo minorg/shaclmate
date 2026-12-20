@@ -2,15 +2,15 @@ import * as ast from "../../../ast/index.js";
 import type { SnippetFactory } from "../SnippetFactory.js";
 import { code, conditionalOutput, joinCode } from "../ts-poet-wrapper.js";
 
-export const snippets_ShaclProperty_Schema: SnippetFactory = ({
+export const snippets_PropertyShapeProperty_Schema: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
 }) =>
   conditionalOutput(
-    `${syntheticNamePrefix}ShaclProperty.Schema`,
+    `${syntheticNamePrefix}PropertyShapeProperty.Schema`,
     code`\
-namespace ${syntheticNamePrefix}ShaclProperty {
+namespace ${syntheticNamePrefix}PropertyShapeProperty {
   export interface Schema<TypeSchemaT> {
     readonly kind: "Shacl";
     readonly labels?: {

@@ -27,27 +27,6 @@ export const data = {
   //     }),
   // ),
 
-  noRdfTypeDiscriminatedUnionObjects: [...new Array(4)].map((_, i) => {
-    switch (i % 2) {
-      case 0:
-        return kitchenSink.NoRdfTypeDiscriminatedUnionMember1.createUnsafe({
-          $identifier: dataFactory.namedNode(
-            `http://example.com/noRdfTypeDiscriminatedUnion${i}`,
-          ),
-          noRdfTypeDiscriminatedUnionMember1String: `member ${i}`,
-        });
-      case 1:
-        return kitchenSink.NoRdfTypeDiscriminatedUnionMember2.createUnsafe({
-          $identifier: dataFactory.namedNode(
-            `http://example.com/noRdfTypeDiscriminatedUnion${i}`,
-          ),
-          noRdfTypeDiscriminatedUnionMember2String: `member ${i}`,
-        });
-      default:
-        throw new RangeError(i.toString());
-    }
-  }) as readonly kitchenSink.NoRdfTypeDiscriminatedUnion[],
-
   termObjects: [...new Array(4)].map((_, i) =>
     kitchenSink.TermsStruct.createUnsafe({
       $identifier: dataFactory.namedNode(
