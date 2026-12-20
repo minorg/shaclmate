@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
-import type { CompilerOptions } from "typescript";
+import type { CompilerOptions } from "typescript/sync";
 
 const VERSION = "4.0.124";
 
@@ -73,7 +73,7 @@ const externalDependencies = {
   "ts-poet": "~6.12.0",
   "ts-invariant": "~0.10.3",
   tsx: "~4.16.2",
-  typescript: "6.0.3",
+  typescript: "7.1.2",
   "typescript-memoize": "~1.1.1",
   turbo: "~2.5.5",
   "uri-template": "~2.0.0",
@@ -118,8 +118,8 @@ const publishTsconfig: Tsconfig = {
     forceConsistentCasingInFileNames: true,
     incremental: false,
     noUncheckedIndexedAccess: false,
-    outDir: "dist",
-    rootDir: "src",
+    outDir: "dist" as any,
+    rootDir: "src" as any,
     sourceMap: true,
     types: ["node"],
   },

@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@rdfx/fs": "0.0.79",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "files": [
     "dist/**/*.d.ts",
