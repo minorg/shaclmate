@@ -1825,6 +1825,11 @@ export type PropertyShapeSpecificProperties = {
 
   readonly groups: readonly $Identifier[];
 
+  /**
+   * Name to use for a JSON object member corresponding to this property. Overrides shaclmate:name, sh:name, and other name sources for that purpose.
+   */
+  readonly jsonName: Maybe<string>;
+
   readonly lessThan: readonly NamedNode[];
 
   readonly lessThanOrEquals: readonly NamedNode[];
@@ -1949,6 +1954,20 @@ export namespace PropertyShapeSpecificProperties {
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
+      }),
+      jsonName: $PropertyShapeProperty.fromRdf<
+        Maybe<string>,
+        $Maybe.Schema<$String.Schema<string>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema:
+          PropertyShapeSpecificProperties.schema.properties.jsonName,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          string,
+          $String.Schema<string>
+        >($String.fromRdfResourceValues<string>),
       }),
       lessThan: $PropertyShapeProperty.fromRdf<
         readonly NamedNode[],
@@ -2207,6 +2226,16 @@ export namespace PropertyShapeSpecificProperties {
             value,
           ),
         ),
+      jsonName: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.jsonName, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            PropertyShapeSpecificProperties.schema.properties.jsonName.type,
+            value,
+          ),
+        ),
       lessThan: $Set
         .fromJsScalar($NamedNode.fromJs)(parameters.lessThan, {
           defaultNamespace: parameters.$defaultNamespace,
@@ -2373,6 +2402,7 @@ export namespace PropertyShapeSpecificProperties {
           | (keyof $DefaultNamespaceT & string)
           | undefined
         )[];
+    readonly jsonName?: string | Maybe<string>;
     readonly lessThan?:
       | (keyof $DefaultNamespaceT & string)
       | NamedNode
@@ -2468,6 +2498,8 @@ export namespace PropertyShapeSpecificProperties {
     $Array.is($NamedNode.is)(value["equals"]) &&
     "groups" in value &&
     $Array.is($Identifier.is)(value["groups"]) &&
+    "jsonName" in value &&
+    $Maybe.is($String.is)(value["jsonName"]) &&
     "lessThan" in value &&
     $Array.is($NamedNode.is)(value["lessThan"]) &&
     "lessThanOrEquals" in value &&
@@ -2549,6 +2581,16 @@ export namespace PropertyShapeSpecificProperties {
         type: {
           itemType: { kind: "Identifier" } as const,
           kind: "Set",
+        } as const,
+      } as const,
+      jsonName: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#jsonName",
+        ),
+        type: {
+          itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Option",
         } as const,
       } as const,
       lessThan: {
