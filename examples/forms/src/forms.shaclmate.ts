@@ -208,7 +208,7 @@ namespace $Identifier {
 
 namespace $Identifier {
   export interface Schema {
-    readonly hasValues?: readonly NamedNode[];
+    readonly hasValue?: NamedNode;
     readonly kind: "Identifier";
   }
 }
@@ -425,7 +425,7 @@ namespace $NamedNode {
 namespace $Numeric {
   export interface Schema<T> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly T[];
     readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
   }
@@ -561,7 +561,7 @@ namespace $String {
 namespace $String {
   export interface Schema<StringT extends string> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly StringT[];
     readonly languageIn?: readonly string[];
     readonly kind: "String";

@@ -50075,45 +50075,52 @@ export namespace DefaultValuesStruct {
       }),
       $type: Right("DefaultValuesStruct" as const),
       anchorString: Either.of(parameters.anchorString),
-      dateDefaultValue: $DefaultValue.fromJs<Date, Date>(
+      dateDefaultValue: $DefaultValue.fromJs<Date, Date, $DefaultNamespaceT>(
         $identityFromJsFunction,
         new Date("2018-04-09T00:00:00.000Z"),
       )(parameters.dateDefaultValue, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      dateTimeDefaultValue: $DefaultValue.fromJs<Date, Date>(
-        $identityFromJsFunction,
-        new Date("2018-04-09T10:00:00.000Z"),
-      )(parameters.dateTimeDefaultValue, {
+      dateTimeDefaultValue: $DefaultValue.fromJs<
+        Date,
+        Date,
+        $DefaultNamespaceT
+      >($identityFromJsFunction, new Date("2018-04-09T10:00:00.000Z"))(
+        parameters.dateTimeDefaultValue,
+        { defaultNamespace: parameters.$defaultNamespace },
+      ),
+      falseBooleanDefaultValue: $DefaultValue.fromJs<
+        boolean,
+        boolean,
+        $DefaultNamespaceT
+      >($identityFromJsFunction, false)(parameters.falseBooleanDefaultValue, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      falseBooleanDefaultValue: $DefaultValue.fromJs<boolean, boolean>(
-        $identityFromJsFunction,
-        false,
-      )(parameters.falseBooleanDefaultValue, {
+      numberDefaultValue: $DefaultValue.fromJs<
+        number,
+        number,
+        $DefaultNamespaceT
+      >($identityFromJsFunction, 0)(parameters.numberDefaultValue, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      numberDefaultValue: $DefaultValue.fromJs<number, number>(
-        $identityFromJsFunction,
-        0,
-      )(parameters.numberDefaultValue, {
+      stringDefaultValue: $DefaultValue.fromJs<
+        string,
+        string,
+        $DefaultNamespaceT
+      >($identityFromJsFunction, "")(parameters.stringDefaultValue, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      stringDefaultValue: $DefaultValue.fromJs<string, string>(
-        $identityFromJsFunction,
-        "",
-      )(parameters.stringDefaultValue, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      trueBooleanDefaultValue: $DefaultValue.fromJs<boolean, boolean>(
-        $identityFromJsFunction,
-        true,
-      )(parameters.trueBooleanDefaultValue, {
+      trueBooleanDefaultValue: $DefaultValue.fromJs<
+        boolean,
+        boolean,
+        $DefaultNamespaceT
+      >($identityFromJsFunction, true)(parameters.trueBooleanDefaultValue, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
       type: $DefaultValue.fromJs<
         (keyof $DefaultNamespaceT & string) | NamedNode,
-        NamedNode
+        NamedNode,
+        $DefaultNamespaceT
       >($NamedNode.fromJs, dataFactory.namedNode("http://example.com/Class"))(
         parameters.type,
         { defaultNamespace: parameters.$defaultNamespace },

@@ -375,7 +375,7 @@ namespace $String {
 namespace $String {
   export interface Schema<StringT extends string> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly StringT[];
     readonly languageIn?: readonly string[];
     readonly kind: "String";

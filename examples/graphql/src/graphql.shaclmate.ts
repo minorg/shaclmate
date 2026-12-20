@@ -260,7 +260,7 @@ namespace $Identifier {
 
 namespace $Identifier {
   export interface Schema {
-    readonly hasValues?: readonly NamedNode[];
+    readonly hasValue?: NamedNode;
     readonly kind: "Identifier";
   }
 }
@@ -757,7 +757,7 @@ namespace $NamedNode {
 
 namespace $NamedNode {
   export interface Schema<IriT extends string = string> {
-    readonly hasValues?: readonly NamedNode[];
+    readonly hasValue?: NamedNode;
     readonly in?: readonly NamedNode<IriT>[];
     readonly kind: "Iri";
   }
@@ -838,7 +838,7 @@ namespace $Numeric {
 namespace $Numeric {
   export interface Schema<T> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly T[];
     readonly kind: "BigDecimal" | "BigInt" | "Float" | "Int";
   }
@@ -1112,7 +1112,7 @@ namespace $String {
 namespace $String {
   export interface Schema<StringT extends string> {
     readonly datatype: NamedNode;
-    readonly hasValues?: readonly Literal[];
+    readonly hasValue?: Literal;
     readonly in?: readonly StringT[];
     readonly languageIn?: readonly string[];
     readonly kind: "String";
@@ -1125,29 +1125,30 @@ namespace $TermLike {
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
     Resource.Value,
     {
-      readonly hasValues?: readonly (Literal | NamedNode)[];
+      readonly hasValue?: Literal | NamedNode;
       readonly languageIn?: readonly string[];
     }
-  > = (values, { preferredLanguages, schema: { hasValues, languageIn } }) => {
+  > = (values, { preferredLanguages, schema }) => {
     let chain = Either.of<Error, Resource.Values>(values);
 
-    if (hasValues && hasValues.length > 0) {
+    const hasValue = schema.hasValue;
+    if (hasValue) {
       chain = chain.chain((values) => {
-        for (const hasValue of hasValues) {
-          if (!values.find((value) => value.term.equals(hasValue))) {
-            const error = new Resource.MissingValueError({
+        if (!values.some((value) => value.term.equals(hasValue))) {
+          return Left(
+            new Resource.ValueError({
               focusResource: values.focusResource,
+              message: `values missing ${hasValue}`,
               propertyPath: values.propertyPath,
-            });
-            error.message = `values missing ${hasValue}`;
-            return Left(error);
-          }
+            }),
+          );
         }
         return Right(values);
       });
     }
 
-    if (languageIn && languageIn.length > 0) {
+    const languageIn = schema.languageIn ?? [];
+    if (languageIn.length > 0) {
       chain = chain.chain((values) =>
         values.chainMap((value) =>
           value.toLiteral().chain((literal) =>
@@ -1888,11 +1889,7 @@ export namespace Union {
     Union.Schema
   > = (inputValues, options) => {
     const memberInputValues: Resource.Values[] = Array.from({ length: 2 }).map(
-      () =>
-        Resource.Values.empty({
-          focusResource: inputValues.focusResource,
-          propertyPath: inputValues.propertyPath,
-        }),
+      () => Resource.Values.empty(inputValues),
     );
     for (const inputValue of inputValues) {
       const inputValueAsValues = inputValue.toValues();
@@ -1933,10 +1930,8 @@ export namespace Union {
       }
     }
 
-    let collectedOutputValues: Resource.Values<Union> = Resource.Values.empty({
-      focusResource: inputValues.focusResource,
-      propertyPath: inputValues.propertyPath,
-    });
+    let collectedOutputValues: Resource.Values<Union> =
+      Resource.Values.empty(inputValues);
     for (let memberI = 0; memberI < 2; memberI++) {
       if (memberInputValues[memberI].length === 0) {
         continue;
