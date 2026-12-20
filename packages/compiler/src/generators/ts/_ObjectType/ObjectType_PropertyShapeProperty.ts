@@ -125,6 +125,7 @@ export class ObjectType_PropertyShapeProperty<
         optional = this.type.partialType.minCount === 0n;
         break;
       case "Set":
+        // In "plain" JSON APIs empty arrays are usually serialized. In JSON-LD they're usually not.
         optional = this.type.minCount === 0n;
         break;
     }
