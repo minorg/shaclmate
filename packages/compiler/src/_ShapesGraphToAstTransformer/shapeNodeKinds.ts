@@ -60,17 +60,17 @@ export function shapeNodeKinds(
     },
     "sh:node": {
       includeNodeKinds: shape.node
-        .chain((node) => this.shapesGraph.nodeShape(node).toMaybe())
-        .chain((nodeShape) =>
+        .flatMap((node) => this.shapesGraph.nodeShape(node).toMaybe().toList())
+        .flatMap((nodeShape) =>
           currentConstraints
             .push(nodeShape)
             .chain((currentConstraints) =>
               shapeNodeKinds.call(this, currentConstraints, nodeShape),
             )
-            .toMaybe(),
+            .toMaybe()
+            .toList(),
         )
-        .map((nodeKinds) => [...nodeKinds])
-        .orDefault([]),
+        .flatMap((nodeKinds) => [...nodeKinds]),
     },
     "shaclmate:resolve": {
       includeNodeKinds: (isPropertyShape(shape) ? shape.resolve : Maybe.empty())

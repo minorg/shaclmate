@@ -3,18 +3,11 @@ import type * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
 import type { CurrentConstraints } from "./CurrentConstraints.js";
-import { transformShapeNodeConstraintToAstType } from "./transformShapeNodeConstraintToAstType.js";
+import { conjoinAstTypes } from "./conjoinAstTypes.js";
 import { transformShapeToAstCompoundType } from "./transformShapeToAstCompoundType.js";
 import { transformShapeToAstListType } from "./transformShapeToAstListType.js";
 import { transformShapeToAstStructType } from "./transformShapeToAstStructType.js";
 import { transformShapeToAstTermType } from "./transformShapeToAstTermType.js";
-
-const tryTransformShapeToAstTypeMethods = [
-  transformShapeToAstListType, // List type must be before compound type since a list shape uses sh:xone
-  transformShapeToAstCompoundType,
-  transformShapeNodeConstraintToAstType,
-  transformShapeToAstStructType,
-];
 
 /**
  * Try to transform a shape to an AST type using some heuristics. All shape -> AST type transformation calls should go through this function,
@@ -42,7 +35,28 @@ export function transformShapeToAstType(
     //   2. Right+Nothing = the shape wasn't the expected type
     //   3. Right+Some = the shape was the expected type and the transformation succeeded
 
-    for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
+    // A shape that's a list type can't be anything else.
+    const astListTypeEither = transformShapeToAstListType.call(
+      this,
+      currentConstraints,
+      shape,
+    );
+    if (astListTypeEither.isLeft()) {
+      return astListTypeEither;
+    }
+    const astListType = (
+      astListTypeEither.extract() as Maybe<ast.Type>
+    ).extract();
+    if (astListType) {
+      return Either.of(astListType);
+    }
+
+    // Other shapes can intersect.
+    const astTypes: ast.Type[] = [];
+    for (const tryTransformShapeToAstTypeMethod of [
+      transformShapeToAstCompoundType,
+      transformShapeToAstStructType,
+    ]) {
       const astTypeEither = tryTransformShapeToAstTypeMethod.call(
         this,
         currentConstraints, // Don't push the shape here, let the delegate functions do that.
@@ -55,16 +69,23 @@ export function transformShapeToAstType(
       const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
       if (astType) {
         // Case 3: the shape was the expected type and the transformation succeeded
-        return Either.of(astType);
+        astTypes.push(astType);
       } // else Case 2: the shape wasn't the expected type
     }
 
-    // The shape didn't conform to any known types.
-    // Fall back to treating the shape as a term type.
-    return transformShapeToAstTermType
-      .call(this, currentConstraints, shape)
-      .ifRight((astType) => {
-        this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
-      });
+    if (astTypes.length === 0) {
+      // The shape didn't conform to any known types.
+      // Fall back to treating the shape as a term type.
+      return transformShapeToAstTermType
+        .call(this, currentConstraints, shape)
+        .ifRight((astType) => {
+          this.cachedAstTypesByShapeIdentifier.set(
+            shape.$identifier(),
+            astType,
+          );
+        });
+    }
+
+    return conjoinAstTypes(astTypes, shape);
   });
 }

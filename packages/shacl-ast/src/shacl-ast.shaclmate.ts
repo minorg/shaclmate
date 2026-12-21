@@ -2531,7 +2531,7 @@ export type BaseShape = {
 
   readonly minLength: Maybe<bigint>;
 
-  readonly node: Maybe<$Identifier>;
+  readonly node: readonly $Identifier[];
 
   readonly nodeKind: Maybe<
     NamedNode<
@@ -2826,14 +2826,14 @@ export namespace BaseShape {
         >($BigInt.fromRdfResourceValues<bigint>),
       }),
       node: $PropertyShapeProperty.fromRdf<
-        Maybe<$Identifier>,
-        $Maybe.Schema<$Identifier.Schema>
+        readonly $Identifier[],
+        $Collection.Schema<$Identifier.Schema>
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema: BaseShape.schema.properties.node,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+        typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
         >($Identifier.fromRdfResourceValues),
@@ -3226,12 +3226,12 @@ export namespace BaseShape {
             value,
           ),
         ),
-      node: $Maybe
-        .fromJs($Identifier.fromJs)(parameters.node, {
+      node: $Set
+        .fromJsScalar($Identifier.fromJs)(parameters.node, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
+          $Array.validate($identityValidationFunction)(
             BaseShape.schema.properties.node.type,
             value,
           ),
@@ -3456,7 +3456,12 @@ export namespace BaseShape {
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string)
-      | Maybe<$Identifier>;
+      | readonly (
+          | BlankNode
+          | NamedNode
+          | (keyof $DefaultNamespaceT & string)
+          | undefined
+        )[];
     readonly nodeKind?:
       | (
           | "http://www.w3.org/ns/shacl#BlankNode"
@@ -3622,7 +3627,7 @@ export namespace BaseShape {
     "minLength" in value &&
     $Maybe.is($BigInt.is)(value["minLength"]) &&
     "node" in value &&
-    $Maybe.is($Identifier.is)(value["node"]) &&
+    $Array.is($Identifier.is)(value["node"]) &&
     "nodeKind" in value &&
     $Maybe.is($NamedNode.is)(value["nodeKind"]) &&
     "not" in value &&
@@ -3806,7 +3811,7 @@ export namespace BaseShape {
         path: dataFactory.namedNode("http://www.w3.org/ns/shacl#node"),
         type: {
           itemType: { kind: "Identifier" } as const,
-          kind: "Option",
+          kind: "Set",
         } as const,
       } as const,
       nodeKind: {
