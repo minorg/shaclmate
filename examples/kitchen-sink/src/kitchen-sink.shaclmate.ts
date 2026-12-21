@@ -25720,12 +25720,6 @@ export namespace PartialStruct {
           schema: PartialStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $shaclType: $ShaclTypeProperty.fromRdf({
-        focusResource: resource,
-        graph: options.graph,
-        ignoreRdfType: options.ignoreRdfType,
-        shaclTypes: PartialStruct.schema.shaclTypes,
-      }),
       partialString: $PropertyShapeProperty.fromRdf<
         string,
         $String.Schema<string>
@@ -25742,13 +25736,6 @@ export namespace PartialStruct {
     PartialStruct.Identifier,
     PartialStruct
   > = (parameters) => {
-    if (!parameters.ignoreRdfType) {
-      parameters.resource.add(
-        $rdf_type,
-        PartialStruct.schema.shaclTypes,
-        parameters.graph,
-      );
-    }
     parameters.resource.add(
       PartialStruct.schema.properties.partialString.path,
       [$literalFactory.string(parameters.object.partialString)],
@@ -25854,28 +25841,6 @@ export namespace PartialStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            {
-              subject: parameters.focusIdentifier,
-              predicate: $rdf_type,
-              object: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfType`,
-              ),
-            },
-            {
-              subject: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfType`,
-              ),
-              predicate: $rdfs_subClassOf,
-              object: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfClass`,
-              ),
-            },
-          ],
-    );
-    triples = triples.concat(
       $PropertyShapeProperty.sparqlConstructTriples({
         filter: parameters.filter?.partialString,
         focusIdentifier: parameters.focusIdentifier,
@@ -25906,14 +25871,6 @@ export namespace PartialStruct {
         }),
       );
     }
-    patterns = patterns.concat(
-      $ShaclTypeProperty.sparqlWherePatterns({
-        focusIdentifier: parameters.focusIdentifier,
-        ignoreRdfType: parameters.ignoreRdfType,
-        shaclTypes: PartialStruct.schema.shaclTypes,
-        variablePrefix: parameters.variablePrefix,
-      }),
-    );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
         filter: parameters.filter?.partialString,
@@ -25988,7 +25945,7 @@ export namespace PartialStruct {
     "partialString" in value &&
     $String.is(value["partialString"]);
 
-  export type Json = { "@id": string; "@type": string; partialString: string };
+  export type Json = { "@id": string; partialString: string };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -26005,7 +25962,6 @@ export namespace PartialStruct {
           .string()
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
-        "@type": z.string().default("http://example.com/Class"),
         partialString: z.string().meta({
           description:
             "Property of partial structs as well as the larger resolved struct",
@@ -26045,7 +26001,6 @@ export namespace PartialStruct {
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
     },
-    shaclTypes: [dataFactory.namedNode("http://example.com/Class")],
   } as const;
 
   export type Schema = typeof schema;
@@ -26106,7 +26061,6 @@ export namespace PartialStruct {
           _partialStruct.$identifier().termType === "BlankNode"
             ? `_:${_partialStruct.$identifier().value}`
             : _partialStruct.$identifier().value,
-        "@type": "http://example.com/Class",
         partialString: $Primitive.toJsonValue<string>(
           _partialStruct.partialString,
         ),
@@ -72721,7 +72675,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: PartialStruct.filter,
         fromRdfResource: PartialStruct.fromRdfResource,
-        shaclTypes: PartialStruct.schema.shaclTypes,
+        shaclTypes: [],
       },
       query,
     );

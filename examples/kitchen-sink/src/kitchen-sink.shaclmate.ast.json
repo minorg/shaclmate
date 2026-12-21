@@ -239,15 +239,7 @@
               "reference": "PartialStruct",
               "termType": "NamedNode",
               "value": "http://example.com/PartialStruct"
-            },
-            "shaclTypes": [
-              {
-                "prefix": "",
-                "reference": "Class",
-                "termType": "NamedNode",
-                "value": "http://example.com/Class"
-              }
-            ]
+            }
           }
         },
         {
@@ -378,14 +370,6 @@
         "termType": "NamedNode",
         "value": "http://example.com/PartialStruct"
       },
-      "shaclTypes": [
-        {
-          "prefix": "",
-          "reference": "Class",
-          "termType": "NamedNode",
-          "value": "http://example.com/Class"
-        }
-      ],
       "properties": [
         {
           "descriptions": [
@@ -3579,15 +3563,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               }
             },
             "resolveType": {
@@ -3653,15 +3629,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               },
               "minCount": 0
             },
@@ -3718,15 +3686,7 @@
                 "reference": "PartialStruct",
                 "termType": "NamedNode",
                 "value": "http://example.com/PartialStruct"
-              },
-              "shaclTypes": [
-                {
-                  "prefix": "",
-                  "reference": "Class",
-                  "termType": "NamedNode",
-                  "value": "http://example.com/Class"
-                }
-              ]
+              }
             },
             "resolveType": {
               "comments": [
@@ -3779,15 +3739,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               }
             },
             "resolveType": {
