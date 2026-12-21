@@ -122,10 +122,10 @@ export abstract class AbstractIntersectionType<
       type: new SchemaObject.UserDefinedType({
         members: {
           ...super.schema.type.members,
-          members: code`members: [${joinCode(
+          members: code`members: Readonly<[${joinCode(
             this.members.map(({ type }) => type.schema.type.expression),
             { on: ", " },
-          )}]`,
+          )}]>`,
         },
         name: super.schema.type.name,
       }),
