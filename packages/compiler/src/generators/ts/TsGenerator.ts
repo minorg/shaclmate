@@ -1,6 +1,5 @@
 import type { Logger } from "@rdfx/logger";
 import toposort from "toposort";
-import { invariant } from "ts-invariant";
 import type * as ast from "../../ast/index.js";
 import type { Generator } from "../Generator.js";
 import { GraphqlSchema } from "./GraphqlSchema.js";
@@ -58,7 +57,9 @@ export class TsGenerator implements Generator {
     for (const astNamedType of ast_.namedTypes) {
       const tsNamedType = typeFactory.createType(astNamedType);
       const tsName = tsNamedType.name.unsafeCoerce();
-      invariant(!tsNamedTypesByName.has(tsName));
+      if (tsNamedTypesByName.has(tsName)) {
+        throw new Error(`duplicate tsName: ${tsName}`);
+      }
       tsNamedTypesByName.set(tsName, tsNamedType);
 
       if (astNamedType.kind === "Struct") {
