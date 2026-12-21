@@ -229,16 +229,10 @@
             "value": "df_0_137"
           },
           "type": {
-            "comments": [
-              "Struct node shape used as a partial by LazyPropertiesStruct"
-            ],
-            "kind": "Struct",
-            "name": "PartialStruct",
+            "kind": "Intersection",
             "shapeIdentifier": {
-              "prefix": "",
-              "reference": "PartialStruct",
-              "termType": "NamedNode",
-              "value": "http://example.com/PartialStruct"
+              "termType": "BlankNode",
+              "value": "df_0_137"
             }
           }
         },
