@@ -5,7 +5,7 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
+import type { CurrentConstraints } from "./CurrentConstraints.js";
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
 import { isNodeShape } from "./isNodeShape.js";
 import { shapeLabels } from "./shapeLabels.js";
@@ -44,7 +44,7 @@ const empty = Either.of<Error, Maybe<ast.ListType>>(Maybe.empty());
  */
 export function transformShapeToAstListType(
   this: ShapesGraphToAstTransformer,
-  currentValueNodeConstraints: CurrentValueNodeConstraints,
+  currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.ListType>> {
   if (!isNodeShape(shape)) {
@@ -52,167 +52,165 @@ export function transformShapeToAstListType(
   }
   const nodeShape = shape;
 
-  return currentValueNodeConstraints
-    .push(shape)
-    .chain((currentValueNodeConstraints) =>
-      Eithers.chain2(
-        shapeNodeKinds.call(this, currentValueNodeConstraints, nodeShape, {
-          defaultNodeShapeNodeKinds,
-        }),
-        Either.sequence(
-          nodeShape.xone
-            .orDefault([])
-            .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
-        ),
-      ).chain(([nodeKinds, xone]) => {
-        // Put a placeholder in the cache to deal with cyclic references
-        // Remove the placeholder if the transformation fails.
-        const listType = new ast.ListType<ast.ListType.ItemType>({
-          comments: nodeShape.comments,
-          identifierNodeKind: nodeKinds.has("BlankNode") ? "BlankNode" : "IRI",
-          itemType: astListTypePlaceholderItemType,
-          labels: shapeLabels(nodeShape),
-          mutable: nodeShape.mutable.orDefault(false),
-          // name: shapeAstTypeName(nodeShape),
-          // List types don't need names currently
-          name: Maybe.empty(),
-          shapeIdentifier: nodeShape.$identifier(),
-        });
+  return currentConstraints.push(shape).chain((currentConstraints) =>
+    Eithers.chain2(
+      shapeNodeKinds.call(this, currentConstraints, nodeShape, {
+        defaultNodeShapeNodeKinds,
+      }),
+      Either.sequence(
+        nodeShape.xone
+          .orDefault([])
+          .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+      ),
+    ).chain(([nodeKinds, xone]) => {
+      // Put a placeholder in the cache to deal with cyclic references
+      // Remove the placeholder if the transformation fails.
+      const listType = new ast.ListType<ast.ListType.ItemType>({
+        comments: nodeShape.comments,
+        identifierNodeKind: nodeKinds.has("BlankNode") ? "BlankNode" : "IRI",
+        itemType: astListTypePlaceholderItemType,
+        labels: shapeLabels(nodeShape),
+        mutable: nodeShape.mutable.orDefault(false),
+        // name: shapeAstTypeName(nodeShape),
+        // List types don't need names currently
+        name: Maybe.empty(),
+        shapeIdentifier: nodeShape.$identifier(),
+      });
 
-        this.cachedAstTypesByShapeIdentifier.set(
-          nodeShape.$identifier(),
-          listType,
-        );
+      this.cachedAstTypesByShapeIdentifier.set(
+        nodeShape.$identifier(),
+        listType,
+      );
 
-        return (() => {
-          let emptyListShape: input.UndiscriminatedShape | undefined;
-          let nonEmptyListShape: input.NodeShape | undefined;
-          for (const xoneMemberShape of xone) {
-            if (
-              xoneMemberShape.hasValues.length === 1 &&
-              xoneMemberShape.hasValues[0].equals(rdf.nil)
-            ) {
-              emptyListShape = xoneMemberShape;
-            } else if (
-              isNodeShape(xoneMemberShape) &&
-              xoneMemberShape.properties.length >= 2
-            ) {
-              nonEmptyListShape = xoneMemberShape;
+      return (() => {
+        let emptyListShape: input.UndiscriminatedShape | undefined;
+        let nonEmptyListShape: input.NodeShape | undefined;
+        for (const xoneMemberShape of xone) {
+          if (
+            xoneMemberShape.hasValues.length === 1 &&
+            xoneMemberShape.hasValues[0].equals(rdf.nil)
+          ) {
+            emptyListShape = xoneMemberShape;
+          } else if (
+            isNodeShape(xoneMemberShape) &&
+            xoneMemberShape.properties.length >= 2
+          ) {
+            nonEmptyListShape = xoneMemberShape;
+          }
+        }
+
+        if (!emptyListShape || !nonEmptyListShape) {
+          return empty;
+        }
+
+        return Either.sequence(
+          nonEmptyListShape.properties.map((propertyShapeIdentifier) =>
+            this.shapesGraph.propertyShape(propertyShapeIdentifier),
+          ),
+        ).chain((nonEmptyListShapePropertyShapes) => {
+          let firstPropertyShape: input.PropertyShape | undefined;
+          let restPropertyShape: input.PropertyShape | undefined;
+          for (const propertyShape of nonEmptyListShapePropertyShapes) {
+            if (propertyShape.path.termType !== "NamedNode") {
+              continue;
+            }
+            if (propertyShape.path.equals(rdf.first)) {
+              firstPropertyShape = propertyShape;
+            } else if (propertyShape.path.equals(rdf.rest)) {
+              restPropertyShape = propertyShape;
             }
           }
 
-          if (!emptyListShape || !nonEmptyListShape) {
+          if (!firstPropertyShape) {
             return empty;
           }
+          if (
+            firstPropertyShape.maxCount.extract() !== 1n ||
+            firstPropertyShape.minCount.extract() !== 1n
+          ) {
+            return Left(
+              new Error(
+                `${nodeShape} non-empty list shape rdf:first property shape does not have sh:maxCount=1 and/or sh:minCount=1`,
+              ),
+            );
+          }
 
-          return Either.sequence(
-            nonEmptyListShape.properties.map((propertyShapeIdentifier) =>
-              this.shapesGraph.propertyShape(propertyShapeIdentifier),
-            ),
-          ).chain((nonEmptyListShapePropertyShapes) => {
-            let firstPropertyShape: input.PropertyShape | undefined;
-            let restPropertyShape: input.PropertyShape | undefined;
-            for (const propertyShape of nonEmptyListShapePropertyShapes) {
-              if (propertyShape.path.termType !== "NamedNode") {
-                continue;
+          if (!restPropertyShape) {
+            return empty;
+          }
+          if (
+            restPropertyShape.maxCount.extract() !== 1n ||
+            restPropertyShape.minCount.extract() !== 1n
+          ) {
+            return Left(
+              new Error(
+                `${nodeShape} non-empty list shape rdf:rest property shape does not have sh:maxCount=1 and/or sh:minCount=1`,
+              ),
+            );
+          }
+
+          return transformPropertyShapeToAstStructTypeField
+            .call(this, {
+              // Just need a dummy ast.StructType here to get the properties transformed.
+              astStructType: listPropertiesStructType,
+              propertyShape: firstPropertyShape,
+            })
+            .chain((firstFieldMaybe) => {
+              const firstField = firstFieldMaybe.extract();
+
+              if (!firstField) {
+                return Left(
+                  new Error(`${nodeShape}: rdf:first field is ignored`),
+                );
               }
-              if (propertyShape.path.equals(rdf.first)) {
-                firstPropertyShape = propertyShape;
-              } else if (propertyShape.path.equals(rdf.rest)) {
-                restPropertyShape = propertyShape;
+
+              if (!ast.ListType.isItemType(firstField.type)) {
+                return Left(
+                  new Error(
+                    `${nodeShape}: ${firstField.type.kind} is not a valid list item type`,
+                  ),
+                );
               }
-            }
 
-            if (!firstPropertyShape) {
-              return empty;
-            }
-            if (
-              firstPropertyShape.maxCount.extract() !== 1n ||
-              firstPropertyShape.minCount.extract() !== 1n
-            ) {
-              return Left(
-                new Error(
-                  `${nodeShape} non-empty list shape rdf:first property shape does not have sh:maxCount=1 and/or sh:minCount=1`,
-                ),
-              );
-            }
+              listType.itemType = firstField.type;
 
-            if (!restPropertyShape) {
-              return empty;
-            }
-            if (
-              restPropertyShape.maxCount.extract() !== 1n ||
-              restPropertyShape.minCount.extract() !== 1n
-            ) {
-              return Left(
-                new Error(
-                  `${nodeShape} non-empty list shape rdf:rest property shape does not have sh:maxCount=1 and/or sh:minCount=1`,
-                ),
-              );
-            }
+              return transformPropertyShapeToAstStructTypeField
+                .call(this, {
+                  // Just need a dummy ast.StructType here to get the properties transformed.
+                  astStructType: listPropertiesStructType,
+                  propertyShape: restPropertyShape,
+                })
+                .chain((restFieldMaybe) => {
+                  const restField = restFieldMaybe.extract();
 
-            return transformPropertyShapeToAstStructTypeField
-              .call(this, {
-                // Just need a dummy ast.StructType here to get the properties transformed.
-                astStructType: listPropertiesStructType,
-                propertyShape: firstPropertyShape,
-              })
-              .chain((firstFieldMaybe) => {
-                const firstField = firstFieldMaybe.extract();
-
-                if (!firstField) {
-                  return Left(
-                    new Error(`${nodeShape}: rdf:first field is ignored`),
-                  );
-                }
-
-                if (!ast.ListType.isItemType(firstField.type)) {
-                  return Left(
-                    new Error(
-                      `${nodeShape}: ${firstField.type.kind} is not a valid list item type`,
-                    ),
-                  );
-                }
-
-                listType.itemType = firstField.type;
-
-                return transformPropertyShapeToAstStructTypeField
-                  .call(this, {
-                    // Just need a dummy ast.StructType here to get the properties transformed.
-                    astStructType: listPropertiesStructType,
-                    propertyShape: restPropertyShape,
-                  })
-                  .chain((restFieldMaybe) => {
-                    const restField = restFieldMaybe.extract();
-
-                    if (!restField) {
-                      return Left(
-                        new Error(`${nodeShape}: rdf:rest field is ignored`),
-                      );
-                    }
-
-                    if (
-                      restField.type.kind !== "List" ||
-                      !restField.type.shapeIdentifier.equals(
-                        nodeShape.$identifier(),
-                      )
-                    ) {
-                      return Left(
-                        new Error(
-                          `${nodeShape} rdf:rest property is not recursive into the node shape`,
-                        ),
-                      );
-                    }
-
-                    return Either.of<Error, Maybe<ast.ListType>>(
-                      Maybe.of(listType),
+                  if (!restField) {
+                    return Left(
+                      new Error(`${nodeShape}: rdf:rest field is ignored`),
                     );
-                  });
-              });
-          });
-        })().ifLeft(() => {
-          this.cachedAstTypesByShapeIdentifier.delete(nodeShape.$identifier());
+                  }
+
+                  if (
+                    restField.type.kind !== "List" ||
+                    !restField.type.shapeIdentifier.equals(
+                      nodeShape.$identifier(),
+                    )
+                  ) {
+                    return Left(
+                      new Error(
+                        `${nodeShape} rdf:rest property is not recursive into the node shape`,
+                      ),
+                    );
+                  }
+
+                  return Either.of<Error, Maybe<ast.ListType>>(
+                    Maybe.of(listType),
+                  );
+                });
+            });
         });
-      }),
-    );
+      })().ifLeft(() => {
+        this.cachedAstTypesByShapeIdentifier.delete(nodeShape.$identifier());
+      });
+    }),
+  );
 }
