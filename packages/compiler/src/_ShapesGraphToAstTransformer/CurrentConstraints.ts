@@ -138,7 +138,7 @@ export class CurrentConstraints {
   }
 
   /**
-   * Push a new shape onto the stack and recalculate the current value node's constraints.
+   * Push a new shape onto the stack and recalculate the current constraints.
    *
    * Returns a new instance of this class rather than mutating the old instance.
    * The old instance can simply be discarded without explicitly popping the stack.

@@ -20,14 +20,10 @@ export function transformShapeNodeConstraintToAstType(
     return Either.of(Maybe.empty());
   }
 
-  return currentConstraints
-    .push(shape) // Push the current shape so the sh:node "inherits" constraints from it. Both apply to the current value node.
-    .chain((currentConstraints) =>
-      this.shapesGraph
-        .nodeShape(shapeNode)
-        .chain((nodeShape) =>
-          transformShapeToAstType.call(this, currentConstraints, nodeShape),
-        )
-        .map(Maybe.of),
-    );
+  return this.shapesGraph
+    .nodeShape(shapeNode)
+    .chain((nodeShape) =>
+      transformShapeToAstType.call(this, currentConstraints, nodeShape),
+    )
+    .map(Maybe.of);
 }
