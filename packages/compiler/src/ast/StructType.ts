@@ -1,8 +1,10 @@
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
+
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+
 import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
@@ -13,14 +15,14 @@ import { literalToJson } from "./literalToJson.js";
 import { Type } from "./Type.js";
 
 export class StructType extends AbstractType {
-  private finalized: boolean = false;
-
   /**
    * Fields of this StructType.
    *
    * Mutable to support cycle-handling logic in the compiler.
    */
   readonly #fields: StructType.Field[] = [];
+
+  private finalized: boolean = false;
 
   /**
    * If true, the code for this StructType is defined externally and should not be generated.
@@ -45,6 +47,11 @@ export class StructType extends AbstractType {
   override readonly nodeKinds = nodeKinds;
 
   /**
+   * SHACL types (https://www.w3.org/TR/shacl/#dfn-shacl-types) of this struct, derived from sh:class.
+   */
+  readonly shaclTypes: readonly NamedNode[];
+
+  /**
    * Was this type synthesized or did it come from SHACL?
    */
   readonly synthetic: boolean;
@@ -58,11 +65,6 @@ export class StructType extends AbstractType {
    * import { MyType } from "./MyType.js"
    */
   readonly tsImports: readonly string[];
-
-  /**
-   * SHACL types (https://www.w3.org/TR/shacl/#dfn-shacl-types) of this struct, derived from sh:class.
-   */
-  readonly shaclTypes: readonly NamedNode[];
 
   constructor({
     extern,
@@ -93,20 +95,8 @@ export class StructType extends AbstractType {
     return this.#fields;
   }
 
-  finalize(): void {
-    invariant(!this.finalized);
-
-    this.#fields.sort((left, right) => {
-      if (left.order < right.order) {
-        return -1;
-      }
-      if (left.order > right.order) {
-        return 1;
-      }
-      return 0;
-    });
-
-    this.finalized = true;
+  get hasFields(): boolean {
+    return this.#fields.length > 0;
   }
 
   override get recursive(): boolean {
@@ -125,6 +115,22 @@ export class StructType extends AbstractType {
   override equals(other: StructType): boolean {
     // Don't recurse
     return this.shapeIdentifier.equals(other.shapeIdentifier);
+  }
+
+  finalize(): void {
+    invariant(!this.finalized);
+
+    this.#fields.sort((left, right) => {
+      if (left.order < right.order) {
+        return -1;
+      }
+      if (left.order > right.order) {
+        return 1;
+      }
+      return 0;
+    });
+
+    this.finalized = true;
   }
 
   override toJSON() {
