@@ -26,7 +26,8 @@ export function transformShapeToAstTermType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, AstTermType> {
-  // Most constraints on AST term types are per-value and thus "inheritable" from outer shapes.
+  currentConstraints.ensureTopShape(shape);
+
   return shapeNodeKinds
     .call(this, currentConstraints, shape)
     .chain((nodeKinds) => {

@@ -12,6 +12,8 @@ export function transformShapeNodeConstraintToAstType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
+  currentConstraints.ensureTopShape(shape);
+
   // If the shape has an sh:node itself then transform that instead
   const shapeNode = shape.node.extract();
   if (!shapeNode) {

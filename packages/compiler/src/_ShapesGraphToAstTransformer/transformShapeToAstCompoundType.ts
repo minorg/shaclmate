@@ -18,6 +18,8 @@ export function transformShapeToAstCompoundType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
+  currentConstraints.ensureTopShape(shape);
+
   return Eithers.chain2(
     Either.sequence(
       shape.and
