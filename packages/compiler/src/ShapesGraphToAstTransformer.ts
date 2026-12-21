@@ -1,14 +1,12 @@
 import type { BlankNode, NamedNode } from "@rdfjs/types";
 import { TermMap } from "@rdfx/collection";
 import type { Logger } from "@rdfx/logger";
-import { Either } from "purify-ts";
+import { Either, Left } from "purify-ts";
 import { CurrentValueNodeConstraints } from "./_ShapesGraphToAstTransformer/CurrentValueNodeConstraints.js";
 import { transformService } from "./_ShapesGraphToAstTransformer/transformService.js";
 import { transformShapeToAstType } from "./_ShapesGraphToAstTransformer/transformShapeToAstType.js";
 import type * as ast from "./ast/index.js";
 import type * as input from "./input/index.js";
-
-type MutableArray<T> = T extends ReadonlyArray<infer U> ? U[] : T;
 
 export class ShapesGraphToAstTransformer {
   // Members are protected so they're accessible to functions in other files
@@ -32,7 +30,7 @@ export class ShapesGraphToAstTransformer {
   }
 
   transform(): Either<Error, ast.Ast> {
-    const astNamedTypes: MutableArray<ast.Ast["namedTypes"]> = [];
+    const astNamedTypes = new Map<string, ast.Ast["namedTypes"][number]>();
 
     for (const nodeShape of this.shapesGraph.nodeShapes) {
       if (nodeShape.$identifier().termType !== "NamedNode") {
@@ -54,9 +52,17 @@ export class ShapesGraphToAstTransformer {
 
       const nodeShapeAstType = nodeShapeAstTypeEither.unsafeCoerce();
 
-      nodeShapeAstType.name.ifJust(() => {
-        astNamedTypes.push(nodeShapeAstType);
-      });
+      const nodeShapeAstTypeName = nodeShapeAstType.name.extract();
+      if (nodeShapeAstTypeName) {
+        if (astNamedTypes.has(nodeShapeAstTypeName)) {
+          return Left(
+            new Error(
+              `${nodeShape}: duplicate type name: ${nodeShapeAstTypeName}`,
+            ),
+          );
+        }
+        astNamedTypes.set(nodeShapeAstTypeName, nodeShapeAstType);
+      }
     }
 
     const astServices: ast.Service[] = [];
@@ -82,7 +88,9 @@ export class ShapesGraphToAstTransformer {
         },
         0,
       ),
-      namedTypes: astNamedTypes.concat(this.syntheticAstStructTypes),
+      namedTypes: [...astNamedTypes.values()].concat(
+        this.syntheticAstStructTypes,
+      ),
       services: astServices,
     });
   }
