@@ -16,15 +16,7 @@ function isShapeStructType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): boolean {
-  invariant(Object.is(currentConstraints.top.extract(), shape));
-
-  if (shape.and.orDefault([]).length > 0) {
-    return false;
-  }
-
-  if (shape.xone.orDefault([]).length > 0) {
-    return false;
-  }
+  currentConstraints.ensureTopShape(shape);
 
   if (currentConstraints.classes.isJust()) {
     return true;
@@ -49,137 +41,131 @@ export function transformShapeToAstStructType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.StructType>> {
-  return currentConstraints.push(shape).chain((currentConstraints) => {
-    if (!isShapeStructType(currentConstraints, shape)) {
-      return Either.of(Maybe.empty());
-    }
+  currentConstraints.ensureTopShape(shape);
 
-    return shapeNodeKinds
-      .call(this, currentConstraints, shape, {
-        defaultNodeShapeNodeKinds,
-      })
-      .chain((nodeKinds) => {
-        if (nodeKinds.has("Literal")) {
-          return Left(
-            new Error(`${shape} should not have a nodeKind "Literal"`),
-          );
-        }
+  if (!isShapeStructType(currentConstraints, shape)) {
+    return Either.of(Maybe.empty());
+  }
 
-        let identifierType: ast.StructType["identifierType"];
-        {
-          const identifierTypeProperties = {
-            comments: [],
-            in: [],
-            labels: ast.LabelsByType.empty,
-            name: Maybe.empty(),
-            shapeIdentifier: shape.$identifier(),
-          };
-          if (nodeKinds.size === 2) {
-            invariant(currentConstraints.in.isNothing());
-            identifierType = new ast.IdentifierType(identifierTypeProperties);
-          } else {
-            const nodeKind = [...nodeKinds][0];
-            switch (nodeKind) {
-              case "BlankNode":
-                invariant(currentConstraints.in.isNothing());
-                identifierType = new ast.BlankNodeType(
-                  identifierTypeProperties,
-                );
-                break;
-              case "IRI":
-                identifierType = new ast.IriType({
-                  ...identifierTypeProperties,
-                  hasValue: Maybe.empty(),
-                  in: (
-                    currentConstraints.in.extract() ??
-                    ([] as readonly (Literal | NamedNode)[])
-                  ).filter((_) => _.termType === "NamedNode"),
-                });
-                break;
-              default:
-                throw new Error("should never happen");
-            }
-          }
-        }
+  return shapeNodeKinds
+    .call(this, currentConstraints, shape, {
+      defaultNodeShapeNodeKinds,
+    })
+    .chain((nodeKinds) => {
+      if (nodeKinds.has("Literal")) {
+        return Left(new Error(`${shape} should not have a nodeKind "Literal"`));
+      }
 
-        // Put a placeholder in the cache to deal with cyclic references
-        // Remove the placeholder if the transformation fails.
-        // If this node shape's properties (directly or indirectly) refer to the node shape itself,
-        // we'll return this placeholder.
-        const astStructType = new ast.StructType({
-          comments: shape.comments,
-          extern: isNodeShape(shape) ? shape.extern.orDefault(false) : false,
-          identifierType,
-          labels: shapeLabels(shape),
-          name: shapeAstTypeName.call(this, shape),
-          shaclTypes: currentConstraints.classes.extract() ?? [],
+      let identifierType: ast.StructType["identifierType"];
+      {
+        const identifierTypeProperties = {
+          comments: [],
+          in: [],
+          labels: ast.LabelsByType.empty,
+          name: Maybe.empty(),
           shapeIdentifier: shape.$identifier(),
-          synthetic: false,
-          tsImports: isNodeShape(shape) ? shape.tsImports : [],
-        });
+        };
+        if (nodeKinds.size === 2) {
+          invariant(currentConstraints.in.isNothing());
+          identifierType = new ast.IdentifierType(identifierTypeProperties);
+        } else {
+          const nodeKind = [...nodeKinds][0];
+          switch (nodeKind) {
+            case "BlankNode":
+              invariant(currentConstraints.in.isNothing());
+              identifierType = new ast.BlankNodeType(identifierTypeProperties);
+              break;
+            case "IRI":
+              identifierType = new ast.IriType({
+                ...identifierTypeProperties,
+                hasValue: Maybe.empty(),
+                in: (
+                  currentConstraints.in.extract() ??
+                  ([] as readonly (Literal | NamedNode)[])
+                ).filter((_) => _.termType === "NamedNode"),
+              });
+              break;
+            default:
+              throw new Error("should never happen");
+          }
+        }
+      }
 
-        this.cachedAstTypesByShapeIdentifier.set(
-          shape.$identifier(),
-          astStructType,
-        );
+      // Put a placeholder in the cache to deal with cyclic references
+      // Remove the placeholder if the transformation fails.
+      // If this node shape's properties (directly or indirectly) refer to the node shape itself,
+      // we'll return this placeholder.
+      const astStructType = new ast.StructType({
+        comments: shape.comments,
+        extern: isNodeShape(shape) ? shape.extern.orDefault(false) : false,
+        identifierType,
+        labels: shapeLabels(shape),
+        name: shapeAstTypeName.call(this, shape),
+        shaclTypes: currentConstraints.classes.extract() ?? [],
+        shapeIdentifier: shape.$identifier(),
+        synthetic: false,
+        tsImports: isNodeShape(shape) ? shape.tsImports : [],
+      });
 
-        return (() => {
-          if (isNodeShape(shape)) {
-            // Populate fields from sh:property shapes
-            const fieldNames = new Set<string>();
-            const fieldJsonNames = new Set<string>();
-            for (const propertyShapeIdentifier of shape.properties) {
-              const propertyShapeEither = this.shapesGraph.propertyShape(
-                propertyShapeIdentifier,
-              );
-              if (propertyShapeEither.isLeft()) {
-                return propertyShapeEither;
-              }
-              const propertyShape =
-                propertyShapeEither.extract() as input.PropertyShape;
+      this.cachedAstTypesByShapeIdentifier.set(
+        shape.$identifier(),
+        astStructType,
+      );
 
-              const fieldEither = transformPropertyShapeToAstStructTypeField
-                .call(this, {
-                  astStructType,
-                  propertyShape,
-                })
-                .chain((fieldMaybe) => {
-                  const field = fieldMaybe.extract();
-                  if (field) {
-                    if (fieldNames.has(field.name)) {
-                      return Left(
-                        new Error(
-                          `${shape} has duplicate property name: ${field.name}`,
-                        ),
-                      );
-                    }
+      return (() => {
+        if (isNodeShape(shape)) {
+          // Populate fields from sh:property shapes
+          const fieldNames = new Set<string>();
+          const fieldJsonNames = new Set<string>();
+          for (const propertyShapeIdentifier of shape.properties) {
+            const propertyShapeEither = this.shapesGraph.propertyShape(
+              propertyShapeIdentifier,
+            );
+            if (propertyShapeEither.isLeft()) {
+              return propertyShapeEither;
+            }
+            const propertyShape =
+              propertyShapeEither.extract() as input.PropertyShape;
 
-                    if (fieldJsonNames.has(field.jsonName)) {
-                      return Left(
-                        new Error(
-                          `${shape} has duplicate property JSON name: ${field.jsonName}`,
-                        ),
-                      );
-                    }
-
-                    astStructType.addField(field);
+            const fieldEither = transformPropertyShapeToAstStructTypeField
+              .call(this, {
+                astStructType,
+                propertyShape,
+              })
+              .chain((fieldMaybe) => {
+                const field = fieldMaybe.extract();
+                if (field) {
+                  if (fieldNames.has(field.name)) {
+                    return Left(
+                      new Error(
+                        `${shape} has duplicate property name: ${field.name}`,
+                      ),
+                    );
                   }
-                  return Either.of<Error, void>(undefined);
-                });
-              if (fieldEither.isLeft()) {
-                return fieldEither;
-              }
+
+                  if (fieldJsonNames.has(field.jsonName)) {
+                    return Left(
+                      new Error(
+                        `${shape} has duplicate property JSON name: ${field.jsonName}`,
+                      ),
+                    );
+                  }
+
+                  astStructType.addField(field);
+                }
+                return Either.of<Error, void>(undefined);
+              });
+            if (fieldEither.isLeft()) {
+              return fieldEither;
             }
           }
+        }
 
-          astStructType.finalize();
+        astStructType.finalize();
 
-          return Either.of<Error, Maybe<ast.StructType>>(
-            Maybe.of(astStructType),
-          );
-        })().ifLeft(() => {
-          this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
-        });
+        return Either.of<Error, Maybe<ast.StructType>>(Maybe.of(astStructType));
+      })().ifLeft(() => {
+        this.cachedAstTypesByShapeIdentifier.delete(shape.$identifier());
       });
-  });
+    });
 }

@@ -36,33 +36,35 @@ export function transformShapeToAstType(
     return Either.of(astType);
   }
 
-  // Every transformShapeToAst*Type returns Either<Error, Maybe<ast.Type>>:
-  //   1. Left/Error: the shape was the expected type but the transformation failed
-  //   2. Right+Nothing = the shape wasn't the expected type
-  //   3. Right+Some = the shape was the expected type and the transformation succeeded
+  return currentConstraints.push(shape).chain((currentConstraints) => {
+    // Every transformShapeToAst*Type returns Either<Error, Maybe<ast.Type>>:
+    //   1. Left/Error: the shape was the expected type but the transformation failed
+    //   2. Right+Nothing = the shape wasn't the expected type
+    //   3. Right+Some = the shape was the expected type and the transformation succeeded
 
-  for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
-    const astTypeEither = tryTransformShapeToAstTypeMethod.call(
-      this,
-      currentConstraints, // Don't push the shape here, let the delegate functions do that.
-      shape,
-    );
-    if (astTypeEither.isLeft()) {
-      // Case 1: the shape was the expected type but the transformation failed
-      return astTypeEither;
+    for (const tryTransformShapeToAstTypeMethod of tryTransformShapeToAstTypeMethods) {
+      const astTypeEither = tryTransformShapeToAstTypeMethod.call(
+        this,
+        currentConstraints, // Don't push the shape here, let the delegate functions do that.
+        shape,
+      );
+      if (astTypeEither.isLeft()) {
+        // Case 1: the shape was the expected type but the transformation failed
+        return astTypeEither;
+      }
+      const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
+      if (astType) {
+        // Case 3: the shape was the expected type and the transformation succeeded
+        return Either.of(astType);
+      } // else Case 2: the shape wasn't the expected type
     }
-    const astType = (astTypeEither.extract() as Maybe<ast.Type>).extract();
-    if (astType) {
-      // Case 3: the shape was the expected type and the transformation succeeded
-      return Either.of(astType);
-    } // else Case 2: the shape wasn't the expected type
-  }
 
-  // The shape didn't conform to any known types.
-  // Fall back to treating the shape as a term type.
-  return transformShapeToAstTermType
-    .call(this, currentConstraints, shape)
-    .ifRight((astType) => {
-      this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
-    });
+    // The shape didn't conform to any known types.
+    // Fall back to treating the shape as a term type.
+    return transformShapeToAstTermType
+      .call(this, currentConstraints, shape)
+      .ifRight((astType) => {
+        this.cachedAstTypesByShapeIdentifier.set(shape.$identifier(), astType);
+      });
+  });
 }

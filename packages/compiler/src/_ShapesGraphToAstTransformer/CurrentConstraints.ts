@@ -128,8 +128,13 @@ export class CurrentConstraints {
     return this.shapeStack.length === 0;
   }
 
-  get top(): Maybe<input.UndiscriminatedShape> {
-    return Maybe.fromNullable(this.shapeStack.at(-1));
+  /**
+   * Ensure the given shape is at the top of the stack.
+   */
+  ensureTopShape(shape: input.UndiscriminatedShape): void {
+    invariant(
+      this.shapeStack.length > 0 && Object.is(this.shapeStack.at(-1), shape),
+    );
   }
 
   /**

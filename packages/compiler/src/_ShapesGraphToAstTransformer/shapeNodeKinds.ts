@@ -24,9 +24,7 @@ export function shapeNodeKinds(
     defaultPropertyShapeNodeKinds?: ReadonlySet<NodeKind>;
   },
 ): Either<Error, ReadonlySet<NodeKind>> {
-  if (!Object.is(currentConstraints.top.extract(), shape)) {
-    throw new InvariantError("shape should be pushed by caller");
-  }
+  currentConstraints.ensureTopShape(shape);
 
   const explicitNodeKinds = currentConstraints.nodeKinds.orDefault(new Set());
 

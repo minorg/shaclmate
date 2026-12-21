@@ -27,8 +27,9 @@ export function transformShapeToAstTermType(
   shape: input.UndiscriminatedShape,
 ): Either<Error, AstTermType> {
   // Most constraints on AST term types are per-value and thus "inheritable" from outer shapes.
-  return currentConstraints.push(shape).chain((currentConstraints) =>
-    shapeNodeKinds.call(this, currentConstraints, shape).chain((nodeKinds) => {
+  return shapeNodeKinds
+    .call(this, currentConstraints, shape)
+    .chain((nodeKinds) => {
       const hasValues: readonly (Literal | NamedNode)[] =
         currentConstraints.hasValues.extract() ?? [];
       const in_: readonly (Literal | NamedNode)[] =
@@ -154,6 +155,5 @@ export function transformShapeToAstTermType(
           );
         })
         .orDefault(Either.of<Error, AstTermType>(termType));
-    }),
-  );
+    });
 }

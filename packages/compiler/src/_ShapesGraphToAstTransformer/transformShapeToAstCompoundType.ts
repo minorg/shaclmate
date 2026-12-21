@@ -18,8 +18,7 @@ export function transformShapeToAstCompoundType(
   currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
-  return Eithers.chain3(
-    currentConstraints.push(shape), // Push the current shape so the sh:and/sh:or/et al. shapes "inherit" constraints from it.
+  return Eithers.chain2(
     Either.sequence(
       shape.and
         .orDefault([])
@@ -30,7 +29,7 @@ export function transformShapeToAstCompoundType(
         .orDefault([])
         .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
     ),
-  ).chain(([currentConstraints, andConstraintShapes, xoneConstraintShapes]) => {
+  ).chain(([andConstraintShapes, xoneConstraintShapes]) => {
     let compoundTypeKind: "Intersection" | "DiscriminatedUnion";
     // Distinguish constraints that take arbitrary shapes from those that only take node shapes
     // With the latter we'll do special transformations.
