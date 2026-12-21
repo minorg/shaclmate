@@ -129,6 +129,7 @@ export function transformShapeToAstStructType(
             if (isNodeShape(shape)) {
               // Populate fields from sh:property shapes
               const fieldNames = new Set<string>();
+              const fieldJsonNames = new Set<string>();
               for (const propertyShapeIdentifier of shape.properties) {
                 const propertyShapeEither = this.shapesGraph.propertyShape(
                   propertyShapeIdentifier,
@@ -154,6 +155,15 @@ export function transformShapeToAstStructType(
                           ),
                         );
                       }
+
+                      if (fieldJsonNames.has(field.jsonName)) {
+                        return Left(
+                          new Error(
+                            `${shape} has duplicate property JSON name: ${field.jsonName}`,
+                          ),
+                        );
+                      }
+
                       astStructType.addField(field);
                     }
                     return Either.of<Error, void>(undefined);
