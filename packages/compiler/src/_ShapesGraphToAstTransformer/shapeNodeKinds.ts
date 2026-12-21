@@ -1,7 +1,7 @@
 import type { Literal, NamedNode } from "@rdfjs/types";
 import { NodeKind } from "@shaclmate/shacl-ast";
 import { Either, Left, Maybe } from "purify-ts";
-import { InvariantError, invariant } from "ts-invariant";
+import { invariant } from "ts-invariant";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
 import type { CurrentConstraints } from "./CurrentConstraints.js";
