@@ -5,7 +5,7 @@ export function ObjectIntersectionType_fromJsonObjectFunctionExpression(
   this: ObjectIntersectionType,
 ): Code {
   return code`\
-(jsonObject) =>
+(jsonObject, _fromJsonObjectOptions) =>
     ${joinCode(
       this.members.map(
         (member, memberI) => code`
