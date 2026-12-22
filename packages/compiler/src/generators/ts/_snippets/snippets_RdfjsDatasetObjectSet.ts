@@ -11,11 +11,18 @@ export const snippets_RdfjsDatasetObjectSet: SnippetFactory = ({
     `${syntheticNamePrefix}RdfjsDatasetObjectSet`,
     code`\
 class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> extends ${snippets.SyncObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
-  constructor(private readonly {
-    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-    readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
-    readonly shaclTypes: readonly (readonly ${imports.NamedNode}[])[]
-  }[]) {
+  private readonly graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined;
+
+  constructor(
+    private readonly companionObjects: readonly {
+      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+      readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
+      readonly shaclTypes: readonly (readonly ${imports.NamedNode}[])[]
+    }[],
+    private readonly dataset: ${imports.DatasetCore} | (() => ${imports.DatasetCore}),
+    options?: { graph?: Exclude<${imports.Quad_Graph}, ${imports.Variable}> }
+  ) {
+    this.graph = options?.graph;
   }
 
   countSync(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>, "filter">): ${imports.Either}<Error, number> {

@@ -217,6 +217,7 @@ import { snippets_ShaclTypeProperty_sparqlWherePatterns } from "./_snippets/snip
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
+import { snippets_SparqlObjectSet } from "./_snippets/snippets_SparqlObjectSet.js";
 import { snippets_SparqlPattern } from "./_snippets/snippets_SparqlPattern.js";
 import { snippets_SparqlPattern_isSolutionGenerating } from "./_snippets/snippets_SparqlPattern_isSolutionGenerating.js";
 import { snippets_String_Filter } from "./_snippets/snippets_String_Filter.js";
@@ -1372,6 +1373,11 @@ export class Snippets {
   @Memoize()
   get SparqlFilterPattern(): Snippet {
     return this.snippet(snippets_SparqlFilterPattern);
+  }
+
+  @Memoize()
+  get SparqlObjectSet(): Snippet {
+    return this.snippet(snippets_SparqlObjectSet);
   }
 
   @Memoize()
