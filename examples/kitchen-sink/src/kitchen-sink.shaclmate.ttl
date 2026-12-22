@@ -61,11 +61,11 @@
     sh:class :BlankNodeOrIriIdentifierStruct ;
     rdfs:comment "Struct node shape that can have a blank node or IRI as an identifier" .
 
-# :ClassAndNodeConstraintsStruct
-#     a sh:NodeShape ;
-#     rdfs:comment "Struct node shape with sh:class and sh:node constraints. This is a common way to add an extra sh:class to an existing struct." ;
-#     sh:class :Class1 ;
-#     sh:node :PartialStruct .
+:ClassAndNodeConstraintsStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape with sh:class and sh:node constraints. This is a common way to add an extra sh:class to an existing struct." ;
+    sh:class :Class1 ;
+    sh:node :PartialStruct .
 
 :ClassConstraintStruct
     a sh:NodeShape ;
