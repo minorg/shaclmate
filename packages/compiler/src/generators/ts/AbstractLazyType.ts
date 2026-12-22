@@ -247,7 +247,7 @@ export abstract class AbstractLazyType<
   }
 
   protected abstract objectSetResolveExpression(parameters: {
-    variables: { objectSet: Code; partial: Code; resolverOptions: Code };
+    variables: { objectSets: Code; partial: Code; resolverOptions: Code };
   }): Code;
 
   protected resolveToPartialFunction<
@@ -320,7 +320,7 @@ export abstract class AbstractLazyType<
   if (!objectSet) {
     return ${this.reusables.snippets.missingResolver}();
   }
-  return ${this.objectSetResolveExpression({ variables: { objectSet: code`objectSet`, partial: code`partial`, resolverOptions: code`resolverOptions` } })};
+  return ${this.objectSetResolveExpression({ variables: { objectSets: code`objectSet`, partial: code`partial`, resolverOptions: code`resolverOptions` } })};
 }`;
   }
 }

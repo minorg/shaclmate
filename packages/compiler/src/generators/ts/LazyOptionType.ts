@@ -63,7 +63,7 @@ ${this.reusables.snippets.LazyOption_fromJs}<
   protected override objectSetResolveExpression({
     variables,
   }: Parameters<Super["objectSetResolveExpression"]>[0]): Code {
-    return code`${variables.objectSet}.${this.resolveItemType.objectSetMethodNames.object}(${variables.partial}.${this.partialItemType.identifierProperty.unsafeCoerce().name}(), ${variables.resolverOptions})`;
+    return code`${variables.objectSets}.${this.resolveItemType.objectSetsPropertyName}.get(${variables.partial}.${this.partialItemType.identifierProperty.unsafeCoerce().name}(), ${variables.resolverOptions})`;
   }
 
   override graphqlResolveExpression({
