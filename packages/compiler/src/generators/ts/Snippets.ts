@@ -195,6 +195,7 @@ import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js"
 import { snippets_Numeric_filter_ } from "./_snippets/snippets_Numeric_filter_.js";
 import { snippets_Numeric_hash } from "./_snippets/snippets_Numeric_hash.js";
 import { snippets_Numeric_sparqlWherePatterns } from "./_snippets/snippets_Numeric_sparqlWherePatterns.js";
+import { snippets_ObjectSet } from "./_snippets/snippets_ObjectSet.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
 import { snippets_PrimitiveLiteral } from "./_snippets/snippets_PrimitiveLiteral.js";
 import { snippets_Primitive_toJsonObject } from "./_snippets/snippets_Primitive_toJsonObject.js";
@@ -1259,6 +1260,11 @@ export class Snippets {
   @Memoize()
   get Numeric_sparqlWherePatterns(): Snippet {
     return this.snippet(snippets_Numeric_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get ObjectSet(): Snippet {
+    return this.snippet(snippets_ObjectSet);
   }
 
   @Memoize()
