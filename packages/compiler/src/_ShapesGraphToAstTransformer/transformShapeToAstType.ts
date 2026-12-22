@@ -86,6 +86,6 @@ export function transformShapeToAstType(
         });
     }
 
-    return conjoinAstTypes(astTypes, shape);
+    return conjoinAstTypes.call(this, astTypes, shape);
   });
 }

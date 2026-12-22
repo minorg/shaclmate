@@ -1,10 +1,9 @@
 import type { BlankNode, Literal, NamedNode } from "@rdfjs/types";
 import { PropertyPath } from "@rdfx/resource";
 import type { NodeKind } from "@shaclmate/shacl-ast";
-
+import type { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
-
 import { AbstractConstruct } from "./AbstractConstruct.js";
 import { AbstractType } from "./AbstractType.js";
 import type { BlankNodeType } from "./BlankNodeType.js";
@@ -139,6 +138,26 @@ export class StructType extends AbstractType {
       shaclTypes: this.shaclTypes.length > 0 ? this.shaclTypes : undefined,
       synthetic: this.synthetic ? true : undefined,
     };
+  }
+
+  with({ name }: { name?: Maybe<string> }): StructType {
+    const result = new StructType({
+      comments: this.comments,
+      extern: this.extern,
+      identifierType: this.identifierType,
+      labels: this.labels,
+      name: name ?? this.name,
+      shaclTypes: this.shaclTypes,
+      shapeIdentifier: this.shapeIdentifier,
+      synthetic: this.synthetic,
+      tsImports: this.tsImports,
+    });
+    for (const field of this.fields) {
+      // Assumes finalized
+      result.addField(field);
+    }
+    result.finalize();
+    return result;
   }
 }
 

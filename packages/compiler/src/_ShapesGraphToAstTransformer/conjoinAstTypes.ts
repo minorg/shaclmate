@@ -1,4 +1,4 @@
-import type { NamedNode } from "@rdfjs/types";
+import type { BlankNode, NamedNode } from "@rdfjs/types";
 import { TermSet } from "@rdfx/collection";
 
 import { Either, Left, Maybe } from "purify-ts";
@@ -7,20 +7,62 @@ import { Memoize } from "typescript-memoize";
 import { arrayEquals, termEquals } from "../ast/equals.js";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
+import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { shapeAstTypeName } from "./shapeAstTypeName.js";
 
 class AstStructLikeType {
-  readonly identifierType: ast.BlankNodeType | ast.IdentifierType | ast.IriType;
-  readonly type: ast.StructCompoundType | ast.StructType;
+  private readonly identifierType:
+    | ast.BlankNodeType
+    | ast.IdentifierType
+    | ast.IriType;
+  private readonly type: ast.StructIntersectionType | ast.StructType;
 
   private constructor({
     identifierType,
     type,
   }: {
     identifierType: ast.BlankNodeType | ast.IdentifierType | ast.IriType;
-    type: ast.StructCompoundType | ast.StructType;
+    type: ast.StructIntersectionType | ast.StructType;
   }) {
     this.identifierType = identifierType;
     this.type = type;
+  }
+
+  toAstStructIntersectionTypeMember(
+    astStructIntersectionType: ast.StructIntersectionType,
+  ): { type: ast.StructIntersectionType | ast.StructType } {
+    const anonymize = (
+      astType: ast.StructIntersectionType | ast.StructType,
+    ): ast.StructIntersectionType | ast.StructType => {
+      if (!astType.name.isJust()) {
+        return astType;
+      }
+
+      if (
+        !astType.shapeIdentifier.equals(
+          astStructIntersectionType.shapeIdentifier,
+        )
+      ) {
+        // If astType isn't derived from the same shape as the struct intersection type,
+        // the name wasn't either.
+        return astType;
+      }
+
+      switch (astType.kind) {
+        case "Intersection":
+          return astType.with({
+            name: Maybe.empty(),
+          });
+        case "Struct":
+          return astType.with({ name: Maybe.empty() });
+      }
+    };
+
+    return { type: anonymize(this.type) };
+  }
+
+  toAstType(): ast.StructCompoundType | ast.StructType {
+    return this.type;
   }
 
   get hasFields(): boolean {
@@ -32,18 +74,13 @@ class AstStructLikeType {
     return [...this.#shaclTypes(this.type)];
   }
 
+  get shapeIdentifier(): BlankNode | NamedNode {
+    return this.type.shapeIdentifier;
+  }
+
   static fromAstType(astType: ast.Type): Either<Error, AstStructLikeType> {
-    let type:
-      | ast.StructDiscriminatedUnionType
-      | ast.StructIntersectionType
-      | ast.StructType
-      | undefined;
+    let type: ast.StructIntersectionType | ast.StructType | undefined;
     switch (astType.kind) {
-      case "DiscriminatedUnion":
-        if (astType.isStructDiscriminatedUnionType()) {
-          type = astType;
-        }
-        break;
       case "Intersection":
         if (astType.isStructIntersectionType()) {
           type = astType;
@@ -95,9 +132,8 @@ class AstStructLikeType {
     return false;
   }
 
-  #hasFields(type: ast.StructCompoundType | ast.StructType): boolean {
+  #hasFields(type: ast.StructIntersectionType | ast.StructType): boolean {
     switch (type.kind) {
-      case "DiscriminatedUnion":
       case "Intersection":
         return type.members.some((member) => this.#hasFields(member.type));
       case "Struct":
@@ -106,16 +142,9 @@ class AstStructLikeType {
   }
 
   #shaclTypes(
-    type: ast.StructCompoundType | ast.StructType,
+    type: ast.StructIntersectionType | ast.StructType,
   ): TermSet<NamedNode> {
     switch (type.kind) {
-      case "DiscriminatedUnion":
-        return type.members.reduce((shaclTypes, member) => {
-          for (const shaclType of this.#shaclTypes(member.type)) {
-            shaclTypes.add(shaclType);
-          }
-          return shaclTypes;
-        }, new TermSet<NamedNode>());
       case "Intersection":
         return type.members.reduce((shaclTypes, member, memberI) => {
           if (memberI === 0) {
@@ -134,6 +163,7 @@ class AstStructLikeType {
 }
 
 export function conjoinAstTypes(
+  this: ShapesGraphToAstTransformer,
   astTypes: readonly ast.Type[],
   shape: input.UndiscriminatedShape,
 ): Either<Error, ast.Type> {
@@ -166,20 +196,24 @@ export function conjoinAstTypes(
 
   invariant(astStructLikeTypes.length > 0);
   if (astStructLikeTypes.length === 1) {
-    return Either.of(astStructLikeTypes[0].type);
+    return Either.of(astStructLikeTypes[0].toAstType());
   }
 
   const astStructIntersectionType = new ast.IntersectionType<
-    ast.StructCompoundType | ast.StructType
+    ast.StructIntersectionType | ast.StructType
   >({
     comments: [],
-    synthetic: false,
     labels: ast.LabelsByType.empty,
-    name: Maybe.empty(),
+    name: shapeAstTypeName.call(this, shape),
     shapeIdentifier: shape.$identifier(),
+    synthetic: false,
   });
   for (const astStructLikeType of astStructLikeTypes) {
-    astStructIntersectionType.addMember({ type: astStructLikeType.type });
+    astStructIntersectionType.addMember(
+      astStructLikeType.toAstStructIntersectionTypeMember(
+        astStructIntersectionType,
+      ),
+    );
   }
   astStructIntersectionType.finalize();
 
