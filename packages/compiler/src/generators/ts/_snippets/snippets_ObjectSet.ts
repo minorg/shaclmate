@@ -6,25 +6,29 @@ export const snippets_ObjectSet: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
-}) =>
-  conditionalOutput(
+}) => {
+  const graphType = code`Exclude<${imports.Quad_Graph}, ${imports.Variable}>`;
+  const queryType = `${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>`;
+
+  return conditionalOutput(
     `${syntheticNamePrefix}ObjectSet`,
     code`\
-export type ${syntheticNamePrefix}ObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> {
-  count(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>, "filter">): Promise<${imports.Either}<Error, number>>;
-  get(identifier: ObjectIdentifierT, options?: { preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, ObjectT>>;
-  getMany(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, readonly ObjectT[]>>;
-  list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectT[]>>;
-  listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>>;
+export interface ${syntheticNamePrefix}ObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> {
+  count(query?: Pick<${queryType}, "filter">): Promise<${imports.Either}<Error, number>>;
+  get(identifier: ObjectIdentifierT, options?: { graph?: ${graphType}; preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, ObjectT>>;
+  getMany(identifiers: readonly ObjectIdentifierT[], options?: { graph?: ${graphType}; preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, readonly ObjectT[]>>;
+  list(query?: ${queryType}): Promise<${imports.Either}<Error, readonly ObjectT[]>>;
+  listIdentifiers(query?: ${queryType}): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>>;
 }
   
 export namespace ${syntheticNamePrefix}ObjectSet {
-  export interface Query<ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> {
+  export interface Query<ObjectFilterT> {
     readonly filter?: ObjectFilterT;
-    readonly graph?: Exclude<${imports.Quad_Graph}, ${imports.Variable}>;
+    readonly graph?: ${graphType};
     readonly limit?: number;
     readonly offset?: number;
     readonly preferredLanguages?: readonly string[];
   }
 }`,
   );
+};

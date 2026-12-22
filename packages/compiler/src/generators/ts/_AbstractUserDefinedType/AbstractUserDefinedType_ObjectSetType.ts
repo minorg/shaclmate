@@ -70,10 +70,14 @@ export class AbstractUserDefinedType_ObjectSetType {
         {},
       )}`;
     } else {
-      objectTypeCompanionObjectsExpression = code`[${objectTypeName}]`;
+      objectTypeCompanionObjectsExpression = code`[${{
+        filter: this.objectType.filterFunction.annotatedUsage,
+        fromRdfResource: this.objectType.fromRdfResourceFunction.annotatedUsage,
+        shaclTypes: [this.objectType.shaclTypesExpression.orDefault(code`[]`)],
+      }}]`;
     }
 
-    const typeParameters = code`<${this.objectType.expression}, ${objectTypeName}.Filter, ${this.objectType.identifierTypeAlias}>`;
+    const typeParameters = code`<${this.objectType.discriminatedType.unsafeCoerce().expression}, ${objectTypeName}.Filter, ${this.objectType.identifierTypeAlias}>`;
 
     const declarations: Code[] = [
       code`export type ObjectSet = ${this.reusables.snippets.ObjectSet}${typeParameters};`,
@@ -81,17 +85,18 @@ export class AbstractUserDefinedType_ObjectSetType {
 
     const companionObjectDeclarations: Record<string, Code> = {};
 
+    const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
-export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
-  return new ${this.reusables.snippets.RdfjsDatasetObjectSet}(${objectTypeCompanionObjectsExpression}, dataset, options);
+export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
+  return new ${this.reusables.snippets.RdfjsDatasetObjectSet}({ companionObjects: ${objectTypeCompanionObjectsExpression}, dataset, graph: options?.graph, objectSets: options?.objectSets });
 }`;
     }
 
     if (this.configuration.features.has("SparqlObjectSet")) {
       companionObjectDeclarations["fromSparql"] = code`\
-export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
-  return new ${this.reusables.snippets.RdfjsDatasetObjectSet}(${objectTypeCompanionObjectsExpression}, dataset, options);
+export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
+  return new ${this.reusables.snippets.SparqlObjectSet}({ companionObjects: ${objectTypeCompanionObjectsExpression}, graph: options?.graph, objectSets: options?.objectSets, sparqlClient });
 }`;
     }
 

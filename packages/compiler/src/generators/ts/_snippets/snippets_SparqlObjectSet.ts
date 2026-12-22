@@ -29,7 +29,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     this.graph = options?.graph;
   }
 
-  async count(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>, "filter">): Promise<${imports.Either}<Error, number>> {
+  async count(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>, "filter">): Promise<${imports.Either}<Error, number>> {
     const wherePatterns = this.wherePatterns(namedObjectType, query);
     if (wherePatterns.length === 0) {
       return ${imports.Left}(new Error("no SPARQL WHERE patterns for count"));
@@ -93,13 +93,13 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     });
   }
 
-  async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
+  async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
     return ${imports.EitherAsync}(async ({ liftEither }) =>
       await liftEither(await this.getMany(await liftEither(await this.listIdentifiers(query)), { preferredLanguages: query?.preferredLanguages }));
     );
   }
 
-  async listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
+  async listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
     const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
     if (limit <= 0) {
       return ${imports.Right}([]);
@@ -171,7 +171,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     return identifiers;
   }
 
-  private wherePatterns(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): readonly ${imports.sparqljs}.Pattern[] {
+  private wherePatterns(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): readonly ${imports.sparqljs}.Pattern[] {
     // Patterns should be most to least specific.
     let patterns: ${imports.sparqljs}.Pattern[] = [];
 
@@ -199,7 +199,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
   
 namespace ${syntheticNamePrefix}SparqlObjectSet {
   export type Query<ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> = \
-    ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT> & 
+    ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT> & 
       {
         readonly order?: (objectVariable: ${imports.Variable}) => readonly ${imports.sparqljs}.Ordering[];
         readonly where?: (objectVariable: ${imports.Variable}) => readonly ${imports.sparqljs}.Pattern[]

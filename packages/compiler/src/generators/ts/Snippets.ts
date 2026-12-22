@@ -6,6 +6,7 @@ import { rdf, rdfs, xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+import { snippets_AbstractSyncObjectSet } from "./_snippets/snippets_AbstractSyncObjectSet.js";
 import { snippets_Array_equals } from "./_snippets/snippets_Array_equals.js";
 import { snippets_Array_filter } from "./_snippets/snippets_Array_filter.js";
 import { snippets_Array_fromJson } from "./_snippets/snippets_Array_fromJson.js";
@@ -230,7 +231,6 @@ import { snippets_String_fromRdfResourceValues } from "./_snippets/snippets_Stri
 import { snippets_String_hash } from "./_snippets/snippets_String_hash.js";
 import { snippets_String_is } from "./_snippets/snippets_String_is.js";
 import { snippets_String_sparqlWherePatterns } from "./_snippets/snippets_String_sparqlWherePatterns.js";
-import { snippets_SyncObjectSet } from "./_snippets/snippets_SyncObjectSet.js";
 import { snippets_Term } from "./_snippets/snippets_Term.js";
 import { snippets_TermLike_fromRdfResourceValues } from "./_snippets/snippets_TermLike_fromRdfResourceValues.js";
 import { snippets_Term_Filter } from "./_snippets/snippets_Term_Filter.js";
@@ -319,6 +319,11 @@ export class Snippets {
     this.configuration = configuration;
     this.imports = imports;
     this.logger = logger;
+  }
+
+  @Memoize()
+  get AbstractSyncObjectSet(): Snippet {
+    return this.snippet(snippets_AbstractSyncObjectSet);
   }
 
   @Memoize()
@@ -1439,11 +1444,6 @@ export class Snippets {
   @Memoize()
   get String_sparqlWherePatterns(): Snippet {
     return this.snippet(snippets_String_sparqlWherePatterns);
-  }
-
-  @Memoize()
-  get SyncObjectSet(): Snippet {
-    return this.snippet(snippets_SyncObjectSet);
   }
 
   @Memoize()

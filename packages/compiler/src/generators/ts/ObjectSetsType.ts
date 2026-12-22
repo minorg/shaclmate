@@ -6,7 +6,7 @@ import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
 import type { ObjectType } from "./ObjectType.js";
 import type { Reusables } from "./Reusables.js";
 import type { TsGenerator } from "./TsGenerator.js";
-import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
+import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
 export class ObjectSetsType {
   private readonly configuration: TsGenerator.Configuration;
@@ -56,18 +56,18 @@ export class ObjectSetsType {
 
     if (this.namedObjectTypes.length > 0) {
       declarations.push(code`\
-export interface ${syntheticNamePrefix}ObjectSet {
+export interface ${syntheticNamePrefix}ObjectSets {
 ${joinCode(
   this.namedObjectTypes.map(
     (namedObjectType) =>
-      code`${literalOf(namedObjectType.name.unsafeCoerce())}`,
+      code`${ObjectSetsType.propertyName(namedObjectType)}: ${namedObjectType.objectSetType.expression};`,
   ),
   { on: "\n" },
 )}
 }`);
     } else {
       declarations.push(
-        code`export type ${syntheticNamePrefix}ObjectSet = Record<string, never>;`,
+        code`export type ${syntheticNamePrefix}ObjectSets = Record<string, never>;`,
       );
     }
 
@@ -105,7 +105,7 @@ export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryCl
 
     if (Object.keys(companionObjectDeclarations).length > 0) {
       declarations.push(code`\
-export namespace ObjectSet {
+export namespace ${syntheticNamePrefix}ObjectSets {
 ${joinCode(
   Object.entries(companionObjectDeclarations)
     .sort((left, right) => left[0].localeCompare(right[0]))

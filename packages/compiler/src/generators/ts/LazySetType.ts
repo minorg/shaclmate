@@ -60,7 +60,7 @@ ${this.reusables.snippets.LazySet_fromJs}<
   protected override objectSetResolveExpression({
     variables,
   }: Parameters<Super["objectSetResolveExpression"]>[0]): Code {
-    return code`${variables.objectSets}.${this.resolveType.itemType.objectSetsPropertyName}.list({ identifiers: ${variables.partial}.map(partial => partial.${this.partialItemType.identifierProperty.unsafeCoerce().name}()), ...${variables.resolverOptions} })`;
+    return code`${variables.objectSets}.${this.resolveType.itemType.objectSetsPropertyName}.getMany(${variables.partial}.map(partial => partial.${this.partialItemType.identifierProperty.unsafeCoerce().name}()), ${variables.resolverOptions})`;
   }
 
   @Memoize()

@@ -14,7 +14,7 @@ export const snippets_FromJsonFunction: SnippetFactory = ({
   const options: Code[] = [code`context?: unknown;`];
   options.push(code`defaultNamespace?: ${imports.NamespaceBuilder};`);
   if (configuration.features.has("ObjectSet")) {
-    options.push(code`objectSet?: ${syntheticNamePrefix}ObjectSet;`);
+    options.push(code`objectSets?: ${syntheticNamePrefix}ObjectSets;`);
   }
   options.push(code`prefixMap?: ${imports.PrefixMap};`);
   const joinedOptions = joinCode(

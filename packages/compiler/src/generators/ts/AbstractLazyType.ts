@@ -316,11 +316,11 @@ export abstract class AbstractLazyType<
     }
     return code`\
 (partial, resolverOptions) => {
-  const objectSet = ${variables.factoryFunctionOptions}?.objectSet;
-  if (!objectSet) {
+  const objectSets = ${variables.factoryFunctionOptions}?.objectSets;
+  if (!objectSets) {
     return ${this.reusables.snippets.missingResolver}();
   }
-  return ${this.objectSetResolveExpression({ variables: { objectSets: code`objectSet`, partial: code`partial`, resolverOptions: code`resolverOptions` } })};
+  return ${this.objectSetResolveExpression({ variables: { objectSets: code`objectSets`, partial: code`partial`, resolverOptions: code`resolverOptions` } })};
 }`;
   }
 }

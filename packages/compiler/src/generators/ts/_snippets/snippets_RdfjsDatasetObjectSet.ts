@@ -6,61 +6,68 @@ export const snippets_RdfjsDatasetObjectSet: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
-}) =>
-  conditionalOutput(
+}) => {
+  const companionObjectType = code`\
+{
+  readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+  readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
+  readonly shaclTypes: readonly (readonly ${imports.NamedNode}[])[]
+}`;
+  const datasetType = code`${imports.DatasetCore} | (() => ${imports.DatasetCore})`;
+  const graphType = code`Exclude<${imports.Quad_Graph}, ${imports.Variable}>`;
+  const objectSetsType = `${syntheticNamePrefix}ObjectSets`;
+
+  return conditionalOutput(
     `${syntheticNamePrefix}RdfjsDatasetObjectSet`,
     code`\
-class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> extends ${snippets.SyncObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
-  private readonly companionObjects: readonly {
-    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-    readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
-    readonly shaclTypes: readonly (readonly ${imports.NamedNode}[])[]
-  }[];
-  private readonly dataset: ${imports.DatasetCore} | (() => ${imports.DatasetCore}),
-  private readonly graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined,
-  private readonly objectSets: ${syntheticNamePrefix}ObjectSets | undefined
+class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> extends ${snippets.AbstractSyncObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
+  private readonly companionObjects: readonly ${companionObjectType}[];
+  private readonly dataset: ${datasetType};
+  private readonly graph: ${graphType} | undefined;
+  private readonly objectSets: ${objectSetsType} | undefined;
 
   constructor(parameters: {
-    companionObjects: ${syntheticNamePrefix}RdfjsDataset["companionObjects"],
-    dataset: ${syntheticNamePrefix}RdfjsDataset["dataset"],
-    graph: ${syntheticNamePrefix}RdfjsDataset["graph"],
-    objectSets: ${syntheticNamePrefix}RdfjsDataset["objectSets"],
+    companionObjects: readonly ${companionObjectType}[],
+    dataset: ${datasetType},
+    graph: ${graphType} | undefined,
+    objectSets: ${objectSetsType} | undefined
   }) {
+    super();
     this.companionObjects = parameters.companionObjects;
     this.dataset = parameters.dataset;
     this.graph = parameters.graph;
     this.objectSets = parameters.objectSets;
   }
 
-  countSync(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>, "filter">): ${imports.Either}<Error, number> {
+  countSync(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>, "filter">): ${imports.Either}<Error, number> {
     return this.listSync(query).map(objects => objects.length);
   }
 
-  getSync(identifier: ObjectIdentifierT, options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, ObjectT> {
+  getSync(identifier: ObjectIdentifierT, options?: { graph?: ${graphType}; preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, ObjectT> {
     return this.getManySync([identifier], options).map(objects => objects[0]);
   }
 
-  getManySync(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, readonly ObjectT[]> {
-    const fromRdfResourceOptions: Parameters<${snippets.FromRdfResourceFunction}<ObjectT>>[1] = { graph, objectSets: this.objectSets, preferredLanguages: options?.preferredLanguages };
+  getManySync(identifiers: readonly ObjectIdentifierT[], options?: { graph?: ${graphType}, preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, readonly ObjectT[]> {
+    const fromRdfResourceOptions: Parameters<${snippets.FromRdfResourceFunction}<ObjectT>>[1] = { graph: options?.graph ?? this.graph, objectSets: this.objectSets, preferredLanguages: options?.preferredLanguages };
     const objects: ObjectT[] = [];
-    const resourceSet = this.${syntheticNamePrefix}resourceSet(); // Access once, in case it's instantiated lazily
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
     for (const identifier of identifiers) {
-      let objectEither: ${imports.Either}<Error, ObjectT>;
+      let objectEither: ${imports.Either}<Error, ObjectT> | undefined;
       for (const companionObject of this.companionObjects) {
-        objectEither = companionObject.fromRdfResource(resource, fromRdfResourceOptions);
+        objectEither = companionObject.fromRdfResource(resourceSet.resource(identifier), fromRdfResourceOptions);
         if (objectEither.isRight()) {
           break;
         }
       }
-      if (objectEither.isLeft()) {
-        return objectEither;
+      if (objectEither!.isLeft()) {
+        return objectEither!;
       }
-      objects.push(objectEither.extract() as ObjectT);
+      objects.push(objectEither!.extract() as ObjectT);
     }
     return ${imports.Either}.of(objects);
   }
 
-  listSync(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): ${imports.Either}<Error, readonly ObjectT[]> {
+  listSync(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): ${imports.Either}<Error, readonly ObjectT[]> {
     const graph = query?.graph ?? this.graph;
 
     const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
@@ -70,12 +77,12 @@ class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $id
     if (offset < 0) { offset = 0; }
 
     const fromRdfResourceOptions: Parameters<${snippets.FromRdfResourceFunction}<ObjectT>>[1] = { graph, objectSets: this.objectSets, preferredLanguages: query?.preferredLanguages };
-    let resources: { companionObject: (typeof companionObjects)[number], object?: ObjectT, resource: ${imports.Resource} }[];
-    const resourceSet = this.${syntheticNamePrefix}resourceSet(); // Access once, in case it's instantiated lazily
-    if (companionObjects.every(companionObject => companionObject.shaclTypes.length > 0 && companionObject.shaclTypes.every(shaclTypes => shaclTypes.length > 0))) {
+    let resources: { companionObject: ${companionObjectType}, object?: ObjectT, resource: ${imports.Resource} }[];
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
+    if (this.companionObjects.every(companionObject => companionObject.shaclTypes.length > 0 && companionObject.shaclTypes.every(shaclTypes => shaclTypes.length > 0))) {
       const identifierSet = new ${snippets.IdentifierSet}();
       resources = [];
-      for (const companionObject of companionObjects) {
+      for (const companionObject of this.companionObjects) {
         for (const shaclTypes of companionObject.shaclTypes) {
           // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
           // shaclTypes is conjunctive.
@@ -94,7 +101,6 @@ class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $id
     } else {
       const identifierSet = new ${snippets.IdentifierSet}();
       resources = [];
-      sortResources = true;
       for (const quad of resourceSet.dataset) {
         if (graph && !quad.graph.equals(graph)) {
           continue;
@@ -114,7 +120,7 @@ class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $id
         identifierSet.add(quad.subject);
         // Eagerly eliminate the majority of resources that won't match the object types
         const resource = resourceSet.resource(quad.subject);
-        for (const companionObject of companionObjects) {
+        for (const companionObject of this.companionObjects) {
           if (companionObject.fromRdfResource(resource, fromRdfResourceOptions).ifRight(object => {
             resources.push({ companionObject, object, resource });
           }).isRight()) {
@@ -152,8 +158,13 @@ class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $id
     return ${imports.Right}(objects);    
   }
 
-  listIdentifiersSync(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): ${imports.Either}<Error, readonly ObjectIdentifierT[]> {
+  listIdentifiersSync(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): ${imports.Either}<Error, readonly ObjectIdentifierT[]> {
     return this.listSync(query).map(objects => objects.map(object => object.${syntheticNamePrefix}identifier()));
+  }
+
+  private resourceSet(): ${imports.ResourceSet} {
+    return new ${imports.ResourceSet}({ dataFactory: ${imports.dataFactory}, dataset: typeof this.dataset === "function" ? this.dataset() : this.dataset });
   }
 }`,
   );
+};
