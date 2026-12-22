@@ -19,6 +19,15 @@ interface TestShapesGraph {
 }
 
 const testShapesGraphsLiteral = {
+  anonymousResolvedType: {
+    description:
+      "Error: property shape shaclmate:resolve to an anonymous struct type",
+    filePaths: [
+      path.join(thisDirectoryPath, "anonymous-resolved-type.shaclmate.ttl"),
+    ],
+    kind: "error",
+  },
+
   compilerInput: {
     counts: {
       namedIntersectionTypes: 5,
