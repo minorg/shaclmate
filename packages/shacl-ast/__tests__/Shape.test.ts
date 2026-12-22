@@ -124,7 +124,7 @@ describe("Shape", async () => {
       });
 
       it("node", ({ expect }) => {
-        const node = shape.node.extract()!;
+        const node = shape.node.at(0)!;
         expect(node).toBeDefined();
         const nodeShape = shapesGraph.nodeShape(node).unsafeCoerce();
         expect(nodeShape.datatype.extract()?.equals(ex("nodeDatatype")));

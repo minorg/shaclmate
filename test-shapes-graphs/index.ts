@@ -157,9 +157,9 @@ const testShapesGraphsLiteral = {
   kitchenSinkExample: {
     counts: {
       namedDiscriminatedUnionTypes: 7,
-      namedIntersectionTypes: 3,
+      namedIntersectionTypes: 4,
       namedStructTypes: 58,
-      nodeShapes: 152,
+      nodeShapes: 153,
       propertyGroups: 0,
       propertyShapes: 183,
     },

@@ -40,7 +40,7 @@ export function shapeNodeKinds(
     }
   > = {
     "sh:class": currentConstraints.classes.isJust()
-      ? { excludeNodeKinds: ["Literal"] }
+      ? { excludeNodeKinds: ["Literal"] } // sh:class values must be an IRI, but a shape with sh:class can have sh:nodeKind sh:BlankNodeOrIRI.
       : {},
     "sh:defaultValue": {
       includeNodeKinds: currentConstraints.defaultValue
