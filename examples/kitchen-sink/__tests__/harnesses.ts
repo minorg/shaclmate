@@ -40,6 +40,12 @@ export const harnesses = {
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe(),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
+  classAndNodeConstraintsStruct: new Harness(
+    kitchenSink.ClassAndNodeConstraintsStruct.createUnsafe({
+      partialString: "test",
+    }),
+    kitchenSink.ClassAndNodeConstraintsStruct,
+  ),
   classConstraintStruct: new Harness(
     kitchenSink.ClassConstraintStruct.createUnsafe({
       $identifier,
