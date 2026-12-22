@@ -114,17 +114,17 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     return super.inlineExpression;
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
       ...ObjectType_identifierTypeDeclarations.call(this),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
@@ -133,7 +133,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     }
 
     if (this.configuration.features.has("GraphQL")) {
-      staticModuleDeclarations["GraphQL"] =
+      companionObjectDeclarations["GraphQL"] =
         code`export const GraphQL = ${ObjectDiscriminatedUnionType_graphqlTypeExpression.call(this)};`;
     }
 
@@ -148,7 +148,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
       addFunctionDeclaration(this.toRdfResourceFunction);
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 }
 

@@ -490,22 +490,22 @@ export class ObjectType extends AbstractUserDefinedType {
       });
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    let staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    let companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
     if (this.configuration.features.has("Object.create")) {
       this.createFunctionParameters.ifJust((createFunctionParameters) => {
-        staticModuleDeclarations["CreateParameters"] =
+        companionObjectDeclarations["CreateParameters"] =
           code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
       });
       addFunctionDeclaration(this.createFunction);
@@ -513,7 +513,7 @@ export class ObjectType extends AbstractUserDefinedType {
     }
 
     if (this.configuration.features.has("GraphQL") && !this.synthetic) {
-      staticModuleDeclarations["GraphQL"] =
+      companionObjectDeclarations["GraphQL"] =
         code`export const GraphQL = ${ObjectType_graphqlTypeExpression.call(this)};`;
     }
 
@@ -539,12 +539,12 @@ export class ObjectType extends AbstractUserDefinedType {
     }
 
     if (this.configuration.features.has("Object.type")) {
-      staticModuleDeclarations = {
-        ...staticModuleDeclarations,
+      companionObjectDeclarations = {
+        ...companionObjectDeclarations,
         ...ObjectType_identifierTypeDeclarations.call(this),
       };
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] = code`\
+        companionObjectDeclarations["Discriminated"] = code`\
 export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
 
 export namespace Discriminated {
@@ -555,7 +555,7 @@ export namespace Discriminated {
       addFunctionDeclaration(this.typeGuardFunction);
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 
   private readonly lazyProperties: (

@@ -257,16 +257,16 @@ export abstract class AbstractUserDefinedType extends AbstractType {
     return code`${this.reusables.snippets.HashFunction}<${this.expression}>`;
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
@@ -275,7 +275,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
     }
 
     if (this.configuration.features.has("Object.filter")) {
-      staticModuleDeclarations["Filter"] =
+      companionObjectDeclarations["Filter"] =
         code`export type Filter = ${this.filterTypeExpression()};`;
       addFunctionDeclaration(this.filterFunction);
     }
@@ -287,7 +287,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 
     if (this.configuration.features.has("Object.JSON.type")) {
       this.jsonObjectType.declaration.ifJust((jsonTypeDeclaration) => {
-        staticModuleDeclarations["JSON"] = jsonTypeDeclaration;
+        companionObjectDeclarations["JSON"] = jsonTypeDeclaration;
       });
     }
 
@@ -300,9 +300,9 @@ export abstract class AbstractUserDefinedType extends AbstractType {
     }
 
     if (this.configuration.features.has("Object.schema")) {
-      staticModuleDeclarations["schema"] =
+      companionObjectDeclarations["schema"] =
         code`export const schema = ${this.schema.literalExpression};`;
-      staticModuleDeclarations["Schema"] =
+      companionObjectDeclarations["Schema"] =
         code`export type Schema = typeof schema;`;
     }
 
@@ -327,7 +327,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
       addFunctionDeclaration(this.toStringFunction);
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 
   protected abstract toJsonObjectFunctionExpression(): Code;
@@ -376,6 +376,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 export namespace AbstractUserDefinedType {
   export type FromJsFunction = AbstractType.FromJsFunction;
   export type DiscriminatedType = AbstractType.DiscriminatedType;
+  export type ObjectSetType = AbstractUserDefinedType_ObjectSetType;
   export type GraphqlType = AbstractType.GraphqlType;
   export type JsonType = AbstractType.JsonType;
   export type JsType = AbstractType.JsType;

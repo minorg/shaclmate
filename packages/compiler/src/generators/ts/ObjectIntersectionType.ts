@@ -225,23 +225,23 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
     return ObjectIntersectionType_createUnsafeFunction.call(this);
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
       ...ObjectType_identifierTypeDeclarations.call(this),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
     if (this.configuration.features.has("Object.create")) {
       this.createFunctionParameters.ifJust((createFunctionParameters) => {
-        staticModuleDeclarations["CreateParameters"] =
+        companionObjectDeclarations["CreateParameters"] =
           code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
       });
       addFunctionDeclaration(this.createFunction);
@@ -267,7 +267,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
 
     if (this.configuration.features.has("Object.type")) {
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] = code`\
+        companionObjectDeclarations["Discriminated"] = code`\
 export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
 
 export namespace Discriminated {
@@ -278,7 +278,7 @@ export namespace Discriminated {
       addFunctionDeclaration(this.typeGuardFunction);
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 }
 

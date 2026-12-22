@@ -267,14 +267,14 @@ export abstract class AbstractType extends AbstractConstruct {
       );
     }
 
-    const staticModuleDeclarations = Object.entries(
-      this.staticModuleDeclarations(name),
+    const companionObjectDeclarations = Object.entries(
+      this.companionObjectDeclarations(name),
     );
-    if (staticModuleDeclarations.length > 0) {
+    if (companionObjectDeclarations.length > 0) {
       declarations.push(code`\
 export namespace ${def(name)} {
 ${joinCode(
-  staticModuleDeclarations
+  companionObjectDeclarations
     .sort((left, right) => left[0].localeCompare(right[0]))
     .map((_) => _[1]),
   { on: "\n\n" },
@@ -351,17 +351,17 @@ ${joinCode(
    */
   abstract toStringExpression(parameters: { variables: { value: Code } }): Code;
 
-  protected staticModuleDeclarations(_name: string): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {};
+  protected companionObjectDeclarations(_name: string): Record<string, Code> {
+    const companionObjectDeclarations: Record<string, Code> = {};
 
     if (this.configuration.features.has("Object.schema")) {
-      staticModuleDeclarations["schema"] =
+      companionObjectDeclarations["schema"] =
         code`export const schema = ${this.schema.literalExpression};`;
-      staticModuleDeclarations["Schema"] =
+      companionObjectDeclarations["Schema"] =
         code`export type Schema = typeof schema;`;
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 }
 
