@@ -1,3 +1,5 @@
+import { Memoize } from "typescript-memoize";
+
 import type { ObjectDiscriminatedUnionType } from "../ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "../ObjectIntersectionType.js";
 import type { ObjectType } from "../ObjectType.js";
@@ -106,5 +108,10 @@ ${joinCode(
     }
 
     return joinCode(declarations, { on: "\n\n" });
+  }
+
+  @Memoize()
+  get expression(): Code {
+    return code`${this.objectType.name.unsafeCoerce()}.ObjectSet`;
   }
 }
