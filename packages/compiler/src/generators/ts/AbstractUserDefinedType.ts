@@ -1,5 +1,6 @@
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+import { AbstractUserDefinedType_ObjectSetType } from "./_AbstractUserDefinedType/AbstractUserDefinedType_ObjectSetType.js";
 import { AbstractType } from "./AbstractType.js";
 import type { Callable } from "./Callable.js";
 import type { CodeThunk } from "./CodeThunk.js";
@@ -376,6 +377,7 @@ export abstract class AbstractUserDefinedType extends AbstractType {
 export namespace AbstractUserDefinedType {
   export type FromJsFunction = AbstractType.FromJsFunction;
   export type DiscriminatedType = AbstractType.DiscriminatedType;
+  export const ObjectSetType = AbstractUserDefinedType_ObjectSetType;
   export type ObjectSetType = AbstractUserDefinedType_ObjectSetType;
   export type GraphqlType = AbstractType.GraphqlType;
   export type JsonType = AbstractType.JsonType;

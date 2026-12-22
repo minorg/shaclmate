@@ -278,6 +278,15 @@ export namespace Discriminated {
       addFunctionDeclaration(this.typeGuardFunction);
     }
 
+    if (this.configuration.features.has("ObjectSet")) {
+      companionObjectDeclarations["ObjectSet"] =
+        new AbstractIntersectionType.ObjectSetType({
+          configuration: this.configuration,
+          objectType: this,
+          reusables: this.reusables,
+        }).declaration;
+    }
+
     return companionObjectDeclarations;
   }
 }

@@ -220,6 +220,7 @@ import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterP
 import { snippets_SparqlObjectSet } from "./_snippets/snippets_SparqlObjectSet.js";
 import { snippets_SparqlPattern } from "./_snippets/snippets_SparqlPattern.js";
 import { snippets_SparqlPattern_isSolutionGenerating } from "./_snippets/snippets_SparqlPattern_isSolutionGenerating.js";
+import { snippets_SparqlQueryClient } from "./_snippets/snippets_SparqlQueryClient.js";
 import { snippets_String_Filter } from "./_snippets/snippets_String_Filter.js";
 import { snippets_String_Schema } from "./_snippets/snippets_String_Schema.js";
 import { snippets_String_filter_ } from "./_snippets/snippets_String_filter_.js";
@@ -1388,6 +1389,11 @@ export class Snippets {
   @Memoize()
   get SparqlPattern_isSolutionGenerating(): Snippet {
     return this.snippet(snippets_SparqlPattern_isSolutionGenerating);
+  }
+
+  @Memoize()
+  get SparqlQueryClient(): Snippet {
+    return this.snippet(snippets_SparqlQueryClient);
   }
 
   @Memoize()

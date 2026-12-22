@@ -22,7 +22,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
       readonly sparqlConstructQueryString: (parameters: { filter?: ObjectFilterT; subject: ${imports.NamedNode} | ${imports.Variable}; } & Omit<${imports.sparqljs}.ConstructQuery, "prefixes" | "queryType" | "type"> & ${imports.sparqljs}.GeneratorOptions) => string;
     },
-    private readonly sparqlClient: { queryBindings: (query: string) => Promise<readonly Record<string, ${snippets.Term}>[]>; queryQuads: (query: string) => Promise<readonly ${imports.Quad}[]>; },
+    private readonly sparqlClient: ${snippets.SparqlQueryClient},
     options?: { graph?: Exclude<${imports.Quad_Graph}, ${imports.Variable}> }
   ) {
     this.graph = options?.graph;

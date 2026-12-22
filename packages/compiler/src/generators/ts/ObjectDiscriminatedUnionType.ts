@@ -148,6 +148,15 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
       addFunctionDeclaration(this.toRdfResourceFunction);
     }
 
+    if (this.configuration.features.has("ObjectSet")) {
+      companionObjectDeclarations["ObjectSet"] =
+        new AbstractDiscriminatedUnionType.ObjectSetType({
+          configuration: this.configuration,
+          objectType: this,
+          reusables: this.reusables,
+        }).declaration;
+    }
+
     return companionObjectDeclarations;
   }
 }
