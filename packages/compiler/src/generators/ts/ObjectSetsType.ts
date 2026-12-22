@@ -63,7 +63,7 @@ ${joinCode(
       code`${literalOf(namedObjectType.name.unsafeCoerce())}`,
   ),
   { on: "\n" },
-)}>    
+)}
 }`);
     } else {
       declarations.push(
@@ -75,28 +75,44 @@ ${joinCode(
 
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
-    export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
-      return new ${this.reusables.snippets.RdfjsDatasetObjectSet}(${objectTypeCompanionObjectsExpression}, dataset, options);
-    }`;
+export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
+  const delegateOptions = { ...options, objectSets: this };
+  return ${this.namedObjectTypes.reduce(
+    (acc, namedObjectType) => {
+      acc[namedObjectType.objectSetsPropertyName] =
+        code`${namedObjectType.objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions)`;
+      return acc;
+    },
+    {} as Record<string, Code>,
+  )};
+}`;
     }
 
     if (this.configuration.features.has("SparqlObjectSet")) {
       companionObjectDeclarations["fromSparql"] = code`\
-    export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
-      return new ${this.reusables.snippets.RdfjsDatasetObjectSet}(${objectTypeCompanionObjectsExpression}, dataset, options);
-    }`;
+export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
+  const delegateOptions = { ...options, objectSets: this };
+  return ${this.namedObjectTypes.reduce(
+    (acc, namedObjectType) => {
+      acc[namedObjectType.objectSetsPropertyName] =
+        code`${namedObjectType.objectSetType.expression}.fromSparql(sparqlClient, delegateOptions)`;
+      return acc;
+    },
+    {} as Record<string, Code>,
+  )};
+}`;
     }
 
     if (Object.keys(companionObjectDeclarations).length > 0) {
       declarations.push(code`\
-    export namespace ObjectSet {
-    ${joinCode(
-      Object.entries(companionObjectDeclarations)
-        .sort((left, right) => left[0].localeCompare(right[0]))
-        .map((_) => _[1]),
-      { on: "\n\n" },
-    )}
-    }`);
+export namespace ObjectSet {
+${joinCode(
+  Object.entries(companionObjectDeclarations)
+    .sort((left, right) => left[0].localeCompare(right[0]))
+    .map((_) => _[1]),
+  { on: "\n\n" },
+)}
+}`);
     }
 
     return joinCode(declarations, { on: "\n\n" });
