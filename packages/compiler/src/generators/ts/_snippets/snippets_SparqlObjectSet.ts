@@ -22,8 +22,9 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
       readonly sparqlConstructQueryString: (parameters: { filter?: ObjectFilterT; subject: ${imports.NamedNode} | ${imports.Variable}; } & Omit<${imports.sparqljs}.ConstructQuery, "prefixes" | "queryType" | "type"> & ${imports.sparqljs}.GeneratorOptions) => string;
     },
-    private readonly sparqlClient: ${snippets.SparqlQueryClient},
-    options?: { graph?: Exclude<${imports.Quad_Graph}, ${imports.Variable}> }
+    private readonly graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined,
+    private readonly objectSets: ${syntheticNamePrefix}ObjectSets | undefined,
+    private readonly sparqlClient: ${snippets.SparqlQueryClient}
   ) {
     this.graph = options?.graph;
   }
@@ -64,17 +65,12 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
   }
 
   async get(identifier: ObjectIdentifierT, options?: { preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, ObjectT>> {
-    return (await this.list({ identifiers: [identifier], preferredLanguages: options?.preferredLanguages })).map(objects => objects[0]);
+    return (await this.getMany([identifier], options)).map(objects => objects[0]);
   }
 
-  async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
+  async getMany(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, readonly ObjectT[]> {
     return ${imports.EitherAsync}(async ({ liftEither }) => {
-      const identifiers = await liftEither(await this.objectIdentifiers<ObjectFilterT, ObjectIdentifierT>(namedObjectType, query));
-      if (identifiers.length === 0) {
-        return [];
-      }
-
-      const constructQueryString = namedObjectType.sparqlConstructQueryString({
+      const constructQueryString = this.companionObject.sparqlConstructQueryString({
         subject: ${syntheticNamePrefix}SparqlObjectSet.objectVariable,
         where: [{
           type: "values" as const,
@@ -91,17 +87,19 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       const dataset = ${imports.datasetFactory}.dataset(quads.concat());
       const objects: ObjectT[] = [];
       for (const identifier of identifiers) {
-        objects.push(await liftEither(namedObjectType.fromRdfResource(new ${imports.Resource}({ dataFactory: ${imports.dataFactory}, dataset: dataset, identifier: identifier as ${imports.NamedNode} }), { objectSet: this, preferredLanguages: query?.preferredLanguages })));
+        objects.push(await liftEither(this.companionObject.fromRdfResource(new ${imports.Resource}({ dataFactory: ${imports.dataFactory}, dataset: dataset, identifier: identifier as ${imports.NamedNode} }), { objectSet: this, preferredLanguages: options?.preferredLanguages })));
       }
       return objects;
     });
   }
 
-  async listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
-    if (query?.identifiers) {
-      return ${imports.Right}(query.identifiers);
-    }
+  async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
+    return ${imports.EitherAsync}(async ({ liftEither }) =>
+      await liftEither(await this.getMany(await liftEither(await this.listIdentifiers(query)), { preferredLanguages: query?.preferredLanguages }));
+    );
+  }
 
+  async listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
     const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
     if (limit <= 0) {
       return ${imports.Right}([]);

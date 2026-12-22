@@ -23,6 +23,12 @@ abstract class ${syntheticNamePrefix}SyncObjectSet<ObjectT extends { readonly $i
 
   abstract getSync(identifier: ObjectIdentifierT, options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, ObjectT>;
 
+  async getMany(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
+    return this.getManySync(identifiers, options);
+  }
+
+  abstract getManySync(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, readonly ObjectT[]>;
+
   async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
     return this.listSync(query);
   }
