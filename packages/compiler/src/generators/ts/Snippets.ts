@@ -227,6 +227,7 @@ import { snippets_String_fromRdfResourceValues } from "./_snippets/snippets_Stri
 import { snippets_String_hash } from "./_snippets/snippets_String_hash.js";
 import { snippets_String_is } from "./_snippets/snippets_String_is.js";
 import { snippets_String_sparqlWherePatterns } from "./_snippets/snippets_String_sparqlWherePatterns.js";
+import { snippets_SyncObjectSet } from "./_snippets/snippets_SyncObjectSet.js";
 import { snippets_Term } from "./_snippets/snippets_Term.js";
 import { snippets_TermLike_fromRdfResourceValues } from "./_snippets/snippets_TermLike_fromRdfResourceValues.js";
 import { snippets_Term_Filter } from "./_snippets/snippets_Term_Filter.js";
@@ -1420,6 +1421,11 @@ export class Snippets {
   @Memoize()
   get String_sparqlWherePatterns(): Snippet {
     return this.snippet(snippets_String_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get SyncObjectSet(): Snippet {
+    return this.snippet(snippets_SyncObjectSet);
   }
 
   @Memoize()
