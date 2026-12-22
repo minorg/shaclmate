@@ -40,6 +40,12 @@ export const harnesses = {
     kitchenSink.BlankNodeOrIriIdentifierStruct.createUnsafe(),
     kitchenSink.BlankNodeOrIriIdentifierStruct,
   ),
+  classAndNodeConstraintsStruct: new Harness(
+    kitchenSink.ClassAndNodeConstraintsStruct.createUnsafe({
+      partialString: "test",
+    }),
+    kitchenSink.ClassAndNodeConstraintsStruct,
+  ),
   classConstraintStruct: new Harness(
     kitchenSink.ClassConstraintStruct.createUnsafe({
       $identifier,
@@ -63,6 +69,10 @@ export const harnesses = {
     kitchenSink.ClassPropertiesStruct.createUnsafe({
       $identifier,
       classWithAnonymousNodeShape: {
+        $identifier: () =>
+          dataFactory.namedNode(
+            "http://example.com/classWithAnonymousNodeShape",
+          ),
         anonymousStructString: "test",
       },
       classWithIdentifierNodeKind: {
@@ -748,12 +758,12 @@ export const harnesses = {
   termsStruct: new Harness(
     kitchenSink.TermsStruct.createUnsafe({
       $identifier,
-      blankNodeTerm: dataFactory.blankNode("fixed"),
+      blankNodeTerm: dataFactory.blankNode("fixedBlankNode"),
       booleanTerm: true,
       dateTerm: new Date("2025-03-06"),
       dateTimeTerm: new Date(1523268000000),
       doubleTerm: 1.0,
-      identifierTerm: dataFactory.blankNode(),
+      identifierTerm: dataFactory.blankNode("fixedIdentifier"),
       iriTerm: dataFactory.namedNode("http://example.com"),
       langStringTerm: dataFactory.literal("test", "en"),
       literalTerm: dataFactory.literal("test"),

@@ -4,7 +4,7 @@ import * as ast from "../ast/index.js";
 import { Eithers } from "../Eithers.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
+import type { CurrentConstraints } from "./CurrentConstraints.js";
 import { isNodeShape } from "./isNodeShape.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 import { shapeLabels } from "./shapeLabels.js";
@@ -15,15 +15,21 @@ import { transformShapeToAstType } from "./transformShapeToAstType.js";
  */
 export function transformShapeToAstCompoundType(
   this: ShapesGraphToAstTransformer,
-  currentValueNodeConstraints: CurrentValueNodeConstraints,
+  currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
 ): Either<Error, Maybe<ast.Type>> {
+  currentConstraints.ensureTopShape(shape);
+
   return Eithers.chain3(
-    currentValueNodeConstraints.push(shape), // Push the current shape so the sh:and/sh:or/et al. shapes "inherit" constraints from it.
     Either.sequence(
       shape.and
         .orDefault([])
         .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
+    ),
+    Either.sequence(
+      shape.node.map((shapeIdentifier) =>
+        this.shapesGraph.shape(shapeIdentifier),
+      ),
     ),
     Either.sequence(
       shape.xone
@@ -31,18 +37,15 @@ export function transformShapeToAstCompoundType(
         .map((shapeIdentifier) => this.shapesGraph.shape(shapeIdentifier)),
     ),
   ).chain(
-    ([
-      currentValueNodeConstraints,
-      andConstraintShapes,
-      xoneConstraintShapes,
-    ]) => {
+    ([andConstraintShapes, nodeConstraintShapes, xoneConstraintShapes]) => {
       let compoundTypeKind: "Intersection" | "DiscriminatedUnion";
-      // Distinguish constraints that take arbitrary shapes from those that only take node shapes
-      // With the latter we'll do special transformations.
       let memberShapes: readonly input.UndiscriminatedShape[];
 
       if (andConstraintShapes.length > 0) {
         memberShapes = andConstraintShapes;
+        compoundTypeKind = "Intersection";
+      } else if (nodeConstraintShapes.length > 0) {
+        memberShapes = nodeConstraintShapes;
         compoundTypeKind = "Intersection";
       } else if (xoneConstraintShapes.length > 0) {
         memberShapes = xoneConstraintShapes;
@@ -69,7 +72,7 @@ export function transformShapeToAstCompoundType(
 
       if (memberShapes.length === 1) {
         return transformShapeToAstType
-          .call(this, currentValueNodeConstraints, memberShapes[0])
+          .call(this, currentConstraints, memberShapes[0])
           .map(Maybe.of);
       }
 
@@ -81,11 +84,7 @@ export function transformShapeToAstCompoundType(
 
       return Either.sequence(
         memberShapes.map((memberShape) =>
-          transformShapeToAstType.call(
-            this,
-            currentValueNodeConstraints,
-            memberShape,
-          ),
+          transformShapeToAstType.call(this, currentConstraints, memberShape),
         ),
       )
         .chain(

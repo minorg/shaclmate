@@ -362,7 +362,6 @@ shaclmate:Shape-minLength
 
 shaclmate:Shape-node
     a sh:PropertyShape ;
-    sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:path sh:node .
 

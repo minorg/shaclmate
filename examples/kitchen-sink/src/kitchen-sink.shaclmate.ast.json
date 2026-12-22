@@ -79,6 +79,60 @@
       "properties": []
     },
     {
+      "kind": "Intersection",
+      "name": "ClassAndNodeConstraintsStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "ClassAndNodeConstraintsStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/ClassAndNodeConstraintsStruct"
+      }
+    },
+    {
+      "comments": [
+        "Struct node shape used as a partial by LazyPropertiesStruct"
+      ],
+      "kind": "Struct",
+      "name": "PartialStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "PartialStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/PartialStruct"
+      },
+      "properties": [
+        {
+          "descriptions": [
+            "Property of partial structs as well as the larger resolved struct"
+          ],
+          "name": "partialString",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/partialString)",
+          "shapeIdentifier": {
+            "prefix": "",
+            "reference": "partialString",
+            "termType": "NamedNode",
+            "value": "http://example.com/partialString"
+          },
+          "type": {
+            "kind": "Literal",
+            "shapeIdentifier": {
+              "prefix": "",
+              "reference": "partialString",
+              "termType": "NamedNode",
+              "value": "http://example.com/partialString"
+            },
+            "datatype": {
+              "prefix": "xsd",
+              "reference": "string",
+              "termType": "NamedNode",
+              "value": "http://www.w3.org/2001/XMLSchema#string"
+            }
+          }
+        }
+      ]
+    },
+    {
       "comments": [
         "Struct node shape with one sh:class constraint"
       ],
@@ -229,25 +283,11 @@
             "value": "df_0_137"
           },
           "type": {
-            "comments": [
-              "Struct node shape used as a partial by LazyPropertiesStruct"
-            ],
-            "kind": "Struct",
-            "name": "PartialStruct",
+            "kind": "Intersection",
             "shapeIdentifier": {
-              "prefix": "",
-              "reference": "PartialStruct",
-              "termType": "NamedNode",
-              "value": "http://example.com/PartialStruct"
-            },
-            "shaclTypes": [
-              {
-                "prefix": "",
-                "reference": "Class",
-                "termType": "NamedNode",
-                "value": "http://example.com/Class"
-              }
-            ]
+              "termType": "BlankNode",
+              "value": "df_0_137"
+            }
           }
         },
         {
@@ -362,58 +402,6 @@
                 "value": "http://example.com/Class"
               }
             ]
-          }
-        }
-      ]
-    },
-    {
-      "comments": [
-        "Struct node shape used as a partial by LazyPropertiesStruct"
-      ],
-      "kind": "Struct",
-      "name": "PartialStruct",
-      "shapeIdentifier": {
-        "prefix": "",
-        "reference": "PartialStruct",
-        "termType": "NamedNode",
-        "value": "http://example.com/PartialStruct"
-      },
-      "shaclTypes": [
-        {
-          "prefix": "",
-          "reference": "Class",
-          "termType": "NamedNode",
-          "value": "http://example.com/Class"
-        }
-      ],
-      "properties": [
-        {
-          "descriptions": [
-            "Property of partial structs as well as the larger resolved struct"
-          ],
-          "name": "partialString",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/partialString)",
-          "shapeIdentifier": {
-            "prefix": "",
-            "reference": "partialString",
-            "termType": "NamedNode",
-            "value": "http://example.com/partialString"
-          },
-          "type": {
-            "kind": "Literal",
-            "shapeIdentifier": {
-              "prefix": "",
-              "reference": "partialString",
-              "termType": "NamedNode",
-              "value": "http://example.com/partialString"
-            },
-            "datatype": {
-              "prefix": "xsd",
-              "reference": "string",
-              "termType": "NamedNode",
-              "value": "http://www.w3.org/2001/XMLSchema#string"
-            }
           }
         }
       ]
@@ -3579,15 +3567,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               }
             },
             "resolveType": {
@@ -3653,15 +3633,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               },
               "minCount": 0
             },
@@ -3718,15 +3690,7 @@
                 "reference": "PartialStruct",
                 "termType": "NamedNode",
                 "value": "http://example.com/PartialStruct"
-              },
-              "shaclTypes": [
-                {
-                  "prefix": "",
-                  "reference": "Class",
-                  "termType": "NamedNode",
-                  "value": "http://example.com/Class"
-                }
-              ]
+              }
             },
             "resolveType": {
               "comments": [
@@ -3779,15 +3743,7 @@
                   "reference": "PartialStruct",
                   "termType": "NamedNode",
                   "value": "http://example.com/PartialStruct"
-                },
-                "shaclTypes": [
-                  {
-                    "prefix": "",
-                    "reference": "Class",
-                    "termType": "NamedNode",
-                    "value": "http://example.com/Class"
-                  }
-                ]
+                }
               }
             },
             "resolveType": {

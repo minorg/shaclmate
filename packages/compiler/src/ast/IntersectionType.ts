@@ -1,3 +1,5 @@
+import type { Maybe } from "purify-ts";
+
 import { AbstractCompoundType } from "./AbstractCompoundType.js";
 import type { StructIntersectionType } from "./StructIntersectionType.js";
 
@@ -22,6 +24,22 @@ export class IntersectionType<
             member.type.isStructIntersectionType()),
       )
     );
+  }
+
+  with({ name }: { name?: Maybe<string> }): IntersectionType<MemberTypeT> {
+    const result = new IntersectionType<MemberTypeT>({
+      comments: this.comments,
+      labels: this.labels,
+      name: name ?? this.name,
+      shapeIdentifier: this.shapeIdentifier,
+      synthetic: this.synthetic,
+    });
+    for (const member of this.members) {
+      // Assumes finalized
+      result.addMember(member);
+    }
+    result.finalize();
+    return result;
   }
 }
 

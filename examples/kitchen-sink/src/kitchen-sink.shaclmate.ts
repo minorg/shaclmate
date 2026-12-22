@@ -15643,7 +15643,7 @@ export namespace StructIntersection {
     StructIntersection.Json,
     StructIntersection.Discriminated,
     undefined
-  > = (jsonObject) =>
+  > = (jsonObject, _fromJsonObjectOptions) =>
     StructIntersectionMember1.fromJson(jsonObject).chain((member0) =>
       StructIntersectionMember2.fromJson(jsonObject).map((member1) => ({
         ...member0,
@@ -18284,43 +18284,61 @@ export namespace StructInheritance2 {
   ) => Either<Error, StructInheritance2.Discriminated> = (parameters) =>
     StructInheritance1.create(parameters)
       .chain((member0) =>
-        ((parameters) =>
-          $sequenceRecord({
-            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-              defaultNamespace: parameters.$defaultNamespace,
-            }),
-            structInheritance2: Either.of(parameters.structInheritance2),
-          }).map((object) =>
-            $monkeyPatchObject(object, {
-              toJson: ((_object) =>
-                JSON.parse(
-                  JSON.stringify({
-                    "@id":
-                      _object.$identifier().termType === "BlankNode"
-                        ? `_:${_object.$identifier().value}`
-                        : _object.$identifier().value,
-                    structInheritance2: $Primitive.toJsonValue<string>(
-                      _object.structInheritance2,
-                    ),
-                  }),
-                )) satisfies $ToJsonFunction<
-                {
+        (
+          ((parameters) =>
+            $sequenceRecord({
+              $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                defaultNamespace: parameters.$defaultNamespace,
+              }),
+              structInheritance2: Either.of(parameters.structInheritance2),
+            }).map((object) =>
+              $monkeyPatchObject(object, {
+                toJson: ((_object) =>
+                  JSON.parse(
+                    JSON.stringify({
+                      "@id":
+                        _object.$identifier().termType === "BlankNode"
+                          ? `_:${_object.$identifier().value}`
+                          : _object.$identifier().value,
+                      structInheritance2: $Primitive.toJsonValue<string>(
+                        _object.structInheritance2,
+                      ),
+                    }),
+                  )) satisfies $ToJsonFunction<
+                  {
+                    readonly $identifier: () => $Identifier;
+                    readonly structInheritance2: string;
+                  },
+                  { "@id": string; structInheritance2: string }
+                >,
+                $toString: ((_object) =>
+                  JSON.stringify(
+                    ((_object) =>
+                      $compactRecord({
+                        $identifier: _object.$identifier().toString(),
+                      }))(_object),
+                  )) satisfies $ToStringFunction<{
                   readonly $identifier: () => $Identifier;
-                  readonly structInheritance2: string;
-                },
-                { "@id": string; structInheritance2: string }
-              >,
-              $toString: ((_object) =>
-                JSON.stringify(
-                  ((_object) =>
-                    $compactRecord({
-                      $identifier: _object.$identifier().toString(),
-                    }))(_object),
-                )) satisfies $ToStringFunction<{
-                readonly $identifier: () => $Identifier;
-              }>,
-            }),
-          ))(parameters).map((member1) => ({
+                }>,
+              }),
+            )) satisfies <
+            $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+          >(parameters: {
+            readonly $defaultNamespace?: $DefaultNamespaceT;
+            readonly $identifier?:
+              | (() => $Identifier)
+              | BlankNode
+              | NamedNode
+              | (keyof $DefaultNamespaceT & string);
+            readonly structInheritance2: string;
+          }) => Either<
+            Error,
+            {
+              readonly $identifier: () => $Identifier;
+              readonly structInheritance2: string;
+            }
+          >
+        )(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "StructInheritance2" as const,
@@ -18506,7 +18524,7 @@ export namespace StructInheritance2 {
     StructInheritance2.Json,
     StructInheritance2.Discriminated,
     undefined
-  > = (jsonObject) =>
+  > = (jsonObject, _fromJsonObjectOptions) =>
     StructInheritance1.fromJson(jsonObject).chain((member0) =>
       ((
         jsonObject,
@@ -19110,43 +19128,61 @@ export namespace StructInheritance3 {
   ) => Either<Error, StructInheritance3.Discriminated> = (parameters) =>
     StructInheritance2.create(parameters)
       .chain((member0) =>
-        ((parameters) =>
-          $sequenceRecord({
-            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-              defaultNamespace: parameters.$defaultNamespace,
-            }),
-            structInheritance3: Either.of(parameters.structInheritance3),
-          }).map((object) =>
-            $monkeyPatchObject(object, {
-              toJson: ((_object) =>
-                JSON.parse(
-                  JSON.stringify({
-                    "@id":
-                      _object.$identifier().termType === "BlankNode"
-                        ? `_:${_object.$identifier().value}`
-                        : _object.$identifier().value,
-                    structInheritance3: $Primitive.toJsonValue<string>(
-                      _object.structInheritance3,
-                    ),
-                  }),
-                )) satisfies $ToJsonFunction<
-                {
+        (
+          ((parameters) =>
+            $sequenceRecord({
+              $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                defaultNamespace: parameters.$defaultNamespace,
+              }),
+              structInheritance3: Either.of(parameters.structInheritance3),
+            }).map((object) =>
+              $monkeyPatchObject(object, {
+                toJson: ((_object) =>
+                  JSON.parse(
+                    JSON.stringify({
+                      "@id":
+                        _object.$identifier().termType === "BlankNode"
+                          ? `_:${_object.$identifier().value}`
+                          : _object.$identifier().value,
+                      structInheritance3: $Primitive.toJsonValue<string>(
+                        _object.structInheritance3,
+                      ),
+                    }),
+                  )) satisfies $ToJsonFunction<
+                  {
+                    readonly $identifier: () => $Identifier;
+                    readonly structInheritance3: string;
+                  },
+                  { "@id": string; structInheritance3: string }
+                >,
+                $toString: ((_object) =>
+                  JSON.stringify(
+                    ((_object) =>
+                      $compactRecord({
+                        $identifier: _object.$identifier().toString(),
+                      }))(_object),
+                  )) satisfies $ToStringFunction<{
                   readonly $identifier: () => $Identifier;
-                  readonly structInheritance3: string;
-                },
-                { "@id": string; structInheritance3: string }
-              >,
-              $toString: ((_object) =>
-                JSON.stringify(
-                  ((_object) =>
-                    $compactRecord({
-                      $identifier: _object.$identifier().toString(),
-                    }))(_object),
-                )) satisfies $ToStringFunction<{
-                readonly $identifier: () => $Identifier;
-              }>,
-            }),
-          ))(parameters).map((member1) => ({
+                }>,
+              }),
+            )) satisfies <
+            $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+          >(parameters: {
+            readonly $defaultNamespace?: $DefaultNamespaceT;
+            readonly $identifier?:
+              | (() => $Identifier)
+              | BlankNode
+              | NamedNode
+              | (keyof $DefaultNamespaceT & string);
+            readonly structInheritance3: string;
+          }) => Either<
+            Error,
+            {
+              readonly $identifier: () => $Identifier;
+              readonly structInheritance3: string;
+            }
+          >
+        )(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "StructInheritance3" as const,
@@ -19332,7 +19368,7 @@ export namespace StructInheritance3 {
     StructInheritance3.Json,
     StructInheritance3.Discriminated,
     undefined
-  > = (jsonObject) =>
+  > = (jsonObject, _fromJsonObjectOptions) =>
     StructInheritance2.fromJson(jsonObject).chain((member0) =>
       ((
         jsonObject,
@@ -25720,12 +25756,6 @@ export namespace PartialStruct {
           schema: PartialStruct.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
-      $shaclType: $ShaclTypeProperty.fromRdf({
-        focusResource: resource,
-        graph: options.graph,
-        ignoreRdfType: options.ignoreRdfType,
-        shaclTypes: PartialStruct.schema.shaclTypes,
-      }),
       partialString: $PropertyShapeProperty.fromRdf<
         string,
         $String.Schema<string>
@@ -25742,13 +25772,6 @@ export namespace PartialStruct {
     PartialStruct.Identifier,
     PartialStruct
   > = (parameters) => {
-    if (!parameters.ignoreRdfType) {
-      parameters.resource.add(
-        $rdf_type,
-        PartialStruct.schema.shaclTypes,
-        parameters.graph,
-      );
-    }
     parameters.resource.add(
       PartialStruct.schema.properties.partialString.path,
       [$literalFactory.string(parameters.object.partialString)],
@@ -25854,28 +25877,6 @@ export namespace PartialStruct {
   > = (parameters) => {
     let triples: sparqljs.Triple[] = [];
     triples = triples.concat(
-      parameters.ignoreRdfType
-        ? []
-        : [
-            {
-              subject: parameters.focusIdentifier,
-              predicate: $rdf_type,
-              object: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfType`,
-              ),
-            },
-            {
-              subject: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfType`,
-              ),
-              predicate: $rdfs_subClassOf,
-              object: dataFactory.variable!(
-                `${parameters.variablePrefix}RdfClass`,
-              ),
-            },
-          ],
-    );
-    triples = triples.concat(
       $PropertyShapeProperty.sparqlConstructTriples({
         filter: parameters.filter?.partialString,
         focusIdentifier: parameters.focusIdentifier,
@@ -25906,14 +25907,6 @@ export namespace PartialStruct {
         }),
       );
     }
-    patterns = patterns.concat(
-      $ShaclTypeProperty.sparqlWherePatterns({
-        focusIdentifier: parameters.focusIdentifier,
-        ignoreRdfType: parameters.ignoreRdfType,
-        shaclTypes: PartialStruct.schema.shaclTypes,
-        variablePrefix: parameters.variablePrefix,
-      }),
-    );
     patterns = patterns.concat(
       $PropertyShapeProperty.sparqlWherePatterns({
         filter: parameters.filter?.partialString,
@@ -25988,7 +25981,7 @@ export namespace PartialStruct {
     "partialString" in value &&
     $String.is(value["partialString"]);
 
-  export type Json = { "@id": string; "@type": string; partialString: string };
+  export type Json = { "@id": string; partialString: string };
 
   export namespace Json {
     export function parse(json: unknown): Either<Error, Json> {
@@ -26005,7 +25998,6 @@ export namespace PartialStruct {
           .string()
           .min(1)
           .default(() => `_:${dataFactory.blankNode().value}`),
-        "@type": z.string().default("http://example.com/Class"),
         partialString: z.string().meta({
           description:
             "Property of partial structs as well as the larger resolved struct",
@@ -26045,7 +26037,6 @@ export namespace PartialStruct {
         type: { datatype: $xsd_string, kind: "String" } as const,
       } as const,
     },
-    shaclTypes: [dataFactory.namedNode("http://example.com/Class")],
   } as const;
 
   export type Schema = typeof schema;
@@ -26106,7 +26097,6 @@ export namespace PartialStruct {
           _partialStruct.$identifier().termType === "BlankNode"
             ? `_:${_partialStruct.$identifier().value}`
             : _partialStruct.$identifier().value,
-        "@type": "http://example.com/Class",
         partialString: $Primitive.toJsonValue<string>(
           _partialStruct.partialString,
         ),
@@ -58718,7 +58708,9 @@ export type ClassPropertiesStruct = {
   /**
    * Property with one sh:class and a named sh:node
    */
-  readonly classWithNamedNodeShape: PartialStruct;
+  readonly classWithNamedNodeShape: PartialStruct & {
+    readonly $identifier: () => $Identifier;
+  };
 
   /**
    * Property with multiple sh:class's and an implicit sh:nodeKind sh:BlankNodeOrIRI
@@ -59100,15 +59092,128 @@ export namespace ClassPropertiesStruct {
           ),
       }),
       classWithNamedNodeShape: $PropertyShapeProperty.fromRdf<
-        PartialStruct,
-        PartialStruct.Schema
+        PartialStruct & { readonly $identifier: () => $Identifier },
+        {
+          kind: "ObjectIntersection";
+          members: Readonly<
+            [
+              PartialStruct.Schema,
+              {
+                kind: "Object";
+                properties: {
+                  $identifier: {
+                    readonly kind: "Identifier";
+                    readonly type: $Identifier.Schema;
+                  };
+                };
+                shaclTypes: readonly NamedNode[];
+              },
+            ]
+          >;
+          shaclTypes: readonly NamedNode[];
+        }
       >({
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
           ClassPropertiesStruct.schema.properties.classWithNamedNodeShape,
-        typeFromRdfResourceValues: PartialStruct.fromRdfResourceValues,
+        typeFromRdfResourceValues: (values, options) =>
+          values.chainMap((value) =>
+            value.toResource().chain((resource) =>
+              (
+                $wrap_FromRdfResourceFunction(((resource, options) =>
+                  PartialStruct.fromRdfResource(resource, options).chain(
+                    (member0) =>
+                      $wrap_FromRdfResourceFunction(((resource, options) =>
+                        $sequenceRecord({
+                          $identifier: $Identifier
+                            .fromRdfResourceValues(
+                              $rdfResourceIdentifierValues(resource),
+                              {
+                                ...options,
+                                focusResource: resource,
+                                propertyPath: $rdf_subject,
+                                schema: { kind: "Identifier" } as const,
+                              },
+                            )
+                            .chain((values) => values.head()),
+                          $shaclType: $ShaclTypeProperty.fromRdf({
+                            focusResource: resource,
+                            graph: options.graph,
+                            ignoreRdfType: options.ignoreRdfType,
+                            shaclTypes: [
+                              dataFactory.namedNode("http://example.com/Class"),
+                            ],
+                          }),
+                        }).chain((properties) =>
+                          (
+                            ((parameters = {}) =>
+                              $sequenceRecord({
+                                $identifier: $Identifier.Thunk.fromJs(
+                                  parameters.$identifier,
+                                  {
+                                    defaultNamespace:
+                                      parameters.$defaultNamespace,
+                                  },
+                                ),
+                              }).map((object) =>
+                                $monkeyPatchObject(object, {
+                                  toJson: ((_object) =>
+                                    JSON.parse(
+                                      JSON.stringify({
+                                        "@id":
+                                          _object.$identifier().termType ===
+                                          "BlankNode"
+                                            ? `_:${_object.$identifier().value}`
+                                            : _object.$identifier().value,
+                                        "@type": "http://example.com/Class",
+                                      }),
+                                    )) satisfies $ToJsonFunction<
+                                    { readonly $identifier: () => $Identifier },
+                                    { "@id": string; "@type": string }
+                                  >,
+                                  $toString: ((_object) =>
+                                    JSON.stringify(
+                                      ((_object) =>
+                                        $compactRecord({
+                                          $identifier: _object
+                                            .$identifier()
+                                            .toString(),
+                                        }))(_object),
+                                    )) satisfies $ToStringFunction<{
+                                    readonly $identifier: () => $Identifier;
+                                  }>,
+                                }),
+                              )) satisfies <
+                              $DefaultNamespaceT extends
+                                NamespaceBuilder = NamespaceBuilder,
+                            >(parameters?: {
+                              readonly $defaultNamespace?: $DefaultNamespaceT;
+                              readonly $identifier?:
+                                | (() => $Identifier)
+                                | BlankNode
+                                | NamedNode
+                                | (keyof $DefaultNamespaceT & string);
+                            }) => Either<
+                              Error,
+                              { readonly $identifier: () => $Identifier }
+                            >
+                          )(properties),
+                        )) satisfies $_FromRdfResourceFunction<{
+                        readonly $identifier: () => $Identifier;
+                      }>)(resource, options).map((member1) => ({
+                        ...member0,
+                        ...member1,
+                      })),
+                  )) satisfies $_FromRdfResourceFunction<
+                  PartialStruct & { readonly $identifier: () => $Identifier }
+                >) satisfies $FromRdfResourceFunction<
+                  PartialStruct & { readonly $identifier: () => $Identifier }
+                >
+              )(resource, options),
+            ),
+          ),
       }),
       multiClassWithIdentifierNodeKind: $PropertyShapeProperty.fromRdf<
         { readonly $identifier: () => $Identifier },
@@ -59331,18 +59436,35 @@ export namespace ClassPropertiesStruct {
     );
     parameters.resource.add(
       ClassPropertiesStruct.schema.properties.classWithNamedNodeShape.path,
-      PartialStruct.toRdfResourceValues(
-        parameters.object.classWithNamedNodeShape,
-        {
-          ignoreRdfType: parameters.ignoreRdfType,
-          graph: parameters.graph,
-          resource: parameters.resource,
-          resourceSet: parameters.resourceSet,
-          propertyPath:
-            ClassPropertiesStruct.schema.properties.classWithNamedNodeShape
-              .path,
-        },
-      ),
+      ((value, options) => [
+        $wrap_ToRdfResourceFunction<
+          $Identifier,
+          PartialStruct & { readonly $identifier: () => $Identifier }
+        >(((parameters) => {
+          PartialStruct._toRdfResource(parameters);
+          ((parameters) => {
+            if (!parameters.ignoreRdfType) {
+              parameters.resource.add(
+                $rdf_type,
+                [dataFactory.namedNode("http://example.com/Class")],
+                parameters.graph,
+              );
+            }
+            return parameters.resource;
+          })(parameters);
+        }) satisfies $_ToRdfResourceFunction<
+          $Identifier,
+          PartialStruct & { readonly $identifier: () => $Identifier }
+        >)(value, { graph: options.graph, resourceSet: options.resourceSet })
+          .identifier,
+      ])(parameters.object.classWithNamedNodeShape, {
+        ignoreRdfType: parameters.ignoreRdfType,
+        graph: parameters.graph,
+        resource: parameters.resource,
+        resourceSet: parameters.resourceSet,
+        propertyPath:
+          ClassPropertiesStruct.schema.properties.classWithNamedNodeShape.path,
+      }),
       parameters.graph,
     );
     parameters.resource.add(
@@ -59699,7 +59821,9 @@ export namespace ClassPropertiesStruct {
         | (keyof $DefaultNamespaceT & string)
         | NamedNode;
     };
-    readonly classWithNamedNodeShape: PartialStruct;
+    readonly classWithNamedNodeShape: PartialStruct & {
+      readonly $identifier: () => $Identifier;
+    };
     readonly multiClassWithIdentifierNodeKind: {
       readonly $identifier?:
         | (() => $Identifier)
@@ -59792,7 +59916,18 @@ export namespace ClassPropertiesStruct {
       .chain(() =>
         $propertyEquals(
           {
-            equalsFunction: PartialStruct.equals,
+            equalsFunction: (left, right) =>
+              PartialStruct.equals(left, right) &&
+              (
+                ((left, right) =>
+                  $propertyEquals(
+                    { equalsFunction: $booleanEquals, name: "$identifier" },
+                    [left, left.$identifier()],
+                    [right, right.$identifier()],
+                  )) satisfies $EqualsFunction<{
+                  readonly $identifier: () => $Identifier;
+                }>
+              )(left, right),
             name: "classWithNamedNodeShape",
           },
           [left, left.classWithNamedNodeShape],
@@ -59878,7 +60013,22 @@ export namespace ClassPropertiesStruct {
     }
     if (
       filter.classWithNamedNodeShape !== undefined &&
-      !PartialStruct.filter(
+      !((filter, value) =>
+        PartialStruct.filter(filter, value) &&
+        (
+          ((filter, value) => {
+            if (
+              filter.$identifier !== undefined &&
+              !$Identifier.filter(filter.$identifier, value.$identifier())
+            ) {
+              return false;
+            }
+            return true;
+          }) satisfies $FilterFunction<
+            { readonly $identifier?: $Identifier.Filter },
+            { readonly $identifier: () => $Identifier }
+          >
+        )(filter, value))(
         filter.classWithNamedNodeShape,
         value.classWithNamedNodeShape,
       )
@@ -59917,7 +60067,9 @@ export namespace ClassPropertiesStruct {
     readonly classWithIriNodeKind?: {
       readonly $identifier?: $NamedNode.Filter;
     };
-    readonly classWithNamedNodeShape?: PartialStruct.Filter;
+    readonly classWithNamedNodeShape?: PartialStruct.Filter & {
+      readonly $identifier?: $Identifier.Filter;
+    };
     readonly multiClassWithIdentifierNodeKind?: {
       readonly $identifier?: $Identifier.Filter;
     };
@@ -60096,7 +60248,78 @@ export namespace ClassPropertiesStruct {
         propertyName: "classWithNamedNodeShape",
         propertySchema:
           ClassPropertiesStruct.schema.properties.classWithNamedNodeShape,
-        typeSparqlConstructTriples: PartialStruct.valueSparqlConstructTriples,
+        typeSparqlConstructTriples: ({
+          ignoreRdfType,
+          filter,
+          schema,
+          ...otherParameters
+        }) => {
+          let triples: sparqljs.Triple[] = [];
+
+          triples = triples.concat(
+            PartialStruct.valueSparqlConstructTriples({
+              ...otherParameters,
+              filter,
+              ignoreRdfType: true,
+              schema: schema.members[0],
+            }),
+          );
+          triples = triples.concat(
+            (
+              (({ filter, ignoreRdfType, valueVariable, variablePrefix }) =>
+                ((parameters) => {
+                  let triples: sparqljs.Triple[] = [];
+                  triples = triples.concat(
+                    parameters.ignoreRdfType
+                      ? []
+                      : [
+                          {
+                            subject: parameters.focusIdentifier,
+                            predicate: $rdf_type,
+                            object: dataFactory.variable!(
+                              `${parameters.variablePrefix}RdfType`,
+                            ),
+                          },
+                          {
+                            subject: dataFactory.variable!(
+                              `${parameters.variablePrefix}RdfType`,
+                            ),
+                            predicate: $rdfs_subClassOf,
+                            object: dataFactory.variable!(
+                              `${parameters.variablePrefix}RdfClass`,
+                            ),
+                          },
+                        ],
+                  );
+                  return triples;
+                })({
+                  filter,
+                  focusIdentifier: valueVariable,
+                  ignoreRdfType,
+                  variablePrefix,
+                })) satisfies $ValueSparqlConstructTriplesFunction<
+                { readonly $identifier?: $Identifier.Filter },
+                {
+                  kind: "Object";
+                  properties: {
+                    $identifier: {
+                      readonly kind: "Identifier";
+                      readonly type: $Identifier.Schema;
+                    };
+                  };
+                  shaclTypes: readonly NamedNode[];
+                }
+              >
+            )({
+              ...otherParameters,
+              filter,
+              ignoreRdfType: true,
+              schema: schema.members[1],
+            }),
+          );
+
+          return triples;
+        },
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60361,7 +60584,84 @@ export namespace ClassPropertiesStruct {
         propertyName: "classWithNamedNodeShape",
         propertySchema:
           ClassPropertiesStruct.schema.properties.classWithNamedNodeShape,
-        typeSparqlWherePatterns: PartialStruct.valueSparqlWherePatterns,
+        typeSparqlWherePatterns: ({ filter, schema, ...otherParameters }) => {
+          let intersectionPatterns: $SparqlPattern[] = [];
+
+          intersectionPatterns = intersectionPatterns.concat(
+            PartialStruct.valueSparqlWherePatterns({
+              ...otherParameters,
+              filter,
+              ignoreRdfType: true,
+              schema: schema.members[0],
+            }),
+          );
+          intersectionPatterns = intersectionPatterns.concat(
+            (
+              (({
+                filter,
+                ignoreRdfType,
+                preferredLanguages,
+                propertyPatterns,
+                valueVariable,
+                variablePrefix,
+              }) =>
+                (propertyPatterns as readonly $SparqlPattern[]).concat(
+                  ((parameters) => {
+                    let patterns: $SparqlPattern[] = [];
+                    if (parameters.focusIdentifier.termType === "Variable") {
+                      patterns = patterns.concat(
+                        $Identifier.sparqlWherePatterns({
+                          filter: parameters.filter?.$identifier,
+                          ignoreRdfType: true,
+                          preferredLanguages: parameters.preferredLanguages,
+                          propertyPatterns: [],
+                          schema: { kind: "Identifier" } as const,
+                          valueVariable: parameters.focusIdentifier,
+                          variablePrefix: parameters.variablePrefix,
+                        }),
+                      );
+                    }
+                    patterns = patterns.concat(
+                      $ShaclTypeProperty.sparqlWherePatterns({
+                        focusIdentifier: parameters.focusIdentifier,
+                        ignoreRdfType: parameters.ignoreRdfType,
+                        shaclTypes: [
+                          dataFactory.namedNode("http://example.com/Class"),
+                        ],
+                        variablePrefix: parameters.variablePrefix,
+                      }),
+                    );
+                    return patterns;
+                  })({
+                    filter,
+                    focusIdentifier: valueVariable,
+                    ignoreRdfType,
+                    preferredLanguages,
+                    variablePrefix,
+                  }),
+                )) satisfies $ValueSparqlWherePatternsFunction<
+                { readonly $identifier?: $Identifier.Filter },
+                {
+                  kind: "Object";
+                  properties: {
+                    $identifier: {
+                      readonly kind: "Identifier";
+                      readonly type: $Identifier.Schema;
+                    };
+                  };
+                  shaclTypes: readonly NamedNode[];
+                }
+              >
+            )({
+              ...otherParameters,
+              filter,
+              ignoreRdfType: true,
+              schema: schema.members[1],
+            }),
+          );
+
+          return intersectionPatterns;
+        },
         variablePrefix: parameters.variablePrefix,
       }),
     );
@@ -60644,15 +60944,70 @@ export namespace ClassPropertiesStruct {
             ClassPropertiesStruct.schema.properties.classWithIriNodeKind.type,
         },
       ),
-      classWithNamedNodeShape: PartialStruct.fromJson(
-        jsonObject["classWithNamedNodeShape"],
-        {
-          ...options,
-          schema:
-            ClassPropertiesStruct.schema.properties.classWithNamedNodeShape
-              .type,
-        },
-      ),
+      classWithNamedNodeShape: ((jsonObject, _fromJsonObjectOptions) =>
+        PartialStruct.fromJson(jsonObject).chain((member0) =>
+          ((
+            jsonObject,
+            options: Parameters<
+              $FromJsonFunction<
+                { "@id": string; "@type": string },
+                { readonly $identifier: () => $Identifier },
+                undefined
+              >
+            >[1] = {},
+          ) =>
+            $sequenceRecord({
+              $identifier: $Identifier.fromJsonString(jsonObject["@id"], {
+                ...options,
+                schema: { kind: "Identifier" } as const,
+              }),
+            }).chain(((parameters = {}) =>
+              $sequenceRecord({
+                $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                  defaultNamespace: parameters.$defaultNamespace,
+                }),
+              }).map((object) =>
+                $monkeyPatchObject(object, {
+                  toJson: ((_object) =>
+                    JSON.parse(
+                      JSON.stringify({
+                        "@id":
+                          _object.$identifier().termType === "BlankNode"
+                            ? `_:${_object.$identifier().value}`
+                            : _object.$identifier().value,
+                        "@type": "http://example.com/Class",
+                      }),
+                    )) satisfies $ToJsonFunction<
+                    { readonly $identifier: () => $Identifier },
+                    { "@id": string; "@type": string }
+                  >,
+                  $toString: ((_object) =>
+                    JSON.stringify(
+                      ((_object) =>
+                        $compactRecord({
+                          $identifier: _object.$identifier().toString(),
+                        }))(_object),
+                    )) satisfies $ToStringFunction<{
+                    readonly $identifier: () => $Identifier;
+                  }>,
+                }),
+              )) satisfies <
+              $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+            >(parameters?: {
+              readonly $defaultNamespace?: $DefaultNamespaceT;
+              readonly $identifier?:
+                | (() => $Identifier)
+                | BlankNode
+                | NamedNode
+                | (keyof $DefaultNamespaceT & string);
+            }) => Either<Error, { readonly $identifier: () => $Identifier }>))(
+            jsonObject,
+          ).map((member1) => ({ ...member0, ...member1 })),
+        ))(jsonObject["classWithNamedNodeShape"], {
+        ...options,
+        schema:
+          ClassPropertiesStruct.schema.properties.classWithNamedNodeShape.type,
+      }),
       multiClassWithIdentifierNodeKind: ((
         jsonObject,
         options: Parameters<
@@ -60784,7 +61139,24 @@ export namespace ClassPropertiesStruct {
         }
       >
     )(hasher, _classPropertiesStruct.classWithIriNodeKind);
-    PartialStruct.hash(hasher, _classPropertiesStruct.classWithNamedNodeShape);
+    (
+      ((hasher, value) => {
+        PartialStruct.hash(hasher, value);
+        (
+          ((hasher, _object) => {
+            if (_object.$identifier) {
+              hasher.update(_object.$identifier().value);
+            }
+          }) satisfies $HashFunction<
+            Omit<{ readonly $identifier: () => $Identifier }, "$identifier"> & {
+              readonly $identifier?: () => $Identifier;
+            }
+          >
+        )(hasher, value);
+      }) satisfies $HashFunction<
+        PartialStruct & { readonly $identifier: () => $Identifier }
+      >
+    )(hasher, _classPropertiesStruct.classWithNamedNodeShape);
     (
       ((hasher, _object) => {
         if (_object.$identifier) {
@@ -60844,7 +61216,18 @@ export namespace ClassPropertiesStruct {
       typeof value["$identifier"] === "function" &&
       $NamedNode.is(value["$identifier"]()))(value["classWithIriNodeKind"]) &&
     "classWithNamedNodeShape" in value &&
-    PartialStruct.is(value["classWithNamedNodeShape"]) &&
+    ((
+      value: unknown,
+    ): value is PartialStruct & { readonly $identifier: () => $Identifier } =>
+      PartialStruct.is(value) &&
+      ((value: unknown): value is { readonly $identifier: () => $Identifier } =>
+        typeof value === "object" &&
+        value !== null &&
+        "$identifier" in value &&
+        typeof value["$identifier"] === "function" &&
+        $Identifier.is(value["$identifier"]()))(value))(
+      value["classWithNamedNodeShape"],
+    ) &&
     "multiClassWithIdentifierNodeKind" in value &&
     ((value: unknown): value is { readonly $identifier: () => $Identifier } =>
       typeof value === "object" &&
@@ -60864,7 +61247,10 @@ export namespace ClassPropertiesStruct {
     };
     classWithIdentifierNodeKind: { "@id": string; "@type": string };
     classWithIriNodeKind: { "@id": string; "@type": string };
-    classWithNamedNodeShape: PartialStruct.Json;
+    classWithNamedNodeShape: PartialStruct.Json & {
+      "@id": string;
+      "@type": string;
+    };
     multiClassWithIdentifierNodeKind: { "@id": string; "@type": string[] };
   };
 
@@ -60916,9 +61302,19 @@ export namespace ClassPropertiesStruct {
             description:
               "Property with one sh:class and an explicit sh:nodeKind sh:IRI",
           }),
-        classWithNamedNodeShape: PartialStruct.Json.schema().meta({
-          description: "Property with one sh:class and a named sh:node",
-        }),
+        classWithNamedNodeShape: PartialStruct.Json.schema()
+          .and(
+            z.object({
+              "@id": z
+                .string()
+                .min(1)
+                .default(() => `_:${dataFactory.blankNode().value}`),
+              "@type": z.string().default("http://example.com/Class"),
+            }),
+          )
+          .meta({
+            description: "Property with one sh:class and a named sh:node",
+          }),
         multiClassWithIdentifierNodeKind: z
           .object({
             "@id": z
@@ -60990,9 +61386,10 @@ export namespace ClassPropertiesStruct {
               type: "Group",
             };
           })({ scopePrefix: _options?.scopePrefix ?? "#" }),
-          PartialStruct.Json.uiSchema({
-            scopePrefix: _options?.scopePrefix ?? "#",
-          }),
+          {
+            scope: `${_options?.scopePrefix ?? "#"}/properties/classWithNamedNodeShape`,
+            type: "Control",
+          },
           ((_options?: { scopePrefix?: string }): any => {
             return {
               elements: [
@@ -61078,7 +61475,23 @@ export namespace ClassPropertiesStruct {
           "http://example.com/classWithNamedNodeShape",
         ),
         get type() {
-          return PartialStruct.schema;
+          return {
+            kind: "ObjectIntersection",
+            members: [
+              PartialStruct.schema,
+              {
+                kind: "Object",
+                properties: {
+                  $identifier: {
+                    kind: "Identifier",
+                    type: { kind: "Identifier" } as const,
+                  } as const,
+                },
+                shaclTypes: [dataFactory.namedNode("http://example.com/Class")],
+              } as const,
+            ] as const,
+            shaclTypes: [dataFactory.namedNode("http://example.com/Class")],
+          } as const;
         },
       } as const,
       multiClassWithIdentifierNodeKind: {
@@ -61192,9 +61605,19 @@ export namespace ClassPropertiesStruct {
               "@type": "http://example.com/Class",
             }),
           ))(_classPropertiesStruct.classWithIriNodeKind),
-        classWithNamedNodeShape: PartialStruct.toJson(
-          _classPropertiesStruct.classWithNamedNodeShape,
-        ),
+        classWithNamedNodeShape: ((value) => ({
+          ...PartialStruct.toJson(value),
+          ...((_object) =>
+            JSON.parse(
+              JSON.stringify({
+                "@id":
+                  _object.$identifier().termType === "BlankNode"
+                    ? `_:${_object.$identifier().value}`
+                    : _object.$identifier().value,
+                "@type": "http://example.com/Class",
+              }),
+            ))(value),
+        }))(_classPropertiesStruct.classWithNamedNodeShape),
         multiClassWithIdentifierNodeKind: ((_object) =>
           JSON.parse(
             JSON.stringify({
@@ -61229,9 +61652,11 @@ export namespace ClassPropertiesStruct {
         $compactRecord({ $identifier: _object.$identifier().value }))(
         _classPropertiesStruct.classWithIriNodeKind,
       ),
-      classWithNamedNodeShape: PartialStruct.toLoggable(
-        _classPropertiesStruct.classWithNamedNodeShape,
-      ),
+      classWithNamedNodeShape: ((value) => [
+        PartialStruct.toLoggable(value),
+        ((_object) =>
+          $compactRecord({ $identifier: _object.$identifier().value }))(value),
+      ])(_classPropertiesStruct.classWithNamedNodeShape),
       multiClassWithIdentifierNodeKind: ((_object) =>
         $compactRecord({ $identifier: _object.$identifier().value }))(
         _classPropertiesStruct.multiClassWithIdentifierNodeKind,
@@ -62747,6 +63172,734 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
         variablePrefix,
       }),
     );
+}
+
+export type ClassAndNodeConstraintsStruct = PartialStruct & {
+  readonly $identifier: () => $Identifier;
+};
+
+export namespace ClassAndNodeConstraintsStruct {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    ClassAndNodeConstraintsStruct.Discriminated
+  > = (resource, options) =>
+    PartialStruct.fromRdfResource(resource, options).chain((member0) =>
+      $wrap_FromRdfResourceFunction(((resource, options) =>
+        $sequenceRecord({
+          $identifier: $Identifier
+            .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+              ...options,
+              focusResource: resource,
+              propertyPath: $rdf_subject,
+              schema: { kind: "Identifier" } as const,
+            })
+            .chain((values) => values.head()),
+          $shaclType: $ShaclTypeProperty.fromRdf({
+            focusResource: resource,
+            graph: options.graph,
+            ignoreRdfType: options.ignoreRdfType,
+            shaclTypes: [dataFactory.namedNode("http://example.com/Class1")],
+          }),
+        }).chain((properties) =>
+          (
+            ((parameters = {}) =>
+              $sequenceRecord({
+                $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                  defaultNamespace: parameters.$defaultNamespace,
+                }),
+              }).map((object) =>
+                $monkeyPatchObject(object, {
+                  toJson: ((_object) =>
+                    JSON.parse(
+                      JSON.stringify({
+                        "@id":
+                          _object.$identifier().termType === "BlankNode"
+                            ? `_:${_object.$identifier().value}`
+                            : _object.$identifier().value,
+                        "@type": "http://example.com/Class1",
+                      }),
+                    )) satisfies $ToJsonFunction<
+                    { readonly $identifier: () => $Identifier },
+                    { "@id": string; "@type": string }
+                  >,
+                  $toString: ((_object) =>
+                    JSON.stringify(
+                      ((_object) =>
+                        $compactRecord({
+                          $identifier: _object.$identifier().toString(),
+                        }))(_object),
+                    )) satisfies $ToStringFunction<{
+                    readonly $identifier: () => $Identifier;
+                  }>,
+                }),
+              )) satisfies <
+              $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+            >(parameters?: {
+              readonly $defaultNamespace?: $DefaultNamespaceT;
+              readonly $identifier?:
+                | (() => $Identifier)
+                | BlankNode
+                | NamedNode
+                | (keyof $DefaultNamespaceT & string);
+            }) => Either<Error, { readonly $identifier: () => $Identifier }>
+          )(properties),
+        )) satisfies $_FromRdfResourceFunction<{
+        readonly $identifier: () => $Identifier;
+      }>)(resource, options).map((member1) => ({
+        ...member0,
+        ...member1,
+        $type: "ClassAndNodeConstraintsStruct" as const,
+      })),
+    );
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    ClassAndNodeConstraintsStruct.Identifier,
+    ClassAndNodeConstraintsStruct
+  > = (parameters) => {
+    PartialStruct._toRdfResource(parameters);
+    ((parameters) => {
+      if (!parameters.ignoreRdfType) {
+        parameters.resource.add(
+          $rdf_type,
+          [dataFactory.namedNode("http://example.com/Class1")],
+          parameters.graph,
+        );
+      }
+      return parameters.resource;
+    })(parameters);
+  };
+
+  export const $toString: $ToStringFunction<ClassAndNodeConstraintsStruct> = (
+    value,
+  ) =>
+    JSON.stringify([
+      PartialStruct.$toString(value),
+      ((_object) =>
+        JSON.stringify(
+          ((_object) =>
+            $compactRecord({ $identifier: _object.$identifier().toString() }))(
+            _object,
+          ),
+        ))(value),
+    ]);
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters: ClassAndNodeConstraintsStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, ClassAndNodeConstraintsStruct.Discriminated> = (
+    parameters,
+  ) =>
+    PartialStruct.create(parameters)
+      .chain((member0) =>
+        (
+          ((parameters = {}) =>
+            $sequenceRecord({
+              $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+                defaultNamespace: parameters.$defaultNamespace,
+              }),
+            }).map((object) =>
+              $monkeyPatchObject(object, {
+                toJson: ((_object) =>
+                  JSON.parse(
+                    JSON.stringify({
+                      "@id":
+                        _object.$identifier().termType === "BlankNode"
+                          ? `_:${_object.$identifier().value}`
+                          : _object.$identifier().value,
+                      "@type": "http://example.com/Class1",
+                    }),
+                  )) satisfies $ToJsonFunction<
+                  { readonly $identifier: () => $Identifier },
+                  { "@id": string; "@type": string }
+                >,
+                $toString: ((_object) =>
+                  JSON.stringify(
+                    ((_object) =>
+                      $compactRecord({
+                        $identifier: _object.$identifier().toString(),
+                      }))(_object),
+                  )) satisfies $ToStringFunction<{
+                  readonly $identifier: () => $Identifier;
+                }>,
+              }),
+            )) satisfies <
+            $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+          >(parameters?: {
+            readonly $defaultNamespace?: $DefaultNamespaceT;
+            readonly $identifier?:
+              | (() => $Identifier)
+              | BlankNode
+              | NamedNode
+              | (keyof $DefaultNamespaceT & string);
+          }) => Either<Error, { readonly $identifier: () => $Identifier }>
+        )(parameters).map((member1) => ({
+          ...member0,
+          ...member1,
+          $type: "ClassAndNodeConstraintsStruct" as const,
+        })),
+      )
+      .map((object) =>
+        $monkeyPatchObject(object, {
+          toJson: ClassAndNodeConstraintsStruct.toJson,
+          $toString: ClassAndNodeConstraintsStruct.$toString,
+        }),
+      );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = PartialStruct.CreateParameters<$DefaultNamespaceT> & {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => $Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters: ClassAndNodeConstraintsStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => ClassAndNodeConstraintsStruct.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = ClassAndNodeConstraintsStruct & {
+    readonly $type: "ClassAndNodeConstraintsStruct";
+  };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      ClassAndNodeConstraintsStruct.is(value) &&
+      "$type" in value &&
+      value["$type"] === "ClassAndNodeConstraintsStruct";
+  }
+
+  export const equals: $EqualsFunction<ClassAndNodeConstraintsStruct> = (
+    left,
+    right,
+  ) =>
+    PartialStruct.equals(left, right) &&
+    (
+      ((left, right) =>
+        $propertyEquals(
+          { equalsFunction: $booleanEquals, name: "$identifier" },
+          [left, left.$identifier()],
+          [right, right.$identifier()],
+        )) satisfies $EqualsFunction<{
+        readonly $identifier: () => $Identifier;
+      }>
+    )(left, right);
+
+  export const filter: $FilterFunction<
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct
+  > = (filter, value) =>
+    PartialStruct.filter(filter, value) &&
+    (
+      ((filter, value) => {
+        if (
+          filter.$identifier !== undefined &&
+          !$Identifier.filter(filter.$identifier, value.$identifier())
+        ) {
+          return false;
+        }
+        return true;
+      }) satisfies $FilterFunction<
+        { readonly $identifier?: $Identifier.Filter },
+        { readonly $identifier: () => $Identifier }
+      >
+    )(filter, value);
+
+  export type Filter = PartialStruct.Filter & {
+    readonly $identifier?: $Identifier.Filter;
+  };
+
+  export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
+    ClassAndNodeConstraintsStruct.Filter
+  > = (parameters) => {
+    let triples: sparqljs.Triple[] = [];
+    triples = triples.concat(
+      PartialStruct.focusSparqlConstructTriples(parameters),
+    );
+    triples = triples.concat(
+      ((parameters) => {
+        let triples: sparqljs.Triple[] = [];
+        triples = triples.concat(
+          parameters.ignoreRdfType
+            ? []
+            : [
+                {
+                  subject: parameters.focusIdentifier,
+                  predicate: $rdf_type,
+                  object: dataFactory.variable!(
+                    `${parameters.variablePrefix}RdfType`,
+                  ),
+                },
+                {
+                  subject: dataFactory.variable!(
+                    `${parameters.variablePrefix}RdfType`,
+                  ),
+                  predicate: $rdfs_subClassOf,
+                  object: dataFactory.variable!(
+                    `${parameters.variablePrefix}RdfClass`,
+                  ),
+                },
+              ],
+        );
+        return triples;
+      })(parameters),
+    );
+    return triples;
+  };
+
+  export const focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<
+    ClassAndNodeConstraintsStruct.Filter
+  > = (parameters) => {
+    let patterns: $SparqlPattern[] = [];
+    patterns = patterns.concat(
+      PartialStruct.focusSparqlWherePatterns(parameters),
+    );
+    patterns = patterns.concat(
+      ((parameters) => {
+        let patterns: $SparqlPattern[] = [];
+        if (parameters.focusIdentifier.termType === "Variable") {
+          patterns = patterns.concat(
+            $Identifier.sparqlWherePatterns({
+              filter: parameters.filter?.$identifier,
+              ignoreRdfType: true,
+              preferredLanguages: parameters.preferredLanguages,
+              propertyPatterns: [],
+              schema: { kind: "Identifier" } as const,
+              valueVariable: parameters.focusIdentifier,
+              variablePrefix: parameters.variablePrefix,
+            }),
+          );
+        }
+        patterns = patterns.concat(
+          $ShaclTypeProperty.sparqlWherePatterns({
+            focusIdentifier: parameters.focusIdentifier,
+            ignoreRdfType: parameters.ignoreRdfType,
+            shaclTypes: [dataFactory.namedNode("http://example.com/Class1")],
+            variablePrefix: parameters.variablePrefix,
+          }),
+        );
+        return patterns;
+      })(parameters),
+    );
+    return patterns;
+  };
+
+  export const fromJson: $FromJsonFunction<
+    ClassAndNodeConstraintsStruct.Json,
+    ClassAndNodeConstraintsStruct.Discriminated,
+    undefined
+  > = (jsonObject, _fromJsonObjectOptions) =>
+    PartialStruct.fromJson(jsonObject).chain((member0) =>
+      ((
+        jsonObject,
+        options: Parameters<
+          $FromJsonFunction<
+            { "@id": string; "@type": string },
+            { readonly $identifier: () => $Identifier },
+            undefined
+          >
+        >[1] = {},
+      ) =>
+        $sequenceRecord({
+          $identifier: $Identifier.fromJsonString(jsonObject["@id"], {
+            ...options,
+            schema: { kind: "Identifier" } as const,
+          }),
+        }).chain(((parameters = {}) =>
+          $sequenceRecord({
+            $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+              defaultNamespace: parameters.$defaultNamespace,
+            }),
+          }).map((object) =>
+            $monkeyPatchObject(object, {
+              toJson: ((_object) =>
+                JSON.parse(
+                  JSON.stringify({
+                    "@id":
+                      _object.$identifier().termType === "BlankNode"
+                        ? `_:${_object.$identifier().value}`
+                        : _object.$identifier().value,
+                    "@type": "http://example.com/Class1",
+                  }),
+                )) satisfies $ToJsonFunction<
+                { readonly $identifier: () => $Identifier },
+                { "@id": string; "@type": string }
+              >,
+              $toString: ((_object) =>
+                JSON.stringify(
+                  ((_object) =>
+                    $compactRecord({
+                      $identifier: _object.$identifier().toString(),
+                    }))(_object),
+                )) satisfies $ToStringFunction<{
+                readonly $identifier: () => $Identifier;
+              }>,
+            }),
+          )) satisfies <
+          $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+        >(parameters?: {
+          readonly $defaultNamespace?: $DefaultNamespaceT;
+          readonly $identifier?:
+            | (() => $Identifier)
+            | BlankNode
+            | NamedNode
+            | (keyof $DefaultNamespaceT & string);
+        }) => Either<Error, { readonly $identifier: () => $Identifier }>))(
+        jsonObject,
+      ).map((member1) => ({
+        ...member0,
+        ...member1,
+        $type: "ClassAndNodeConstraintsStruct" as const,
+      })),
+    );
+
+  export const fromRdfResource: $FromRdfResourceFunction<ClassAndNodeConstraintsStruct.Discriminated> =
+    $wrap_FromRdfResourceFunction(
+      ClassAndNodeConstraintsStruct._fromRdfResource,
+    );
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    ClassAndNodeConstraintsStruct.Discriminated,
+    ClassAndNodeConstraintsStruct.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          ClassAndNodeConstraintsStruct.fromRdfResource(resource, options),
+        ),
+    );
+
+  export const hash: $HashFunction<ClassAndNodeConstraintsStruct> = (
+    hasher,
+    value,
+  ) => {
+    PartialStruct.hash(hasher, value);
+    (
+      ((hasher, _object) => {
+        if (_object.$identifier) {
+          hasher.update(_object.$identifier().value);
+        }
+      }) satisfies $HashFunction<
+        Omit<{ readonly $identifier: () => $Identifier }, "$identifier"> & {
+          readonly $identifier?: () => $Identifier;
+        }
+      >
+    )(hasher, value);
+  };
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<ClassAndNodeConstraintsStruct> = (
+    value: unknown,
+  ): value is ClassAndNodeConstraintsStruct.Discriminated =>
+    PartialStruct.is(value) &&
+    ((value: unknown): value is { readonly $identifier: () => $Identifier } =>
+      typeof value === "object" &&
+      value !== null &&
+      "$identifier" in value &&
+      typeof value["$identifier"] === "function" &&
+      $Identifier.is(value["$identifier"]()))(value);
+
+  export type Json = PartialStruct.Json & { "@id": string; "@type": string };
+
+  export namespace Json {
+    export function parse(json: unknown): Either<Error, Json> {
+      const jsonSafeParseResult = schema().safeParse(json);
+      if (!jsonSafeParseResult.success) {
+        return Left(jsonSafeParseResult.error);
+      }
+      return Right(jsonSafeParseResult.data);
+    }
+
+    export function schema() {
+      return PartialStruct.Json.schema().and(
+        z.object({
+          "@id": z
+            .string()
+            .min(1)
+            .default(() => `_:${dataFactory.blankNode().value}`),
+          "@type": z.string().default("http://example.com/Class1"),
+        }),
+      ) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export const schema = {
+    kind: "ObjectIntersection",
+    members: [
+      PartialStruct.schema,
+      {
+        kind: "Object",
+        properties: {
+          $identifier: {
+            kind: "Identifier",
+            type: { kind: "Identifier" } as const,
+          } as const,
+        },
+        shaclTypes: [dataFactory.namedNode("http://example.com/Class1")],
+      } as const,
+    ] as const,
+    shaclTypes: [dataFactory.namedNode("http://example.com/Class1")],
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const sparqlConstructQuery: $SparqlConstructQueryFunction<
+    ClassAndNodeConstraintsStruct.Filter
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    prefixes,
+    subject,
+    ...queryParameters
+  }) => {
+    const variablePrefix =
+      subject.termType === "Variable"
+        ? subject.value
+        : "classAndNodeConstraintsStruct";
+
+    return {
+      ...queryParameters,
+      prefixes: prefixes ?? {},
+      queryType: "CONSTRUCT",
+      template: (queryParameters.template ?? []).concat(
+        ClassAndNodeConstraintsStruct.focusSparqlConstructTriples({
+          filter,
+          focusIdentifier: subject,
+          ignoreRdfType: !!ignoreRdfType,
+          variablePrefix,
+        }),
+      ),
+      type: "query",
+      where: (queryParameters.where ?? []).concat(
+        $normalizeSparqlWherePatterns(
+          ClassAndNodeConstraintsStruct.focusSparqlWherePatterns({
+            filter,
+            focusIdentifier: subject,
+            ignoreRdfType: !!ignoreRdfType,
+            preferredLanguages,
+            variablePrefix,
+          }),
+        ),
+      ),
+    };
+  };
+
+  export const sparqlConstructQueryString: $SparqlConstructQueryStringFunction<
+    ClassAndNodeConstraintsStruct.Filter
+  > = (parameters) =>
+    new sparqljs.Generator(parameters).stringify(
+      ClassAndNodeConstraintsStruct.sparqlConstructQuery(parameters),
+    );
+
+  export const toJson: $ToJsonFunction<
+    ClassAndNodeConstraintsStruct,
+    ClassAndNodeConstraintsStruct.Json
+  > = (value) => ({
+    ...PartialStruct.toJson(value),
+    ...((_object) =>
+      JSON.parse(
+        JSON.stringify({
+          "@id":
+            _object.$identifier().termType === "BlankNode"
+              ? `_:${_object.$identifier().value}`
+              : _object.$identifier().value,
+          "@type": "http://example.com/Class1",
+        }),
+      ))(value),
+  });
+
+  export const toLoggable: $ToLoggableFunction<
+    ClassAndNodeConstraintsStruct
+  > = (value) => [
+    PartialStruct.toLoggable(value),
+    ((_object) => $compactRecord({ $identifier: _object.$identifier().value }))(
+      value,
+    ),
+  ];
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    ClassAndNodeConstraintsStruct.Identifier,
+    ClassAndNodeConstraintsStruct
+  > = $wrap_ToRdfResourceFunction<
+    ClassAndNodeConstraintsStruct.Identifier,
+    ClassAndNodeConstraintsStruct
+  >(ClassAndNodeConstraintsStruct._toRdfResource);
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    ClassAndNodeConstraintsStruct,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    ClassAndNodeConstraintsStruct.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const valueSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct.Schema
+  > = ({ ignoreRdfType, filter, schema, ...otherParameters }) => {
+    let triples: sparqljs.Triple[] = [];
+
+    triples = triples.concat(
+      PartialStruct.valueSparqlConstructTriples({
+        ...otherParameters,
+        filter,
+        ignoreRdfType: true,
+        schema: schema.members[0],
+      }),
+    );
+    triples = triples.concat(
+      (
+        (({ filter, ignoreRdfType, valueVariable, variablePrefix }) =>
+          ((parameters) => {
+            let triples: sparqljs.Triple[] = [];
+            triples = triples.concat(
+              parameters.ignoreRdfType
+                ? []
+                : [
+                    {
+                      subject: parameters.focusIdentifier,
+                      predicate: $rdf_type,
+                      object: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfType`,
+                      ),
+                    },
+                    {
+                      subject: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfType`,
+                      ),
+                      predicate: $rdfs_subClassOf,
+                      object: dataFactory.variable!(
+                        `${parameters.variablePrefix}RdfClass`,
+                      ),
+                    },
+                  ],
+            );
+            return triples;
+          })({
+            filter,
+            focusIdentifier: valueVariable,
+            ignoreRdfType,
+            variablePrefix,
+          })) satisfies $ValueSparqlConstructTriplesFunction<
+          { readonly $identifier?: $Identifier.Filter },
+          {
+            kind: "Object";
+            properties: {
+              $identifier: {
+                readonly kind: "Identifier";
+                readonly type: $Identifier.Schema;
+              };
+            };
+            shaclTypes: readonly NamedNode[];
+          }
+        >
+      )({
+        ...otherParameters,
+        filter,
+        ignoreRdfType: true,
+        schema: schema.members[1],
+      }),
+    );
+
+    return triples;
+  };
+
+  export const valueSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct.Schema
+  > = ({ filter, schema, ...otherParameters }) => {
+    let intersectionPatterns: $SparqlPattern[] = [];
+
+    intersectionPatterns = intersectionPatterns.concat(
+      PartialStruct.valueSparqlWherePatterns({
+        ...otherParameters,
+        filter,
+        ignoreRdfType: true,
+        schema: schema.members[0],
+      }),
+    );
+    intersectionPatterns = intersectionPatterns.concat(
+      (
+        (({
+          filter,
+          ignoreRdfType,
+          preferredLanguages,
+          propertyPatterns,
+          valueVariable,
+          variablePrefix,
+        }) =>
+          (propertyPatterns as readonly $SparqlPattern[]).concat(
+            ((parameters) => {
+              let patterns: $SparqlPattern[] = [];
+              if (parameters.focusIdentifier.termType === "Variable") {
+                patterns = patterns.concat(
+                  $Identifier.sparqlWherePatterns({
+                    filter: parameters.filter?.$identifier,
+                    ignoreRdfType: true,
+                    preferredLanguages: parameters.preferredLanguages,
+                    propertyPatterns: [],
+                    schema: { kind: "Identifier" } as const,
+                    valueVariable: parameters.focusIdentifier,
+                    variablePrefix: parameters.variablePrefix,
+                  }),
+                );
+              }
+              patterns = patterns.concat(
+                $ShaclTypeProperty.sparqlWherePatterns({
+                  focusIdentifier: parameters.focusIdentifier,
+                  ignoreRdfType: parameters.ignoreRdfType,
+                  shaclTypes: [
+                    dataFactory.namedNode("http://example.com/Class1"),
+                  ],
+                  variablePrefix: parameters.variablePrefix,
+                }),
+              );
+              return patterns;
+            })({
+              filter,
+              focusIdentifier: valueVariable,
+              ignoreRdfType,
+              preferredLanguages,
+              variablePrefix,
+            }),
+          )) satisfies $ValueSparqlWherePatternsFunction<
+          { readonly $identifier?: $Identifier.Filter },
+          {
+            kind: "Object";
+            properties: {
+              $identifier: {
+                readonly kind: "Identifier";
+                readonly type: $Identifier.Schema;
+              };
+            };
+            shaclTypes: readonly NamedNode[];
+          }
+        >
+      )({
+        ...otherParameters,
+        filter,
+        ignoreRdfType: true,
+        schema: schema.members[1],
+      }),
+    );
+
+    return intersectionPatterns;
+  };
 }
 
 /**
@@ -65189,6 +66342,7 @@ export type $Object =
   | StructListStruct.Discriminated
   | TermsStruct.Discriminated
   | UnionDiscriminantsStruct.Discriminated
+  | ClassAndNodeConstraintsStruct.Discriminated
   | StructInheritance2.Discriminated
   | StructInheritance3.Discriminated
   | StructIntersection.Discriminated;
@@ -65419,6 +66573,11 @@ export namespace $Object {
           left,
           right as UnionDiscriminantsStruct,
         );
+      case "ClassAndNodeConstraintsStruct":
+        return ClassAndNodeConstraintsStruct.equals(
+          left,
+          right as ClassAndNodeConstraintsStruct,
+        );
       case "StructInheritance2":
         return StructInheritance2.equals(left, right as StructInheritance2);
       case "StructInheritance3":
@@ -65606,6 +66765,9 @@ export namespace $Object {
         break;
       case "UnionDiscriminantsStruct":
         UnionDiscriminantsStruct.hash(hasher, object);
+        break;
+      case "ClassAndNodeConstraintsStruct":
+        ClassAndNodeConstraintsStruct.hash(hasher, object);
         break;
       case "StructInheritance2":
         StructInheritance2.hash(hasher, object);
@@ -66029,6 +67191,12 @@ export namespace $Object {
     }
   }
 
+  export function isClassAndNodeConstraintsStruct(
+    object: $Object,
+  ): object is ClassAndNodeConstraintsStruct.Discriminated {
+    return object.$type === "ClassAndNodeConstraintsStruct";
+  }
+
   export function isStructInheritance2(
     object: $Object,
   ): object is StructInheritance2.Discriminated {
@@ -66324,6 +67492,11 @@ export namespace $Object {
           ...UnionDiscriminantsStruct.toJson(object),
           $type: "UnionDiscriminantsStruct" as const,
         };
+      case "ClassAndNodeConstraintsStruct":
+        return {
+          ...ClassAndNodeConstraintsStruct.toJson(object),
+          $type: "ClassAndNodeConstraintsStruct" as const,
+        };
       case "StructInheritance2":
         return {
           ...StructInheritance2.toJson(object),
@@ -66484,6 +67657,8 @@ export namespace $Object {
         return TermsStruct.toRdfResource(object, options);
       case "UnionDiscriminantsStruct":
         return UnionDiscriminantsStruct.toRdfResource(object, options);
+      case "ClassAndNodeConstraintsStruct":
+        return ClassAndNodeConstraintsStruct.toRdfResource(object, options);
       case "StructInheritance2":
         return StructInheritance2.toRdfResource(object, options);
       case "StructInheritance3":
@@ -66614,6 +67789,8 @@ export namespace $Object {
         return TermsStruct.$toString(object);
       case "UnionDiscriminantsStruct":
         return UnionDiscriminantsStruct.$toString(object);
+      case "ClassAndNodeConstraintsStruct":
+        return ClassAndNodeConstraintsStruct.$toString(object);
       case "StructInheritance2":
         return StructInheritance2.$toString(object);
       case "StructInheritance3":
@@ -66776,6 +67953,39 @@ export interface $ObjectSet {
       StructIntersectionDiscriminatedUnion.Identifier
     >,
   ): Promise<Either<Error, readonly StructIntersectionDiscriminatedUnion[]>>;
+
+  classAndNodeConstraintsStruct(
+    identifier: ClassAndNodeConstraintsStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>>;
+
+  classAndNodeConstraintsStructCount(
+    query?: Pick<
+      $ObjectSet.Query<
+        ClassAndNodeConstraintsStruct.Filter,
+        ClassAndNodeConstraintsStruct.Identifier
+      >,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>>;
+
+  classAndNodeConstraintsStructIdentifiers(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
+  >;
+
+  classAndNodeConstraintsStructs(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
+  >;
 
   structInheritance2(
     identifier: StructInheritance2.Identifier,
@@ -68980,6 +70190,102 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
           shaclTypes: [[]],
         },
       ],
+      query,
+    );
+  }
+
+  async classAndNodeConstraintsStruct(
+    identifier: ClassAndNodeConstraintsStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>> {
+    return this.classAndNodeConstraintsStructSync(identifier, options);
+  }
+
+  classAndNodeConstraintsStructSync(
+    identifier: ClassAndNodeConstraintsStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Either<Error, ClassAndNodeConstraintsStruct.Discriminated> {
+    return this.classAndNodeConstraintsStructsSync({
+      identifiers: [identifier],
+      preferredLanguages: options?.preferredLanguages,
+    }).map((objects) => objects[0]);
+  }
+
+  async classAndNodeConstraintsStructCount(
+    query?: Pick<
+      $ObjectSet.Query<
+        ClassAndNodeConstraintsStruct.Filter,
+        ClassAndNodeConstraintsStruct.Identifier
+      >,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.classAndNodeConstraintsStructCountSync(query);
+  }
+
+  classAndNodeConstraintsStructCountSync(
+    query?: Pick<
+      $ObjectSet.Query<
+        ClassAndNodeConstraintsStruct.Filter,
+        ClassAndNodeConstraintsStruct.Identifier
+      >,
+      "filter"
+    >,
+  ): Either<Error, number> {
+    return this.classAndNodeConstraintsStructsSync(query).map(
+      (objects) => objects.length,
+    );
+  }
+
+  async classAndNodeConstraintsStructIdentifiers(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
+  > {
+    return this.classAndNodeConstraintsStructIdentifiersSync(query);
+  }
+
+  classAndNodeConstraintsStructIdentifiersSync(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]> {
+    return this.classAndNodeConstraintsStructsSync(query).map((objects) =>
+      objects.map((object) => object.$identifier()),
+    );
+  }
+
+  async classAndNodeConstraintsStructs(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
+  > {
+    return this.classAndNodeConstraintsStructsSync(query);
+  }
+
+  classAndNodeConstraintsStructsSync(
+    query?: $ObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]> {
+    return this.#objectsSync<
+      ClassAndNodeConstraintsStruct.Discriminated,
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >(
+      {
+        filter: ClassAndNodeConstraintsStruct.filter,
+        fromRdfResource: ClassAndNodeConstraintsStruct.fromRdfResource,
+        shaclTypes: ClassAndNodeConstraintsStruct.schema.shaclTypes,
+      },
       query,
     );
   }
@@ -72721,7 +74027,7 @@ export class $RdfjsDatasetObjectSet implements $ObjectSet {
       {
         filter: PartialStruct.filter,
         fromRdfResource: PartialStruct.fromRdfResource,
-        shaclTypes: PartialStruct.schema.shaclTypes,
+        shaclTypes: [],
       },
       query,
     );
@@ -74798,6 +76104,62 @@ export class $SparqlObjectSet implements $ObjectSet {
       StructIntersectionDiscriminatedUnion.Filter,
       StructIntersectionDiscriminatedUnion.Identifier
     >(StructIntersectionDiscriminatedUnion, query);
+  }
+
+  async classAndNodeConstraintsStruct(
+    identifier: ClassAndNodeConstraintsStruct.Identifier,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>> {
+    return (
+      await this.classAndNodeConstraintsStructs({
+        identifiers: [identifier],
+        preferredLanguages: options?.preferredLanguages,
+      })
+    ).map((objects) => objects[0]);
+  }
+
+  async classAndNodeConstraintsStructCount(
+    query?: Pick<
+      $SparqlObjectSet.Query<
+        ClassAndNodeConstraintsStruct.Filter,
+        ClassAndNodeConstraintsStruct.Identifier
+      >,
+      "filter"
+    >,
+  ): Promise<Either<Error, number>> {
+    return this.#objectCount<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >(ClassAndNodeConstraintsStruct, query);
+  }
+
+  async classAndNodeConstraintsStructIdentifiers(
+    query?: $SparqlObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
+  > {
+    return this.#objectIdentifiers<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >(ClassAndNodeConstraintsStruct, query);
+  }
+
+  async classAndNodeConstraintsStructs(
+    query?: $SparqlObjectSet.Query<
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >,
+  ): Promise<
+    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
+  > {
+    return this.#objects<
+      ClassAndNodeConstraintsStruct.Discriminated,
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    >(ClassAndNodeConstraintsStruct, query);
   }
 
   async structInheritance2(

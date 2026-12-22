@@ -22,7 +22,7 @@ function ObjectIntersectionType_createFunctionExpression(
       ${joinCode(
         this.members.map(
           (member, memberI) =>
-            code`(${member.type.createFunction.unannotatedUsage})(${parametersVariable}).${memberI + 1 < this.members.length ? "chain" : "map"}(member${memberI} =>`,
+            code`(${member.type.createFunction.annotatedUsage})(${parametersVariable}).${memberI + 1 < this.members.length ? "chain" : "map"}(member${memberI} =>`,
         ),
       )} ({ ${joinCode(
         this.members

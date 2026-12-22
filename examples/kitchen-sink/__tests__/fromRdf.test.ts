@@ -194,6 +194,91 @@ describe("fromRdf", () => {
         kitchenSink.ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes.concat(),
       );
     });
+
+    it("sh:class + sh:node (anonymous) on a property shape", ({ expect }) => {
+      expect(
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithAnonymousNodeShape.type.shaclTypes,
+      ).toHaveLength(1);
+
+      const harnessInstance = harnesses.classPropertiesStruct.instance;
+      const resource =
+        kitchenSink.ClassPropertiesStruct.toRdfResource(harnessInstance);
+
+      expect(
+        kitchenSink.ClassPropertiesStruct.fromRdfResource(resource),
+      ).toBeRight();
+
+      // If we remove the rdf:type statement corresponding to the sh:class deserialization should still succeed because of ignoreRdfType
+      const originalDatasetSize = resource.dataset.size;
+      const nestedResource = resource
+        .value(
+          kitchenSink.ClassPropertiesStruct.schema.properties
+            .classWithAnonymousNodeShape.path,
+        )
+        .chain((value) => value.toResource())
+        .unsafeCoerce();
+      expect(
+        nestedResource
+          .value(rdf.type)
+          .chain((value) => value.toIri())
+          .unsafeCoerce(),
+      ).toEqualRdfTerm(
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithAnonymousNodeShape.type.shaclTypes[0],
+      );
+      nestedResource.delete(
+        rdf.type,
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithAnonymousNodeShape.type.shaclTypes,
+      );
+      expect(resource.dataset.size).toStrictEqual(originalDatasetSize - 1);
+      expect(
+        kitchenSink.ClassPropertiesStruct.fromRdfResource(resource),
+      ).toBeRight();
+    });
+
+    it("sh:class + sh:node (named) on a property shape", ({ expect }) => {
+      expect(
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithNamedNodeShape.type.shaclTypes,
+      ).toHaveLength(1);
+
+      const harnessInstance = harnesses.classPropertiesStruct.instance;
+      const resource =
+        kitchenSink.ClassPropertiesStruct.toRdfResource(harnessInstance);
+
+      const originalDatasetSize = resource.dataset.size;
+      const nestedResource = resource
+        .value(
+          kitchenSink.ClassPropertiesStruct.schema.properties
+            .classWithNamedNodeShape.path,
+        )
+        .chain((value) => value.toResource())
+        .unsafeCoerce();
+      expect(
+        nestedResource
+          .value(rdf.type)
+          .chain((value) => value.toIri())
+          .unsafeCoerce(),
+      ).toEqualRdfTerm(
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithNamedNodeShape.type.shaclTypes[0],
+      );
+      expect(
+        kitchenSink.ClassPropertiesStruct.fromRdfResource(resource),
+      ).toBeRight();
+      // If we remove the rdf:type statement corresponding to the sh:class deserialization should still succeed because of ignoreRdfType
+      nestedResource.delete(
+        rdf.type,
+        kitchenSink.ClassPropertiesStruct.schema.properties
+          .classWithNamedNodeShape.type.shaclTypes,
+      );
+      expect(resource.dataset.size).toStrictEqual(originalDatasetSize - 1);
+      expect(
+        kitchenSink.ClassPropertiesStruct.fromRdfResource(resource),
+      ).toBeRight();
+    });
   });
 
   describe("sh:property with sh:path rdf:type", () => {

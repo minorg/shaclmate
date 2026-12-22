@@ -1,10 +1,10 @@
 import type { Literal, NamedNode } from "@rdfjs/types";
 import { NodeKind } from "@shaclmate/shacl-ast";
 import { Either, Left, Maybe } from "purify-ts";
-import { InvariantError, invariant } from "ts-invariant";
+import { invariant } from "ts-invariant";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
-import type { CurrentValueNodeConstraints } from "./CurrentValueNodeConstraints.js";
+import type { CurrentConstraints } from "./CurrentConstraints.js";
 import { defaultNodeShapeNodeKinds } from "./defaultNodeShapeNodeKinds.js";
 import { isNodeShape } from "./isNodeShape.js";
 import { isPropertyShape } from "./isPropertyShape.js";
@@ -17,20 +17,16 @@ const defaultPropertyShapeNodeKinds: ReadonlySet<NodeKind> = new Set([
 
 export function shapeNodeKinds(
   this: ShapesGraphToAstTransformer,
-  currentValueNodeConstraints: CurrentValueNodeConstraints,
+  currentConstraints: CurrentConstraints,
   shape: input.UndiscriminatedShape,
   options?: {
     defaultNodeShapeNodeKinds: ReadonlySet<NodeKind>;
     defaultPropertyShapeNodeKinds?: ReadonlySet<NodeKind>;
   },
 ): Either<Error, ReadonlySet<NodeKind>> {
-  if (!Object.is(currentValueNodeConstraints.top.extract(), shape)) {
-    throw new InvariantError("shape should be pushed by caller");
-  }
+  currentConstraints.ensureTopShape(shape);
 
-  const explicitNodeKinds = currentValueNodeConstraints.nodeKinds.orDefault(
-    new Set(),
-  );
+  const explicitNodeKinds = currentConstraints.nodeKinds.orDefault(new Set());
 
   // Consider constraints that dictate certain node kinds, like sh:datatype dictates a Literal nodeKind.
   const constraintExcludeNodeKinds = new Set<NodeKind>();
@@ -43,47 +39,47 @@ export function shapeNodeKinds(
       includeNodeKinds?: readonly NodeKind[];
     }
   > = {
-    "sh:class": currentValueNodeConstraints.classes.isJust()
-      ? { excludeNodeKinds: ["Literal"] }
+    "sh:class": currentConstraints.classes.isJust()
+      ? { excludeNodeKinds: ["Literal"] } // sh:class values must be an IRI, but a shape with sh:class can have sh:nodeKind sh:BlankNodeOrIRI.
       : {},
     "sh:defaultValue": {
-      includeNodeKinds: currentValueNodeConstraints.defaultValue
+      includeNodeKinds: currentConstraints.defaultValue
         .map((value) => NodeKind.fromTermType(value.termType))
         .toList(),
     },
     "sh:hasValue": {
-      includeNodeKinds: (
-        currentValueNodeConstraints.hasValues.extract() ?? []
-      ).flatMap((value) => NodeKind.fromTermType(value.termType)),
+      includeNodeKinds: (currentConstraints.hasValues.extract() ?? []).flatMap(
+        (value) => NodeKind.fromTermType(value.termType),
+      ),
     },
     "sh:in": {
       includeNodeKinds: (
-        currentValueNodeConstraints.in.extract() ??
+        currentConstraints.in.extract() ??
         ([] as readonly (Literal | NamedNode)[])
       ).map((in_) => NodeKind.fromTermType(in_.termType)),
     },
     "sh:node": {
       includeNodeKinds: shape.node
-        .chain((node) => this.shapesGraph.nodeShape(node).toMaybe())
-        .chain((nodeShape) =>
-          currentValueNodeConstraints
+        .flatMap((node) => this.shapesGraph.nodeShape(node).toMaybe().toList())
+        .flatMap((nodeShape) =>
+          currentConstraints
             .push(nodeShape)
-            .chain((currentValueNodeConstraints) =>
-              shapeNodeKinds.call(this, currentValueNodeConstraints, nodeShape),
+            .chain((currentConstraints) =>
+              shapeNodeKinds.call(this, currentConstraints, nodeShape),
             )
-            .toMaybe(),
+            .toMaybe()
+            .toList(),
         )
-        .map((nodeKinds) => [...nodeKinds])
-        .orDefault([]),
+        .flatMap((nodeKinds) => [...nodeKinds]),
     },
     "shaclmate:resolve": {
       includeNodeKinds: (isPropertyShape(shape) ? shape.resolve : Maybe.empty())
         .chain((resolve) => this.shapesGraph.nodeShape(resolve).toMaybe())
         .chain((nodeShape) =>
-          currentValueNodeConstraints
+          currentConstraints
             .push(nodeShape)
-            .chain((currentValueNodeConstraints) =>
-              shapeNodeKinds.call(this, currentValueNodeConstraints, nodeShape),
+            .chain((currentConstraints) =>
+              shapeNodeKinds.call(this, currentConstraints, nodeShape),
             )
             .toMaybe(),
         )
@@ -104,7 +100,7 @@ export function shapeNodeKinds(
     "patterns",
     "uniqueLang",
   ] as const) {
-    if (currentValueNodeConstraints[constraint].isJust()) {
+    if (currentConstraints[constraint].isJust()) {
       constraintRules[constraint] = {
         includeNodeKinds: ["Literal"],
       };

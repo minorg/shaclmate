@@ -17,43 +17,44 @@ import type * as input from "../input/index.js";
 import { isPropertyShape } from "./isPropertyShape.js";
 
 /**
- * Constraints that apply to the current value node.
+ * Constraints that currently apply to the shape being transformed.
  *
- * Constraint inheritance is calculated from the current stack of shapes that apply to the current value node.
- * The stack should be started fresh whenever the value node changes i.e., when traversing into a property shape.
+ * The set of constraints is calculated from a stack of currently applicable shapes.
  *
+ * The bottom of the stack / the starting set of constraints is either:
+ * - a property shape, which resets the value node; or
+ * - a node shape with an IRI identifier, which delimits boundaries in code generation
+ *
+ * Instances of this class are immutable. The push operation returns a new instance (copy-on-write).
  * Constraint compatibility is checked when a shape is pushed on the stack.
  *
  * No constraints are inferred, which means that
  *  - a constraint with a Some value was explicitly specified somewhere in the stack
  *  - a constraint with a Nothing value wasn't explicitly specified anywhere in the stack
- *
- * Instances of this class are immutable. The push operation returns a new instance (copy-on-write).
  */
-export class CurrentValueNodeConstraints {
+export class CurrentConstraints {
   private readonly shapeStack: readonly input.UndiscriminatedShape[];
 
-  static readonly empty: CurrentValueNodeConstraints =
-    new CurrentValueNodeConstraints({
-      classes: Maybe.empty(),
-      datatype: Maybe.empty(),
-      defaultValue: Maybe.empty(),
-      in: Maybe.empty(),
-      hasValues: Maybe.empty(),
-      languageIn: Maybe.empty(),
-      maxCount: Maybe.empty(),
-      maxExclusive: Maybe.empty(),
-      maxInclusive: Maybe.empty(),
-      maxLength: Maybe.empty(),
-      minCount: Maybe.empty(),
-      minExclusive: Maybe.empty(),
-      minInclusive: Maybe.empty(),
-      minLength: Maybe.empty(),
-      nodeKinds: Maybe.empty(),
-      patterns: Maybe.empty(),
-      shapeStack: [],
-      uniqueLang: Maybe.empty(),
-    });
+  static readonly empty: CurrentConstraints = new CurrentConstraints({
+    classes: Maybe.empty(),
+    datatype: Maybe.empty(),
+    defaultValue: Maybe.empty(),
+    in: Maybe.empty(),
+    hasValues: Maybe.empty(),
+    languageIn: Maybe.empty(),
+    maxCount: Maybe.empty(),
+    maxExclusive: Maybe.empty(),
+    maxInclusive: Maybe.empty(),
+    maxLength: Maybe.empty(),
+    minCount: Maybe.empty(),
+    minExclusive: Maybe.empty(),
+    minInclusive: Maybe.empty(),
+    minLength: Maybe.empty(),
+    nodeKinds: Maybe.empty(),
+    patterns: Maybe.empty(),
+    shapeStack: [],
+    uniqueLang: Maybe.empty(),
+  });
 
   readonly classes: Maybe<NonEmptyList<NamedNode>>;
   readonly datatype: Maybe<NamedNode>;
@@ -127,31 +128,36 @@ export class CurrentValueNodeConstraints {
     return this.shapeStack.length === 0;
   }
 
-  get top(): Maybe<input.UndiscriminatedShape> {
-    return Maybe.fromNullable(this.shapeStack.at(-1));
+  /**
+   * Ensure the given shape is at the top of the stack.
+   */
+  ensureTopShape(shape: input.UndiscriminatedShape): void {
+    invariant(
+      this.shapeStack.length > 0 && Object.is(this.shapeStack.at(-1), shape),
+    );
   }
 
   /**
-   * Push a new shape onto the stack and recalculate the current value node's constraints.
+   * Push a new shape onto the stack and recalculate the current constraints.
    *
    * Returns a new instance of this class rather than mutating the old instance.
    * The old instance can simply be discarded without explicitly popping the stack.
    */
-  push(
-    shape: input.UndiscriminatedShape,
-  ): Either<Error, CurrentValueNodeConstraints> {
-    invariant(
-      this.shapeStack.length === 0 || !isPropertyShape(shape),
-      "property shape needs a new CurrentValueNodeConstraints",
-    );
-    invariant(
-      !this.shapeStack.some((stackShape) => Object.is(stackShape, shape)),
-      "shape already on stack",
-    );
+  push(shape: input.UndiscriminatedShape): Either<Error, CurrentConstraints> {
+    let shapeStackWithNewShape: input.UndiscriminatedShape[];
+    if (isPropertyShape(shape)) {
+      shapeStackWithNewShape = [shape];
+    } else if (shape.$identifier().termType === "NamedNode") {
+      shapeStackWithNewShape = [shape];
+    } else {
+      invariant(
+        !this.shapeStack.some((stackShape) => Object.is(stackShape, shape)),
+        "shape already on stack",
+      );
+      shapeStackWithNewShape = this.shapeStack.concat(shape);
+    }
 
     return Either.encase(() => {
-      const shapeStack = this.shapeStack.concat(shape);
-
       const classes: NamedNode[] = [];
       let datatype: NamedNode | undefined;
       let defaultValue: ConstantTerm | undefined;
@@ -173,7 +179,7 @@ export class CurrentValueNodeConstraints {
 
       // Get constraints that apply to all values of a property, such as sh:hasValue.
       // These can only come from a property shape and there can only be one property shape in the stack, at the bottom.
-      const bottomShape = shapeStack[0];
+      const bottomShape = shapeStackWithNewShape[0];
       if (isPropertyShape(bottomShape)) {
         hasValues = bottomShape.hasValues.concat();
         maxCount = bottomShape.maxCount.extract();
@@ -182,7 +188,7 @@ export class CurrentValueNodeConstraints {
       }
 
       // Iterate the shape stack from the top-down to get the innermost sh:defaultValue.
-      for (const shape of shapeStack.toReversed()) {
+      for (const shape of shapeStackWithNewShape.toReversed()) {
         if (isPropertyShape(shape)) {
           defaultValue = shape.defaultValue.extract();
           if (defaultValue) {
@@ -192,7 +198,7 @@ export class CurrentValueNodeConstraints {
       }
 
       // Iterate the shape stack from the bottom-up/outer-to-inner to calculate per-value constraints such as sh:class.
-      for (const shape of shapeStack) {
+      for (const shape of shapeStackWithNewShape) {
         const shapeNodeKinds = shape.nodeKind.map(NodeKind.fromIri).extract();
         if (shapeNodeKinds) {
           nodeKinds = nodeKinds
@@ -449,7 +455,7 @@ export class CurrentValueNodeConstraints {
         throw new Error("sh:minCount exceeds the number of valid sh:in values");
       }
 
-      return new CurrentValueNodeConstraints({
+      return new CurrentConstraints({
         classes: NonEmptyList.fromArray(classes),
         datatype: Maybe.fromNullable(datatype),
         defaultValue: Maybe.fromNullable(defaultValue),
@@ -466,7 +472,7 @@ export class CurrentValueNodeConstraints {
         minLength: Maybe.fromNullable(minLength),
         nodeKinds: Maybe.fromNullable(nodeKinds),
         patterns: NonEmptyList.fromArray(patterns),
-        shapeStack,
+        shapeStack: shapeStackWithNewShape,
         uniqueLang: Maybe.fromNullable(uniqueLang),
       });
     });
