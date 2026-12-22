@@ -206,6 +206,7 @@ import { snippets_PropertyShapeProperty_Schema } from "./_snippets/snippets_Prop
 import { snippets_PropertyShapeProperty_fromRdf } from "./_snippets/snippets_PropertyShapeProperty_fromRdf.js";
 import { snippets_PropertyShapeProperty_sparqlConstructTriples } from "./_snippets/snippets_PropertyShapeProperty_sparqlConstructTriples.js";
 import { snippets_PropertyShapeProperty_sparqlWherePatterns } from "./_snippets/snippets_PropertyShapeProperty_sparqlWherePatterns.js";
+import { snippets_RdfjsDatasetObjectSet } from "./_snippets/snippets_RdfjsDatasetObjectSet.js";
 import { snippets_Set_fromJsArray } from "./_snippets/snippets_Set_fromJsArray.js";
 import { snippets_Set_fromJsScalar } from "./_snippets/snippets_Set_fromJsScalar.js";
 import { snippets_Set_fromRdfResourceValues } from "./_snippets/snippets_Set_fromRdfResourceValues.js";
@@ -1316,6 +1317,11 @@ export class Snippets {
   @Memoize()
   get PropertyShapeProperty_sparqlWherePatterns(): Snippet {
     return this.snippet(snippets_PropertyShapeProperty_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get RdfjsDatasetObjectSet(): Snippet {
+    return this.snippet(snippets_RdfjsDatasetObjectSet);
   }
 
   @Memoize()
