@@ -14,4 +14,3 @@
         sh:minCount 1 ;
         sh:path :path
     ] .
-
