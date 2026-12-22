@@ -24,7 +24,6 @@ import { ObjectIntersectionType_toRdfResourceFunction } from "./_ObjectIntersect
 import { ObjectIntersectionType_toRdfResourceValuesFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_toRdfResourceValuesFunction.js";
 import { ObjectIntersectionType_typeGuardFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_typeGuardFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractIntersectionType } from "./AbstractIntersectionType.js";
@@ -35,6 +34,7 @@ import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import type { ObjectType } from "./ObjectType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import { arrayOf, type Code, code, literalOf } from "./ts-poet-wrapper.js";
@@ -137,11 +137,17 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return ObjectType_objectSetMethodNames.call({
-      name: this.name.unsafeCoerce(),
+  get objectSetType(): AbstractIntersectionType.ObjectSetType {
+    return new AbstractIntersectionType.ObjectSetType({
       configuration: this.configuration,
+      objectType: this,
+      reusables: this.reusables,
     });
+  }
+
+  @Memoize()
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
   }
 
   @Memoize()
@@ -279,12 +285,7 @@ export namespace Discriminated {
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] =
-        new AbstractIntersectionType.ObjectSetType({
-          configuration: this.configuration,
-          objectType: this,
-          reusables: this.reusables,
-        }).declaration;
+      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
     }
 
     return companionObjectDeclarations;

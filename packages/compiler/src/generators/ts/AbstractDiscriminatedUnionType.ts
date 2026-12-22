@@ -418,4 +418,7 @@ export namespace AbstractDiscriminatedUnionType {
     readonly unwrap: (instance: Code) => Code;
     readonly wrap: (instance: Code) => Code;
   }
+
+  export const ObjectSetType = AbstractCompoundType.ObjectSetType;
+  export type ObjectSetType = AbstractCompoundType.ObjectSetType;
 }

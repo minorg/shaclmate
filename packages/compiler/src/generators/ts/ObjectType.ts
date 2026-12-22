@@ -40,7 +40,6 @@ import {
 import { ObjectType_IdentifierProperty } from "./_ObjectType/ObjectType_IdentifierProperty.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
 import { ObjectType_jsonObjectType } from "./_ObjectType/ObjectType_jsonObjectType.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import type { ObjectType_Property } from "./_ObjectType/ObjectType_Property.js";
 import { ObjectType_PropertyShapeProperty } from "./_ObjectType/ObjectType_PropertyShapeProperty.js";
 import { ObjectType_ShaclTypeProperty } from "./_ObjectType/ObjectType_ShaclTypeProperty.js";
@@ -75,6 +74,7 @@ import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import type { Type } from "./Type.js";
 import {
@@ -263,10 +263,16 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return ObjectType_objectSetMethodNames.call({
-      name: this.name.unsafeCoerce(),
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
+  }
+
+  @Memoize()
+  get objectSetType(): AbstractUserDefinedType.ObjectSetType {
+    return new AbstractUserDefinedType.ObjectSetType({
       configuration: this.configuration,
+      objectType: this,
+      reusables: this.reusables,
     });
   }
 
@@ -429,67 +435,6 @@ export class ObjectType extends AbstractUserDefinedType {
       .orDefault(code`_object`);
   }
 
-  protected propertySubsetExpression(
-    propertyFilter: (property: ObjectType.Property) => boolean,
-  ): Code {
-    return this.name
-      .map((name) => {
-        const declaredProperties: ObjectType.Property[] = [];
-        const omitDeclaredProperties: ObjectType.Property[] = [];
-        const pickDeclaredProperties: ObjectType.Property[] = [];
-        for (const property of this.properties) {
-          if (property.declaration.isNothing()) {
-            continue;
-          }
-          declaredProperties.push(property);
-          if (propertyFilter(property)) {
-            pickDeclaredProperties.push(property);
-          } else {
-            omitDeclaredProperties.push(property);
-          }
-        }
-
-        if (pickDeclaredProperties.length === 0) {
-          return code`object`;
-        }
-
-        if (pickDeclaredProperties.length === declaredProperties.length) {
-          return this.expression;
-        }
-
-        if (pickDeclaredProperties.length <= declaredProperties.length / 2) {
-          const pickPropertyNames = pickDeclaredProperties.map(
-            (property) => code`${literalOf(property.name)}`,
-          );
-          if (pickPropertyNames.length === 0) {
-            return code`object`;
-          }
-          return code`Pick<${name}, ${joinCode(pickPropertyNames, {
-            on: " | ",
-          })}>`;
-        } else {
-          const omitPropertyNames = omitDeclaredProperties.flatMap(
-            (property) => code`${literalOf(property.name)}`,
-          );
-          if (omitPropertyNames.length === 0) {
-            return this.expression;
-          }
-          return code`Omit<${name}, ${joinCode(omitPropertyNames, {
-            on: " | ",
-          })}>`;
-        }
-      })
-      .orDefaultLazy(() => {
-        const propertyDeclarations = this.properties.flatMap((property) =>
-          propertyFilter(property) ? property.declaration.toList() : [],
-        );
-        if (propertyDeclarations.length === 0) {
-          return code`object`;
-        }
-        return code`{ ${joinCode(propertyDeclarations, { on: "\n\n" })} }`;
-      });
-  }
-
   protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
@@ -556,15 +501,71 @@ export namespace Discriminated {
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] =
-        new AbstractUserDefinedType.ObjectSetType({
-          configuration: this.configuration,
-          objectType: this,
-          reusables: this.reusables,
-        }).declaration;
+      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
     }
 
     return companionObjectDeclarations;
+  }
+
+  protected propertySubsetExpression(
+    propertyFilter: (property: ObjectType.Property) => boolean,
+  ): Code {
+    return this.name
+      .map((name) => {
+        const declaredProperties: ObjectType.Property[] = [];
+        const omitDeclaredProperties: ObjectType.Property[] = [];
+        const pickDeclaredProperties: ObjectType.Property[] = [];
+        for (const property of this.properties) {
+          if (property.declaration.isNothing()) {
+            continue;
+          }
+          declaredProperties.push(property);
+          if (propertyFilter(property)) {
+            pickDeclaredProperties.push(property);
+          } else {
+            omitDeclaredProperties.push(property);
+          }
+        }
+
+        if (pickDeclaredProperties.length === 0) {
+          return code`object`;
+        }
+
+        if (pickDeclaredProperties.length === declaredProperties.length) {
+          return this.expression;
+        }
+
+        if (pickDeclaredProperties.length <= declaredProperties.length / 2) {
+          const pickPropertyNames = pickDeclaredProperties.map(
+            (property) => code`${literalOf(property.name)}`,
+          );
+          if (pickPropertyNames.length === 0) {
+            return code`object`;
+          }
+          return code`Pick<${name}, ${joinCode(pickPropertyNames, {
+            on: " | ",
+          })}>`;
+        } else {
+          const omitPropertyNames = omitDeclaredProperties.flatMap(
+            (property) => code`${literalOf(property.name)}`,
+          );
+          if (omitPropertyNames.length === 0) {
+            return this.expression;
+          }
+          return code`Omit<${name}, ${joinCode(omitPropertyNames, {
+            on: " | ",
+          })}>`;
+        }
+      })
+      .orDefaultLazy(() => {
+        const propertyDeclarations = this.properties.flatMap((property) =>
+          propertyFilter(property) ? property.declaration.toList() : [],
+        );
+        if (propertyDeclarations.length === 0) {
+          return code`object`;
+        }
+        return code`{ ${joinCode(propertyDeclarations, { on: "\n\n" })} }`;
+      });
   }
 
   private readonly lazyProperties: (
@@ -585,12 +586,6 @@ export namespace ObjectType {
 
   export const IdentifierProperty = ObjectType_IdentifierProperty;
   export type IdentifierProperty = ObjectType_IdentifierProperty;
-  export type ObjectSetMethodNames = {
-    readonly object: string;
-    readonly objectCount: string;
-    readonly objectIdentifiers: string;
-    readonly objects: string;
-  };
   export type Property = ObjectType_Property;
   export const PropertyShapeProperty = ObjectType_PropertyShapeProperty;
   export type PropertyShapeProperty<TypeT extends Type> =

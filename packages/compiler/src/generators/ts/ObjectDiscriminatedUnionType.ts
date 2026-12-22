@@ -6,7 +6,6 @@ import { ObjectDiscriminatedUnionType_fromRdfResourceFunction } from "./_ObjectD
 import { ObjectDiscriminatedUnionType_graphqlTypeExpression } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_graphqlTypeExpression.js";
 import { ObjectDiscriminatedUnionType_toRdfResourceFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_toRdfResourceFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractDiscriminatedUnionType } from "./AbstractDiscriminatedUnionType.js";
@@ -16,6 +15,7 @@ import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import type { ObjectType } from "./ObjectType.js";
 import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
@@ -60,15 +60,17 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return this.name
-      .map((name) =>
-        ObjectType_objectSetMethodNames.call({
-          name,
-          configuration: this.configuration,
-        }),
-      )
-      .unsafeCoerce();
+  get objectSetType(): AbstractDiscriminatedUnionType.ObjectSetType {
+    return new AbstractDiscriminatedUnionType.ObjectSetType({
+      configuration: this.configuration,
+      objectType: this,
+      reusables: this.reusables,
+    });
+  }
+
+  @Memoize()
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
   }
 
   @Memoize()
@@ -149,12 +151,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] =
-        new AbstractDiscriminatedUnionType.ObjectSetType({
-          configuration: this.configuration,
-          objectType: this,
-          reusables: this.reusables,
-        }).declaration;
+      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
     }
 
     return companionObjectDeclarations;
