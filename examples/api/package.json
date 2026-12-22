@@ -1,7 +1,7 @@
 {
   "dependencies": {},
   "devDependencies": {
-    "@shaclmate/compiler": "4.0.125",
+    "@shaclmate/compiler": "4.0.126",
     "@rdfjs/namespace": "~2.0.1",
     "@rdfx/logger": "0.0.81",
     "@tpluscode/rdf-ns-builders": "~7.0.0",
@@ -32,5 +32,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.125"
+  "version": "4.0.126"
 }
