@@ -223,6 +223,14 @@ function transformPropertyShapeToAstLazyType(
       const resolveAstItemTypeEither = transformShapeToAstType
         .call(this, currentConstraints, resolveNodeShape)
         .chain((resolveAstItemType) => {
+          if (resolveAstItemType.name.isNothing()) {
+            return Left(
+              new Error(
+                `${propertyShape} resolve cannot refer to an anonymous type`,
+              ),
+            );
+          }
+
           switch (resolveAstItemType.kind) {
             case "Struct":
               return Either.of<

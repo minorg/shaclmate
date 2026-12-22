@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import { datasetFactory } from "@rdfx/collection";
 import dataFactory from "@rdfx/data-factory";
 import { RdfFile } from "@rdfx/fs";
@@ -12,6 +13,7 @@ export async function parseTestShapesGraph(testShapesGraph: {
     const dataset = datasetFactory.dataset();
     const prefixMap = new PrefixMap(undefined, { factory: dataFactory });
     for (const filePath of testShapesGraph.filePaths) {
+      await fs.access(filePath);
       await RdfFile.fromPath(filePath)
         .unsafeCoerce()
         .parseInto(dataset, { prefixMap });

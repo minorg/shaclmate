@@ -154,6 +154,9 @@ describe("ShapesGraphToAstTransformer", () => {
         const errorMessage = (error as Error).message;
 
         switch (id) {
+          case "anonymousResolvedType":
+            expect(errorMessage).includes("anonymous type");
+            break;
           case "defaultValueHasValueConflict":
             expect(errorMessage).includes(
               "default value conflicts with has-value",

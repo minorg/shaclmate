@@ -1,0 +1,16 @@
+@prefix : <http://example.com/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shaclmate: <http://purl.org/shaclmate/ontology#> .
+
+:NodeShape
+    a sh:NodeShape ;
+    sh:property [
+        shaclmate:resolve [
+            sh:property [
+                sh:path :path2
+            ]
+        ] ;
+        sh:maxCount 1 ;
+        sh:minCount 1 ;
+        sh:path :path
+    ] .
