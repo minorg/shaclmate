@@ -79,6 +79,60 @@
       "properties": []
     },
     {
+      "kind": "Intersection",
+      "name": "ClassAndNodeConstraintsStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "ClassAndNodeConstraintsStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/ClassAndNodeConstraintsStruct"
+      }
+    },
+    {
+      "comments": [
+        "Struct node shape used as a partial by LazyPropertiesStruct"
+      ],
+      "kind": "Struct",
+      "name": "PartialStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "PartialStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/PartialStruct"
+      },
+      "properties": [
+        {
+          "descriptions": [
+            "Property of partial structs as well as the larger resolved struct"
+          ],
+          "name": "partialString",
+          "order": 0,
+          "path": "PredicatePath(http://example.com/partialString)",
+          "shapeIdentifier": {
+            "prefix": "",
+            "reference": "partialString",
+            "termType": "NamedNode",
+            "value": "http://example.com/partialString"
+          },
+          "type": {
+            "kind": "Literal",
+            "shapeIdentifier": {
+              "prefix": "",
+              "reference": "partialString",
+              "termType": "NamedNode",
+              "value": "http://example.com/partialString"
+            },
+            "datatype": {
+              "prefix": "xsd",
+              "reference": "string",
+              "termType": "NamedNode",
+              "value": "http://www.w3.org/2001/XMLSchema#string"
+            }
+          }
+        }
+      ]
+    },
+    {
       "comments": [
         "Struct node shape with one sh:class constraint"
       ],
@@ -348,50 +402,6 @@
                 "value": "http://example.com/Class"
               }
             ]
-          }
-        }
-      ]
-    },
-    {
-      "comments": [
-        "Struct node shape used as a partial by LazyPropertiesStruct"
-      ],
-      "kind": "Struct",
-      "name": "PartialStruct",
-      "shapeIdentifier": {
-        "prefix": "",
-        "reference": "PartialStruct",
-        "termType": "NamedNode",
-        "value": "http://example.com/PartialStruct"
-      },
-      "properties": [
-        {
-          "descriptions": [
-            "Property of partial structs as well as the larger resolved struct"
-          ],
-          "name": "partialString",
-          "order": 0,
-          "path": "PredicatePath(http://example.com/partialString)",
-          "shapeIdentifier": {
-            "prefix": "",
-            "reference": "partialString",
-            "termType": "NamedNode",
-            "value": "http://example.com/partialString"
-          },
-          "type": {
-            "kind": "Literal",
-            "shapeIdentifier": {
-              "prefix": "",
-              "reference": "partialString",
-              "termType": "NamedNode",
-              "value": "http://example.com/partialString"
-            },
-            "datatype": {
-              "prefix": "xsd",
-              "reference": "string",
-              "termType": "NamedNode",
-              "value": "http://www.w3.org/2001/XMLSchema#string"
-            }
           }
         }
       ]
