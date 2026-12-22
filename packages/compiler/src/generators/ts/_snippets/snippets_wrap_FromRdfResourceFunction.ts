@@ -12,7 +12,7 @@ export const snippets_wrap_FromRdfResourceFunction: SnippetFactory = ({
 function ${syntheticNamePrefix}wrap_FromRdfResourceFunction<T>(_fromRdfResourceFunction: ${snippets._FromRdfResourceFunction}<T>): ${snippets.FromRdfResourceFunction}<T> {
   return (resource, options) => {
     const { context, graph, ignoreRdfType = false, ${configuration.features.has("ObjectSet") ? "objectSet, " : ""}preferredLanguages } = (options ?? {});
-    return _fromRdfResourceFunction(resource, { context, graph, ignoreRdfType, ${configuration.features.has("ObjectSet") ? code`objectSet: objectSet ?? new ${syntheticNamePrefix}RdfjsDatasetObjectSet(resource.dataset), ` : ""}preferredLanguages });
+    return _fromRdfResourceFunction(resource, { context, graph, ignoreRdfType, ${configuration.features.has("ObjectSet") ? code`objectSets: objectSets ?? ${syntheticNamePrefix}ObjectSets.fromRdfjsDataset(resource.dataset), ` : ""}preferredLanguages });
   };
 }`,
   );

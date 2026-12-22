@@ -93,7 +93,7 @@ export abstract class AbstractType extends AbstractConstruct {
    *   focusResource: the Resource passed to Object.fromRdf
    *   graph: DefaultGraph | NamedNode | undefined to match (subject, predicate, object) triples in; if undefined, match triples in all graphs
    *   ignoreRdfType: whether the RDF type of objects/object unions should be ignored
-   *   objectSet: the ObjectSet passed to Object.fromRdf
+   *   objectSets: the $ObjectSets passed to Object.fromRdf
    *   preferredLanguages: the preferred languages array (e.g., ["en"]) passed to Object.fromRdf
    *   propertyPath: the PropertyPath of the object's property
    */

@@ -87,7 +87,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       const dataset = ${imports.datasetFactory}.dataset(quads.concat());
       const objects: ObjectT[] = [];
       for (const identifier of identifiers) {
-        objects.push(await liftEither(this.companionObject.fromRdfResource(new ${imports.Resource}({ dataFactory: ${imports.dataFactory}, dataset: dataset, identifier: identifier as ${imports.NamedNode} }), { objectSet: this, preferredLanguages: options?.preferredLanguages })));
+        objects.push(await liftEither(this.companionObject.fromRdfResource(new ${imports.Resource}({ dataFactory: ${imports.dataFactory}, dataset: dataset, identifier: identifier as ${imports.NamedNode} }), { objectSets: this.objectSets, preferredLanguages: options?.preferredLanguages })));
       }
       return objects;
     });
