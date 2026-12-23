@@ -15,7 +15,7 @@ type ${syntheticNamePrefix}_FromRdfResourceFunction<T> = (
     context: undefined | unknown;
     graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined;
     ignoreRdfType: boolean;
-    ${configuration.features.has("ObjectSet") ? code`objectSet: ${syntheticNamePrefix}ObjectSet;` : ""}
+    ${configuration.features.has("ObjectSet") ? code`objectSets: ${syntheticNamePrefix}ObjectSets;` : ""}
     preferredLanguages: readonly string[] | undefined;
   }
 ) => ${imports.Either}<Error, T>;`,

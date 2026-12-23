@@ -4,17 +4,17 @@ import { xsd } from "@tpluscode/rdf-ns-builders";
 import { Decimal } from "decimal.js";
 import { describe, it } from "vitest";
 import * as kitchenSink from "../../src/index.js";
-import type { ObjectSetFactory } from "./ObjectSetFactory.js";
+import type { ObjectSetsFactory } from "./ObjectSetsFactory.js";
 import { objectDataset } from "./objectDataset.js";
 
-export function testObjectFilters(createObjectSet: ObjectSetFactory) {
-  describe("object filters", () => {
+export function testObjectSetFilter(createObjectSets: ObjectSetsFactory) {
+  describe("filter", () => {
     const identifiers = [...new Array(10)].map((_, i) =>
       dataFactory.namedNode(`http://example.com/${i}`),
     );
 
     describe("blank node", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.TermsStruct.createUnsafe({
             blankNodeTerm: dataFactory.blankNode(),
@@ -33,12 +33,12 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
         [kitchenSink.TermsStruct.Filter, readonly NamedNode[]]
       >)) {
         it(id, async ({ expect }) => {
-          if (objectSet instanceof kitchenSink.$SparqlObjectSet) {
+          if (objectSets.termsStructs instanceof kitchenSink.$SparqlObjectSet) {
             return;
           }
 
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -51,7 +51,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("BigDecimal", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.NumericsStruct.createUnsafe({
@@ -90,7 +90,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.numericsStructIdentifiers({
+            await objectSets.numericsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -103,7 +103,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("bigint", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.NumericsStruct.createUnsafe({
@@ -142,7 +142,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.numericsStructIdentifiers({
+            await objectSets.numericsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -155,7 +155,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("boolean", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -179,7 +179,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -194,7 +194,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     describe("Date", () => {
       const baseValue = new Date(1523268000000);
 
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -237,7 +237,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -253,7 +253,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       const blankNodeIdentifier = dataFactory.blankNode();
       const namedNodeIdentifier = dataFactory.namedNode("http://example.com");
 
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.TermsStruct.createUnsafe({
             $identifier: blankNodeIdentifier,
@@ -286,12 +286,12 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
         it(id, async ({ expect }) => {
           if (
             id === "typeBlankNode" &&
-            objectSet instanceof kitchenSink.$SparqlObjectSet
+            objectSets.termsStructs instanceof kitchenSink.$SparqlObjectSet
           ) {
             return;
           }
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -306,7 +306,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("literal", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.TermsStruct.createUnsafe({
             $identifier: identifiers[0],
@@ -339,7 +339,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -352,7 +352,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("named node", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -382,7 +382,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -395,7 +395,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("number", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -425,7 +425,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -438,7 +438,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("object", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -465,7 +465,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -478,7 +478,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("object union", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             i === 0
@@ -565,7 +565,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.structDiscriminatedUnionIdentifiers({
+            await objectSets.structDiscriminatedUnions.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -582,7 +582,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
         booleanTerm: true,
         $identifier: identifiers[0],
       });
-      const objectSet = createObjectSet(objectDataset([instance]));
+      const objectSets = createObjectSets(objectDataset([instance]));
 
       for (const [id, [filter, expected]] of Object.entries({
         null1: [{ booleanTerm: null }, []],
@@ -595,7 +595,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -609,7 +609,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
 
     describe("set", () => {
       const value = "test";
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.PropertyCardinalitiesStruct.createUnsafe({
             $identifier: identifiers[0],
@@ -622,7 +622,10 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
 
       for (const [id, [filter, expected]] of Object.entries({
         items: [{ emptySet: { in: [value] } }, [identifiers[0]]],
-        ...(!(objectSet instanceof kitchenSink.$SparqlObjectSet)
+        ...(!(
+          objectSets.propertyCardinalitiesStructs instanceof
+          kitchenSink.$SparqlObjectSet
+        )
           ? {
               maxCount0: [{ emptySet: { $maxCount: 0 } }, []],
               maxCount1: [{ emptySet: { $maxCount: 1 } }, [identifiers[0]]],
@@ -636,7 +639,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >))
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.propertyCardinalitiesStructIdentifiers({
+            await objectSets.propertyCardinalitiesStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -648,7 +651,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("string", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           ...[...new Array(2)].map((_, i) =>
             kitchenSink.TermsStruct.createUnsafe({
@@ -673,7 +676,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -686,7 +689,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("term", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.TermsStruct.createUnsafe({
             $identifier: identifiers[0],
@@ -722,7 +725,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
       >)) {
         it(id, async ({ expect }) => {
           const actual = (
-            await objectSet.termsStructIdentifiers({
+            await objectSets.termsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();
@@ -735,7 +738,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
     });
 
     describe("union", () => {
-      const objectSet = createObjectSet(
+      const objectSets = createObjectSets(
         objectDataset([
           kitchenSink.UnionDiscriminantsStruct.createUnsafe({
             $identifier: identifiers[0],
@@ -924,7 +927,7 @@ export function testObjectFilters(createObjectSet: ObjectSetFactory) {
           // }
 
           const actual = (
-            await objectSet.unionDiscriminantsStructIdentifiers({
+            await objectSets.unionDiscriminantsStructs.listIdentifiers({
               filter,
             })
           ).unsafeCoerce();

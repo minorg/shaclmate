@@ -3,7 +3,7 @@ import { type Code, code } from "../ts-poet-wrapper.js";
 
 export function ObjectType_graphqlTypeExpression(this: ObjectType): Code {
   return code`\
-new ${this.reusables.imports.GraphQLObjectType}<${this.expression}, { objectSet: ${this.configuration.syntheticNamePrefix}ObjectSet }>(${{
+new ${this.reusables.imports.GraphQLObjectType}<${this.expression}, { objectSets: ${this.configuration.syntheticNamePrefix}ObjectSets }>(${{
     description: this.description.alt(this.label).alt(this.comment).extract(),
     fields: code`() => (${this.properties.reduce(
       (fields, property) => {

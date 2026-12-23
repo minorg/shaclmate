@@ -379,21 +379,21 @@ export abstract class AbstractDiscriminatedUnionType<
     return AbstractDiscriminatedUnionType_fromJsFunctionExpression.call(this);
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
     this.fromJsFunctionExpression.ifJust((fromJsFunction) => {
-      staticModuleDeclarations["fromJs"] =
+      companionObjectDeclarations["fromJs"] =
         code`export const fromJs = ${fromJsFunction.code};`;
     });
 
@@ -401,7 +401,7 @@ export abstract class AbstractDiscriminatedUnionType<
       addFunctionDeclaration(this.typeGuardFunction);
     }
 
-    return staticModuleDeclarations;
+    return companionObjectDeclarations;
   }
 
   private readonly lazyMembers: () => readonly AbstractDiscriminatedUnionType.Member<MemberTypeT>[];
@@ -418,4 +418,7 @@ export namespace AbstractDiscriminatedUnionType {
     readonly unwrap: (instance: Code) => Code;
     readonly wrap: (instance: Code) => Code;
   }
+
+  export const ObjectSetType = AbstractCompoundType.ObjectSetType;
+  export type ObjectSetType = AbstractCompoundType.ObjectSetType;
 }

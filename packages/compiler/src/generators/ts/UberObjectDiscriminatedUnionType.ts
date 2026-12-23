@@ -57,7 +57,7 @@ export class UberObjectDiscriminatedUnionType {
       );
     }
 
-    const staticModuleDeclarations: Code[] = [
+    const companionObjectDeclarations: Code[] = [
       ...this.equalsFunctionDeclaration.toList(),
       ...this.hashFunctionDeclaration.toList(),
       ...this.typeGuardFunctionDeclarations,
@@ -66,10 +66,10 @@ export class UberObjectDiscriminatedUnionType {
       ...this.toStringFunctionDeclaration.toList(),
     ];
 
-    if (staticModuleDeclarations.length > 0) {
+    if (companionObjectDeclarations.length > 0) {
       declarations.push(code`\
 export namespace ${def(this.name)} {
-${joinCode(staticModuleDeclarations, { on: "\n\n" })}
+${joinCode(companionObjectDeclarations, { on: "\n\n" })}
 }`);
     }
 

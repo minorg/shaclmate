@@ -41,4 +41,6 @@ export namespace AbstractCompoundType {
   export type GraphqlType = AbstractUserDefinedType.GraphqlType;
   export type JsonType = AbstractUserDefinedType.JsonType;
   export type JsType = AbstractUserDefinedType.JsType;
+  export const ObjectSetType = AbstractUserDefinedType.ObjectSetType;
+  export type ObjectSetType = AbstractUserDefinedType.ObjectSetType;
 }

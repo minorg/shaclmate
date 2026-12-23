@@ -24,7 +24,6 @@ import { ObjectIntersectionType_toRdfResourceFunction } from "./_ObjectIntersect
 import { ObjectIntersectionType_toRdfResourceValuesFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_toRdfResourceValuesFunction.js";
 import { ObjectIntersectionType_typeGuardFunctionExpression } from "./_ObjectIntersectionType/ObjectIntersectionType_typeGuardFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractIntersectionType } from "./AbstractIntersectionType.js";
@@ -35,6 +34,7 @@ import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import type { ObjectType } from "./ObjectType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import { arrayOf, type Code, code, literalOf } from "./ts-poet-wrapper.js";
@@ -137,11 +137,27 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return ObjectType_objectSetMethodNames.call({
-      name: this.name.unsafeCoerce(),
-      configuration: this.configuration,
-    });
+  get objectSetType(): Maybe<AbstractIntersectionType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractIntersectionType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
+  }
+
+  @Memoize()
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
   }
 
   @Memoize()
@@ -225,23 +241,23 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
     return ObjectIntersectionType_createUnsafeFunction.call(this);
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
       ...ObjectType_identifierTypeDeclarations.call(this),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
     if (this.configuration.features.has("Object.create")) {
       this.createFunctionParameters.ifJust((createFunctionParameters) => {
-        staticModuleDeclarations["CreateParameters"] =
+        companionObjectDeclarations["CreateParameters"] =
           code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
       });
       addFunctionDeclaration(this.createFunction);
@@ -267,7 +283,7 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
 
     if (this.configuration.features.has("Object.type")) {
       this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] = code`\
+        companionObjectDeclarations["Discriminated"] = code`\
 export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
 
 export namespace Discriminated {
@@ -278,7 +294,13 @@ export namespace Discriminated {
       addFunctionDeclaration(this.typeGuardFunction);
     }
 
-    return staticModuleDeclarations;
+    if (this.configuration.features.has("ObjectSet")) {
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
+    }
+
+    return companionObjectDeclarations;
   }
 }
 

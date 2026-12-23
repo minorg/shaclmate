@@ -13,7 +13,7 @@ describe("SparqlObjectSet", () => {
       options?: { graph?: Exclude<Quad_Graph, Variable> },
     ) => {
       const oxigraphStore = new oxigraph.Store();
-      const objectSet = new kitchenSink.$SparqlObjectSet(
+      const objectSet = kitchenSink.$ObjectSets.fromSparql(
         new OxigraphSparqlClient({
           dataFactory,
           store: oxigraphStore,

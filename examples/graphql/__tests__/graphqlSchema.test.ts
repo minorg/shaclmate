@@ -1,15 +1,12 @@
 import { type ExecutionResult, graphql } from "graphql";
 import { describe, it } from "vitest";
 import { dataset } from "../src/dataset.js";
-import {
-  $RdfjsDatasetObjectSet,
-  graphqlSchema,
-} from "../src/graphql.shaclmate.js";
+import { $ObjectSets, graphqlSchema } from "../src/graphql.shaclmate.js";
 
 describe("graphqlSchema", () => {
   const execute = async (query: string): Promise<ExecutionResult> => {
     return await graphql({
-      contextValue: { objectSet: new $RdfjsDatasetObjectSet(dataset) },
+      contextValue: { objectSets: $ObjectSets.fromRdfjsDataset(dataset) },
       schema: graphqlSchema,
       source: query,
     });

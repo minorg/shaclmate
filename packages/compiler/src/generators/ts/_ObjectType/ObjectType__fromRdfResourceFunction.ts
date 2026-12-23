@@ -10,7 +10,7 @@ function ObjectType__fromRdfResourceFunctionExpression(this: ObjectType): Code {
     context: code`${optionsVariable}.context`,
     graph: code`${optionsVariable}.graph`,
     ignoreRdfType: code`${optionsVariable}.ignoreRdfType`,
-    objectSet: code`${optionsVariable}.objectSet`,
+    objectSets: code`${optionsVariable}.objectSets`,
     preferredLanguages: code`${optionsVariable}.preferredLanguages`,
     resource: code`resource`,
   };

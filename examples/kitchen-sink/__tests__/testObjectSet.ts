@@ -1,14 +1,14 @@
-import type { ObjectSetFactory } from "./_testObjectSet/ObjectSetFactory.js";
-import { testObjectCountMethods } from "./_testObjectSet/testObjectCountMethods.js";
-import { testObjectFilters } from "./_testObjectSet/testObjectFilters.js";
-import { testObjectIdentifiersMethods } from "./_testObjectSet/testObjectIdentifiersMethods.js";
-import { testObjectMethods } from "./_testObjectSet/testObjectMethods.js";
-import { testObjectsMethods } from "./_testObjectSet/testObjectsMethods.js";
+import type { ObjectSetsFactory } from "./_testObjectSet/ObjectSetsFactory.js";
+import { testObjectSetCount } from "./_testObjectSet/testObjectSetCount.js";
+import { testObjectSetFilter } from "./_testObjectSet/testObjectSetFilter.js";
+import { testObjectSetGet } from "./_testObjectSet/testObjectSetGet.js";
+import { testObjectSetGetMany } from "./_testObjectSet/testObjectSetGetMany.js";
+import { testObjectSetListIdentifiers } from "./_testObjectSet/testObjectSetListIdentifiers.js";
 
-export function testObjectSet(createObjectSet: ObjectSetFactory) {
-  testObjectFilters(createObjectSet);
-  testObjectIdentifiersMethods(createObjectSet);
-  testObjectMethods(createObjectSet);
-  testObjectCountMethods(createObjectSet);
-  testObjectsMethods(createObjectSet);
+export function testObjectSet(createObjectSets: ObjectSetsFactory) {
+  testObjectSetCount(createObjectSets);
+  testObjectSetFilter(createObjectSets);
+  testObjectSetGet(createObjectSets);
+  testObjectSetGetMany(createObjectSets);
+  testObjectSetListIdentifiers(createObjectSets);
 }

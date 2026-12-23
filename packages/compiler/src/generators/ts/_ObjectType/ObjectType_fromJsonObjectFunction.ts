@@ -9,7 +9,7 @@ export function ObjectType_fromJsonObjectFunctionExpression(
   const variables = {
     context: code`${optionsVariable}.context`,
     jsonObject: code`jsonObject`,
-    objectSet: code`${optionsVariable}.objectSet`,
+    objectSets: code`${optionsVariable}.objectSets`,
     options: optionsVariable,
   };
 

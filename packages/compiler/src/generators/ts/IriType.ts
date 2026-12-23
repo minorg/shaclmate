@@ -142,14 +142,14 @@ export class IriType extends AbstractIdentifierType<NamedNode> {
     return code`${this.reusables.imports.NamedNode}`;
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
     if (this.in.length === 0) {
-      return super.staticModuleDeclarations(name);
+      return super.companionObjectDeclarations(name);
     }
     return {
-      ...super.staticModuleDeclarations(name),
+      ...super.companionObjectDeclarations(name),
       inValues: code`const inValues = ${arrayOf(...this.in.map((in_) => in_.value))} as const;`,
     };
   }

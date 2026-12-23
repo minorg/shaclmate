@@ -1,3 +1,4 @@
+import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction.js";
@@ -6,7 +7,6 @@ import { ObjectDiscriminatedUnionType_fromRdfResourceFunction } from "./_ObjectD
 import { ObjectDiscriminatedUnionType_graphqlTypeExpression } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_graphqlTypeExpression.js";
 import { ObjectDiscriminatedUnionType_toRdfResourceFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_toRdfResourceFunction.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import { ObjectType_sparqlConstructQueryFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryFunction.js";
 import { ObjectType_sparqlConstructQueryStringFunction } from "./_ObjectType/ObjectType_sparqlConstructQueryStringFunction.js";
 import { AbstractDiscriminatedUnionType } from "./AbstractDiscriminatedUnionType.js";
@@ -16,6 +16,7 @@ import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import type { ObjectType } from "./ObjectType.js";
 import { type Code, code, joinCode } from "./ts-poet-wrapper.js";
 
@@ -60,15 +61,27 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return this.name
-      .map((name) =>
-        ObjectType_objectSetMethodNames.call({
-          name,
-          configuration: this.configuration,
-        }),
-      )
-      .unsafeCoerce();
+  get objectSetType(): Maybe<AbstractDiscriminatedUnionType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractDiscriminatedUnionType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
+  }
+
+  @Memoize()
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
   }
 
   @Memoize()
@@ -114,17 +127,17 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     return super.inlineExpression;
   }
 
-  protected override staticModuleDeclarations(
+  protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
-    const staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
+    const companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
       ...ObjectType_identifierTypeDeclarations.call(this),
     };
 
     function addFunctionDeclaration(function_: Callable) {
       invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
+      companionObjectDeclarations[function_.unqualifiedName] =
         code`export ${function_.declaration}`;
     }
 
@@ -133,7 +146,7 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     }
 
     if (this.configuration.features.has("GraphQL")) {
-      staticModuleDeclarations["GraphQL"] =
+      companionObjectDeclarations["GraphQL"] =
         code`export const GraphQL = ${ObjectDiscriminatedUnionType_graphqlTypeExpression.call(this)};`;
     }
 
@@ -148,7 +161,13 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
       addFunctionDeclaration(this.toRdfResourceFunction);
     }
 
-    return staticModuleDeclarations;
+    if (this.configuration.features.has("ObjectSet")) {
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
+    }
+
+    return companionObjectDeclarations;
   }
 }
 

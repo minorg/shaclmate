@@ -40,7 +40,6 @@ import {
 import { ObjectType_IdentifierProperty } from "./_ObjectType/ObjectType_IdentifierProperty.js";
 import { ObjectType_identifierTypeDeclarations } from "./_ObjectType/ObjectType_identifierTypeDeclarations.js";
 import { ObjectType_jsonObjectType } from "./_ObjectType/ObjectType_jsonObjectType.js";
-import { ObjectType_objectSetMethodNames } from "./_ObjectType/ObjectType_objectSetMethodNames.js";
 import type { ObjectType_Property } from "./_ObjectType/ObjectType_Property.js";
 import { ObjectType_PropertyShapeProperty } from "./_ObjectType/ObjectType_PropertyShapeProperty.js";
 import { ObjectType_ShaclTypeProperty } from "./_ObjectType/ObjectType_ShaclTypeProperty.js";
@@ -75,6 +74,7 @@ import type { CodeThunk } from "./CodeThunk.js";
 import { DeclaredCallable } from "./DeclaredCallable.js";
 import type { IdentifierType } from "./IdentifierType.js";
 import type { IriType } from "./IriType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import { SchemaObject } from "./SchemaObject.js";
 import type { Type } from "./Type.js";
 import {
@@ -263,11 +263,31 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get objectSetMethodNames(): ObjectType.ObjectSetMethodNames {
-    return ObjectType_objectSetMethodNames.call({
-      name: this.name.unsafeCoerce(),
-      configuration: this.configuration,
-    });
+  get objectSetsPropertyName(): string {
+    return ObjectSetsType.propertyName(this);
+  }
+
+  @Memoize()
+  get objectSetType(): Maybe<AbstractUserDefinedType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.extern || this.synthetic) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractUserDefinedType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
   }
 
   @Memoize()
@@ -429,6 +449,80 @@ export class ObjectType extends AbstractUserDefinedType {
       .orDefault(code`_object`);
   }
 
+  protected override companionObjectDeclarations(
+    name: string,
+  ): Record<string, Code> {
+    let companionObjectDeclarations: Record<string, Code> = {
+      ...super.companionObjectDeclarations(name),
+    };
+
+    function addFunctionDeclaration(function_: Callable) {
+      invariant(function_ instanceof DeclaredCallable);
+      companionObjectDeclarations[function_.unqualifiedName] =
+        code`export ${function_.declaration}`;
+    }
+
+    if (this.configuration.features.has("Object.create")) {
+      this.createFunctionParameters.ifJust((createFunctionParameters) => {
+        companionObjectDeclarations["CreateParameters"] =
+          code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
+      });
+      addFunctionDeclaration(this.createFunction);
+      addFunctionDeclaration(this.createUnsafeFunction);
+    }
+
+    if (this.configuration.features.has("GraphQL") && !this.synthetic) {
+      companionObjectDeclarations["GraphQL"] =
+        code`export const GraphQL = ${ObjectType_graphqlTypeExpression.call(this)};`;
+    }
+
+    if (this.configuration.features.has("Object.fromRdf")) {
+      addFunctionDeclaration(this._fromRdfResourceFunction);
+      addFunctionDeclaration(this.fromRdfResourceFunction);
+    }
+
+    if (this.configuration.features.has("Object.SPARQL")) {
+      addFunctionDeclaration(this.focusSparqlConstructTriplesFunction);
+      addFunctionDeclaration(this.focusSparqlWherePatternsFunction);
+      addFunctionDeclaration(this.sparqlConstructQueryFunction);
+      addFunctionDeclaration(this.sparqlConstructQueryStringFunction);
+    }
+
+    if (this.configuration.features.has("Object.toRdf")) {
+      addFunctionDeclaration(this._toRdfResourceFunction);
+      addFunctionDeclaration(this.toRdfResourceFunction);
+    }
+
+    if (this.configuration.features.has("Object.toString")) {
+      addFunctionDeclaration(this.toStringRecordFunction);
+    }
+
+    if (this.configuration.features.has("Object.type")) {
+      companionObjectDeclarations = {
+        ...companionObjectDeclarations,
+        ...ObjectType_identifierTypeDeclarations.call(this),
+      };
+      this.discriminatedType.ifJust(({ discriminantProperty }) => {
+        companionObjectDeclarations["Discriminated"] = code`\
+export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
+
+export namespace Discriminated {
+  export const is: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
+    ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
+}`;
+      });
+      addFunctionDeclaration(this.typeGuardFunction);
+    }
+
+    if (this.configuration.features.has("ObjectSet")) {
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
+    }
+
+    return companionObjectDeclarations;
+  }
+
   protected propertySubsetExpression(
     propertyFilter: (property: ObjectType.Property) => boolean,
   ): Code {
@@ -490,74 +584,6 @@ export class ObjectType extends AbstractUserDefinedType {
       });
   }
 
-  protected override staticModuleDeclarations(
-    name: string,
-  ): Record<string, Code> {
-    let staticModuleDeclarations: Record<string, Code> = {
-      ...super.staticModuleDeclarations(name),
-    };
-
-    function addFunctionDeclaration(function_: Callable) {
-      invariant(function_ instanceof DeclaredCallable);
-      staticModuleDeclarations[function_.unqualifiedName] =
-        code`export ${function_.declaration}`;
-    }
-
-    if (this.configuration.features.has("Object.create")) {
-      this.createFunctionParameters.ifJust((createFunctionParameters) => {
-        staticModuleDeclarations["CreateParameters"] =
-          code`export type CreateParameters<${this.configuration.syntheticNamePrefix}DefaultNamespaceT extends ${this.reusables.imports.NamespaceBuilder} = ${this.reusables.imports.NamespaceBuilder}> = ${createFunctionParameters.type.inlineExpression};`;
-      });
-      addFunctionDeclaration(this.createFunction);
-      addFunctionDeclaration(this.createUnsafeFunction);
-    }
-
-    if (this.configuration.features.has("GraphQL") && !this.synthetic) {
-      staticModuleDeclarations["GraphQL"] =
-        code`export const GraphQL = ${ObjectType_graphqlTypeExpression.call(this)};`;
-    }
-
-    if (this.configuration.features.has("Object.fromRdf")) {
-      addFunctionDeclaration(this._fromRdfResourceFunction);
-      addFunctionDeclaration(this.fromRdfResourceFunction);
-    }
-
-    if (this.configuration.features.has("Object.SPARQL")) {
-      addFunctionDeclaration(this.focusSparqlConstructTriplesFunction);
-      addFunctionDeclaration(this.focusSparqlWherePatternsFunction);
-      addFunctionDeclaration(this.sparqlConstructQueryFunction);
-      addFunctionDeclaration(this.sparqlConstructQueryStringFunction);
-    }
-
-    if (this.configuration.features.has("Object.toRdf")) {
-      addFunctionDeclaration(this._toRdfResourceFunction);
-      addFunctionDeclaration(this.toRdfResourceFunction);
-    }
-
-    if (this.configuration.features.has("Object.toString")) {
-      addFunctionDeclaration(this.toStringRecordFunction);
-    }
-
-    if (this.configuration.features.has("Object.type")) {
-      staticModuleDeclarations = {
-        ...staticModuleDeclarations,
-        ...ObjectType_identifierTypeDeclarations.call(this),
-      };
-      this.discriminatedType.ifJust(({ discriminantProperty }) => {
-        staticModuleDeclarations["Discriminated"] = code`\
-export type Discriminated = ${name} & { readonly ${discriminantProperty.name}: ${literalOf(discriminantProperty.values[0])} };
-
-export namespace Discriminated {
-  export const is: ${this.reusables.snippets.TypeGuardFunction}<Discriminated> = (value): value is Discriminated =>
-    ${this.typeGuardFunction.unannotatedUsage}(value) && ${literalOf(discriminantProperty.name)} in value && value[${literalOf(discriminantProperty.name)}] === ${literalOf(discriminantProperty.values[0])};
-}`;
-      });
-      addFunctionDeclaration(this.typeGuardFunction);
-    }
-
-    return staticModuleDeclarations;
-  }
-
   private readonly lazyProperties: (
     namedObjectType: ObjectType,
   ) => readonly ObjectType.Property[];
@@ -576,12 +602,6 @@ export namespace ObjectType {
 
   export const IdentifierProperty = ObjectType_IdentifierProperty;
   export type IdentifierProperty = ObjectType_IdentifierProperty;
-  export type ObjectSetMethodNames = {
-    readonly object: string;
-    readonly objectCount: string;
-    readonly objectIdentifiers: string;
-    readonly objects: string;
-  };
   export type Property = ObjectType_Property;
   export const PropertyShapeProperty = ObjectType_PropertyShapeProperty;
   export type PropertyShapeProperty<TypeT extends Type> =

@@ -5,14 +5,12 @@ import type { Generator } from "../Generator.js";
 import { GraphqlSchema } from "./GraphqlSchema.js";
 import type { ObjectDiscriminatedUnionType } from "./ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
-import { ObjectSetType } from "./ObjectSetType.js";
+import { ObjectSetsType } from "./ObjectSetsType.js";
 import type { ObjectType } from "./ObjectType.js";
 import { Operation } from "./Operation.js";
 import type { OptionType } from "./OptionType.js";
-import { RdfjsDatasetObjectSetType } from "./RdfjsDatasetObjectSetType.js";
 import { Reusables } from "./Reusables.js";
 import { Service } from "./Service.js";
-import { SparqlObjectSetType } from "./SparqlObjectSetType.js";
 import { TsFeature } from "./TsFeature.js";
 import type { Type } from "./Type.js";
 import { TypeFactory } from "./TypeFactory.js";
@@ -124,17 +122,20 @@ export class TsGenerator implements Generator {
       }).declaration.toList(),
     );
 
-    declarations = declarations.concat(
-      this.objectSetTypeDeclarations({
-        configuration,
-        namedObjectTypes: [
-          ...tsNamedObjectDiscriminatedUnionTypes,
-          ...tsNamedObjectIntersectionTypes,
-          ...tsNamedObjectTypes,
-        ],
-        reusables,
-      }),
-    );
+    if (configuration.features.has("ObjectSet")) {
+      declarations.push(
+        new ObjectSetsType({
+          configuration,
+          logger: this.logger,
+          namedObjectTypes: [
+            ...tsNamedObjectDiscriminatedUnionTypes,
+            ...tsNamedObjectIntersectionTypes,
+            ...tsNamedObjectTypes,
+          ],
+          reusables,
+        }).declaration,
+      );
+    }
 
     declarations = declarations.concat(
       this.serviceDeclarations({
@@ -212,63 +213,6 @@ export class TsGenerator implements Generator {
     return `\
 // biome-ignore-all lint/correctness/noUnusedVariables: namespace declaration merging
 ${joinCode(declarations, { on: "\n\n" }).toString({})}`;
-  }
-
-  private objectSetTypeDeclarations({
-    configuration,
-    namedObjectTypes,
-    reusables,
-  }: {
-    configuration: TsGenerator.Configuration;
-    namedObjectTypes: readonly (
-      | ObjectDiscriminatedUnionType
-      | ObjectIntersectionType
-      | ObjectType
-    )[];
-    reusables: Reusables;
-  }): readonly Code[] {
-    const constructorParameters: ConstructorParameters<
-      typeof ObjectSetType
-    >[0] = {
-      configuration,
-      logger: this.logger,
-      namedObjectTypes: namedObjectTypes.filter((namedObjectType) => {
-        if (namedObjectType.identifierProperty.isNothing()) {
-          return false;
-        }
-        if (namedObjectType.name.isNothing()) {
-          return false;
-        }
-        if (
-          namedObjectType.kind === "Object" &&
-          (namedObjectType.extern || namedObjectType.synthetic)
-        ) {
-          return false;
-        }
-        return true;
-      }),
-      reusables,
-    };
-
-    const declarations: Code[] = [];
-
-    if (configuration.features.has("ObjectSet")) {
-      declarations.push(new ObjectSetType(constructorParameters).declaration);
-    }
-
-    if (configuration.features.has("RdfjsDatasetObjectSet")) {
-      declarations.push(
-        new RdfjsDatasetObjectSetType(constructorParameters).declaration,
-      );
-    }
-
-    if (configuration.features.has("SparqlObjectSet")) {
-      declarations.push(
-        new SparqlObjectSetType(constructorParameters).declaration,
-      );
-    }
-
-    return declarations;
   }
 
   private serviceDeclarations({

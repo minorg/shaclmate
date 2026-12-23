@@ -147,4 +147,6 @@ export namespace AbstractIntersectionType {
   export interface Member<TypeT extends Type> {
     readonly type: TypeT;
   }
+  export const ObjectSetType = AbstractCompoundType.ObjectSetType;
+  export type ObjectSetType = AbstractCompoundType.ObjectSetType;
 }

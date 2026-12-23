@@ -6,6 +6,7 @@ import { rdf, rdfs, xsd } from "@tpluscode/rdf-ns-builders";
 import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
+import { snippets_AbstractSyncObjectSet } from "./_snippets/snippets_AbstractSyncObjectSet.js";
 import { snippets_Array_equals } from "./_snippets/snippets_Array_equals.js";
 import { snippets_Array_filter } from "./_snippets/snippets_Array_filter.js";
 import { snippets_Array_fromJson } from "./_snippets/snippets_Array_fromJson.js";
@@ -195,6 +196,7 @@ import { snippets_Numeric_Schema } from "./_snippets/snippets_Numeric_Schema.js"
 import { snippets_Numeric_filter_ } from "./_snippets/snippets_Numeric_filter_.js";
 import { snippets_Numeric_hash } from "./_snippets/snippets_Numeric_hash.js";
 import { snippets_Numeric_sparqlWherePatterns } from "./_snippets/snippets_Numeric_sparqlWherePatterns.js";
+import { snippets_ObjectSet } from "./_snippets/snippets_ObjectSet.js";
 import { snippets_Primitive } from "./_snippets/snippets_Primitive.js";
 import { snippets_PrimitiveLiteral } from "./_snippets/snippets_PrimitiveLiteral.js";
 import { snippets_Primitive_toJsonObject } from "./_snippets/snippets_Primitive_toJsonObject.js";
@@ -205,6 +207,7 @@ import { snippets_PropertyShapeProperty_Schema } from "./_snippets/snippets_Prop
 import { snippets_PropertyShapeProperty_fromRdf } from "./_snippets/snippets_PropertyShapeProperty_fromRdf.js";
 import { snippets_PropertyShapeProperty_sparqlConstructTriples } from "./_snippets/snippets_PropertyShapeProperty_sparqlConstructTriples.js";
 import { snippets_PropertyShapeProperty_sparqlWherePatterns } from "./_snippets/snippets_PropertyShapeProperty_sparqlWherePatterns.js";
+import { snippets_RdfjsDatasetObjectSet } from "./_snippets/snippets_RdfjsDatasetObjectSet.js";
 import { snippets_Set_fromJsArray } from "./_snippets/snippets_Set_fromJsArray.js";
 import { snippets_Set_fromJsScalar } from "./_snippets/snippets_Set_fromJsScalar.js";
 import { snippets_Set_fromRdfResourceValues } from "./_snippets/snippets_Set_fromRdfResourceValues.js";
@@ -215,8 +218,10 @@ import { snippets_ShaclTypeProperty_sparqlWherePatterns } from "./_snippets/snip
 import { snippets_SparqlConstructQueryFunction } from "./_snippets/snippets_SparqlConstructQueryFunction.js";
 import { snippets_SparqlConstructQueryStringFunction } from "./_snippets/snippets_SparqlConstructQueryStringFunction.js";
 import { snippets_SparqlFilterPattern } from "./_snippets/snippets_SparqlFilterPattern.js";
+import { snippets_SparqlObjectSet } from "./_snippets/snippets_SparqlObjectSet.js";
 import { snippets_SparqlPattern } from "./_snippets/snippets_SparqlPattern.js";
 import { snippets_SparqlPattern_isSolutionGenerating } from "./_snippets/snippets_SparqlPattern_isSolutionGenerating.js";
+import { snippets_SparqlQueryClient } from "./_snippets/snippets_SparqlQueryClient.js";
 import { snippets_String_Filter } from "./_snippets/snippets_String_Filter.js";
 import { snippets_String_Schema } from "./_snippets/snippets_String_Schema.js";
 import { snippets_String_filter_ } from "./_snippets/snippets_String_filter_.js";
@@ -314,6 +319,11 @@ export class Snippets {
     this.configuration = configuration;
     this.imports = imports;
     this.logger = logger;
+  }
+
+  @Memoize()
+  get AbstractSyncObjectSet(): Snippet {
+    return this.snippet(snippets_AbstractSyncObjectSet);
   }
 
   @Memoize()
@@ -1262,6 +1272,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get ObjectSet(): Snippet {
+    return this.snippet(snippets_ObjectSet);
+  }
+
+  @Memoize()
   get Primitive(): Snippet {
     return this.snippet(snippets_Primitive);
   }
@@ -1309,6 +1324,11 @@ export class Snippets {
   @Memoize()
   get PropertyShapeProperty_sparqlWherePatterns(): Snippet {
     return this.snippet(snippets_PropertyShapeProperty_sparqlWherePatterns);
+  }
+
+  @Memoize()
+  get RdfjsDatasetObjectSet(): Snippet {
+    return this.snippet(snippets_RdfjsDatasetObjectSet);
   }
 
   @Memoize()
@@ -1362,6 +1382,11 @@ export class Snippets {
   }
 
   @Memoize()
+  get SparqlObjectSet(): Snippet {
+    return this.snippet(snippets_SparqlObjectSet);
+  }
+
+  @Memoize()
   get SparqlPattern(): Snippet {
     return this.snippet(snippets_SparqlPattern);
   }
@@ -1369,6 +1394,11 @@ export class Snippets {
   @Memoize()
   get SparqlPattern_isSolutionGenerating(): Snippet {
     return this.snippet(snippets_SparqlPattern_isSolutionGenerating);
+  }
+
+  @Memoize()
+  get SparqlQueryClient(): Snippet {
+    return this.snippet(snippets_SparqlQueryClient);
   }
 
   @Memoize()
