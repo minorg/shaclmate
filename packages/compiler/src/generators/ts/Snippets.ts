@@ -171,6 +171,7 @@ import { snippets_Maybe_sparqlWherePatterns } from "./_snippets/snippets_Maybe_s
 import { snippets_Maybe_toJsonObject } from "./_snippets/snippets_Maybe_toJsonObject.js";
 import { snippets_Maybe_toJsonValue } from "./_snippets/snippets_Maybe_toJsonValue.js";
 import { snippets_Maybe_validate } from "./_snippets/snippets_Maybe_validate.js";
+import { snippets_Mutable } from "./_snippets/snippets_Mutable.js";
 import { snippets_MutableList_fromJs } from "./_snippets/snippets_MutableList_fromJs.js";
 import { snippets_MutableList_fromRdfResourceValues } from "./_snippets/snippets_MutableList_fromRdfResourceValues.js";
 import { snippets_MutableSet_fromJsArray } from "./_snippets/snippets_MutableSet_fromJsArray.js";
@@ -1144,6 +1145,11 @@ export class Snippets {
   @Memoize()
   get Maybe_validate(): Snippet {
     return this.snippet(snippets_Maybe_validate);
+  }
+
+  @Memoize()
+  get Mutable(): Snippet {
+    return this.snippet(snippets_Mutable);
   }
 
   @Memoize()

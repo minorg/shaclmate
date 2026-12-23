@@ -3002,6 +3002,8 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
+type $Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 namespace $MutableList {
   export function fromJs<
     DefaultNamespaceT extends NamespaceBuilder,
@@ -12138,6 +12140,18 @@ export namespace UnionDiscriminantsStruct {
     UnionDiscriminantsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    UnionDiscriminantsStruct.Discriminated,
+    UnionDiscriminantsStruct.Filter,
+    UnionDiscriminantsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    UnionDiscriminantsStruct.Discriminated,
+    UnionDiscriminantsStruct.Filter,
+    UnionDiscriminantsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -12145,11 +12159,7 @@ export namespace UnionDiscriminantsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      UnionDiscriminantsStruct.Discriminated,
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -12170,11 +12180,7 @@ export namespace UnionDiscriminantsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      UnionDiscriminantsStruct.Discriminated,
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: UnionDiscriminantsStruct,
         graph: options?.graph,
@@ -14406,6 +14412,18 @@ export namespace TermsStruct {
     TermsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    TermsStruct.Discriminated,
+    TermsStruct.Filter,
+    TermsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    TermsStruct.Discriminated,
+    TermsStruct.Filter,
+    TermsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -14413,11 +14431,7 @@ export namespace TermsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      TermsStruct.Discriminated,
-      TermsStruct.Filter,
-      TermsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -14438,11 +14452,7 @@ export namespace TermsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      TermsStruct.Discriminated,
-      TermsStruct.Filter,
-      TermsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: TermsStruct,
         graph: options?.graph,
@@ -14993,6 +15003,18 @@ export namespace StructListStruct {
     StructListStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructListStruct.Discriminated,
+    StructListStruct.Filter,
+    StructListStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructListStruct.Discriminated,
+    StructListStruct.Filter,
+    StructListStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -15000,11 +15022,7 @@ export namespace StructListStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructListStruct.Discriminated,
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -15025,11 +15043,7 @@ export namespace StructListStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructListStruct.Discriminated,
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructListStruct,
         graph: options?.graph,
@@ -15597,6 +15611,18 @@ export namespace StructIntersectionMember2 {
     StructIntersectionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructIntersectionMember2.Discriminated,
+    StructIntersectionMember2.Filter,
+    StructIntersectionMember2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructIntersectionMember2.Discriminated,
+    StructIntersectionMember2.Filter,
+    StructIntersectionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -15604,11 +15630,7 @@ export namespace StructIntersectionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructIntersectionMember2.Discriminated,
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -15629,11 +15651,7 @@ export namespace StructIntersectionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructIntersectionMember2.Discriminated,
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructIntersectionMember2,
         graph: options?.graph,
@@ -16230,6 +16248,18 @@ export namespace StructIntersectionMember1 {
     StructIntersectionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructIntersectionMember1.Discriminated,
+    StructIntersectionMember1.Filter,
+    StructIntersectionMember1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructIntersectionMember1.Discriminated,
+    StructIntersectionMember1.Filter,
+    StructIntersectionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -16237,11 +16267,7 @@ export namespace StructIntersectionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructIntersectionMember1.Discriminated,
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -16262,11 +16288,7 @@ export namespace StructIntersectionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructIntersectionMember1.Discriminated,
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructIntersectionMember1,
         graph: options?.graph,
@@ -16627,6 +16649,18 @@ export namespace StructIntersection {
     StructIntersection.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructIntersection.Discriminated,
+    StructIntersection.Filter,
+    StructIntersection.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructIntersection.Discriminated,
+    StructIntersection.Filter,
+    StructIntersection.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -16634,11 +16668,7 @@ export namespace StructIntersection {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructIntersection.Discriminated,
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -16659,11 +16689,7 @@ export namespace StructIntersection {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructIntersection.Discriminated,
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructIntersection,
         graph: options?.graph,
@@ -17251,6 +17277,18 @@ export namespace StructDiscriminatedUnionMember2 {
     StructDiscriminatedUnionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructDiscriminatedUnionMember2.Discriminated,
+    StructDiscriminatedUnionMember2.Filter,
+    StructDiscriminatedUnionMember2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructDiscriminatedUnionMember2.Discriminated,
+    StructDiscriminatedUnionMember2.Filter,
+    StructDiscriminatedUnionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -17258,11 +17296,7 @@ export namespace StructDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructDiscriminatedUnionMember2.Discriminated,
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -17283,11 +17317,7 @@ export namespace StructDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructDiscriminatedUnionMember2.Discriminated,
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructDiscriminatedUnionMember2,
         graph: options?.graph,
@@ -17896,6 +17926,18 @@ export namespace StructDiscriminatedUnionMember1 {
     StructDiscriminatedUnionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructDiscriminatedUnionMember1.Discriminated,
+    StructDiscriminatedUnionMember1.Filter,
+    StructDiscriminatedUnionMember1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructDiscriminatedUnionMember1.Discriminated,
+    StructDiscriminatedUnionMember1.Filter,
+    StructDiscriminatedUnionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -17903,11 +17945,7 @@ export namespace StructDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructDiscriminatedUnionMember1.Discriminated,
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -17928,11 +17966,7 @@ export namespace StructDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructDiscriminatedUnionMember1.Discriminated,
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructDiscriminatedUnionMember1,
         graph: options?.graph,
@@ -18560,6 +18594,18 @@ export namespace StructIntersectionDiscriminatedUnion {
     StructIntersectionDiscriminatedUnion.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructIntersectionDiscriminatedUnion,
+    StructIntersectionDiscriminatedUnion.Filter,
+    StructIntersectionDiscriminatedUnion.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructIntersectionDiscriminatedUnion,
+    StructIntersectionDiscriminatedUnion.Filter,
+    StructIntersectionDiscriminatedUnion.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -18567,11 +18613,7 @@ export namespace StructIntersectionDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructIntersectionDiscriminatedUnion,
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -18605,11 +18647,7 @@ export namespace StructIntersectionDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructIntersectionDiscriminatedUnion,
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructIntersectionDiscriminatedUnion,
         graph: options?.graph,
@@ -19145,6 +19183,18 @@ export namespace StructInheritance1 {
     StructInheritance1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructInheritance1.Discriminated,
+    StructInheritance1.Filter,
+    StructInheritance1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructInheritance1.Discriminated,
+    StructInheritance1.Filter,
+    StructInheritance1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -19152,11 +19202,7 @@ export namespace StructInheritance1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructInheritance1.Discriminated,
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -19177,11 +19223,7 @@ export namespace StructInheritance1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructInheritance1.Discriminated,
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructInheritance1,
         graph: options?.graph,
@@ -19896,6 +19938,18 @@ export namespace StructInheritance2 {
     StructInheritance2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructInheritance2.Discriminated,
+    StructInheritance2.Filter,
+    StructInheritance2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructInheritance2.Discriminated,
+    StructInheritance2.Filter,
+    StructInheritance2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -19903,11 +19957,7 @@ export namespace StructInheritance2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructInheritance2.Discriminated,
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -19928,11 +19978,7 @@ export namespace StructInheritance2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructInheritance2.Discriminated,
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructInheritance2,
         graph: options?.graph,
@@ -20792,6 +20838,18 @@ export namespace StructInheritance3 {
     StructInheritance3.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructInheritance3.Discriminated,
+    StructInheritance3.Filter,
+    StructInheritance3.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructInheritance3.Discriminated,
+    StructInheritance3.Filter,
+    StructInheritance3.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -20799,11 +20857,7 @@ export namespace StructInheritance3 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructInheritance3.Discriminated,
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -20824,11 +20878,7 @@ export namespace StructInheritance3 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructInheritance3.Discriminated,
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructInheritance3,
         graph: options?.graph,
@@ -21491,6 +21541,18 @@ export namespace StructDiscriminatedUnion {
     StructDiscriminatedUnion.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    StructDiscriminatedUnion,
+    StructDiscriminatedUnion.Filter,
+    StructDiscriminatedUnion.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    StructDiscriminatedUnion,
+    StructDiscriminatedUnion.Filter,
+    StructDiscriminatedUnion.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -21498,11 +21560,7 @@ export namespace StructDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      StructDiscriminatedUnion,
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -21528,11 +21586,7 @@ export namespace StructDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      StructDiscriminatedUnion,
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: StructDiscriminatedUnion,
         graph: options?.graph,
@@ -22074,6 +22128,18 @@ export namespace RecursiveDiscriminatedUnionMember2 {
     RecursiveDiscriminatedUnionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RecursiveDiscriminatedUnionMember2.Discriminated,
+    RecursiveDiscriminatedUnionMember2.Filter,
+    RecursiveDiscriminatedUnionMember2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RecursiveDiscriminatedUnionMember2.Discriminated,
+    RecursiveDiscriminatedUnionMember2.Filter,
+    RecursiveDiscriminatedUnionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -22081,11 +22147,7 @@ export namespace RecursiveDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RecursiveDiscriminatedUnionMember2.Discriminated,
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -22106,11 +22168,7 @@ export namespace RecursiveDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RecursiveDiscriminatedUnionMember2.Discriminated,
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RecursiveDiscriminatedUnionMember2,
         graph: options?.graph,
@@ -22625,6 +22683,18 @@ export namespace RecursiveDiscriminatedUnionMember1 {
     RecursiveDiscriminatedUnionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RecursiveDiscriminatedUnionMember1.Discriminated,
+    RecursiveDiscriminatedUnionMember1.Filter,
+    RecursiveDiscriminatedUnionMember1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RecursiveDiscriminatedUnionMember1.Discriminated,
+    RecursiveDiscriminatedUnionMember1.Filter,
+    RecursiveDiscriminatedUnionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -22632,11 +22702,7 @@ export namespace RecursiveDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RecursiveDiscriminatedUnionMember1.Discriminated,
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -22657,11 +22723,7 @@ export namespace RecursiveDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RecursiveDiscriminatedUnionMember1.Discriminated,
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RecursiveDiscriminatedUnionMember1,
         graph: options?.graph,
@@ -23200,6 +23262,18 @@ export namespace RecursiveDiscriminatedUnion {
     RecursiveDiscriminatedUnion.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RecursiveDiscriminatedUnion,
+    RecursiveDiscriminatedUnion.Filter,
+    RecursiveDiscriminatedUnion.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RecursiveDiscriminatedUnion,
+    RecursiveDiscriminatedUnion.Filter,
+    RecursiveDiscriminatedUnion.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -23207,11 +23281,7 @@ export namespace RecursiveDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RecursiveDiscriminatedUnion,
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -23237,11 +23307,7 @@ export namespace RecursiveDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RecursiveDiscriminatedUnion,
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RecursiveDiscriminatedUnion,
         graph: options?.graph,
@@ -23848,6 +23914,18 @@ export namespace RdfTypePropertySetStruct {
     RdfTypePropertySetStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RdfTypePropertySetStruct.Discriminated,
+    RdfTypePropertySetStruct.Filter,
+    RdfTypePropertySetStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RdfTypePropertySetStruct.Discriminated,
+    RdfTypePropertySetStruct.Filter,
+    RdfTypePropertySetStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -23855,11 +23933,7 @@ export namespace RdfTypePropertySetStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RdfTypePropertySetStruct.Discriminated,
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -23880,11 +23954,7 @@ export namespace RdfTypePropertySetStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RdfTypePropertySetStruct.Discriminated,
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RdfTypePropertySetStruct,
         graph: options?.graph,
@@ -24359,6 +24429,18 @@ export namespace RdfTypePropertyRequiredStruct {
     RdfTypePropertyRequiredStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RdfTypePropertyRequiredStruct.Discriminated,
+    RdfTypePropertyRequiredStruct.Filter,
+    RdfTypePropertyRequiredStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RdfTypePropertyRequiredStruct.Discriminated,
+    RdfTypePropertyRequiredStruct.Filter,
+    RdfTypePropertyRequiredStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -24366,11 +24448,7 @@ export namespace RdfTypePropertyRequiredStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RdfTypePropertyRequiredStruct.Discriminated,
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -24391,11 +24469,7 @@ export namespace RdfTypePropertyRequiredStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RdfTypePropertyRequiredStruct.Discriminated,
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RdfTypePropertyRequiredStruct,
         graph: options?.graph,
@@ -24965,6 +25039,18 @@ export namespace RdfTypePropertyOptionalStruct {
     RdfTypePropertyOptionalStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RdfTypePropertyOptionalStruct.Discriminated,
+    RdfTypePropertyOptionalStruct.Filter,
+    RdfTypePropertyOptionalStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    RdfTypePropertyOptionalStruct.Discriminated,
+    RdfTypePropertyOptionalStruct.Filter,
+    RdfTypePropertyOptionalStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -24972,11 +25058,7 @@ export namespace RdfTypePropertyOptionalStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RdfTypePropertyOptionalStruct.Discriminated,
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -24997,11 +25079,7 @@ export namespace RdfTypePropertyOptionalStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      RdfTypePropertyOptionalStruct.Discriminated,
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: RdfTypePropertyOptionalStruct,
         graph: options?.graph,
@@ -25646,6 +25724,18 @@ export namespace PropertyPathsStruct {
     PropertyPathsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PropertyPathsStruct.Discriminated,
+    PropertyPathsStruct.Filter,
+    PropertyPathsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PropertyPathsStruct.Discriminated,
+    PropertyPathsStruct.Filter,
+    PropertyPathsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -25653,11 +25743,7 @@ export namespace PropertyPathsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PropertyPathsStruct.Discriminated,
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -25678,11 +25764,7 @@ export namespace PropertyPathsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PropertyPathsStruct.Discriminated,
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PropertyPathsStruct,
         graph: options?.graph,
@@ -26463,6 +26545,18 @@ export namespace PropertyNamesStruct {
     PropertyNamesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PropertyNamesStruct.Discriminated,
+    PropertyNamesStruct.Filter,
+    PropertyNamesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PropertyNamesStruct.Discriminated,
+    PropertyNamesStruct.Filter,
+    PropertyNamesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -26470,11 +26564,7 @@ export namespace PropertyNamesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PropertyNamesStruct.Discriminated,
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -26495,11 +26585,7 @@ export namespace PropertyNamesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PropertyNamesStruct.Discriminated,
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PropertyNamesStruct,
         graph: options?.graph,
@@ -27325,6 +27411,18 @@ export namespace PropertyCardinalitiesStruct {
     PropertyCardinalitiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PropertyCardinalitiesStruct.Discriminated,
+    PropertyCardinalitiesStruct.Filter,
+    PropertyCardinalitiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PropertyCardinalitiesStruct.Discriminated,
+    PropertyCardinalitiesStruct.Filter,
+    PropertyCardinalitiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -27332,11 +27430,7 @@ export namespace PropertyCardinalitiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PropertyCardinalitiesStruct.Discriminated,
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -27357,11 +27451,7 @@ export namespace PropertyCardinalitiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PropertyCardinalitiesStruct.Discriminated,
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PropertyCardinalitiesStruct,
         graph: options?.graph,
@@ -27857,6 +27947,18 @@ export namespace PartialStruct {
     PartialStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PartialStruct.Discriminated,
+    PartialStruct.Filter,
+    PartialStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PartialStruct.Discriminated,
+    PartialStruct.Filter,
+    PartialStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -27864,11 +27966,7 @@ export namespace PartialStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PartialStruct.Discriminated,
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -27889,11 +27987,7 @@ export namespace PartialStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PartialStruct.Discriminated,
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PartialStruct,
         graph: options?.graph,
@@ -28405,6 +28499,18 @@ export namespace PartialDiscriminatedUnionMember2 {
     PartialDiscriminatedUnionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PartialDiscriminatedUnionMember2.Discriminated,
+    PartialDiscriminatedUnionMember2.Filter,
+    PartialDiscriminatedUnionMember2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PartialDiscriminatedUnionMember2.Discriminated,
+    PartialDiscriminatedUnionMember2.Filter,
+    PartialDiscriminatedUnionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -28412,11 +28518,7 @@ export namespace PartialDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PartialDiscriminatedUnionMember2.Discriminated,
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -28437,11 +28539,7 @@ export namespace PartialDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PartialDiscriminatedUnionMember2.Discriminated,
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PartialDiscriminatedUnionMember2,
         graph: options?.graph,
@@ -28966,6 +29064,18 @@ export namespace PartialDiscriminatedUnionMember1 {
     PartialDiscriminatedUnionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PartialDiscriminatedUnionMember1.Discriminated,
+    PartialDiscriminatedUnionMember1.Filter,
+    PartialDiscriminatedUnionMember1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PartialDiscriminatedUnionMember1.Discriminated,
+    PartialDiscriminatedUnionMember1.Filter,
+    PartialDiscriminatedUnionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -28973,11 +29083,7 @@ export namespace PartialDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PartialDiscriminatedUnionMember1.Discriminated,
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -28998,11 +29104,7 @@ export namespace PartialDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PartialDiscriminatedUnionMember1.Discriminated,
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PartialDiscriminatedUnionMember1,
         graph: options?.graph,
@@ -29529,6 +29631,18 @@ export namespace PartialDiscriminatedUnion {
     PartialDiscriminatedUnion.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    PartialDiscriminatedUnion,
+    PartialDiscriminatedUnion.Filter,
+    PartialDiscriminatedUnion.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    PartialDiscriminatedUnion,
+    PartialDiscriminatedUnion.Filter,
+    PartialDiscriminatedUnion.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -29536,11 +29650,7 @@ export namespace PartialDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      PartialDiscriminatedUnion,
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -29566,11 +29676,7 @@ export namespace PartialDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      PartialDiscriminatedUnion,
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: PartialDiscriminatedUnion,
         graph: options?.graph,
@@ -30193,6 +30299,18 @@ export namespace OrderedStruct {
     OrderedStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    OrderedStruct.Discriminated,
+    OrderedStruct.Filter,
+    OrderedStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    OrderedStruct.Discriminated,
+    OrderedStruct.Filter,
+    OrderedStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -30200,11 +30318,7 @@ export namespace OrderedStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      OrderedStruct.Discriminated,
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -30225,11 +30339,7 @@ export namespace OrderedStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      OrderedStruct.Discriminated,
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: OrderedStruct,
         graph: options?.graph,
@@ -32270,6 +32380,18 @@ export namespace NumericsStruct {
     NumericsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    NumericsStruct.Discriminated,
+    NumericsStruct.Filter,
+    NumericsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    NumericsStruct.Discriminated,
+    NumericsStruct.Filter,
+    NumericsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -32277,11 +32399,7 @@ export namespace NumericsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      NumericsStruct.Discriminated,
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -32302,11 +32420,7 @@ export namespace NumericsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      NumericsStruct.Discriminated,
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: NumericsStruct,
         graph: options?.graph,
@@ -33377,6 +33491,18 @@ export namespace NodeKindsStruct {
     NodeKindsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    NodeKindsStruct.Discriminated,
+    NodeKindsStruct.Filter,
+    NodeKindsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    NodeKindsStruct.Discriminated,
+    NodeKindsStruct.Filter,
+    NodeKindsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -33384,11 +33510,7 @@ export namespace NodeKindsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      NodeKindsStruct.Discriminated,
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -33409,11 +33531,7 @@ export namespace NodeKindsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      NodeKindsStruct.Discriminated,
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: NodeKindsStruct,
         graph: options?.graph,
@@ -33915,6 +34033,18 @@ export namespace NewName {
     NewName.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    NewName.Discriminated,
+    NewName.Filter,
+    NewName.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    NewName.Discriminated,
+    NewName.Filter,
+    NewName.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -33922,11 +34052,7 @@ export namespace NewName {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      NewName.Discriminated,
-      NewName.Filter,
-      NewName.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -33947,11 +34073,7 @@ export namespace NewName {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      NewName.Discriminated,
-      NewName.Filter,
-      NewName.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: NewName,
         graph: options?.graph,
@@ -34545,6 +34667,18 @@ export namespace NamedTypesStruct {
     NamedTypesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    NamedTypesStruct.Discriminated,
+    NamedTypesStruct.Filter,
+    NamedTypesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    NamedTypesStruct.Discriminated,
+    NamedTypesStruct.Filter,
+    NamedTypesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -34552,11 +34686,7 @@ export namespace NamedTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      NamedTypesStruct.Discriminated,
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -34577,11 +34707,7 @@ export namespace NamedTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      NamedTypesStruct.Discriminated,
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: NamedTypesStruct,
         graph: options?.graph,
@@ -35439,6 +35565,18 @@ export namespace MutablePropertiesStruct {
     MutablePropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    MutablePropertiesStruct.Discriminated,
+    MutablePropertiesStruct.Filter,
+    MutablePropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    MutablePropertiesStruct.Discriminated,
+    MutablePropertiesStruct.Filter,
+    MutablePropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -35446,11 +35584,7 @@ export namespace MutablePropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      MutablePropertiesStruct.Discriminated,
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -35471,11 +35605,7 @@ export namespace MutablePropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      MutablePropertiesStruct.Discriminated,
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: MutablePropertiesStruct,
         graph: options?.graph,
@@ -36722,6 +36852,18 @@ export namespace ListsStruct {
     ListsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ListsStruct.Discriminated,
+    ListsStruct.Filter,
+    ListsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ListsStruct.Discriminated,
+    ListsStruct.Filter,
+    ListsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -36729,11 +36871,7 @@ export namespace ListsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ListsStruct.Discriminated,
-      ListsStruct.Filter,
-      ListsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -36754,11 +36892,7 @@ export namespace ListsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ListsStruct.Discriminated,
-      ListsStruct.Filter,
-      ListsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ListsStruct,
         graph: options?.graph,
@@ -38118,6 +38252,18 @@ export namespace ListSetsStruct {
     ListSetsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ListSetsStruct.Discriminated,
+    ListSetsStruct.Filter,
+    ListSetsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ListSetsStruct.Discriminated,
+    ListSetsStruct.Filter,
+    ListSetsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -38125,11 +38271,7 @@ export namespace ListSetsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ListSetsStruct.Discriminated,
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -38150,11 +38292,7 @@ export namespace ListSetsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ListSetsStruct.Discriminated,
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ListSetsStruct,
         graph: options?.graph,
@@ -40644,6 +40782,18 @@ export namespace LazyPropertiesStruct {
     LazyPropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazyPropertiesStruct.Discriminated,
+    LazyPropertiesStruct.Filter,
+    LazyPropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazyPropertiesStruct.Discriminated,
+    LazyPropertiesStruct.Filter,
+    LazyPropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -40651,11 +40801,7 @@ export namespace LazyPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazyPropertiesStruct.Discriminated,
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -40676,11 +40822,7 @@ export namespace LazyPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazyPropertiesStruct.Discriminated,
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazyPropertiesStruct,
         graph: options?.graph,
@@ -41493,6 +41635,18 @@ export namespace LazilyResolvedIriIdentifierStruct {
     LazilyResolvedIriIdentifierStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazilyResolvedIriIdentifierStruct.Discriminated,
+    LazilyResolvedIriIdentifierStruct.Filter,
+    LazilyResolvedIriIdentifierStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazilyResolvedIriIdentifierStruct.Discriminated,
+    LazilyResolvedIriIdentifierStruct.Filter,
+    LazilyResolvedIriIdentifierStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -41500,11 +41654,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazilyResolvedIriIdentifierStruct.Discriminated,
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -41525,11 +41675,7 @@ export namespace LazilyResolvedIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazilyResolvedIriIdentifierStruct.Discriminated,
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazilyResolvedIriIdentifierStruct,
         graph: options?.graph,
@@ -42107,6 +42253,18 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
     LazilyResolvedDiscriminatedUnionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazilyResolvedDiscriminatedUnionMember2.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember2.Filter,
+    LazilyResolvedDiscriminatedUnionMember2.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazilyResolvedDiscriminatedUnionMember2.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember2.Filter,
+    LazilyResolvedDiscriminatedUnionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -42114,11 +42272,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -42140,11 +42294,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazilyResolvedDiscriminatedUnionMember2,
         graph: options?.graph,
@@ -42728,6 +42878,18 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
     LazilyResolvedDiscriminatedUnionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazilyResolvedDiscriminatedUnionMember1.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember1.Filter,
+    LazilyResolvedDiscriminatedUnionMember1.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazilyResolvedDiscriminatedUnionMember1.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember1.Filter,
+    LazilyResolvedDiscriminatedUnionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -42735,11 +42897,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -42761,11 +42919,7 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazilyResolvedDiscriminatedUnionMember1,
         graph: options?.graph,
@@ -43303,6 +43457,18 @@ export namespace LazilyResolvedDiscriminatedUnion {
     LazilyResolvedDiscriminatedUnion.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazilyResolvedDiscriminatedUnion,
+    LazilyResolvedDiscriminatedUnion.Filter,
+    LazilyResolvedDiscriminatedUnion.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazilyResolvedDiscriminatedUnion,
+    LazilyResolvedDiscriminatedUnion.Filter,
+    LazilyResolvedDiscriminatedUnion.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -43310,11 +43476,7 @@ export namespace LazilyResolvedDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazilyResolvedDiscriminatedUnion,
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -43340,11 +43502,7 @@ export namespace LazilyResolvedDiscriminatedUnion {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazilyResolvedDiscriminatedUnion,
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazilyResolvedDiscriminatedUnion,
         graph: options?.graph,
@@ -43979,6 +44137,18 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
     LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -43986,11 +44156,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -44012,11 +44178,7 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LazilyResolvedBlankNodeOrIriIdentifierStruct,
         graph: options?.graph,
@@ -44518,6 +44680,18 @@ export namespace LanguageInStruct {
     LanguageInStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LanguageInStruct.Discriminated,
+    LanguageInStruct.Filter,
+    LanguageInStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LanguageInStruct.Discriminated,
+    LanguageInStruct.Filter,
+    LanguageInStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -44525,11 +44699,7 @@ export namespace LanguageInStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LanguageInStruct.Discriminated,
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -44550,11 +44720,7 @@ export namespace LanguageInStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LanguageInStruct.Discriminated,
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LanguageInStruct,
         graph: options?.graph,
@@ -45842,6 +46008,18 @@ export namespace LangStringStruct {
     LangStringStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LangStringStruct.Discriminated,
+    LangStringStruct.Filter,
+    LangStringStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LangStringStruct.Discriminated,
+    LangStringStruct.Filter,
+    LangStringStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -45849,11 +46027,7 @@ export namespace LangStringStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LangStringStruct.Discriminated,
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -45874,11 +46048,7 @@ export namespace LangStringStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LangStringStruct.Discriminated,
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LangStringStruct,
         graph: options?.graph,
@@ -46439,6 +46609,18 @@ export namespace LabelStruct {
     LabelStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LabelStruct.Discriminated,
+    LabelStruct.Filter,
+    LabelStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    LabelStruct.Discriminated,
+    LabelStruct.Filter,
+    LabelStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -46446,11 +46628,7 @@ export namespace LabelStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LabelStruct.Discriminated,
-      LabelStruct.Filter,
-      LabelStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -46471,11 +46649,7 @@ export namespace LabelStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      LabelStruct.Discriminated,
-      LabelStruct.Filter,
-      LabelStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: LabelStruct,
         graph: options?.graph,
@@ -46937,6 +47111,18 @@ export namespace IriIdentifierStruct {
     IriIdentifierStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    IriIdentifierStruct.Discriminated,
+    IriIdentifierStruct.Filter,
+    IriIdentifierStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    IriIdentifierStruct.Discriminated,
+    IriIdentifierStruct.Filter,
+    IriIdentifierStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -46944,11 +47130,7 @@ export namespace IriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      IriIdentifierStruct.Discriminated,
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -46969,11 +47151,7 @@ export namespace IriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      IriIdentifierStruct.Discriminated,
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: IriIdentifierStruct,
         graph: options?.graph,
@@ -47457,6 +47635,18 @@ export namespace IntersectionPropertiesStruct {
     IntersectionPropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    IntersectionPropertiesStruct.Discriminated,
+    IntersectionPropertiesStruct.Filter,
+    IntersectionPropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    IntersectionPropertiesStruct.Discriminated,
+    IntersectionPropertiesStruct.Filter,
+    IntersectionPropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -47464,11 +47654,7 @@ export namespace IntersectionPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      IntersectionPropertiesStruct.Discriminated,
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -47489,11 +47675,7 @@ export namespace IntersectionPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      IntersectionPropertiesStruct.Discriminated,
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: IntersectionPropertiesStruct,
         graph: options?.graph,
@@ -47983,6 +48165,18 @@ export namespace IndirectRecursiveStructHelper {
     IndirectRecursiveStructHelper.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    IndirectRecursiveStructHelper.Discriminated,
+    IndirectRecursiveStructHelper.Filter,
+    IndirectRecursiveStructHelper.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    IndirectRecursiveStructHelper.Discriminated,
+    IndirectRecursiveStructHelper.Filter,
+    IndirectRecursiveStructHelper.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -47990,11 +48184,7 @@ export namespace IndirectRecursiveStructHelper {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      IndirectRecursiveStructHelper.Discriminated,
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -48015,11 +48205,7 @@ export namespace IndirectRecursiveStructHelper {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      IndirectRecursiveStructHelper.Discriminated,
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: IndirectRecursiveStructHelper,
         graph: options?.graph,
@@ -48508,6 +48694,18 @@ export namespace IndirectRecursiveStruct {
     IndirectRecursiveStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    IndirectRecursiveStruct.Discriminated,
+    IndirectRecursiveStruct.Filter,
+    IndirectRecursiveStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    IndirectRecursiveStruct.Discriminated,
+    IndirectRecursiveStruct.Filter,
+    IndirectRecursiveStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -48515,11 +48713,7 @@ export namespace IndirectRecursiveStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      IndirectRecursiveStruct.Discriminated,
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -48540,11 +48734,7 @@ export namespace IndirectRecursiveStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      IndirectRecursiveStruct.Discriminated,
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: IndirectRecursiveStruct,
         graph: options?.graph,
@@ -49501,6 +49691,18 @@ export namespace InPropertiesStruct {
     InPropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    InPropertiesStruct.Discriminated,
+    InPropertiesStruct.Filter,
+    InPropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    InPropertiesStruct.Discriminated,
+    InPropertiesStruct.Filter,
+    InPropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -49508,11 +49710,7 @@ export namespace InPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      InPropertiesStruct.Discriminated,
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -49533,11 +49731,7 @@ export namespace InPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      InPropertiesStruct.Discriminated,
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: InPropertiesStruct,
         graph: options?.graph,
@@ -50120,6 +50314,18 @@ export namespace InIdentifierStruct {
     InIdentifierStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    InIdentifierStruct.Discriminated,
+    InIdentifierStruct.Filter,
+    InIdentifierStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    InIdentifierStruct.Discriminated,
+    InIdentifierStruct.Filter,
+    InIdentifierStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -50127,11 +50333,7 @@ export namespace InIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      InIdentifierStruct.Discriminated,
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -50152,11 +50354,7 @@ export namespace InIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      InIdentifierStruct.Discriminated,
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: InIdentifierStruct,
         graph: options?.graph,
@@ -50810,6 +51008,18 @@ export namespace IgnoredPropertiesStruct {
     IgnoredPropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    IgnoredPropertiesStruct.Discriminated,
+    IgnoredPropertiesStruct.Filter,
+    IgnoredPropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    IgnoredPropertiesStruct.Discriminated,
+    IgnoredPropertiesStruct.Filter,
+    IgnoredPropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -50817,11 +51027,7 @@ export namespace IgnoredPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      IgnoredPropertiesStruct.Discriminated,
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -50842,11 +51048,7 @@ export namespace IgnoredPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      IgnoredPropertiesStruct.Discriminated,
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: IgnoredPropertiesStruct,
         graph: options?.graph,
@@ -51471,6 +51673,18 @@ export namespace HasValuesStruct {
     HasValuesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    HasValuesStruct.Discriminated,
+    HasValuesStruct.Filter,
+    HasValuesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    HasValuesStruct.Discriminated,
+    HasValuesStruct.Filter,
+    HasValuesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -51478,11 +51692,7 @@ export namespace HasValuesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      HasValuesStruct.Discriminated,
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -51503,11 +51713,7 @@ export namespace HasValuesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      HasValuesStruct.Discriminated,
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: HasValuesStruct,
         graph: options?.graph,
@@ -52144,6 +52350,18 @@ export namespace DisplayStruct {
     DisplayStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    DisplayStruct.Discriminated,
+    DisplayStruct.Filter,
+    DisplayStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    DisplayStruct.Discriminated,
+    DisplayStruct.Filter,
+    DisplayStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -52151,11 +52369,7 @@ export namespace DisplayStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      DisplayStruct.Discriminated,
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -52176,11 +52390,7 @@ export namespace DisplayStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      DisplayStruct.Discriminated,
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: DisplayStruct,
         graph: options?.graph,
@@ -52660,6 +52870,18 @@ export namespace DirectRecursiveStruct {
     DirectRecursiveStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    DirectRecursiveStruct.Discriminated,
+    DirectRecursiveStruct.Filter,
+    DirectRecursiveStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    DirectRecursiveStruct.Discriminated,
+    DirectRecursiveStruct.Filter,
+    DirectRecursiveStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -52667,11 +52889,7 @@ export namespace DirectRecursiveStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      DirectRecursiveStruct.Discriminated,
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -52692,11 +52910,7 @@ export namespace DirectRecursiveStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      DirectRecursiveStruct.Discriminated,
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: DirectRecursiveStruct,
         graph: options?.graph,
@@ -53824,6 +54038,18 @@ export namespace DefaultValuesStruct {
     DefaultValuesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    DefaultValuesStruct.Discriminated,
+    DefaultValuesStruct.Filter,
+    DefaultValuesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    DefaultValuesStruct.Discriminated,
+    DefaultValuesStruct.Filter,
+    DefaultValuesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -53831,11 +54057,7 @@ export namespace DefaultValuesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      DefaultValuesStruct.Discriminated,
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -53856,11 +54078,7 @@ export namespace DefaultValuesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      DefaultValuesStruct.Discriminated,
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: DefaultValuesStruct,
         graph: options?.graph,
@@ -54672,6 +54890,18 @@ export namespace DatesStruct {
     DatesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    DatesStruct.Discriminated,
+    DatesStruct.Filter,
+    DatesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    DatesStruct.Discriminated,
+    DatesStruct.Filter,
+    DatesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -54679,11 +54909,7 @@ export namespace DatesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      DatesStruct.Discriminated,
-      DatesStruct.Filter,
-      DatesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -54704,11 +54930,7 @@ export namespace DatesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      DatesStruct.Discriminated,
-      DatesStruct.Filter,
-      DatesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: DatesStruct,
         graph: options?.graph,
@@ -59118,6 +59340,18 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     DatatypeDiscriminatedUnionsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    DatatypeDiscriminatedUnionsStruct.Discriminated,
+    DatatypeDiscriminatedUnionsStruct.Filter,
+    DatatypeDiscriminatedUnionsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    DatatypeDiscriminatedUnionsStruct.Discriminated,
+    DatatypeDiscriminatedUnionsStruct.Filter,
+    DatatypeDiscriminatedUnionsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -59125,11 +59359,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      DatatypeDiscriminatedUnionsStruct.Discriminated,
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -59150,11 +59380,7 @@ export namespace DatatypeDiscriminatedUnionsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      DatatypeDiscriminatedUnionsStruct.Discriminated,
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: DatatypeDiscriminatedUnionsStruct,
         graph: options?.graph,
@@ -61952,6 +62178,18 @@ export namespace ConvertibleTypesStruct {
     ConvertibleTypesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ConvertibleTypesStruct.Discriminated,
+    ConvertibleTypesStruct.Filter,
+    ConvertibleTypesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ConvertibleTypesStruct.Discriminated,
+    ConvertibleTypesStruct.Filter,
+    ConvertibleTypesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -61959,11 +62197,7 @@ export namespace ConvertibleTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ConvertibleTypesStruct.Discriminated,
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -61984,11 +62218,7 @@ export namespace ConvertibleTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ConvertibleTypesStruct.Discriminated,
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ConvertibleTypesStruct,
         graph: options?.graph,
@@ -65063,6 +65293,18 @@ export namespace ClassPropertiesStruct {
     ClassPropertiesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ClassPropertiesStruct.Discriminated,
+    ClassPropertiesStruct.Filter,
+    ClassPropertiesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ClassPropertiesStruct.Discriminated,
+    ClassPropertiesStruct.Filter,
+    ClassPropertiesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -65070,11 +65312,7 @@ export namespace ClassPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ClassPropertiesStruct.Discriminated,
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -65095,11 +65333,7 @@ export namespace ClassPropertiesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ClassPropertiesStruct.Discriminated,
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ClassPropertiesStruct,
         graph: options?.graph,
@@ -65698,6 +65932,18 @@ export namespace ClassConstraintsStruct {
     ClassConstraintsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ClassConstraintsStruct.Discriminated,
+    ClassConstraintsStruct.Filter,
+    ClassConstraintsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ClassConstraintsStruct.Discriminated,
+    ClassConstraintsStruct.Filter,
+    ClassConstraintsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -65705,11 +65951,7 @@ export namespace ClassConstraintsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ClassConstraintsStruct.Discriminated,
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -65730,11 +65972,7 @@ export namespace ClassConstraintsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ClassConstraintsStruct.Discriminated,
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ClassConstraintsStruct,
         graph: options?.graph,
@@ -66155,6 +66393,18 @@ export namespace ClassConstraintStruct {
     ClassConstraintStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ClassConstraintStruct.Discriminated,
+    ClassConstraintStruct.Filter,
+    ClassConstraintStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ClassConstraintStruct.Discriminated,
+    ClassConstraintStruct.Filter,
+    ClassConstraintStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -66162,11 +66412,7 @@ export namespace ClassConstraintStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ClassConstraintStruct.Discriminated,
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -66187,11 +66433,7 @@ export namespace ClassConstraintStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ClassConstraintStruct.Discriminated,
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ClassConstraintStruct,
         graph: options?.graph,
@@ -66820,6 +67062,18 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
     ClassConstraintAndRdfTypePropertyStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ClassConstraintAndRdfTypePropertyStruct.Discriminated,
+    ClassConstraintAndRdfTypePropertyStruct.Filter,
+    ClassConstraintAndRdfTypePropertyStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ClassConstraintAndRdfTypePropertyStruct.Discriminated,
+    ClassConstraintAndRdfTypePropertyStruct.Filter,
+    ClassConstraintAndRdfTypePropertyStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -66827,11 +67081,7 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -66855,11 +67105,7 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ClassConstraintAndRdfTypePropertyStruct,
         graph: options?.graph,
@@ -67500,6 +67746,18 @@ export namespace ClassAndNodeConstraintsStruct {
     ClassAndNodeConstraintsStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    ClassAndNodeConstraintsStruct.Discriminated,
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    ClassAndNodeConstraintsStruct.Discriminated,
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -67507,11 +67765,7 @@ export namespace ClassAndNodeConstraintsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      ClassAndNodeConstraintsStruct.Discriminated,
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -67532,11 +67786,7 @@ export namespace ClassAndNodeConstraintsStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      ClassAndNodeConstraintsStruct.Discriminated,
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: ClassAndNodeConstraintsStruct,
         graph: options?.graph,
@@ -68096,6 +68346,18 @@ export namespace BlankNodeOrIriIdentifierStruct {
     BlankNodeOrIriIdentifierStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    BlankNodeOrIriIdentifierStruct.Discriminated,
+    BlankNodeOrIriIdentifierStruct.Filter,
+    BlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    BlankNodeOrIriIdentifierStruct.Discriminated,
+    BlankNodeOrIriIdentifierStruct.Filter,
+    BlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -68103,11 +68365,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      BlankNodeOrIriIdentifierStruct.Discriminated,
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -68128,11 +68386,7 @@ export namespace BlankNodeOrIriIdentifierStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      BlankNodeOrIriIdentifierStruct.Discriminated,
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: BlankNodeOrIriIdentifierStruct,
         graph: options?.graph,
@@ -69384,6 +69638,18 @@ export namespace AnonymousTypesStruct {
     AnonymousTypesStruct.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    AnonymousTypesStruct.Discriminated,
+    AnonymousTypesStruct.Filter,
+    AnonymousTypesStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    AnonymousTypesStruct.Discriminated,
+    AnonymousTypesStruct.Filter,
+    AnonymousTypesStruct.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -69391,11 +69657,7 @@ export namespace AnonymousTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      AnonymousTypesStruct.Discriminated,
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -69416,11 +69678,7 @@ export namespace AnonymousTypesStruct {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $SparqlObjectSet<
-      AnonymousTypesStruct.Discriminated,
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    > {
+    ): SparqlObjectSet {
       return new $SparqlObjectSet({
         companionObject: AnonymousTypesStruct,
         graph: options?.graph,
@@ -71820,81 +72078,215 @@ export namespace $Object {
 }
 
 export interface $ObjectSets {
-  lazilyResolvedDiscriminatedUnions: LazilyResolvedDiscriminatedUnion.ObjectSet;
-  partialDiscriminatedUnions: PartialDiscriminatedUnion.ObjectSet;
-  recursiveDiscriminatedUnions: RecursiveDiscriminatedUnion.ObjectSet;
-  structDiscriminatedUnions: StructDiscriminatedUnion.ObjectSet;
-  structIntersectionDiscriminatedUnions: StructIntersectionDiscriminatedUnion.ObjectSet;
-  classAndNodeConstraintsStructs: ClassAndNodeConstraintsStruct.ObjectSet;
-  structInheritance2s: StructInheritance2.ObjectSet;
-  structInheritance3s: StructInheritance3.ObjectSet;
-  structIntersections: StructIntersection.ObjectSet;
-  anonymousTypesStructs: AnonymousTypesStruct.ObjectSet;
-  blankNodeOrIriIdentifierStructs: BlankNodeOrIriIdentifierStruct.ObjectSet;
-  classConstraintAndRdfTypePropertyStructs: ClassConstraintAndRdfTypePropertyStruct.ObjectSet;
-  classConstraintsStructs: ClassConstraintsStruct.ObjectSet;
-  classConstraintStructs: ClassConstraintStruct.ObjectSet;
-  classPropertiesStructs: ClassPropertiesStruct.ObjectSet;
-  convertibleTypesStructs: ConvertibleTypesStruct.ObjectSet;
-  datatypeDiscriminatedUnionsStructs: DatatypeDiscriminatedUnionsStruct.ObjectSet;
-  datesStructs: DatesStruct.ObjectSet;
-  defaultValuesStructs: DefaultValuesStruct.ObjectSet;
-  directRecursiveStructs: DirectRecursiveStruct.ObjectSet;
-  displayStructs: DisplayStruct.ObjectSet;
-  hasValuesStructs: HasValuesStruct.ObjectSet;
-  ignoredPropertiesStructs: IgnoredPropertiesStruct.ObjectSet;
-  indirectRecursiveStructs: IndirectRecursiveStruct.ObjectSet;
-  indirectRecursiveStructHelpers: IndirectRecursiveStructHelper.ObjectSet;
-  inIdentifierStructs: InIdentifierStruct.ObjectSet;
-  inPropertiesStructs: InPropertiesStruct.ObjectSet;
-  intersectionPropertiesStructs: IntersectionPropertiesStruct.ObjectSet;
-  iriIdentifierStructs: IriIdentifierStruct.ObjectSet;
-  labelStructs: LabelStruct.ObjectSet;
-  langStringStructs: LangStringStruct.ObjectSet;
-  languageInStructs: LanguageInStruct.ObjectSet;
-  lazilyResolvedBlankNodeOrIriIdentifierStructs: LazilyResolvedBlankNodeOrIriIdentifierStruct.ObjectSet;
-  lazilyResolvedDiscriminatedUnionMember1s: LazilyResolvedDiscriminatedUnionMember1.ObjectSet;
-  lazilyResolvedDiscriminatedUnionMember2s: LazilyResolvedDiscriminatedUnionMember2.ObjectSet;
-  lazilyResolvedIriIdentifierStructs: LazilyResolvedIriIdentifierStruct.ObjectSet;
-  lazyPropertiesStructs: LazyPropertiesStruct.ObjectSet;
-  listSetsStructs: ListSetsStruct.ObjectSet;
-  listsStructs: ListsStruct.ObjectSet;
-  mutablePropertiesStructs: MutablePropertiesStruct.ObjectSet;
-  namedTypesStructs: NamedTypesStruct.ObjectSet;
-  newNames: NewName.ObjectSet;
-  nodeKindsStructs: NodeKindsStruct.ObjectSet;
-  numericsStructs: NumericsStruct.ObjectSet;
-  orderedStructs: OrderedStruct.ObjectSet;
-  partialDiscriminatedUnionMember1s: PartialDiscriminatedUnionMember1.ObjectSet;
-  partialDiscriminatedUnionMember2s: PartialDiscriminatedUnionMember2.ObjectSet;
-  partialStructs: PartialStruct.ObjectSet;
-  propertyCardinalitiesStructs: PropertyCardinalitiesStruct.ObjectSet;
-  propertyNamesStructs: PropertyNamesStruct.ObjectSet;
-  propertyPathsStructs: PropertyPathsStruct.ObjectSet;
-  rdfTypePropertyOptionalStructs: RdfTypePropertyOptionalStruct.ObjectSet;
-  rdfTypePropertyRequiredStructs: RdfTypePropertyRequiredStruct.ObjectSet;
-  rdfTypePropertySetStructs: RdfTypePropertySetStruct.ObjectSet;
-  recursiveDiscriminatedUnionMember1s: RecursiveDiscriminatedUnionMember1.ObjectSet;
-  recursiveDiscriminatedUnionMember2s: RecursiveDiscriminatedUnionMember2.ObjectSet;
-  structDiscriminatedUnionMember1s: StructDiscriminatedUnionMember1.ObjectSet;
-  structDiscriminatedUnionMember2s: StructDiscriminatedUnionMember2.ObjectSet;
-  structInheritance1s: StructInheritance1.ObjectSet;
-  structIntersectionMember1s: StructIntersectionMember1.ObjectSet;
-  structIntersectionMember2s: StructIntersectionMember2.ObjectSet;
-  structListStructs: StructListStruct.ObjectSet;
-  termsStructs: TermsStruct.ObjectSet;
-  unionDiscriminantsStructs: UnionDiscriminantsStruct.ObjectSet;
+  readonly lazilyResolvedDiscriminatedUnions: LazilyResolvedDiscriminatedUnion.ObjectSet;
+  readonly partialDiscriminatedUnions: PartialDiscriminatedUnion.ObjectSet;
+  readonly recursiveDiscriminatedUnions: RecursiveDiscriminatedUnion.ObjectSet;
+  readonly structDiscriminatedUnions: StructDiscriminatedUnion.ObjectSet;
+  readonly structIntersectionDiscriminatedUnions: StructIntersectionDiscriminatedUnion.ObjectSet;
+  readonly classAndNodeConstraintsStructs: ClassAndNodeConstraintsStruct.ObjectSet;
+  readonly structInheritance2s: StructInheritance2.ObjectSet;
+  readonly structInheritance3s: StructInheritance3.ObjectSet;
+  readonly structIntersections: StructIntersection.ObjectSet;
+  readonly anonymousTypesStructs: AnonymousTypesStruct.ObjectSet;
+  readonly blankNodeOrIriIdentifierStructs: BlankNodeOrIriIdentifierStruct.ObjectSet;
+  readonly classConstraintAndRdfTypePropertyStructs: ClassConstraintAndRdfTypePropertyStruct.ObjectSet;
+  readonly classConstraintsStructs: ClassConstraintsStruct.ObjectSet;
+  readonly classConstraintStructs: ClassConstraintStruct.ObjectSet;
+  readonly classPropertiesStructs: ClassPropertiesStruct.ObjectSet;
+  readonly convertibleTypesStructs: ConvertibleTypesStruct.ObjectSet;
+  readonly datatypeDiscriminatedUnionsStructs: DatatypeDiscriminatedUnionsStruct.ObjectSet;
+  readonly datesStructs: DatesStruct.ObjectSet;
+  readonly defaultValuesStructs: DefaultValuesStruct.ObjectSet;
+  readonly directRecursiveStructs: DirectRecursiveStruct.ObjectSet;
+  readonly displayStructs: DisplayStruct.ObjectSet;
+  readonly hasValuesStructs: HasValuesStruct.ObjectSet;
+  readonly ignoredPropertiesStructs: IgnoredPropertiesStruct.ObjectSet;
+  readonly indirectRecursiveStructs: IndirectRecursiveStruct.ObjectSet;
+  readonly indirectRecursiveStructHelpers: IndirectRecursiveStructHelper.ObjectSet;
+  readonly inIdentifierStructs: InIdentifierStruct.ObjectSet;
+  readonly inPropertiesStructs: InPropertiesStruct.ObjectSet;
+  readonly intersectionPropertiesStructs: IntersectionPropertiesStruct.ObjectSet;
+  readonly iriIdentifierStructs: IriIdentifierStruct.ObjectSet;
+  readonly labelStructs: LabelStruct.ObjectSet;
+  readonly langStringStructs: LangStringStruct.ObjectSet;
+  readonly languageInStructs: LanguageInStruct.ObjectSet;
+  readonly lazilyResolvedBlankNodeOrIriIdentifierStructs: LazilyResolvedBlankNodeOrIriIdentifierStruct.ObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember1s: LazilyResolvedDiscriminatedUnionMember1.ObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember2s: LazilyResolvedDiscriminatedUnionMember2.ObjectSet;
+  readonly lazilyResolvedIriIdentifierStructs: LazilyResolvedIriIdentifierStruct.ObjectSet;
+  readonly lazyPropertiesStructs: LazyPropertiesStruct.ObjectSet;
+  readonly listSetsStructs: ListSetsStruct.ObjectSet;
+  readonly listsStructs: ListsStruct.ObjectSet;
+  readonly mutablePropertiesStructs: MutablePropertiesStruct.ObjectSet;
+  readonly namedTypesStructs: NamedTypesStruct.ObjectSet;
+  readonly newNames: NewName.ObjectSet;
+  readonly nodeKindsStructs: NodeKindsStruct.ObjectSet;
+  readonly numericsStructs: NumericsStruct.ObjectSet;
+  readonly orderedStructs: OrderedStruct.ObjectSet;
+  readonly partialDiscriminatedUnionMember1s: PartialDiscriminatedUnionMember1.ObjectSet;
+  readonly partialDiscriminatedUnionMember2s: PartialDiscriminatedUnionMember2.ObjectSet;
+  readonly partialStructs: PartialStruct.ObjectSet;
+  readonly propertyCardinalitiesStructs: PropertyCardinalitiesStruct.ObjectSet;
+  readonly propertyNamesStructs: PropertyNamesStruct.ObjectSet;
+  readonly propertyPathsStructs: PropertyPathsStruct.ObjectSet;
+  readonly rdfTypePropertyOptionalStructs: RdfTypePropertyOptionalStruct.ObjectSet;
+  readonly rdfTypePropertyRequiredStructs: RdfTypePropertyRequiredStruct.ObjectSet;
+  readonly rdfTypePropertySetStructs: RdfTypePropertySetStruct.ObjectSet;
+  readonly recursiveDiscriminatedUnionMember1s: RecursiveDiscriminatedUnionMember1.ObjectSet;
+  readonly recursiveDiscriminatedUnionMember2s: RecursiveDiscriminatedUnionMember2.ObjectSet;
+  readonly structDiscriminatedUnionMember1s: StructDiscriminatedUnionMember1.ObjectSet;
+  readonly structDiscriminatedUnionMember2s: StructDiscriminatedUnionMember2.ObjectSet;
+  readonly structInheritance1s: StructInheritance1.ObjectSet;
+  readonly structIntersectionMember1s: StructIntersectionMember1.ObjectSet;
+  readonly structIntersectionMember2s: StructIntersectionMember2.ObjectSet;
+  readonly structListStructs: StructListStruct.ObjectSet;
+  readonly termsStructs: TermsStruct.ObjectSet;
+  readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.ObjectSet;
+}
+
+export interface $RdfjsDatasetObjectSets {
+  readonly lazilyResolvedDiscriminatedUnions: LazilyResolvedDiscriminatedUnion.RdfjsDatasetObjectSet;
+  readonly partialDiscriminatedUnions: PartialDiscriminatedUnion.RdfjsDatasetObjectSet;
+  readonly recursiveDiscriminatedUnions: RecursiveDiscriminatedUnion.RdfjsDatasetObjectSet;
+  readonly structDiscriminatedUnions: StructDiscriminatedUnion.RdfjsDatasetObjectSet;
+  readonly structIntersectionDiscriminatedUnions: StructIntersectionDiscriminatedUnion.RdfjsDatasetObjectSet;
+  readonly classAndNodeConstraintsStructs: ClassAndNodeConstraintsStruct.RdfjsDatasetObjectSet;
+  readonly structInheritance2s: StructInheritance2.RdfjsDatasetObjectSet;
+  readonly structInheritance3s: StructInheritance3.RdfjsDatasetObjectSet;
+  readonly structIntersections: StructIntersection.RdfjsDatasetObjectSet;
+  readonly anonymousTypesStructs: AnonymousTypesStruct.RdfjsDatasetObjectSet;
+  readonly blankNodeOrIriIdentifierStructs: BlankNodeOrIriIdentifierStruct.RdfjsDatasetObjectSet;
+  readonly classConstraintAndRdfTypePropertyStructs: ClassConstraintAndRdfTypePropertyStruct.RdfjsDatasetObjectSet;
+  readonly classConstraintsStructs: ClassConstraintsStruct.RdfjsDatasetObjectSet;
+  readonly classConstraintStructs: ClassConstraintStruct.RdfjsDatasetObjectSet;
+  readonly classPropertiesStructs: ClassPropertiesStruct.RdfjsDatasetObjectSet;
+  readonly convertibleTypesStructs: ConvertibleTypesStruct.RdfjsDatasetObjectSet;
+  readonly datatypeDiscriminatedUnionsStructs: DatatypeDiscriminatedUnionsStruct.RdfjsDatasetObjectSet;
+  readonly datesStructs: DatesStruct.RdfjsDatasetObjectSet;
+  readonly defaultValuesStructs: DefaultValuesStruct.RdfjsDatasetObjectSet;
+  readonly directRecursiveStructs: DirectRecursiveStruct.RdfjsDatasetObjectSet;
+  readonly displayStructs: DisplayStruct.RdfjsDatasetObjectSet;
+  readonly hasValuesStructs: HasValuesStruct.RdfjsDatasetObjectSet;
+  readonly ignoredPropertiesStructs: IgnoredPropertiesStruct.RdfjsDatasetObjectSet;
+  readonly indirectRecursiveStructs: IndirectRecursiveStruct.RdfjsDatasetObjectSet;
+  readonly indirectRecursiveStructHelpers: IndirectRecursiveStructHelper.RdfjsDatasetObjectSet;
+  readonly inIdentifierStructs: InIdentifierStruct.RdfjsDatasetObjectSet;
+  readonly inPropertiesStructs: InPropertiesStruct.RdfjsDatasetObjectSet;
+  readonly intersectionPropertiesStructs: IntersectionPropertiesStruct.RdfjsDatasetObjectSet;
+  readonly iriIdentifierStructs: IriIdentifierStruct.RdfjsDatasetObjectSet;
+  readonly labelStructs: LabelStruct.RdfjsDatasetObjectSet;
+  readonly langStringStructs: LangStringStruct.RdfjsDatasetObjectSet;
+  readonly languageInStructs: LanguageInStruct.RdfjsDatasetObjectSet;
+  readonly lazilyResolvedBlankNodeOrIriIdentifierStructs: LazilyResolvedBlankNodeOrIriIdentifierStruct.RdfjsDatasetObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember1s: LazilyResolvedDiscriminatedUnionMember1.RdfjsDatasetObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember2s: LazilyResolvedDiscriminatedUnionMember2.RdfjsDatasetObjectSet;
+  readonly lazilyResolvedIriIdentifierStructs: LazilyResolvedIriIdentifierStruct.RdfjsDatasetObjectSet;
+  readonly lazyPropertiesStructs: LazyPropertiesStruct.RdfjsDatasetObjectSet;
+  readonly listSetsStructs: ListSetsStruct.RdfjsDatasetObjectSet;
+  readonly listsStructs: ListsStruct.RdfjsDatasetObjectSet;
+  readonly mutablePropertiesStructs: MutablePropertiesStruct.RdfjsDatasetObjectSet;
+  readonly namedTypesStructs: NamedTypesStruct.RdfjsDatasetObjectSet;
+  readonly newNames: NewName.RdfjsDatasetObjectSet;
+  readonly nodeKindsStructs: NodeKindsStruct.RdfjsDatasetObjectSet;
+  readonly numericsStructs: NumericsStruct.RdfjsDatasetObjectSet;
+  readonly orderedStructs: OrderedStruct.RdfjsDatasetObjectSet;
+  readonly partialDiscriminatedUnionMember1s: PartialDiscriminatedUnionMember1.RdfjsDatasetObjectSet;
+  readonly partialDiscriminatedUnionMember2s: PartialDiscriminatedUnionMember2.RdfjsDatasetObjectSet;
+  readonly partialStructs: PartialStruct.RdfjsDatasetObjectSet;
+  readonly propertyCardinalitiesStructs: PropertyCardinalitiesStruct.RdfjsDatasetObjectSet;
+  readonly propertyNamesStructs: PropertyNamesStruct.RdfjsDatasetObjectSet;
+  readonly propertyPathsStructs: PropertyPathsStruct.RdfjsDatasetObjectSet;
+  readonly rdfTypePropertyOptionalStructs: RdfTypePropertyOptionalStruct.RdfjsDatasetObjectSet;
+  readonly rdfTypePropertyRequiredStructs: RdfTypePropertyRequiredStruct.RdfjsDatasetObjectSet;
+  readonly rdfTypePropertySetStructs: RdfTypePropertySetStruct.RdfjsDatasetObjectSet;
+  readonly recursiveDiscriminatedUnionMember1s: RecursiveDiscriminatedUnionMember1.RdfjsDatasetObjectSet;
+  readonly recursiveDiscriminatedUnionMember2s: RecursiveDiscriminatedUnionMember2.RdfjsDatasetObjectSet;
+  readonly structDiscriminatedUnionMember1s: StructDiscriminatedUnionMember1.RdfjsDatasetObjectSet;
+  readonly structDiscriminatedUnionMember2s: StructDiscriminatedUnionMember2.RdfjsDatasetObjectSet;
+  readonly structInheritance1s: StructInheritance1.RdfjsDatasetObjectSet;
+  readonly structIntersectionMember1s: StructIntersectionMember1.RdfjsDatasetObjectSet;
+  readonly structIntersectionMember2s: StructIntersectionMember2.RdfjsDatasetObjectSet;
+  readonly structListStructs: StructListStruct.RdfjsDatasetObjectSet;
+  readonly termsStructs: TermsStruct.RdfjsDatasetObjectSet;
+  readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.RdfjsDatasetObjectSet;
+}
+
+export interface $SparqlObjectSets extends $ObjectSets {
+  readonly lazilyResolvedDiscriminatedUnions: LazilyResolvedDiscriminatedUnion.SparqlObjectSet;
+  readonly partialDiscriminatedUnions: PartialDiscriminatedUnion.SparqlObjectSet;
+  readonly recursiveDiscriminatedUnions: RecursiveDiscriminatedUnion.SparqlObjectSet;
+  readonly structDiscriminatedUnions: StructDiscriminatedUnion.SparqlObjectSet;
+  readonly structIntersectionDiscriminatedUnions: StructIntersectionDiscriminatedUnion.SparqlObjectSet;
+  readonly classAndNodeConstraintsStructs: ClassAndNodeConstraintsStruct.SparqlObjectSet;
+  readonly structInheritance2s: StructInheritance2.SparqlObjectSet;
+  readonly structInheritance3s: StructInheritance3.SparqlObjectSet;
+  readonly structIntersections: StructIntersection.SparqlObjectSet;
+  readonly anonymousTypesStructs: AnonymousTypesStruct.SparqlObjectSet;
+  readonly blankNodeOrIriIdentifierStructs: BlankNodeOrIriIdentifierStruct.SparqlObjectSet;
+  readonly classConstraintAndRdfTypePropertyStructs: ClassConstraintAndRdfTypePropertyStruct.SparqlObjectSet;
+  readonly classConstraintsStructs: ClassConstraintsStruct.SparqlObjectSet;
+  readonly classConstraintStructs: ClassConstraintStruct.SparqlObjectSet;
+  readonly classPropertiesStructs: ClassPropertiesStruct.SparqlObjectSet;
+  readonly convertibleTypesStructs: ConvertibleTypesStruct.SparqlObjectSet;
+  readonly datatypeDiscriminatedUnionsStructs: DatatypeDiscriminatedUnionsStruct.SparqlObjectSet;
+  readonly datesStructs: DatesStruct.SparqlObjectSet;
+  readonly defaultValuesStructs: DefaultValuesStruct.SparqlObjectSet;
+  readonly directRecursiveStructs: DirectRecursiveStruct.SparqlObjectSet;
+  readonly displayStructs: DisplayStruct.SparqlObjectSet;
+  readonly hasValuesStructs: HasValuesStruct.SparqlObjectSet;
+  readonly ignoredPropertiesStructs: IgnoredPropertiesStruct.SparqlObjectSet;
+  readonly indirectRecursiveStructs: IndirectRecursiveStruct.SparqlObjectSet;
+  readonly indirectRecursiveStructHelpers: IndirectRecursiveStructHelper.SparqlObjectSet;
+  readonly inIdentifierStructs: InIdentifierStruct.SparqlObjectSet;
+  readonly inPropertiesStructs: InPropertiesStruct.SparqlObjectSet;
+  readonly intersectionPropertiesStructs: IntersectionPropertiesStruct.SparqlObjectSet;
+  readonly iriIdentifierStructs: IriIdentifierStruct.SparqlObjectSet;
+  readonly labelStructs: LabelStruct.SparqlObjectSet;
+  readonly langStringStructs: LangStringStruct.SparqlObjectSet;
+  readonly languageInStructs: LanguageInStruct.SparqlObjectSet;
+  readonly lazilyResolvedBlankNodeOrIriIdentifierStructs: LazilyResolvedBlankNodeOrIriIdentifierStruct.SparqlObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember1s: LazilyResolvedDiscriminatedUnionMember1.SparqlObjectSet;
+  readonly lazilyResolvedDiscriminatedUnionMember2s: LazilyResolvedDiscriminatedUnionMember2.SparqlObjectSet;
+  readonly lazilyResolvedIriIdentifierStructs: LazilyResolvedIriIdentifierStruct.SparqlObjectSet;
+  readonly lazyPropertiesStructs: LazyPropertiesStruct.SparqlObjectSet;
+  readonly listSetsStructs: ListSetsStruct.SparqlObjectSet;
+  readonly listsStructs: ListsStruct.SparqlObjectSet;
+  readonly mutablePropertiesStructs: MutablePropertiesStruct.SparqlObjectSet;
+  readonly namedTypesStructs: NamedTypesStruct.SparqlObjectSet;
+  readonly newNames: NewName.SparqlObjectSet;
+  readonly nodeKindsStructs: NodeKindsStruct.SparqlObjectSet;
+  readonly numericsStructs: NumericsStruct.SparqlObjectSet;
+  readonly orderedStructs: OrderedStruct.SparqlObjectSet;
+  readonly partialDiscriminatedUnionMember1s: PartialDiscriminatedUnionMember1.SparqlObjectSet;
+  readonly partialDiscriminatedUnionMember2s: PartialDiscriminatedUnionMember2.SparqlObjectSet;
+  readonly partialStructs: PartialStruct.SparqlObjectSet;
+  readonly propertyCardinalitiesStructs: PropertyCardinalitiesStruct.SparqlObjectSet;
+  readonly propertyNamesStructs: PropertyNamesStruct.SparqlObjectSet;
+  readonly propertyPathsStructs: PropertyPathsStruct.SparqlObjectSet;
+  readonly rdfTypePropertyOptionalStructs: RdfTypePropertyOptionalStruct.SparqlObjectSet;
+  readonly rdfTypePropertyRequiredStructs: RdfTypePropertyRequiredStruct.SparqlObjectSet;
+  readonly rdfTypePropertySetStructs: RdfTypePropertySetStruct.SparqlObjectSet;
+  readonly recursiveDiscriminatedUnionMember1s: RecursiveDiscriminatedUnionMember1.SparqlObjectSet;
+  readonly recursiveDiscriminatedUnionMember2s: RecursiveDiscriminatedUnionMember2.SparqlObjectSet;
+  readonly structDiscriminatedUnionMember1s: StructDiscriminatedUnionMember1.SparqlObjectSet;
+  readonly structDiscriminatedUnionMember2s: StructDiscriminatedUnionMember2.SparqlObjectSet;
+  readonly structInheritance1s: StructInheritance1.SparqlObjectSet;
+  readonly structIntersectionMember1s: StructIntersectionMember1.SparqlObjectSet;
+  readonly structIntersectionMember2s: StructIntersectionMember2.SparqlObjectSet;
+  readonly structListStructs: StructListStruct.SparqlObjectSet;
+  readonly termsStructs: TermsStruct.SparqlObjectSet;
+  readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.SparqlObjectSet;
 }
 
 export namespace $ObjectSets {
   export function fromRdfjsDataset(
     dataset: DatasetCore,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ): $ObjectSets {
-    const objectSets: Partial<$ObjectSets> = {};
+  ): $RdfjsDatasetObjectSets {
+    const objectSets: $Mutable<Partial<$RdfjsDatasetObjectSets>> = {};
     const delegateOptions = {
       ...options,
-      objectSets: objectSets as $ObjectSets,
+      objectSets: objectSets as $RdfjsDatasetObjectSets,
     };
     objectSets.lazilyResolvedDiscriminatedUnions =
       LazilyResolvedDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
@@ -72164,17 +72556,17 @@ export namespace $ObjectSets {
         dataset,
         delegateOptions,
       );
-    return objectSets as $ObjectSets;
+    return objectSets as $RdfjsDatasetObjectSets;
   }
 
   export function fromSparql(
     sparqlClient: $SparqlQueryClient,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ): $ObjectSets {
-    const objectSets: Partial<$ObjectSets> = {};
+  ): $SparqlObjectSets {
+    const objectSets: $Mutable<Partial<$SparqlObjectSets>> = {};
     const delegateOptions = {
       ...options,
-      objectSets: objectSets as $ObjectSets,
+      objectSets: objectSets as $SparqlObjectSets,
     };
     objectSets.lazilyResolvedDiscriminatedUnions =
       LazilyResolvedDiscriminatedUnion.ObjectSet.fromSparql(
@@ -72455,6 +72847,6 @@ export namespace $ObjectSets {
         sparqlClient,
         delegateOptions,
       );
-    return objectSets as $ObjectSets;
+    return objectSets as $SparqlObjectSets;
   }
 }

@@ -1,5 +1,3 @@
-import { Memoize } from "typescript-memoize";
-
 import type { ObjectDiscriminatedUnionType } from "../ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "../ObjectIntersectionType.js";
 import type { ObjectType } from "../ObjectType.js";
@@ -45,6 +43,10 @@ export class AbstractUserDefinedType_ObjectSetType {
 
     const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
+      declarations.push(
+        code`export type RdfjsDatasetObjectSet = ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters};`,
+      );
+
       let companionObjectsExpression: Code;
       if (this.objectType.kind === "ObjectDiscriminatedUnion") {
         /**
@@ -92,14 +94,18 @@ export class AbstractUserDefinedType_ObjectSetType {
       }
 
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
-export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): ${this.reusables.snippets.RdfjsDatasetObjectSet}${typeParameters} {
+export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): RdfjsDatasetObjectSet {
   return new ${this.reusables.snippets.RdfjsDatasetObjectSet}({ companionObjects: ${companionObjectsExpression}, dataset, graph: options?.graph, objectSets: options?.objectSets });
 }`;
     }
 
     if (this.configuration.features.has("SparqlObjectSet")) {
+      declarations.push(
+        code`export type SparqlObjectSet = ${this.reusables.snippets.SparqlObjectSet}${typeParameters};`,
+      );
+
       companionObjectDeclarations["fromSparql"] = code`\
-export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): ${this.reusables.snippets.SparqlObjectSet}${typeParameters} {
+export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}>; objectSets?: ${syntheticNamePrefix}ObjectSets }): SparqlObjectSet {
   return new ${this.reusables.snippets.SparqlObjectSet}({ companionObject: ${this.objectType.expression}, graph: options?.graph, objectSets: options?.objectSets, sparqlClient });
 }`;
     }
@@ -119,8 +125,9 @@ ${joinCode(
     return joinCode(declarations, { on: "\n\n" });
   }
 
-  @Memoize()
-  get expression(): Code {
-    return code`${this.objectType.name.unsafeCoerce()}.ObjectSet`;
+  expression(
+    type: "ObjectSet" | "RdfjsDatasetObjectSet" | "SparqlObjectSet",
+  ): Code {
+    return code`${this.objectType.name.unsafeCoerce()}.${type}`;
   }
 }
