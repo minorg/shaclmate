@@ -1,5 +1,3 @@
-import { Memoize } from "typescript-memoize";
-
 import type { ObjectDiscriminatedUnionType } from "../ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "../ObjectIntersectionType.js";
 import type { ObjectType } from "../ObjectType.js";
