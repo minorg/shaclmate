@@ -764,6 +764,8 @@ function $monkeyPatchObject<T extends object>(
   return obj;
 }
 
+type $Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 namespace $NamedNode {
   export const filter: $FilterFunction<$NamedNode.Filter, NamedNode> = (
     filter,
@@ -1092,7 +1094,7 @@ const $rdf_type = dataFactory.namedNode(
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
 );
 
-class $RdfjsDatasetObjectSet<
+export class $RdfjsDatasetObjectSet<
   ObjectT extends {
     readonly $identifier: () => ObjectIdentifierT;
     $type: string;
@@ -1883,6 +1885,12 @@ export namespace UnionMember2 {
     UnionMember2.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    UnionMember2.Discriminated,
+    UnionMember2.Filter,
+    UnionMember2.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -1890,11 +1898,7 @@ export namespace UnionMember2 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      UnionMember2.Discriminated,
-      UnionMember2.Filter,
-      UnionMember2.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -2166,6 +2170,12 @@ export namespace UnionMember1 {
     UnionMember1.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    UnionMember1.Discriminated,
+    UnionMember1.Filter,
+    UnionMember1.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -2173,11 +2183,7 @@ export namespace UnionMember1 {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      UnionMember1.Discriminated,
-      UnionMember1.Filter,
-      UnionMember1.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -2402,6 +2408,12 @@ export namespace Union {
 
   export type ObjectSet = $ObjectSet<Union, Union.Filter, Union.Identifier>;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    Union,
+    Union.Filter,
+    Union.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -2409,7 +2421,7 @@ export namespace Union {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<Union, Union.Filter, Union.Identifier> {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -2981,6 +2993,12 @@ export namespace RootObject {
     RootObject.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    RootObject.Discriminated,
+    RootObject.Filter,
+    RootObject.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -2988,11 +3006,7 @@ export namespace RootObject {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      RootObject.Discriminated,
-      RootObject.Filter,
-      RootObject.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -3415,6 +3429,12 @@ export namespace LazyObject {
     LazyObject.Identifier
   >;
 
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    LazyObject.Discriminated,
+    LazyObject.Filter,
+    LazyObject.Identifier
+  >;
+
   export namespace ObjectSet {
     export function fromRdfjsDataset(
       dataset: DatasetCore,
@@ -3422,11 +3442,7 @@ export namespace LazyObject {
         graph?: Exclude<Quad_Graph, Variable>;
         objectSets?: $ObjectSets;
       },
-    ): $RdfjsDatasetObjectSet<
-      LazyObject.Discriminated,
-      LazyObject.Filter,
-      LazyObject.Identifier
-    > {
+    ): RdfjsDatasetObjectSet {
       return new $RdfjsDatasetObjectSet({
         companionObjects: [
           {
@@ -3938,22 +3954,30 @@ export namespace $Object {
 }
 
 export interface $ObjectSets {
-  unions: Union.ObjectSet;
-  lazyObjects: LazyObject.ObjectSet;
-  rootObjects: RootObject.ObjectSet;
-  unionMember1s: UnionMember1.ObjectSet;
-  unionMember2s: UnionMember2.ObjectSet;
+  readonly unions: Union.ObjectSet;
+  readonly lazyObjects: LazyObject.ObjectSet;
+  readonly rootObjects: RootObject.ObjectSet;
+  readonly unionMember1s: UnionMember1.ObjectSet;
+  readonly unionMember2s: UnionMember2.ObjectSet;
+}
+
+export interface $RdfjsDatasetObjectSets {
+  readonly unions: Union.RdfjsDatasetObjectSet;
+  readonly lazyObjects: LazyObject.RdfjsDatasetObjectSet;
+  readonly rootObjects: RootObject.RdfjsDatasetObjectSet;
+  readonly unionMember1s: UnionMember1.RdfjsDatasetObjectSet;
+  readonly unionMember2s: UnionMember2.RdfjsDatasetObjectSet;
 }
 
 export namespace $ObjectSets {
   export function fromRdfjsDataset(
     dataset: DatasetCore,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ): $ObjectSets {
-    const objectSets: Partial<$ObjectSets> = {};
+  ): $RdfjsDatasetObjectSets {
+    const objectSets: $Mutable<Partial<$RdfjsDatasetObjectSets>> = {};
     const delegateOptions = {
       ...options,
-      objectSets: objectSets as $ObjectSets,
+      objectSets: objectSets as $RdfjsDatasetObjectSets,
     };
     objectSets.unions = Union.ObjectSet.fromRdfjsDataset(
       dataset,
@@ -3975,7 +3999,7 @@ export namespace $ObjectSets {
       dataset,
       delegateOptions,
     );
-    return objectSets as $ObjectSets;
+    return objectSets as $RdfjsDatasetObjectSets;
   }
 }
 
