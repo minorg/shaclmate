@@ -34,7 +34,7 @@ type $_FromRdfResourceFunction<T> = (
     context: undefined | unknown;
     graph: Exclude<Quad_Graph, Variable> | undefined;
     ignoreRdfType: boolean;
-    objectSet: $ObjectSet;
+    objectSets: $ObjectSets;
     preferredLanguages: readonly string[] | undefined;
   },
 ) => Either<Error, T>;
@@ -49,6 +49,82 @@ export type $_ToRdfResourceFunction<
   resource: Resource<IdentifierT>;
   resourceSet: ResourceSet;
 }) => void;
+
+abstract class $AbstractSyncObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> implements $ObjectSet<ObjectT, ObjectFilterT, ObjectIdentifierT>
+{
+  async count(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Promise<Either<Error, number>> {
+    return this.countSync(query);
+  }
+
+  abstract countSync(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Either<Error, number>;
+
+  async get(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, ObjectT>> {
+    return this.getSync(identifier, options);
+  }
+
+  abstract getSync(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, ObjectT>;
+
+  async getMany(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return this.getManySync(identifiers, options);
+  }
+
+  abstract getManySync(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, readonly ObjectT[]>;
+
+  async list(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return this.listSync(query);
+  }
+
+  abstract listSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectT[]>;
+
+  async listIdentifiers(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectIdentifierT[]>> {
+    return this.listIdentifiersSync(query);
+  }
+
+  abstract listIdentifiersSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectIdentifierT[]>;
+}
 
 namespace $Array {
   /**
@@ -1462,7 +1538,7 @@ export type $FromJsonFunction<JsonValueT, ValueT, ValueSchemaT> = [
       options?: {
         context?: unknown;
         defaultNamespace?: NamespaceBuilder;
-        objectSet?: $ObjectSet;
+        objectSets?: $ObjectSets;
         prefixMap?: PrefixMap;
         schema?: unknown;
       },
@@ -1472,7 +1548,7 @@ export type $FromJsonFunction<JsonValueT, ValueT, ValueSchemaT> = [
       options: {
         context?: unknown;
         defaultNamespace?: NamespaceBuilder;
-        objectSet?: $ObjectSet;
+        objectSets?: $ObjectSets;
         prefixMap?: PrefixMap;
         schema: ValueSchemaT;
       },
@@ -1484,7 +1560,7 @@ export type $FromRdfResourceFunction<T> = (
     context?: unknown;
     graph?: Exclude<Quad_Graph, Variable>;
     ignoreRdfType?: boolean;
-    objectSet?: $ObjectSet;
+    objectSets?: $ObjectSets;
     preferredLanguages?: readonly string[];
   },
 ) => Either<Error, T>;
@@ -1496,7 +1572,7 @@ export type $FromRdfResourceValuesFunction<ValueT, ValueSchemaT> = (
     graph?: Exclude<Quad_Graph, Variable>;
     focusResource: Resource;
     ignoreRdfType?: boolean;
-    objectSet: $ObjectSet;
+    objectSets: $ObjectSets;
     preferredLanguages?: readonly string[];
     propertyPath: $PropertyPath;
     schema: ValueSchemaT;
@@ -3461,6 +3537,49 @@ namespace $Numeric {
   }
 }
 
+export interface $ObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> {
+  count(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Promise<Either<Error, number>>;
+  get(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, ObjectT>>;
+  getMany(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, readonly ObjectT[]>>;
+  list(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectT[]>>;
+  listIdentifiers(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectIdentifierT[]>>;
+}
+
+export namespace $ObjectSet {
+  export interface Query<ObjectFilterT> {
+    readonly filter?: ObjectFilterT;
+    readonly graph?: Exclude<Quad_Graph, Variable>;
+    readonly limit?: number;
+    readonly offset?: number;
+    readonly preferredLanguages?: readonly string[];
+  }
+}
+
 type $Primitive = bigint | boolean | number | string;
 
 namespace $Primitive {
@@ -3958,6 +4077,245 @@ const $rdf_type = dataFactory.namedNode(
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
 );
 
+export class $RdfjsDatasetObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> extends $AbstractSyncObjectSet<ObjectT, ObjectFilterT, ObjectIdentifierT> {
+  private readonly companionObjects: readonly {
+    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+    readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+    readonly shaclTypes: readonly (readonly NamedNode[])[];
+  }[];
+  private readonly dataset: DatasetCore | (() => DatasetCore);
+  private readonly graph: Exclude<Quad_Graph, Variable> | undefined;
+  private readonly objectSets: $ObjectSets | undefined;
+
+  constructor(parameters: {
+    companionObjects: readonly {
+      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+      readonly shaclTypes: readonly (readonly NamedNode[])[];
+    }[];
+    dataset: DatasetCore | (() => DatasetCore);
+    graph: Exclude<Quad_Graph, Variable> | undefined;
+    objectSets: $ObjectSets | undefined;
+  }) {
+    super();
+    this.companionObjects = parameters.companionObjects;
+    this.dataset = parameters.dataset;
+    this.graph = parameters.graph;
+    this.objectSets = parameters.objectSets;
+  }
+
+  countSync(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Either<Error, number> {
+    return this.listSync(query).map((objects) => objects.length);
+  }
+
+  getSync(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, ObjectT> {
+    return this.getManySync([identifier], options).map((objects) => objects[0]);
+  }
+
+  getManySync(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, readonly ObjectT[]> {
+    const fromRdfResourceOptions: Parameters<
+      $FromRdfResourceFunction<ObjectT>
+    >[1] = {
+      graph: options?.graph ?? this.graph,
+      objectSets: this.objectSets,
+      preferredLanguages: options?.preferredLanguages,
+    };
+    const objects: ObjectT[] = [];
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
+    for (const identifier of identifiers) {
+      let objectEither: Either<Error, ObjectT> | undefined;
+      for (const companionObject of this.companionObjects) {
+        objectEither = companionObject.fromRdfResource(
+          resourceSet.resource(identifier),
+          fromRdfResourceOptions,
+        );
+        if (objectEither.isRight()) {
+          break;
+        }
+      }
+      if (objectEither!.isLeft()) {
+        return objectEither!;
+      }
+      objects.push(objectEither!.extract() as ObjectT);
+    }
+    return Either.of(objects);
+  }
+
+  listSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectT[]> {
+    const graph = query?.graph ?? this.graph;
+
+    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
+    if (limit <= 0) {
+      return Right([]);
+    }
+
+    let offset = query?.offset ?? 0;
+    if (offset < 0) {
+      offset = 0;
+    }
+
+    const fromRdfResourceOptions: Parameters<
+      $FromRdfResourceFunction<ObjectT>
+    >[1] = {
+      graph,
+      objectSets: this.objectSets,
+      preferredLanguages: query?.preferredLanguages,
+    };
+    let resources: {
+      companionObject: {
+        readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+        readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+        readonly shaclTypes: readonly (readonly NamedNode[])[];
+      };
+      object?: ObjectT;
+      resource: Resource;
+    }[];
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
+    if (
+      this.companionObjects.every(
+        (companionObject) =>
+          companionObject.shaclTypes.length > 0 &&
+          companionObject.shaclTypes.every(
+            (shaclTypes) => shaclTypes.length > 0,
+          ),
+      )
+    ) {
+      const identifierSet = new $IdentifierSet();
+      resources = [];
+      for (const companionObject of this.companionObjects) {
+        for (const shaclTypes of companionObject.shaclTypes) {
+          // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+          // shaclTypes is conjunctive.
+          const primaryShaclType = shaclTypes[0];
+          const secondaryShaclTypes = shaclTypes.slice(1);
+          for (const resource of resourceSet.instancesOf(primaryShaclType, {
+            graph,
+          })) {
+            if (
+              secondaryShaclTypes.every((shaclType) =>
+                resource.isInstanceOf(shaclType),
+              )
+            ) {
+              if (!identifierSet.has(resource.identifier)) {
+                identifierSet.add(resource.identifier);
+                resources.push({ companionObject, resource });
+              }
+            }
+          }
+        }
+      }
+    } else {
+      const identifierSet = new $IdentifierSet();
+      resources = [];
+      for (const quad of resourceSet.dataset) {
+        if (graph && !quad.graph.equals(graph)) {
+          continue;
+        }
+
+        switch (quad.subject.termType) {
+          case "BlankNode":
+          case "NamedNode":
+            break;
+          default:
+            continue;
+        }
+
+        if (identifierSet.has(quad.subject)) {
+          continue;
+        }
+        identifierSet.add(quad.subject);
+        // Eagerly eliminate the majority of resources that won't match the object types
+        const resource = resourceSet.resource(quad.subject);
+        for (const companionObject of this.companionObjects) {
+          if (
+            companionObject
+              .fromRdfResource(resource, fromRdfResourceOptions)
+              .ifRight((object) => {
+                resources.push({ companionObject, object, resource });
+              })
+              .isRight()
+          ) {
+            break;
+          }
+        }
+      }
+    }
+
+    // Sort resources by identifier so limit and offset are deterministic
+    resources.sort((left, right) =>
+      left.resource.identifier.value.localeCompare(
+        right.resource.identifier.value,
+      ),
+    );
+
+    let objectI = 0;
+    const objects: ObjectT[] = [];
+    for (let { companionObject, object, resource } of resources) {
+      if (!object) {
+        const objectEither = companionObject.fromRdfResource(
+          resource,
+          fromRdfResourceOptions,
+        );
+        if (objectEither.isLeft()) {
+          return objectEither;
+        }
+        object = objectEither.extract() as ObjectT;
+      }
+
+      if (query?.filter && !companionObject.filter(query.filter, object)) {
+        continue;
+      }
+
+      if (objectI++ >= offset) {
+        objects.push(object);
+        if (objects.length === limit) {
+          return Right(objects);
+        }
+      }
+    }
+    return Right(objects);
+  }
+
+  listIdentifiersSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectIdentifierT[]> {
+    return this.listSync(query).map((objects) =>
+      objects.map((object) => object.$identifier()),
+    );
+  }
+
+  private resourceSet(): ResourceSet {
+    return new ResourceSet({
+      dataFactory: dataFactory,
+      dataset:
+        typeof this.dataset === "function" ? this.dataset() : this.dataset,
+    });
+  }
+}
+
 function $rdfResourceIdentifierValues(resource: Resource): Resource.Values {
   return new Resource.Value({
     dataFactory: dataFactory,
@@ -4265,6 +4623,291 @@ type $SparqlConstructQueryStringFunction<FilterT> = (
 
 type $SparqlFilterPattern = sparqljs.FilterPattern & { lift?: boolean };
 
+export class $SparqlObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> implements $ObjectSet<ObjectT, ObjectFilterT, ObjectIdentifierT>
+{
+  private static readonly countVariable = dataFactory.variable!("count");
+  private static readonly objectVariable = dataFactory.variable!("object");
+  private static readonly sparqlGenerator = new sparqljs.Generator();
+  private readonly companionObject: {
+    readonly focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
+    readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+    readonly sparqlConstructQueryString: (
+      parameters: {
+        filter?: ObjectFilterT;
+        subject: NamedNode | Variable;
+      } & Omit<sparqljs.ConstructQuery, "prefixes" | "queryType" | "type"> &
+        sparqljs.GeneratorOptions,
+    ) => string;
+  };
+  private readonly graph: Exclude<Quad_Graph, Variable> | undefined;
+  private readonly objectSets: $ObjectSets | undefined;
+  private readonly sparqlClient: $SparqlQueryClient;
+
+  constructor(parameters: {
+    companionObject: {
+      readonly focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
+      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+      readonly sparqlConstructQueryString: (
+        parameters: {
+          filter?: ObjectFilterT;
+          subject: NamedNode | Variable;
+        } & Omit<sparqljs.ConstructQuery, "prefixes" | "queryType" | "type"> &
+          sparqljs.GeneratorOptions,
+      ) => string;
+    };
+    graph: Exclude<Quad_Graph, Variable> | undefined;
+    objectSets: $ObjectSets | undefined;
+    sparqlClient: $SparqlQueryClient;
+  }) {
+    this.companionObject = parameters.companionObject;
+    this.graph = parameters.graph;
+    this.objectSets = parameters.objectSets;
+    this.sparqlClient = parameters.sparqlClient;
+  }
+
+  async count(
+    query?: Pick<$SparqlObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Promise<Either<Error, number>> {
+    const wherePatterns = this.wherePatterns(query);
+    if (wherePatterns.length === 0) {
+      return Left(new Error("no SPARQL WHERE patterns for count"));
+    }
+
+    const selectQueryString = $SparqlObjectSet.sparqlGenerator.stringify({
+      prefixes: {},
+      queryType: "SELECT",
+      type: "query",
+      variables: [
+        {
+          expression: {
+            aggregation: "COUNT",
+            distinct: true,
+            expression: $SparqlObjectSet.objectVariable,
+            type: "aggregate",
+          },
+          variable: $SparqlObjectSet.countVariable,
+        },
+      ],
+      where: wherePatterns.concat(),
+    });
+
+    return EitherAsync(async ({ liftEither }) =>
+      liftEither(
+        this.mapBindingsToCount(
+          await this.sparqlClient.queryBindings(selectQueryString),
+          $SparqlObjectSet.countVariable.value,
+        ),
+      ),
+    );
+  }
+
+  async get(
+    identifier: ObjectIdentifierT,
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, ObjectT>> {
+    return (await this.getMany([identifier], options)).map(
+      (objects) => objects[0],
+    );
+  }
+
+  async getMany(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: { preferredLanguages?: readonly string[] },
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return EitherAsync(async ({ liftEither }) => {
+      const constructQueryString =
+        this.companionObject.sparqlConstructQueryString({
+          subject: $SparqlObjectSet.objectVariable,
+          where: [
+            {
+              type: "values" as const,
+              values: identifiers.map((identifier) => {
+                const valuePatternRow: sparqljs.ValuePatternRow = {};
+                valuePatternRow["?object"] = identifier as NamedNode;
+                return valuePatternRow;
+              }),
+            },
+          ],
+        });
+
+      const quads = await this.sparqlClient.queryQuads(constructQueryString);
+
+      const dataset = datasetFactory.dataset(quads.concat());
+      const objects: ObjectT[] = [];
+      for (const identifier of identifiers) {
+        objects.push(
+          await liftEither(
+            this.companionObject.fromRdfResource(
+              new Resource({
+                dataFactory: dataFactory,
+                dataset: dataset,
+                identifier: identifier as NamedNode,
+              }),
+              {
+                objectSets: this.objectSets,
+                preferredLanguages: options?.preferredLanguages,
+              },
+            ),
+          ),
+        );
+      }
+      return objects;
+    });
+  }
+
+  async list(
+    query?: $SparqlObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return EitherAsync(
+      async ({ liftEither }) =>
+        await liftEither(
+          await this.getMany(
+            await liftEither(await this.listIdentifiers(query)),
+            {
+              preferredLanguages: query?.preferredLanguages,
+            },
+          ),
+        ),
+    );
+  }
+
+  async listIdentifiers(
+    query?: $SparqlObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectIdentifierT[]>> {
+    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
+    if (limit <= 0) {
+      return Right([]);
+    }
+
+    let offset = query?.offset ?? 0;
+    if (offset < 0) {
+      offset = 0;
+    }
+
+    const wherePatterns = this.wherePatterns(query);
+    if (wherePatterns.length === 0) {
+      return Left(new Error("no SPARQL WHERE patterns for identifiers"));
+    }
+
+    const selectQueryString = $SparqlObjectSet.sparqlGenerator.stringify({
+      distinct: true,
+      limit: limit < Number.MAX_SAFE_INTEGER ? limit : undefined,
+      offset,
+      order: query?.order
+        ? query.order($SparqlObjectSet.objectVariable).concat()
+        : [{ expression: $SparqlObjectSet.objectVariable }],
+      prefixes: {},
+      queryType: "SELECT",
+      type: "query",
+      variables: [$SparqlObjectSet.objectVariable],
+      where: wherePatterns.concat(),
+    });
+
+    return EitherAsync(
+      async () =>
+        this.mapBindingsToIdentifiers(
+          await this.sparqlClient.queryBindings(selectQueryString),
+          $SparqlObjectSet.objectVariable.value,
+        ) as readonly ObjectIdentifierT[],
+    );
+  }
+
+  private mapBindingsToCount(
+    bindings: readonly Record<string, $Term>[],
+    variable: string,
+  ): Either<Error, number> {
+    if (bindings.length === 0) {
+      return Left(new Error("empty result rows"));
+    }
+    if (bindings.length > 1) {
+      return Left(new Error("more than one result row"));
+    }
+    const count = bindings[0][variable];
+    if (count === undefined) {
+      return Left(new Error("no 'count' variable in result row"));
+    }
+    if (count.termType !== "Literal") {
+      return Left(new Error("'count' variable is not a Literal"));
+    }
+    const parsedCount = Number.parseInt(count.value, 10);
+    if (Number.isNaN(parsedCount)) {
+      return Left(new Error("'count' variable is NaN"));
+    }
+    return Right(parsedCount);
+  }
+
+  private mapBindingsToIdentifiers(
+    bindings: readonly Record<string, $Term>[],
+    variable: string,
+  ): readonly NamedNode[] {
+    const identifiers: NamedNode[] = [];
+    for (const bindings_ of bindings) {
+      const identifier = bindings_[variable];
+      if (identifier !== undefined && identifier.termType === "NamedNode") {
+        identifiers.push(identifier);
+      }
+    }
+    return identifiers;
+  }
+
+  private wherePatterns(
+    query?: $SparqlObjectSet.Query<ObjectFilterT>,
+  ): readonly sparqljs.Pattern[] {
+    // Patterns should be most to least specific.
+    let patterns: sparqljs.Pattern[] = [];
+
+    if (query?.where) {
+      patterns = patterns.concat(query.where($SparqlObjectSet.objectVariable));
+    }
+
+    patterns = patterns.concat(
+      this.companionObject.focusSparqlWherePatterns({
+        filter: query?.filter,
+        focusIdentifier: $SparqlObjectSet.objectVariable,
+        ignoreRdfType: false,
+        preferredLanguages: query?.preferredLanguages,
+        variablePrefix: $SparqlObjectSet.objectVariable.value,
+      }),
+    );
+
+    patterns = $normalizeSparqlWherePatterns(patterns).concat();
+
+    const graph = query?.graph ?? this.graph;
+    if (graph) {
+      switch (graph.termType) {
+        case "DefaultGraph":
+          return patterns; // Patterns without a GRAPH pattern around them query the default graph
+        case "NamedNode":
+          return [{ name: graph, patterns, type: "graph" }];
+      }
+    }
+    // Union of all graphs: { ... patterns covering default graph ... } UNION { GRAPH ?g { ... patterns covering named graphs ... } }
+    return [
+      {
+        patterns: [
+          { patterns, type: "group" },
+          { name: dataFactory.variable!("g"), patterns, type: "graph" },
+        ],
+        type: "union",
+      },
+    ];
+  }
+}
+
+export namespace $SparqlObjectSet {
+  export type Query<ObjectFilterT> = $ObjectSet.Query<ObjectFilterT> & {
+    readonly order?: (objectVariable: Variable) => readonly sparqljs.Ordering[];
+    readonly where?: (objectVariable: Variable) => readonly sparqljs.Pattern[];
+  };
+}
+
 type $SparqlPattern =
   | Exclude<sparqljs.Pattern, sparqljs.FilterPattern>
   | $SparqlFilterPattern;
@@ -4358,6 +5001,23 @@ function $sparqlPropertyPath(
       );
     }
   }
+}
+
+/**
+ * SPARQL 1.1 Protocol query operations.
+ *
+ * Copied from @rdfx/sparql-client to avoid a direct dependency.
+ */
+export interface $SparqlQueryClient {
+  /**
+   * SELECT queries.
+   */
+  queryBindings(query: string): Promise<readonly Record<string, $Term>[]>;
+
+  /**
+   * CONSTRUCT or DESCRIBE queries
+   */
+  queryQuads(query: string): Promise<readonly Quad[]>;
 }
 
 function $sparqlValueInPattern({
@@ -5138,14 +5798,14 @@ function $wrap_FromRdfResourceFunction<T>(
       context,
       graph,
       ignoreRdfType = false,
-      objectSet,
+      objectSets,
       preferredLanguages,
     } = options ?? {};
     return _fromRdfResourceFunction(resource, {
       context,
       graph,
       ignoreRdfType,
-      objectSet: objectSet ?? new $RdfjsDatasetObjectSet(resource.dataset),
+      objectSets: objectSets ?? $ObjectSets.fromRdfjsDataset(resource.dataset),
       preferredLanguages,
     });
   };
@@ -11472,6 +12132,58 @@ export namespace UnionDiscriminantsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    UnionDiscriminantsStruct.Discriminated,
+    UnionDiscriminantsStruct.Filter,
+    UnionDiscriminantsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      UnionDiscriminantsStruct.Discriminated,
+      UnionDiscriminantsStruct.Filter,
+      UnionDiscriminantsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: UnionDiscriminantsStruct.filter,
+            fromRdfResource: UnionDiscriminantsStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      UnionDiscriminantsStruct.Discriminated,
+      UnionDiscriminantsStruct.Filter,
+      UnionDiscriminantsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: UnionDiscriminantsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -13688,6 +14400,58 @@ export namespace TermsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    TermsStruct.Discriminated,
+    TermsStruct.Filter,
+    TermsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      TermsStruct.Discriminated,
+      TermsStruct.Filter,
+      TermsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: TermsStruct.filter,
+            fromRdfResource: TermsStruct.fromRdfResource,
+            shaclTypes: [TermsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      TermsStruct.Discriminated,
+      TermsStruct.Filter,
+      TermsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: TermsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -14221,6 +14985,58 @@ export namespace StructListStruct {
         label: "StructListStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructListStruct.Discriminated,
+    StructListStruct.Filter,
+    StructListStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructListStruct.Discriminated,
+      StructListStruct.Filter,
+      StructListStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructListStruct.filter,
+            fromRdfResource: StructListStruct.fromRdfResource,
+            shaclTypes: [StructListStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructListStruct.Discriminated,
+      StructListStruct.Filter,
+      StructListStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructListStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -14773,6 +15589,58 @@ export namespace StructIntersectionMember2 {
         label: "StructIntersectionMember2",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructIntersectionMember2.Discriminated,
+    StructIntersectionMember2.Filter,
+    StructIntersectionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructIntersectionMember2.Discriminated,
+      StructIntersectionMember2.Filter,
+      StructIntersectionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructIntersectionMember2.filter,
+            fromRdfResource: StructIntersectionMember2.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructIntersectionMember2.Discriminated,
+      StructIntersectionMember2.Filter,
+      StructIntersectionMember2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructIntersectionMember2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -15356,6 +16224,58 @@ export namespace StructIntersectionMember1 {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    StructIntersectionMember1.Discriminated,
+    StructIntersectionMember1.Filter,
+    StructIntersectionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructIntersectionMember1.Discriminated,
+      StructIntersectionMember1.Filter,
+      StructIntersectionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructIntersectionMember1.filter,
+            fromRdfResource: StructIntersectionMember1.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructIntersectionMember1.Discriminated,
+      StructIntersectionMember1.Filter,
+      StructIntersectionMember1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructIntersectionMember1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -15698,6 +16618,58 @@ export namespace StructIntersection {
       return StructIntersectionMember1.Json.schema().and(
         StructIntersectionMember2.Json.schema(),
       ) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructIntersection.Discriminated,
+    StructIntersection.Filter,
+    StructIntersection.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructIntersection.Discriminated,
+      StructIntersection.Filter,
+      StructIntersection.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructIntersection.filter,
+            fromRdfResource: StructIntersection.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructIntersection.Discriminated,
+      StructIntersection.Filter,
+      StructIntersection.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructIntersection,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
     }
   }
 
@@ -16271,6 +17243,58 @@ export namespace StructDiscriminatedUnionMember2 {
         label: "StructDiscriminatedUnionMember2",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructDiscriminatedUnionMember2.Discriminated,
+    StructDiscriminatedUnionMember2.Filter,
+    StructDiscriminatedUnionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructDiscriminatedUnionMember2.Discriminated,
+      StructDiscriminatedUnionMember2.Filter,
+      StructDiscriminatedUnionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructDiscriminatedUnionMember2.filter,
+            fromRdfResource: StructDiscriminatedUnionMember2.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructDiscriminatedUnionMember2.Discriminated,
+      StructDiscriminatedUnionMember2.Filter,
+      StructDiscriminatedUnionMember2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructDiscriminatedUnionMember2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -16864,6 +17888,58 @@ export namespace StructDiscriminatedUnionMember1 {
         label: "StructDiscriminatedUnionMember1",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructDiscriminatedUnionMember1.Discriminated,
+    StructDiscriminatedUnionMember1.Filter,
+    StructDiscriminatedUnionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructDiscriminatedUnionMember1.Discriminated,
+      StructDiscriminatedUnionMember1.Filter,
+      StructDiscriminatedUnionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructDiscriminatedUnionMember1.filter,
+            fromRdfResource: StructDiscriminatedUnionMember1.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructDiscriminatedUnionMember1.Discriminated,
+      StructDiscriminatedUnionMember1.Filter,
+      StructDiscriminatedUnionMember1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructDiscriminatedUnionMember1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -17478,6 +18554,71 @@ export namespace StructIntersectionDiscriminatedUnion {
     }
   }
 
+  export type ObjectSet = $ObjectSet<
+    StructIntersectionDiscriminatedUnion,
+    StructIntersectionDiscriminatedUnion.Filter,
+    StructIntersectionDiscriminatedUnion.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructIntersectionDiscriminatedUnion,
+      StructIntersectionDiscriminatedUnion.Filter,
+      StructIntersectionDiscriminatedUnion.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructIntersectionDiscriminatedUnion.filter,
+            fromRdfResource:
+              StructIntersectionDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+          {
+            filter: StructIntersectionDiscriminatedUnion.filter,
+            fromRdfResource:
+              StructIntersectionDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+          {
+            filter: StructIntersectionDiscriminatedUnion.filter,
+            fromRdfResource:
+              StructIntersectionDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructIntersectionDiscriminatedUnion,
+      StructIntersectionDiscriminatedUnion.Filter,
+      StructIntersectionDiscriminatedUnion.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructIntersectionDiscriminatedUnion,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
     members: {
@@ -17996,6 +19137,58 @@ export namespace StructInheritance1 {
         label: "StructInheritance1",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructInheritance1.Discriminated,
+    StructInheritance1.Filter,
+    StructInheritance1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructInheritance1.Discriminated,
+      StructInheritance1.Filter,
+      StructInheritance1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructInheritance1.filter,
+            fromRdfResource: StructInheritance1.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructInheritance1.Discriminated,
+      StructInheritance1.Filter,
+      StructInheritance1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructInheritance1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -18694,6 +19887,58 @@ export namespace StructInheritance2 {
           structInheritance2: z.string(),
         }),
       ) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export type ObjectSet = $ObjectSet<
+    StructInheritance2.Discriminated,
+    StructInheritance2.Filter,
+    StructInheritance2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructInheritance2.Discriminated,
+      StructInheritance2.Filter,
+      StructInheritance2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructInheritance2.filter,
+            fromRdfResource: StructInheritance2.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructInheritance2.Discriminated,
+      StructInheritance2.Filter,
+      StructInheritance2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructInheritance2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
     }
   }
 
@@ -19541,6 +20786,58 @@ export namespace StructInheritance3 {
     }
   }
 
+  export type ObjectSet = $ObjectSet<
+    StructInheritance3.Discriminated,
+    StructInheritance3.Filter,
+    StructInheritance3.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructInheritance3.Discriminated,
+      StructInheritance3.Filter,
+      StructInheritance3.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructInheritance3.filter,
+            fromRdfResource: StructInheritance3.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructInheritance3.Discriminated,
+      StructInheritance3.Filter,
+      StructInheritance3.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructInheritance3,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "ObjectIntersection",
     members: [
@@ -20188,6 +21485,63 @@ export namespace StructDiscriminatedUnion {
     }
   }
 
+  export type ObjectSet = $ObjectSet<
+    StructDiscriminatedUnion,
+    StructDiscriminatedUnion.Filter,
+    StructDiscriminatedUnion.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      StructDiscriminatedUnion,
+      StructDiscriminatedUnion.Filter,
+      StructDiscriminatedUnion.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: StructDiscriminatedUnion.filter,
+            fromRdfResource: StructDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+          {
+            filter: StructDiscriminatedUnion.filter,
+            fromRdfResource: StructDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      StructDiscriminatedUnion,
+      StructDiscriminatedUnion.Filter,
+      StructDiscriminatedUnion.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: StructDiscriminatedUnion,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
     members: {
@@ -20714,6 +22068,58 @@ export namespace RecursiveDiscriminatedUnionMember2 {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    RecursiveDiscriminatedUnionMember2.Discriminated,
+    RecursiveDiscriminatedUnionMember2.Filter,
+    RecursiveDiscriminatedUnionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RecursiveDiscriminatedUnionMember2.Discriminated,
+      RecursiveDiscriminatedUnionMember2.Filter,
+      RecursiveDiscriminatedUnionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RecursiveDiscriminatedUnionMember2.filter,
+            fromRdfResource: RecursiveDiscriminatedUnionMember2.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RecursiveDiscriminatedUnionMember2.Discriminated,
+      RecursiveDiscriminatedUnionMember2.Filter,
+      RecursiveDiscriminatedUnionMember2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RecursiveDiscriminatedUnionMember2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -21211,6 +22617,58 @@ export namespace RecursiveDiscriminatedUnionMember1 {
         label: "RecursiveDiscriminatedUnionMember1",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    RecursiveDiscriminatedUnionMember1.Discriminated,
+    RecursiveDiscriminatedUnionMember1.Filter,
+    RecursiveDiscriminatedUnionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RecursiveDiscriminatedUnionMember1.Discriminated,
+      RecursiveDiscriminatedUnionMember1.Filter,
+      RecursiveDiscriminatedUnionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RecursiveDiscriminatedUnionMember1.filter,
+            fromRdfResource: RecursiveDiscriminatedUnionMember1.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RecursiveDiscriminatedUnionMember1.Discriminated,
+      RecursiveDiscriminatedUnionMember1.Filter,
+      RecursiveDiscriminatedUnionMember1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RecursiveDiscriminatedUnionMember1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -21733,6 +23191,63 @@ export namespace RecursiveDiscriminatedUnion {
           $type: z.literal("RecursiveDiscriminatedUnionMember2"),
         }),
       ]) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export type ObjectSet = $ObjectSet<
+    RecursiveDiscriminatedUnion,
+    RecursiveDiscriminatedUnion.Filter,
+    RecursiveDiscriminatedUnion.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RecursiveDiscriminatedUnion,
+      RecursiveDiscriminatedUnion.Filter,
+      RecursiveDiscriminatedUnion.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RecursiveDiscriminatedUnion.filter,
+            fromRdfResource: RecursiveDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+          {
+            filter: RecursiveDiscriminatedUnion.filter,
+            fromRdfResource: RecursiveDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RecursiveDiscriminatedUnion,
+      RecursiveDiscriminatedUnion.Filter,
+      RecursiveDiscriminatedUnion.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RecursiveDiscriminatedUnion,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
     }
   }
 
@@ -22327,6 +23842,58 @@ export namespace RdfTypePropertySetStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    RdfTypePropertySetStruct.Discriminated,
+    RdfTypePropertySetStruct.Filter,
+    RdfTypePropertySetStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RdfTypePropertySetStruct.Discriminated,
+      RdfTypePropertySetStruct.Filter,
+      RdfTypePropertySetStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RdfTypePropertySetStruct.filter,
+            fromRdfResource: RdfTypePropertySetStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RdfTypePropertySetStruct.Discriminated,
+      RdfTypePropertySetStruct.Filter,
+      RdfTypePropertySetStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RdfTypePropertySetStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -22784,6 +24351,58 @@ export namespace RdfTypePropertyRequiredStruct {
         label: "RdfTypePropertyRequiredStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    RdfTypePropertyRequiredStruct.Discriminated,
+    RdfTypePropertyRequiredStruct.Filter,
+    RdfTypePropertyRequiredStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RdfTypePropertyRequiredStruct.Discriminated,
+      RdfTypePropertyRequiredStruct.Filter,
+      RdfTypePropertyRequiredStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RdfTypePropertyRequiredStruct.filter,
+            fromRdfResource: RdfTypePropertyRequiredStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RdfTypePropertyRequiredStruct.Discriminated,
+      RdfTypePropertyRequiredStruct.Filter,
+      RdfTypePropertyRequiredStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RdfTypePropertyRequiredStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -23338,6 +24957,58 @@ export namespace RdfTypePropertyOptionalStruct {
         label: "RdfTypePropertyOptionalStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    RdfTypePropertyOptionalStruct.Discriminated,
+    RdfTypePropertyOptionalStruct.Filter,
+    RdfTypePropertyOptionalStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RdfTypePropertyOptionalStruct.Discriminated,
+      RdfTypePropertyOptionalStruct.Filter,
+      RdfTypePropertyOptionalStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RdfTypePropertyOptionalStruct.filter,
+            fromRdfResource: RdfTypePropertyOptionalStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      RdfTypePropertyOptionalStruct.Discriminated,
+      RdfTypePropertyOptionalStruct.Filter,
+      RdfTypePropertyOptionalStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: RdfTypePropertyOptionalStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -23967,6 +25638,58 @@ export namespace PropertyPathsStruct {
         label: "PropertyPathsStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    PropertyPathsStruct.Discriminated,
+    PropertyPathsStruct.Filter,
+    PropertyPathsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PropertyPathsStruct.Discriminated,
+      PropertyPathsStruct.Filter,
+      PropertyPathsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PropertyPathsStruct.filter,
+            fromRdfResource: PropertyPathsStruct.fromRdfResource,
+            shaclTypes: [PropertyPathsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PropertyPathsStruct.Discriminated,
+      PropertyPathsStruct.Filter,
+      PropertyPathsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PropertyPathsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -24732,6 +26455,58 @@ export namespace PropertyNamesStruct {
         label: "PropertyNamesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    PropertyNamesStruct.Discriminated,
+    PropertyNamesStruct.Filter,
+    PropertyNamesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PropertyNamesStruct.Discriminated,
+      PropertyNamesStruct.Filter,
+      PropertyNamesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PropertyNamesStruct.filter,
+            fromRdfResource: PropertyNamesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PropertyNamesStruct.Discriminated,
+      PropertyNamesStruct.Filter,
+      PropertyNamesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PropertyNamesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -25544,6 +27319,58 @@ export namespace PropertyCardinalitiesStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    PropertyCardinalitiesStruct.Discriminated,
+    PropertyCardinalitiesStruct.Filter,
+    PropertyCardinalitiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PropertyCardinalitiesStruct.Discriminated,
+      PropertyCardinalitiesStruct.Filter,
+      PropertyCardinalitiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PropertyCardinalitiesStruct.filter,
+            fromRdfResource: PropertyCardinalitiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PropertyCardinalitiesStruct.Discriminated,
+      PropertyCardinalitiesStruct.Filter,
+      PropertyCardinalitiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PropertyCardinalitiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -26022,6 +27849,58 @@ export namespace PartialStruct {
         label: "PartialStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    PartialStruct.Discriminated,
+    PartialStruct.Filter,
+    PartialStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PartialStruct.Discriminated,
+      PartialStruct.Filter,
+      PartialStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PartialStruct.filter,
+            fromRdfResource: PartialStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PartialStruct.Discriminated,
+      PartialStruct.Filter,
+      PartialStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PartialStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -26518,6 +28397,58 @@ export namespace PartialDiscriminatedUnionMember2 {
         label: "PartialDiscriminatedUnionMember2",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    PartialDiscriminatedUnionMember2.Discriminated,
+    PartialDiscriminatedUnionMember2.Filter,
+    PartialDiscriminatedUnionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PartialDiscriminatedUnionMember2.Discriminated,
+      PartialDiscriminatedUnionMember2.Filter,
+      PartialDiscriminatedUnionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PartialDiscriminatedUnionMember2.filter,
+            fromRdfResource: PartialDiscriminatedUnionMember2.fromRdfResource,
+            shaclTypes: [PartialDiscriminatedUnionMember2.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PartialDiscriminatedUnionMember2.Discriminated,
+      PartialDiscriminatedUnionMember2.Filter,
+      PartialDiscriminatedUnionMember2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PartialDiscriminatedUnionMember2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -27029,6 +28960,58 @@ export namespace PartialDiscriminatedUnionMember1 {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    PartialDiscriminatedUnionMember1.Discriminated,
+    PartialDiscriminatedUnionMember1.Filter,
+    PartialDiscriminatedUnionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PartialDiscriminatedUnionMember1.Discriminated,
+      PartialDiscriminatedUnionMember1.Filter,
+      PartialDiscriminatedUnionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PartialDiscriminatedUnionMember1.filter,
+            fromRdfResource: PartialDiscriminatedUnionMember1.fromRdfResource,
+            shaclTypes: [PartialDiscriminatedUnionMember1.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PartialDiscriminatedUnionMember1.Discriminated,
+      PartialDiscriminatedUnionMember1.Filter,
+      PartialDiscriminatedUnionMember1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PartialDiscriminatedUnionMember1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -27537,6 +29520,63 @@ export namespace PartialDiscriminatedUnion {
           $type: z.literal("PartialDiscriminatedUnionMember2"),
         }),
       ]) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export type ObjectSet = $ObjectSet<
+    PartialDiscriminatedUnion,
+    PartialDiscriminatedUnion.Filter,
+    PartialDiscriminatedUnion.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      PartialDiscriminatedUnion,
+      PartialDiscriminatedUnion.Filter,
+      PartialDiscriminatedUnion.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: PartialDiscriminatedUnion.filter,
+            fromRdfResource: PartialDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [PartialDiscriminatedUnionMember1.schema.shaclTypes],
+          },
+          {
+            filter: PartialDiscriminatedUnion.filter,
+            fromRdfResource: PartialDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [PartialDiscriminatedUnionMember2.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      PartialDiscriminatedUnion,
+      PartialDiscriminatedUnion.Filter,
+      PartialDiscriminatedUnion.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: PartialDiscriminatedUnion,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
     }
   }
 
@@ -28145,6 +30185,58 @@ export namespace OrderedStruct {
         label: "OrderedStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    OrderedStruct.Discriminated,
+    OrderedStruct.Filter,
+    OrderedStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      OrderedStruct.Discriminated,
+      OrderedStruct.Filter,
+      OrderedStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: OrderedStruct.filter,
+            fromRdfResource: OrderedStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      OrderedStruct.Discriminated,
+      OrderedStruct.Filter,
+      OrderedStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: OrderedStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -30172,6 +32264,58 @@ export namespace NumericsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    NumericsStruct.Discriminated,
+    NumericsStruct.Filter,
+    NumericsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      NumericsStruct.Discriminated,
+      NumericsStruct.Filter,
+      NumericsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: NumericsStruct.filter,
+            fromRdfResource: NumericsStruct.fromRdfResource,
+            shaclTypes: [NumericsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      NumericsStruct.Discriminated,
+      NumericsStruct.Filter,
+      NumericsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: NumericsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -31227,6 +33371,58 @@ export namespace NodeKindsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    NodeKindsStruct.Discriminated,
+    NodeKindsStruct.Filter,
+    NodeKindsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      NodeKindsStruct.Discriminated,
+      NodeKindsStruct.Filter,
+      NodeKindsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: NodeKindsStruct.filter,
+            fromRdfResource: NodeKindsStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      NodeKindsStruct.Discriminated,
+      NodeKindsStruct.Filter,
+      NodeKindsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: NodeKindsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -31711,6 +33907,58 @@ export namespace NewName {
         label: "NewName",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    NewName.Discriminated,
+    NewName.Filter,
+    NewName.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      NewName.Discriminated,
+      NewName.Filter,
+      NewName.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: NewName.filter,
+            fromRdfResource: NewName.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      NewName.Discriminated,
+      NewName.Filter,
+      NewName.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: NewName,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -32289,6 +34537,58 @@ export namespace NamedTypesStruct {
         label: "NamedTypesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    NamedTypesStruct.Discriminated,
+    NamedTypesStruct.Filter,
+    NamedTypesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      NamedTypesStruct.Discriminated,
+      NamedTypesStruct.Filter,
+      NamedTypesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: NamedTypesStruct.filter,
+            fromRdfResource: NamedTypesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      NamedTypesStruct.Discriminated,
+      NamedTypesStruct.Filter,
+      NamedTypesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: NamedTypesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -33131,6 +35431,58 @@ export namespace MutablePropertiesStruct {
         label: "MutablePropertiesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    MutablePropertiesStruct.Discriminated,
+    MutablePropertiesStruct.Filter,
+    MutablePropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      MutablePropertiesStruct.Discriminated,
+      MutablePropertiesStruct.Filter,
+      MutablePropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: MutablePropertiesStruct.filter,
+            fromRdfResource: MutablePropertiesStruct.fromRdfResource,
+            shaclTypes: [MutablePropertiesStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      MutablePropertiesStruct.Discriminated,
+      MutablePropertiesStruct.Filter,
+      MutablePropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: MutablePropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -34362,6 +36714,58 @@ export namespace ListsStruct {
         label: "ListsStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    ListsStruct.Discriminated,
+    ListsStruct.Filter,
+    ListsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ListsStruct.Discriminated,
+      ListsStruct.Filter,
+      ListsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ListsStruct.filter,
+            fromRdfResource: ListsStruct.fromRdfResource,
+            shaclTypes: [ListsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ListsStruct.Discriminated,
+      ListsStruct.Filter,
+      ListsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ListsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -35708,6 +38112,58 @@ export namespace ListSetsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    ListSetsStruct.Discriminated,
+    ListSetsStruct.Filter,
+    ListSetsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ListSetsStruct.Discriminated,
+      ListSetsStruct.Filter,
+      ListSetsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ListSetsStruct.filter,
+            fromRdfResource: ListSetsStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ListSetsStruct.Discriminated,
+      ListSetsStruct.Filter,
+      ListSetsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ListSetsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -36035,12 +38491,12 @@ export namespace LazyPropertiesStruct {
                     >({
                       partial,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                        return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                           partial.$identifier(),
                           resolverOptions,
                         );
@@ -36076,11 +38532,12 @@ export namespace LazyPropertiesStruct {
                   >({
                     partial,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazilyResolvedDiscriminatedUnion(
+                      return objectSets.lazilyResolvedDiscriminatedUnions.get(
                         partial.$identifier(),
                         resolverOptions,
                       );
@@ -36117,11 +38574,12 @@ export namespace LazyPropertiesStruct {
                   >({
                     partial,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazilyResolvedIriIdentifierStruct(
+                      return objectSets.lazilyResolvedIriIdentifierStructs.get(
                         partial.$identifier(),
                         resolverOptions,
                       );
@@ -36162,12 +38620,12 @@ export namespace LazyPropertiesStruct {
                     >({
                       partial,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedDiscriminatedUnion(
+                        return objectSets.lazilyResolvedDiscriminatedUnions.get(
                           partial.$identifier(),
                           resolverOptions,
                         );
@@ -36207,12 +38665,12 @@ export namespace LazyPropertiesStruct {
                     >({
                       partial,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                        return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                           partial.$identifier(),
                           resolverOptions,
                         );
@@ -36249,12 +38707,12 @@ export namespace LazyPropertiesStruct {
                     >({
                       partial,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedDiscriminatedUnion(
+                        return objectSets.lazilyResolvedDiscriminatedUnions.get(
                           partial.$identifier(),
                           resolverOptions,
                         );
@@ -36289,12 +38747,12 @@ export namespace LazyPropertiesStruct {
                     >({
                       partial,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                        return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                           partial.$identifier(),
                           resolverOptions,
                         );
@@ -36327,11 +38785,12 @@ export namespace LazyPropertiesStruct {
                   >({
                     partial,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                      return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                         partial.$identifier(),
                         resolverOptions,
                       );
@@ -36367,17 +38826,14 @@ export namespace LazyPropertiesStruct {
                   >({
                     partials,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                        {
-                          identifiers: partial.map((partial) =>
-                            partial.$identifier(),
-                          ),
-                          ...resolverOptions,
-                        },
+                      return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.getMany(
+                        partial.map((partial) => partial.$identifier()),
+                        resolverOptions,
                       );
                     },
                   }),
@@ -36412,18 +38868,14 @@ export namespace LazyPropertiesStruct {
                     >({
                       partials,
                       resolver: (partial, resolverOptions) => {
-                        const objectSet =
-                          fromRdfResourceValuesOptions?.objectSet;
-                        if (!objectSet) {
+                        const objectSets =
+                          fromRdfResourceValuesOptions?.objectSets;
+                        if (!objectSets) {
                           return $missingResolver();
                         }
-                        return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                          {
-                            identifiers: partial.map((partial) =>
-                              partial.$identifier(),
-                            ),
-                            ...resolverOptions,
-                          },
+                        return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.getMany(
+                          partial.map((partial) => partial.$identifier()),
+                          resolverOptions,
                         );
                       },
                     }),
@@ -37576,11 +40028,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                  return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37609,11 +40061,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedDiscriminatedUnion(
+                  return objectSets.lazilyResolvedDiscriminatedUnions.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37639,11 +40091,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedIriIdentifierStruct(
+                  return objectSets.lazilyResolvedIriIdentifierStructs.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37672,11 +40124,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedDiscriminatedUnion(
+                  return objectSets.lazilyResolvedDiscriminatedUnions.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37711,11 +40163,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                  return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37741,11 +40193,11 @@ export namespace LazyPropertiesStruct {
               new $LazyOption<PartialStruct, LazilyResolvedDiscriminatedUnion>({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedDiscriminatedUnion(
+                  return objectSets.lazilyResolvedDiscriminatedUnions.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37774,11 +40226,11 @@ export namespace LazyPropertiesStruct {
               >({
                 partial,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                  return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                     partial.$identifier(),
                     resolverOptions,
                   );
@@ -37805,11 +40257,11 @@ export namespace LazyPropertiesStruct {
             >({
               partial,
               resolver: (partial, resolverOptions) => {
-                const objectSet = fromJsonValueOptions?.objectSet;
-                if (!objectSet) {
+                const objectSets = fromJsonValueOptions?.objectSets;
+                if (!objectSets) {
                   return $missingResolver();
                 }
-                return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStruct(
+                return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.get(
                   partial.$identifier(),
                   resolverOptions,
                 );
@@ -37838,17 +40290,13 @@ export namespace LazyPropertiesStruct {
               >({
                 partials,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                    {
-                      identifiers: partial.map((partial) =>
-                        partial.$identifier(),
-                      ),
-                      ...resolverOptions,
-                    },
+                  return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.getMany(
+                    partial.map((partial) => partial.$identifier()),
+                    resolverOptions,
                   );
                 },
               }),
@@ -37875,17 +40323,13 @@ export namespace LazyPropertiesStruct {
               >({
                 partials,
                 resolver: (partial, resolverOptions) => {
-                  const objectSet = fromJsonValueOptions?.objectSet;
-                  if (!objectSet) {
+                  const objectSets = fromJsonValueOptions?.objectSets;
+                  if (!objectSets) {
                     return $missingResolver();
                   }
-                  return objectSet.lazilyResolvedBlankNodeOrIriIdentifierStructs(
-                    {
-                      identifiers: partial.map((partial) =>
-                        partial.$identifier(),
-                      ),
-                      ...resolverOptions,
-                    },
+                  return objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs.getMany(
+                    partial.map((partial) => partial.$identifier()),
+                    resolverOptions,
                   );
                 },
               }),
@@ -38192,6 +40636,58 @@ export namespace LazyPropertiesStruct {
         label: "LazyPropertiesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    LazyPropertiesStruct.Discriminated,
+    LazyPropertiesStruct.Filter,
+    LazyPropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazyPropertiesStruct.Discriminated,
+      LazyPropertiesStruct.Filter,
+      LazyPropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazyPropertiesStruct.filter,
+            fromRdfResource: LazyPropertiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazyPropertiesStruct.Discriminated,
+      LazyPropertiesStruct.Filter,
+      LazyPropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazyPropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -38991,6 +41487,58 @@ export namespace LazilyResolvedIriIdentifierStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    LazilyResolvedIriIdentifierStruct.Discriminated,
+    LazilyResolvedIriIdentifierStruct.Filter,
+    LazilyResolvedIriIdentifierStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazilyResolvedIriIdentifierStruct.Discriminated,
+      LazilyResolvedIriIdentifierStruct.Filter,
+      LazilyResolvedIriIdentifierStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazilyResolvedIriIdentifierStruct.filter,
+            fromRdfResource: LazilyResolvedIriIdentifierStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazilyResolvedIriIdentifierStruct.Discriminated,
+      LazilyResolvedIriIdentifierStruct.Filter,
+      LazilyResolvedIriIdentifierStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazilyResolvedIriIdentifierStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -39551,6 +42099,59 @@ export namespace LazilyResolvedDiscriminatedUnionMember2 {
         label: "LazilyResolvedDiscriminatedUnionMember2",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    LazilyResolvedDiscriminatedUnionMember2.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember2.Filter,
+    LazilyResolvedDiscriminatedUnionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
+      LazilyResolvedDiscriminatedUnionMember2.Filter,
+      LazilyResolvedDiscriminatedUnionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazilyResolvedDiscriminatedUnionMember2.filter,
+            fromRdfResource:
+              LazilyResolvedDiscriminatedUnionMember2.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
+      LazilyResolvedDiscriminatedUnionMember2.Filter,
+      LazilyResolvedDiscriminatedUnionMember2.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazilyResolvedDiscriminatedUnionMember2,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -40121,6 +42722,59 @@ export namespace LazilyResolvedDiscriminatedUnionMember1 {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    LazilyResolvedDiscriminatedUnionMember1.Discriminated,
+    LazilyResolvedDiscriminatedUnionMember1.Filter,
+    LazilyResolvedDiscriminatedUnionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
+      LazilyResolvedDiscriminatedUnionMember1.Filter,
+      LazilyResolvedDiscriminatedUnionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazilyResolvedDiscriminatedUnionMember1.filter,
+            fromRdfResource:
+              LazilyResolvedDiscriminatedUnionMember1.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
+      LazilyResolvedDiscriminatedUnionMember1.Filter,
+      LazilyResolvedDiscriminatedUnionMember1.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazilyResolvedDiscriminatedUnionMember1,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -40640,6 +43294,63 @@ export namespace LazilyResolvedDiscriminatedUnion {
           $type: z.literal("LazilyResolvedDiscriminatedUnionMember2"),
         }),
       ]) satisfies z.ZodType<Json>;
+    }
+  }
+
+  export type ObjectSet = $ObjectSet<
+    LazilyResolvedDiscriminatedUnion,
+    LazilyResolvedDiscriminatedUnion.Filter,
+    LazilyResolvedDiscriminatedUnion.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazilyResolvedDiscriminatedUnion,
+      LazilyResolvedDiscriminatedUnion.Filter,
+      LazilyResolvedDiscriminatedUnion.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazilyResolvedDiscriminatedUnion.filter,
+            fromRdfResource: LazilyResolvedDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+          {
+            filter: LazilyResolvedDiscriminatedUnion.filter,
+            fromRdfResource: LazilyResolvedDiscriminatedUnion.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazilyResolvedDiscriminatedUnion,
+      LazilyResolvedDiscriminatedUnion.Filter,
+      LazilyResolvedDiscriminatedUnion.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazilyResolvedDiscriminatedUnion,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
     }
   }
 
@@ -41262,6 +43973,59 @@ export namespace LazilyResolvedBlankNodeOrIriIdentifierStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
+    LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazilyResolvedBlankNodeOrIriIdentifierStruct.filter,
+            fromRdfResource:
+              LazilyResolvedBlankNodeOrIriIdentifierStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LazilyResolvedBlankNodeOrIriIdentifierStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -41746,6 +44510,58 @@ export namespace LanguageInStruct {
         label: "LanguageInStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    LanguageInStruct.Discriminated,
+    LanguageInStruct.Filter,
+    LanguageInStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LanguageInStruct.Discriminated,
+      LanguageInStruct.Filter,
+      LanguageInStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LanguageInStruct.filter,
+            fromRdfResource: LanguageInStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LanguageInStruct.Discriminated,
+      LanguageInStruct.Filter,
+      LanguageInStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LanguageInStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -43020,6 +45836,58 @@ export namespace LangStringStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    LangStringStruct.Discriminated,
+    LangStringStruct.Filter,
+    LangStringStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LangStringStruct.Discriminated,
+      LangStringStruct.Filter,
+      LangStringStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LangStringStruct.filter,
+            fromRdfResource: LangStringStruct.fromRdfResource,
+            shaclTypes: [LangStringStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LangStringStruct.Discriminated,
+      LangStringStruct.Filter,
+      LangStringStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LangStringStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -43565,6 +46433,58 @@ export namespace LabelStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    LabelStruct.Discriminated,
+    LabelStruct.Filter,
+    LabelStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LabelStruct.filter,
+            fromRdfResource: LabelStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      LabelStruct.Discriminated,
+      LabelStruct.Filter,
+      LabelStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: LabelStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     labels: {
@@ -44009,6 +46929,58 @@ export namespace IriIdentifierStruct {
         label: "IriIdentifierStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    IriIdentifierStruct.Discriminated,
+    IriIdentifierStruct.Filter,
+    IriIdentifierStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      IriIdentifierStruct.Discriminated,
+      IriIdentifierStruct.Filter,
+      IriIdentifierStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: IriIdentifierStruct.filter,
+            fromRdfResource: IriIdentifierStruct.fromRdfResource,
+            shaclTypes: [IriIdentifierStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      IriIdentifierStruct.Discriminated,
+      IriIdentifierStruct.Filter,
+      IriIdentifierStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: IriIdentifierStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -44477,6 +47449,58 @@ export namespace IntersectionPropertiesStruct {
         label: "IntersectionPropertiesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    IntersectionPropertiesStruct.Discriminated,
+    IntersectionPropertiesStruct.Filter,
+    IntersectionPropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      IntersectionPropertiesStruct.Discriminated,
+      IntersectionPropertiesStruct.Filter,
+      IntersectionPropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: IntersectionPropertiesStruct.filter,
+            fromRdfResource: IntersectionPropertiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      IntersectionPropertiesStruct.Discriminated,
+      IntersectionPropertiesStruct.Filter,
+      IntersectionPropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: IntersectionPropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -44953,6 +47977,58 @@ export namespace IndirectRecursiveStructHelper {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    IndirectRecursiveStructHelper.Discriminated,
+    IndirectRecursiveStructHelper.Filter,
+    IndirectRecursiveStructHelper.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      IndirectRecursiveStructHelper.Discriminated,
+      IndirectRecursiveStructHelper.Filter,
+      IndirectRecursiveStructHelper.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: IndirectRecursiveStructHelper.filter,
+            fromRdfResource: IndirectRecursiveStructHelper.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      IndirectRecursiveStructHelper.Discriminated,
+      IndirectRecursiveStructHelper.Filter,
+      IndirectRecursiveStructHelper.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: IndirectRecursiveStructHelper,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -45424,6 +48500,58 @@ export namespace IndirectRecursiveStruct {
         label: "IndirectRecursiveStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    IndirectRecursiveStruct.Discriminated,
+    IndirectRecursiveStruct.Filter,
+    IndirectRecursiveStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      IndirectRecursiveStruct.Discriminated,
+      IndirectRecursiveStruct.Filter,
+      IndirectRecursiveStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: IndirectRecursiveStruct.filter,
+            fromRdfResource: IndirectRecursiveStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      IndirectRecursiveStruct.Discriminated,
+      IndirectRecursiveStruct.Filter,
+      IndirectRecursiveStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: IndirectRecursiveStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -46367,6 +49495,58 @@ export namespace InPropertiesStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    InPropertiesStruct.Discriminated,
+    InPropertiesStruct.Filter,
+    InPropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      InPropertiesStruct.Discriminated,
+      InPropertiesStruct.Filter,
+      InPropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: InPropertiesStruct.filter,
+            fromRdfResource: InPropertiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      InPropertiesStruct.Discriminated,
+      InPropertiesStruct.Filter,
+      InPropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: InPropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -46932,6 +50112,58 @@ export namespace InIdentifierStruct {
         label: "InIdentifierStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    InIdentifierStruct.Discriminated,
+    InIdentifierStruct.Filter,
+    InIdentifierStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      InIdentifierStruct.Discriminated,
+      InIdentifierStruct.Filter,
+      InIdentifierStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: InIdentifierStruct.filter,
+            fromRdfResource: InIdentifierStruct.fromRdfResource,
+            shaclTypes: [InIdentifierStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      InIdentifierStruct.Discriminated,
+      InIdentifierStruct.Filter,
+      InIdentifierStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: InIdentifierStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -47572,6 +50804,58 @@ export namespace IgnoredPropertiesStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    IgnoredPropertiesStruct.Discriminated,
+    IgnoredPropertiesStruct.Filter,
+    IgnoredPropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      IgnoredPropertiesStruct.Discriminated,
+      IgnoredPropertiesStruct.Filter,
+      IgnoredPropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: IgnoredPropertiesStruct.filter,
+            fromRdfResource: IgnoredPropertiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      IgnoredPropertiesStruct.Discriminated,
+      IgnoredPropertiesStruct.Filter,
+      IgnoredPropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: IgnoredPropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -48179,6 +51463,58 @@ export namespace HasValuesStruct {
         label: "HasValuesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    HasValuesStruct.Discriminated,
+    HasValuesStruct.Filter,
+    HasValuesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      HasValuesStruct.Discriminated,
+      HasValuesStruct.Filter,
+      HasValuesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: HasValuesStruct.filter,
+            fromRdfResource: HasValuesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      HasValuesStruct.Discriminated,
+      HasValuesStruct.Filter,
+      HasValuesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: HasValuesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -48802,6 +52138,58 @@ export namespace DisplayStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    DisplayStruct.Discriminated,
+    DisplayStruct.Filter,
+    DisplayStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      DisplayStruct.Discriminated,
+      DisplayStruct.Filter,
+      DisplayStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: DisplayStruct.filter,
+            fromRdfResource: DisplayStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      DisplayStruct.Discriminated,
+      DisplayStruct.Filter,
+      DisplayStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: DisplayStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -49264,6 +52652,58 @@ export namespace DirectRecursiveStruct {
         label: "DirectRecursiveStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    DirectRecursiveStruct.Discriminated,
+    DirectRecursiveStruct.Filter,
+    DirectRecursiveStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      DirectRecursiveStruct.Discriminated,
+      DirectRecursiveStruct.Filter,
+      DirectRecursiveStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: DirectRecursiveStruct.filter,
+            fromRdfResource: DirectRecursiveStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      DirectRecursiveStruct.Discriminated,
+      DirectRecursiveStruct.Filter,
+      DirectRecursiveStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: DirectRecursiveStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -50378,6 +53818,58 @@ export namespace DefaultValuesStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    DefaultValuesStruct.Discriminated,
+    DefaultValuesStruct.Filter,
+    DefaultValuesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      DefaultValuesStruct.Discriminated,
+      DefaultValuesStruct.Filter,
+      DefaultValuesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: DefaultValuesStruct.filter,
+            fromRdfResource: DefaultValuesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      DefaultValuesStruct.Discriminated,
+      DefaultValuesStruct.Filter,
+      DefaultValuesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: DefaultValuesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -51172,6 +54664,58 @@ export namespace DatesStruct {
         label: "DatesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    DatesStruct.Discriminated,
+    DatesStruct.Filter,
+    DatesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      DatesStruct.Discriminated,
+      DatesStruct.Filter,
+      DatesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: DatesStruct.filter,
+            fromRdfResource: DatesStruct.fromRdfResource,
+            shaclTypes: [DatesStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      DatesStruct.Discriminated,
+      DatesStruct.Filter,
+      DatesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: DatesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -55568,6 +59112,58 @@ export namespace DatatypeDiscriminatedUnionsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    DatatypeDiscriminatedUnionsStruct.Discriminated,
+    DatatypeDiscriminatedUnionsStruct.Filter,
+    DatatypeDiscriminatedUnionsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      DatatypeDiscriminatedUnionsStruct.Discriminated,
+      DatatypeDiscriminatedUnionsStruct.Filter,
+      DatatypeDiscriminatedUnionsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: DatatypeDiscriminatedUnionsStruct.filter,
+            fromRdfResource: DatatypeDiscriminatedUnionsStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      DatatypeDiscriminatedUnionsStruct.Discriminated,
+      DatatypeDiscriminatedUnionsStruct.Filter,
+      DatatypeDiscriminatedUnionsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: DatatypeDiscriminatedUnionsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -58348,6 +61944,58 @@ export namespace ConvertibleTypesStruct {
         label: "ConvertibleTypesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    ConvertibleTypesStruct.Discriminated,
+    ConvertibleTypesStruct.Filter,
+    ConvertibleTypesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ConvertibleTypesStruct.Discriminated,
+      ConvertibleTypesStruct.Filter,
+      ConvertibleTypesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ConvertibleTypesStruct.filter,
+            fromRdfResource: ConvertibleTypesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ConvertibleTypesStruct.Discriminated,
+      ConvertibleTypesStruct.Filter,
+      ConvertibleTypesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ConvertibleTypesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -61409,6 +65057,58 @@ export namespace ClassPropertiesStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    ClassPropertiesStruct.Discriminated,
+    ClassPropertiesStruct.Filter,
+    ClassPropertiesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ClassPropertiesStruct.Discriminated,
+      ClassPropertiesStruct.Filter,
+      ClassPropertiesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ClassPropertiesStruct.filter,
+            fromRdfResource: ClassPropertiesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ClassPropertiesStruct.Discriminated,
+      ClassPropertiesStruct.Filter,
+      ClassPropertiesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ClassPropertiesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -61992,6 +65692,58 @@ export namespace ClassConstraintsStruct {
     };
   }
 
+  export type ObjectSet = $ObjectSet<
+    ClassConstraintsStruct.Discriminated,
+    ClassConstraintsStruct.Filter,
+    ClassConstraintsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ClassConstraintsStruct.Discriminated,
+      ClassConstraintsStruct.Filter,
+      ClassConstraintsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ClassConstraintsStruct.filter,
+            fromRdfResource: ClassConstraintsStruct.fromRdfResource,
+            shaclTypes: [ClassConstraintsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ClassConstraintsStruct.Discriminated,
+      ClassConstraintsStruct.Filter,
+      ClassConstraintsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ClassConstraintsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "Object",
     properties: {
@@ -62395,6 +66147,58 @@ export namespace ClassConstraintStruct {
         label: "ClassConstraintStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    ClassConstraintStruct.Discriminated,
+    ClassConstraintStruct.Filter,
+    ClassConstraintStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ClassConstraintStruct.Discriminated,
+      ClassConstraintStruct.Filter,
+      ClassConstraintStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ClassConstraintStruct.filter,
+            fromRdfResource: ClassConstraintStruct.fromRdfResource,
+            shaclTypes: [ClassConstraintStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ClassConstraintStruct.Discriminated,
+      ClassConstraintStruct.Filter,
+      ClassConstraintStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ClassConstraintStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -63008,6 +66812,61 @@ export namespace ClassConstraintAndRdfTypePropertyStruct {
         label: "ClassConstraintAndRdfTypePropertyStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    ClassConstraintAndRdfTypePropertyStruct.Discriminated,
+    ClassConstraintAndRdfTypePropertyStruct.Filter,
+    ClassConstraintAndRdfTypePropertyStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
+      ClassConstraintAndRdfTypePropertyStruct.Filter,
+      ClassConstraintAndRdfTypePropertyStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ClassConstraintAndRdfTypePropertyStruct.filter,
+            fromRdfResource:
+              ClassConstraintAndRdfTypePropertyStruct.fromRdfResource,
+            shaclTypes: [
+              ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes,
+            ],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
+      ClassConstraintAndRdfTypePropertyStruct.Filter,
+      ClassConstraintAndRdfTypePropertyStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ClassConstraintAndRdfTypePropertyStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -63635,6 +67494,58 @@ export namespace ClassAndNodeConstraintsStruct {
     }
   }
 
+  export type ObjectSet = $ObjectSet<
+    ClassAndNodeConstraintsStruct.Discriminated,
+    ClassAndNodeConstraintsStruct.Filter,
+    ClassAndNodeConstraintsStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      ClassAndNodeConstraintsStruct.Discriminated,
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: ClassAndNodeConstraintsStruct.filter,
+            fromRdfResource: ClassAndNodeConstraintsStruct.fromRdfResource,
+            shaclTypes: [ClassAndNodeConstraintsStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      ClassAndNodeConstraintsStruct.Discriminated,
+      ClassAndNodeConstraintsStruct.Filter,
+      ClassAndNodeConstraintsStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: ClassAndNodeConstraintsStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
   export const schema = {
     kind: "ObjectIntersection",
     members: [
@@ -64177,6 +68088,58 @@ export namespace BlankNodeOrIriIdentifierStruct {
         label: "BlankNodeOrIriIdentifierStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    BlankNodeOrIriIdentifierStruct.Discriminated,
+    BlankNodeOrIriIdentifierStruct.Filter,
+    BlankNodeOrIriIdentifierStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      BlankNodeOrIriIdentifierStruct.Discriminated,
+      BlankNodeOrIriIdentifierStruct.Filter,
+      BlankNodeOrIriIdentifierStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: BlankNodeOrIriIdentifierStruct.filter,
+            fromRdfResource: BlankNodeOrIriIdentifierStruct.fromRdfResource,
+            shaclTypes: [BlankNodeOrIriIdentifierStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      BlankNodeOrIriIdentifierStruct.Discriminated,
+      BlankNodeOrIriIdentifierStruct.Filter,
+      BlankNodeOrIriIdentifierStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: BlankNodeOrIriIdentifierStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -65413,6 +69376,58 @@ export namespace AnonymousTypesStruct {
         label: "AnonymousTypesStruct",
       };
     };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    AnonymousTypesStruct.Discriminated,
+    AnonymousTypesStruct.Filter,
+    AnonymousTypesStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      AnonymousTypesStruct.Discriminated,
+      AnonymousTypesStruct.Filter,
+      AnonymousTypesStruct.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: AnonymousTypesStruct.filter,
+            fromRdfResource: AnonymousTypesStruct.fromRdfResource,
+            shaclTypes: [[]],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $SparqlObjectSet<
+      AnonymousTypesStruct.Discriminated,
+      AnonymousTypesStruct.Filter,
+      AnonymousTypesStruct.Identifier
+    > {
+      return new $SparqlObjectSet({
+        companionObject: AnonymousTypesStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
   }
 
   export const schema = {
@@ -67804,11669 +71819,642 @@ export namespace $Object {
   }
 }
 
-export interface $ObjectSet {
-  lazilyResolvedDiscriminatedUnion(
-    identifier: LazilyResolvedDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedDiscriminatedUnion>>;
-
-  lazilyResolvedDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnion.Filter,
-        LazilyResolvedDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazilyResolvedDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnion.Identifier[]>
-  >;
-
-  lazilyResolvedDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazilyResolvedDiscriminatedUnion[]>>;
-
-  partialDiscriminatedUnion(
-    identifier: PartialDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnion>>;
-
-  partialDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnion.Filter,
-        PartialDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  partialDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion.Identifier[]>>;
-
-  partialDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion[]>>;
-
-  recursiveDiscriminatedUnion(
-    identifier: RecursiveDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnion>>;
-
-  recursiveDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnion.Filter,
-        RecursiveDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  recursiveDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion.Identifier[]>>;
-
-  recursiveDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion[]>>;
-
-  structDiscriminatedUnion(
-    identifier: StructDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnion>>;
-
-  structDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnion.Filter,
-        StructDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion.Identifier[]>>;
-
-  structDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion[]>>;
-
-  structIntersectionDiscriminatedUnion(
-    identifier: StructIntersectionDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionDiscriminatedUnion>>;
-
-  structIntersectionDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionDiscriminatedUnion.Filter,
-        StructIntersectionDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structIntersectionDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionDiscriminatedUnion.Identifier[]>
-  >;
-
-  structIntersectionDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionDiscriminatedUnion[]>>;
-
-  classAndNodeConstraintsStruct(
-    identifier: ClassAndNodeConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>>;
-
-  classAndNodeConstraintsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassAndNodeConstraintsStruct.Filter,
-        ClassAndNodeConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  classAndNodeConstraintsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
-  >;
-
-  classAndNodeConstraintsStructs(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
-  >;
-
-  structInheritance2(
-    identifier: StructInheritance2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance2.Discriminated>>;
-
-  structInheritance2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance2.Filter,
-        StructInheritance2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structInheritance2Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Identifier[]>>;
-
-  structInheritance2s(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Discriminated[]>>;
-
-  structInheritance3(
-    identifier: StructInheritance3.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance3.Discriminated>>;
-
-  structInheritance3Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance3.Filter,
-        StructInheritance3.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structInheritance3Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Identifier[]>>;
-
-  structInheritance3s(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Discriminated[]>>;
-
-  structIntersection(
-    identifier: StructIntersection.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersection.Discriminated>>;
-
-  structIntersectionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersection.Filter,
-        StructIntersection.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structIntersectionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Identifier[]>>;
-
-  structIntersections(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Discriminated[]>>;
-
-  anonymousTypesStruct(
-    identifier: AnonymousTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, AnonymousTypesStruct.Discriminated>>;
-
-  anonymousTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        AnonymousTypesStruct.Filter,
-        AnonymousTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  anonymousTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Identifier[]>>;
-
-  anonymousTypesStructs(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Discriminated[]>>;
-
-  blankNodeOrIriIdentifierStruct(
-    identifier: BlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, BlankNodeOrIriIdentifierStruct.Discriminated>>;
-
-  blankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        BlankNodeOrIriIdentifierStruct.Filter,
-        BlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  blankNodeOrIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Identifier[]>
-  >;
-
-  blankNodeOrIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Discriminated[]>
-  >;
-
-  classConstraintAndRdfTypePropertyStruct(
-    identifier: ClassConstraintAndRdfTypePropertyStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, ClassConstraintAndRdfTypePropertyStruct.Discriminated>
-  >;
-
-  classConstraintAndRdfTypePropertyStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintAndRdfTypePropertyStruct.Filter,
-        ClassConstraintAndRdfTypePropertyStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  classConstraintAndRdfTypePropertyStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassConstraintAndRdfTypePropertyStruct.Identifier[]>
-  >;
-
-  classConstraintAndRdfTypePropertyStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly ClassConstraintAndRdfTypePropertyStruct.Discriminated[]
-    >
-  >;
-
-  classConstraintsStruct(
-    identifier: ClassConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintsStruct.Discriminated>>;
-
-  classConstraintsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintsStruct.Filter,
-        ClassConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  classConstraintsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Identifier[]>>;
-
-  classConstraintsStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Discriminated[]>>;
-
-  classConstraintStruct(
-    identifier: ClassConstraintStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintStruct.Discriminated>>;
-
-  classConstraintStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintStruct.Filter,
-        ClassConstraintStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  classConstraintStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Identifier[]>>;
-
-  classConstraintStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Discriminated[]>>;
-
-  classPropertiesStruct(
-    identifier: ClassPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassPropertiesStruct.Discriminated>>;
-
-  classPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassPropertiesStruct.Filter,
-        ClassPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  classPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Identifier[]>>;
-
-  classPropertiesStructs(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Discriminated[]>>;
-
-  convertibleTypesStruct(
-    identifier: ConvertibleTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ConvertibleTypesStruct.Discriminated>>;
-
-  convertibleTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ConvertibleTypesStruct.Filter,
-        ConvertibleTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  convertibleTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Identifier[]>>;
-
-  convertibleTypesStructs(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Discriminated[]>>;
-
-  datatypeDiscriminatedUnionsStruct(
-    identifier: DatatypeDiscriminatedUnionsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatatypeDiscriminatedUnionsStruct.Discriminated>>;
-
-  datatypeDiscriminatedUnionsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DatatypeDiscriminatedUnionsStruct.Filter,
-        DatatypeDiscriminatedUnionsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  datatypeDiscriminatedUnionsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Identifier[]>
-  >;
-
-  datatypeDiscriminatedUnionsStructs(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Discriminated[]>
-  >;
-
-  datesStruct(
-    identifier: DatesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatesStruct.Discriminated>>;
-
-  datesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  datesStructIdentifiers(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Identifier[]>>;
-
-  datesStructs(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Discriminated[]>>;
-
-  defaultValuesStruct(
-    identifier: DefaultValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DefaultValuesStruct.Discriminated>>;
-
-  defaultValuesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DefaultValuesStruct.Filter,
-        DefaultValuesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  defaultValuesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Identifier[]>>;
-
-  defaultValuesStructs(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Discriminated[]>>;
-
-  directRecursiveStruct(
-    identifier: DirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DirectRecursiveStruct.Discriminated>>;
-
-  directRecursiveStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DirectRecursiveStruct.Filter,
-        DirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  directRecursiveStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Identifier[]>>;
-
-  directRecursiveStructs(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Discriminated[]>>;
-
-  displayStruct(
-    identifier: DisplayStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DisplayStruct.Discriminated>>;
-
-  displayStructCount(
-    query?: Pick<
-      $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  displayStructIdentifiers(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Promise<Either<Error, readonly DisplayStruct.Identifier[]>>;
-
-  displayStructs(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Promise<Either<Error, readonly DisplayStruct.Discriminated[]>>;
-
-  hasValuesStruct(
-    identifier: HasValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, HasValuesStruct.Discriminated>>;
-
-  hasValuesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<HasValuesStruct.Filter, HasValuesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  hasValuesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Identifier[]>>;
-
-  hasValuesStructs(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Discriminated[]>>;
-
-  ignoredPropertiesStruct(
-    identifier: IgnoredPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IgnoredPropertiesStruct.Discriminated>>;
-
-  ignoredPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IgnoredPropertiesStruct.Filter,
-        IgnoredPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  ignoredPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Identifier[]>>;
-
-  ignoredPropertiesStructs(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Discriminated[]>>;
-
-  indirectRecursiveStruct(
-    identifier: IndirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStruct.Discriminated>>;
-
-  indirectRecursiveStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStruct.Filter,
-        IndirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  indirectRecursiveStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Identifier[]>>;
-
-  indirectRecursiveStructs(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Discriminated[]>>;
-
-  indirectRecursiveStructHelper(
-    identifier: IndirectRecursiveStructHelper.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStructHelper.Discriminated>>;
-
-  indirectRecursiveStructHelperCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStructHelper.Filter,
-        IndirectRecursiveStructHelper.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  indirectRecursiveStructHelperIdentifiers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Identifier[]>
-  >;
-
-  indirectRecursiveStructHelpers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Discriminated[]>
-  >;
-
-  inIdentifierStruct(
-    identifier: InIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InIdentifierStruct.Discriminated>>;
-
-  inIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        InIdentifierStruct.Filter,
-        InIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  inIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Identifier[]>>;
-
-  inIdentifierStructs(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Discriminated[]>>;
-
-  inPropertiesStruct(
-    identifier: InPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InPropertiesStruct.Discriminated>>;
-
-  inPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        InPropertiesStruct.Filter,
-        InPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  inPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Identifier[]>>;
-
-  inPropertiesStructs(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Discriminated[]>>;
-
-  intersectionPropertiesStruct(
-    identifier: IntersectionPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IntersectionPropertiesStruct.Discriminated>>;
-
-  intersectionPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IntersectionPropertiesStruct.Filter,
-        IntersectionPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  intersectionPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IntersectionPropertiesStruct.Identifier[]>>;
-
-  intersectionPropertiesStructs(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IntersectionPropertiesStruct.Discriminated[]>
-  >;
-
-  iriIdentifierStruct(
-    identifier: IriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IriIdentifierStruct.Discriminated>>;
-
-  iriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IriIdentifierStruct.Filter,
-        IriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  iriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Identifier[]>>;
-
-  iriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Discriminated[]>>;
-
-  labelStruct(
-    identifier: LabelStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LabelStruct.Discriminated>>;
-
-  labelStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  labelStructIdentifiers(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>>;
-
-  labelStructs(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>>;
-
-  langStringStruct(
-    identifier: LangStringStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LangStringStruct.Discriminated>>;
-
-  langStringStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LangStringStruct.Filter, LangStringStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  langStringStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Identifier[]>>;
-
-  langStringStructs(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Discriminated[]>>;
-
-  languageInStruct(
-    identifier: LanguageInStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LanguageInStruct.Discriminated>>;
-
-  languageInStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LanguageInStruct.Filter, LanguageInStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  languageInStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Identifier[]>>;
-
-  languageInStructs(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Discriminated[]>>;
-
-  lazilyResolvedBlankNodeOrIriIdentifierStruct(
-    identifier: LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated>
-  >;
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier[]
-    >
-  >;
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated[]
-    >
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember1(
-    identifier: LazilyResolvedDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember1.Discriminated>
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember1.Filter,
-        LazilyResolvedDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazilyResolvedDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember1.Identifier[]>
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember1.Discriminated[]
-    >
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember2(
-    identifier: LazilyResolvedDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember2.Discriminated>
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember2.Filter,
-        LazilyResolvedDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazilyResolvedDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember2.Identifier[]>
-  >;
-
-  lazilyResolvedDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember2.Discriminated[]
-    >
-  >;
-
-  lazilyResolvedIriIdentifierStruct(
-    identifier: LazilyResolvedIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedIriIdentifierStruct.Discriminated>>;
-
-  lazilyResolvedIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedIriIdentifierStruct.Filter,
-        LazilyResolvedIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazilyResolvedIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Identifier[]>
-  >;
-
-  lazilyResolvedIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Discriminated[]>
-  >;
-
-  lazyPropertiesStruct(
-    identifier: LazyPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazyPropertiesStruct.Discriminated>>;
-
-  lazyPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazyPropertiesStruct.Filter,
-        LazyPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazyPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Identifier[]>>;
-
-  lazyPropertiesStructs(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Discriminated[]>>;
-
-  listSetsStruct(
-    identifier: ListSetsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListSetsStruct.Discriminated>>;
-
-  listSetsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  listSetsStructIdentifiers(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListSetsStruct.Identifier[]>>;
-
-  listSetsStructs(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListSetsStruct.Discriminated[]>>;
-
-  listsStruct(
-    identifier: ListsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListsStruct.Discriminated>>;
-
-  listsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  listsStructIdentifiers(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Identifier[]>>;
-
-  listsStructs(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Discriminated[]>>;
-
-  mutablePropertiesStruct(
-    identifier: MutablePropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, MutablePropertiesStruct.Discriminated>>;
-
-  mutablePropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        MutablePropertiesStruct.Filter,
-        MutablePropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  mutablePropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Identifier[]>>;
-
-  mutablePropertiesStructs(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Discriminated[]>>;
-
-  namedTypesStruct(
-    identifier: NamedTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NamedTypesStruct.Discriminated>>;
-
-  namedTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NamedTypesStruct.Filter, NamedTypesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  namedTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Identifier[]>>;
-
-  namedTypesStructs(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Discriminated[]>>;
-
-  newName(
-    identifier: NewName.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NewName.Discriminated>>;
-
-  newNameCount(
-    query?: Pick<
-      $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  newNameIdentifiers(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Identifier[]>>;
-
-  newNames(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Discriminated[]>>;
-
-  nodeKindsStruct(
-    identifier: NodeKindsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NodeKindsStruct.Discriminated>>;
-
-  nodeKindsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NodeKindsStruct.Filter, NodeKindsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  nodeKindsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Identifier[]>>;
-
-  nodeKindsStructs(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Discriminated[]>>;
-
-  numericsStruct(
-    identifier: NumericsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NumericsStruct.Discriminated>>;
-
-  numericsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  numericsStructIdentifiers(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Promise<Either<Error, readonly NumericsStruct.Identifier[]>>;
-
-  numericsStructs(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Promise<Either<Error, readonly NumericsStruct.Discriminated[]>>;
-
-  orderedStruct(
-    identifier: OrderedStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, OrderedStruct.Discriminated>>;
-
-  orderedStructCount(
-    query?: Pick<
-      $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  orderedStructIdentifiers(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Promise<Either<Error, readonly OrderedStruct.Identifier[]>>;
-
-  orderedStructs(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Promise<Either<Error, readonly OrderedStruct.Discriminated[]>>;
-
-  partialDiscriminatedUnionMember1(
-    identifier: PartialDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember1.Discriminated>>;
-
-  partialDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember1.Filter,
-        PartialDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  partialDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Identifier[]>
-  >;
-
-  partialDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Discriminated[]>
-  >;
-
-  partialDiscriminatedUnionMember2(
-    identifier: PartialDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember2.Discriminated>>;
-
-  partialDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember2.Filter,
-        PartialDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  partialDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Identifier[]>
-  >;
-
-  partialDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Discriminated[]>
-  >;
-
-  partialStruct(
-    identifier: PartialStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialStruct.Discriminated>>;
-
-  partialStructCount(
-    query?: Pick<
-      $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  partialStructIdentifiers(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Promise<Either<Error, readonly PartialStruct.Identifier[]>>;
-
-  partialStructs(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Promise<Either<Error, readonly PartialStruct.Discriminated[]>>;
-
-  propertyCardinalitiesStruct(
-    identifier: PropertyCardinalitiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyCardinalitiesStruct.Discriminated>>;
-
-  propertyCardinalitiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyCardinalitiesStruct.Filter,
-        PropertyCardinalitiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  propertyCardinalitiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyCardinalitiesStruct.Identifier[]>>;
-
-  propertyCardinalitiesStructs(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PropertyCardinalitiesStruct.Discriminated[]>
-  >;
-
-  propertyNamesStruct(
-    identifier: PropertyNamesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyNamesStruct.Discriminated>>;
-
-  propertyNamesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyNamesStruct.Filter,
-        PropertyNamesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  propertyNamesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Identifier[]>>;
-
-  propertyNamesStructs(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Discriminated[]>>;
-
-  propertyPathsStruct(
-    identifier: PropertyPathsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyPathsStruct.Discriminated>>;
-
-  propertyPathsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyPathsStruct.Filter,
-        PropertyPathsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  propertyPathsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Identifier[]>>;
-
-  propertyPathsStructs(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Discriminated[]>>;
-
-  rdfTypePropertyOptionalStruct(
-    identifier: RdfTypePropertyOptionalStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyOptionalStruct.Discriminated>>;
-
-  rdfTypePropertyOptionalStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyOptionalStruct.Filter,
-        RdfTypePropertyOptionalStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  rdfTypePropertyOptionalStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Identifier[]>
-  >;
-
-  rdfTypePropertyOptionalStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Discriminated[]>
-  >;
-
-  rdfTypePropertyRequiredStruct(
-    identifier: RdfTypePropertyRequiredStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyRequiredStruct.Discriminated>>;
-
-  rdfTypePropertyRequiredStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyRequiredStruct.Filter,
-        RdfTypePropertyRequiredStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  rdfTypePropertyRequiredStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Identifier[]>
-  >;
-
-  rdfTypePropertyRequiredStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Discriminated[]>
-  >;
-
-  rdfTypePropertySetStruct(
-    identifier: RdfTypePropertySetStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertySetStruct.Discriminated>>;
-
-  rdfTypePropertySetStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertySetStruct.Filter,
-        RdfTypePropertySetStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  rdfTypePropertySetStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Identifier[]>>;
-
-  rdfTypePropertySetStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Discriminated[]>>;
-
-  recursiveDiscriminatedUnionMember1(
-    identifier: RecursiveDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember1.Discriminated>>;
-
-  recursiveDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember1.Filter,
-        RecursiveDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  recursiveDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Identifier[]>
-  >;
-
-  recursiveDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Discriminated[]>
-  >;
-
-  recursiveDiscriminatedUnionMember2(
-    identifier: RecursiveDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember2.Discriminated>>;
-
-  recursiveDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember2.Filter,
-        RecursiveDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  recursiveDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Identifier[]>
-  >;
-
-  recursiveDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Discriminated[]>
-  >;
-
-  structDiscriminatedUnionMember1(
-    identifier: StructDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember1.Discriminated>>;
-
-  structDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember1.Filter,
-        StructDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Identifier[]>
-  >;
-
-  structDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Discriminated[]>
-  >;
-
-  structDiscriminatedUnionMember2(
-    identifier: StructDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember2.Discriminated>>;
-
-  structDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember2.Filter,
-        StructDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Identifier[]>
-  >;
-
-  structDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Discriminated[]>
-  >;
-
-  structInheritance1(
-    identifier: StructInheritance1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance1.Discriminated>>;
-
-  structInheritance1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance1.Filter,
-        StructInheritance1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structInheritance1Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Identifier[]>>;
-
-  structInheritance1s(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Discriminated[]>>;
-
-  structIntersectionMember1(
-    identifier: StructIntersectionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember1.Discriminated>>;
-
-  structIntersectionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember1.Filter,
-        StructIntersectionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structIntersectionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember1.Identifier[]>>;
-
-  structIntersectionMember1s(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember1.Discriminated[]>>;
-
-  structIntersectionMember2(
-    identifier: StructIntersectionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember2.Discriminated>>;
-
-  structIntersectionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember2.Filter,
-        StructIntersectionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structIntersectionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember2.Identifier[]>>;
-
-  structIntersectionMember2s(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember2.Discriminated[]>>;
-
-  structListStruct(
-    identifier: StructListStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructListStruct.Discriminated>>;
-
-  structListStructCount(
-    query?: Pick<
-      $ObjectSet.Query<StructListStruct.Filter, StructListStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  structListStructIdentifiers(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Identifier[]>>;
-
-  structListStructs(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Discriminated[]>>;
-
-  termsStruct(
-    identifier: TermsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, TermsStruct.Discriminated>>;
-
-  termsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  termsStructIdentifiers(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Identifier[]>>;
-
-  termsStructs(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Discriminated[]>>;
-
-  unionDiscriminantsStruct(
-    identifier: UnionDiscriminantsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionDiscriminantsStruct.Discriminated>>;
-
-  unionDiscriminantsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        UnionDiscriminantsStruct.Filter,
-        UnionDiscriminantsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  unionDiscriminantsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Identifier[]>>;
-
-  unionDiscriminantsStructs(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Discriminated[]>>;
+export interface $ObjectSets {
+  lazilyResolvedDiscriminatedUnions: LazilyResolvedDiscriminatedUnion.ObjectSet;
+  partialDiscriminatedUnions: PartialDiscriminatedUnion.ObjectSet;
+  recursiveDiscriminatedUnions: RecursiveDiscriminatedUnion.ObjectSet;
+  structDiscriminatedUnions: StructDiscriminatedUnion.ObjectSet;
+  structIntersectionDiscriminatedUnions: StructIntersectionDiscriminatedUnion.ObjectSet;
+  classAndNodeConstraintsStructs: ClassAndNodeConstraintsStruct.ObjectSet;
+  structInheritance2s: StructInheritance2.ObjectSet;
+  structInheritance3s: StructInheritance3.ObjectSet;
+  structIntersections: StructIntersection.ObjectSet;
+  anonymousTypesStructs: AnonymousTypesStruct.ObjectSet;
+  blankNodeOrIriIdentifierStructs: BlankNodeOrIriIdentifierStruct.ObjectSet;
+  classConstraintAndRdfTypePropertyStructs: ClassConstraintAndRdfTypePropertyStruct.ObjectSet;
+  classConstraintsStructs: ClassConstraintsStruct.ObjectSet;
+  classConstraintStructs: ClassConstraintStruct.ObjectSet;
+  classPropertiesStructs: ClassPropertiesStruct.ObjectSet;
+  convertibleTypesStructs: ConvertibleTypesStruct.ObjectSet;
+  datatypeDiscriminatedUnionsStructs: DatatypeDiscriminatedUnionsStruct.ObjectSet;
+  datesStructs: DatesStruct.ObjectSet;
+  defaultValuesStructs: DefaultValuesStruct.ObjectSet;
+  directRecursiveStructs: DirectRecursiveStruct.ObjectSet;
+  displayStructs: DisplayStruct.ObjectSet;
+  hasValuesStructs: HasValuesStruct.ObjectSet;
+  ignoredPropertiesStructs: IgnoredPropertiesStruct.ObjectSet;
+  indirectRecursiveStructs: IndirectRecursiveStruct.ObjectSet;
+  indirectRecursiveStructHelpers: IndirectRecursiveStructHelper.ObjectSet;
+  inIdentifierStructs: InIdentifierStruct.ObjectSet;
+  inPropertiesStructs: InPropertiesStruct.ObjectSet;
+  intersectionPropertiesStructs: IntersectionPropertiesStruct.ObjectSet;
+  iriIdentifierStructs: IriIdentifierStruct.ObjectSet;
+  labelStructs: LabelStruct.ObjectSet;
+  langStringStructs: LangStringStruct.ObjectSet;
+  languageInStructs: LanguageInStruct.ObjectSet;
+  lazilyResolvedBlankNodeOrIriIdentifierStructs: LazilyResolvedBlankNodeOrIriIdentifierStruct.ObjectSet;
+  lazilyResolvedDiscriminatedUnionMember1s: LazilyResolvedDiscriminatedUnionMember1.ObjectSet;
+  lazilyResolvedDiscriminatedUnionMember2s: LazilyResolvedDiscriminatedUnionMember2.ObjectSet;
+  lazilyResolvedIriIdentifierStructs: LazilyResolvedIriIdentifierStruct.ObjectSet;
+  lazyPropertiesStructs: LazyPropertiesStruct.ObjectSet;
+  listSetsStructs: ListSetsStruct.ObjectSet;
+  listsStructs: ListsStruct.ObjectSet;
+  mutablePropertiesStructs: MutablePropertiesStruct.ObjectSet;
+  namedTypesStructs: NamedTypesStruct.ObjectSet;
+  newNames: NewName.ObjectSet;
+  nodeKindsStructs: NodeKindsStruct.ObjectSet;
+  numericsStructs: NumericsStruct.ObjectSet;
+  orderedStructs: OrderedStruct.ObjectSet;
+  partialDiscriminatedUnionMember1s: PartialDiscriminatedUnionMember1.ObjectSet;
+  partialDiscriminatedUnionMember2s: PartialDiscriminatedUnionMember2.ObjectSet;
+  partialStructs: PartialStruct.ObjectSet;
+  propertyCardinalitiesStructs: PropertyCardinalitiesStruct.ObjectSet;
+  propertyNamesStructs: PropertyNamesStruct.ObjectSet;
+  propertyPathsStructs: PropertyPathsStruct.ObjectSet;
+  rdfTypePropertyOptionalStructs: RdfTypePropertyOptionalStruct.ObjectSet;
+  rdfTypePropertyRequiredStructs: RdfTypePropertyRequiredStruct.ObjectSet;
+  rdfTypePropertySetStructs: RdfTypePropertySetStruct.ObjectSet;
+  recursiveDiscriminatedUnionMember1s: RecursiveDiscriminatedUnionMember1.ObjectSet;
+  recursiveDiscriminatedUnionMember2s: RecursiveDiscriminatedUnionMember2.ObjectSet;
+  structDiscriminatedUnionMember1s: StructDiscriminatedUnionMember1.ObjectSet;
+  structDiscriminatedUnionMember2s: StructDiscriminatedUnionMember2.ObjectSet;
+  structInheritance1s: StructInheritance1.ObjectSet;
+  structIntersectionMember1s: StructIntersectionMember1.ObjectSet;
+  structIntersectionMember2s: StructIntersectionMember2.ObjectSet;
+  structListStructs: StructListStruct.ObjectSet;
+  termsStructs: TermsStruct.ObjectSet;
+  unionDiscriminantsStructs: UnionDiscriminantsStruct.ObjectSet;
 }
 
-export namespace $ObjectSet {
-  export interface Query<ObjectFilterT, ObjectIdentifierT extends $Identifier> {
-    readonly filter?: ObjectFilterT;
-    readonly graph?: Exclude<Quad_Graph, Variable>;
-    readonly identifiers?: readonly ObjectIdentifierT[];
-    readonly limit?: number;
-    readonly offset?: number;
-    readonly preferredLanguages?: readonly string[];
-  }
-}
-
-export class $RdfjsDatasetObjectSet implements $ObjectSet {
-  readonly #dataset: DatasetCore | (() => DatasetCore);
-  readonly #graph?: Exclude<Quad_Graph, Variable>;
-
-  constructor(
-    dataset: DatasetCore | (() => DatasetCore),
+export namespace $ObjectSets {
+  export function fromRdfjsDataset(
+    dataset: DatasetCore,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ) {
-    this.#dataset = dataset;
-    this.#graph = options?.graph;
-  }
-
-  protected $dataset(): DatasetCore {
-    if (typeof this.#dataset === "object") {
-      return this.#dataset;
-    }
-    return this.#dataset();
-  }
-
-  protected $resourceSet(): ResourceSet {
-    return new ResourceSet({
-      dataFactory: dataFactory,
-      dataset: this.$dataset(),
-    });
-  }
-
-  async lazilyResolvedDiscriminatedUnion(
-    identifier: LazilyResolvedDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedDiscriminatedUnion>> {
-    return this.lazilyResolvedDiscriminatedUnionSync(identifier, options);
-  }
-
-  lazilyResolvedDiscriminatedUnionSync(
-    identifier: LazilyResolvedDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazilyResolvedDiscriminatedUnion> {
-    return this.lazilyResolvedDiscriminatedUnionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnion.Filter,
-        LazilyResolvedDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazilyResolvedDiscriminatedUnionCountSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnion.Filter,
-        LazilyResolvedDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazilyResolvedDiscriminatedUnionsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnion.Identifier[]>
-  > {
-    return this.lazilyResolvedDiscriminatedUnionIdentifiersSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly LazilyResolvedDiscriminatedUnion.Identifier[]> {
-    return this.lazilyResolvedDiscriminatedUnionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazilyResolvedDiscriminatedUnion[]>> {
-    return this.lazilyResolvedDiscriminatedUnionsSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionsSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly LazilyResolvedDiscriminatedUnion[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      LazilyResolvedDiscriminatedUnion,
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >(
-      [
-        {
-          filter: LazilyResolvedDiscriminatedUnion.filter,
-          fromRdfResource: LazilyResolvedDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-        {
-          filter: LazilyResolvedDiscriminatedUnion.filter,
-          fromRdfResource: LazilyResolvedDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-      ],
-      query,
-    );
-  }
-
-  async partialDiscriminatedUnion(
-    identifier: PartialDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnion>> {
-    return this.partialDiscriminatedUnionSync(identifier, options);
-  }
-
-  partialDiscriminatedUnionSync(
-    identifier: PartialDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PartialDiscriminatedUnion> {
-    return this.partialDiscriminatedUnionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnion.Filter,
-        PartialDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.partialDiscriminatedUnionCountSync(query);
-  }
-
-  partialDiscriminatedUnionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnion.Filter,
-        PartialDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.partialDiscriminatedUnionsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async partialDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion.Identifier[]>> {
-    return this.partialDiscriminatedUnionIdentifiersSync(query);
-  }
-
-  partialDiscriminatedUnionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnion.Identifier[]> {
-    return this.partialDiscriminatedUnionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async partialDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion[]>> {
-    return this.partialDiscriminatedUnionsSync(query);
-  }
-
-  partialDiscriminatedUnionsSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnion[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      PartialDiscriminatedUnion,
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >(
-      [
-        {
-          filter: PartialDiscriminatedUnion.filter,
-          fromRdfResource: PartialDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [PartialDiscriminatedUnionMember1.schema.shaclTypes],
-        },
-        {
-          filter: PartialDiscriminatedUnion.filter,
-          fromRdfResource: PartialDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [PartialDiscriminatedUnionMember2.schema.shaclTypes],
-        },
-      ],
-      query,
-    );
-  }
-
-  async recursiveDiscriminatedUnion(
-    identifier: RecursiveDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnion>> {
-    return this.recursiveDiscriminatedUnionSync(identifier, options);
-  }
-
-  recursiveDiscriminatedUnionSync(
-    identifier: RecursiveDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RecursiveDiscriminatedUnion> {
-    return this.recursiveDiscriminatedUnionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnion.Filter,
-        RecursiveDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.recursiveDiscriminatedUnionCountSync(query);
-  }
-
-  recursiveDiscriminatedUnionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnion.Filter,
-        RecursiveDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.recursiveDiscriminatedUnionsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async recursiveDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion.Identifier[]>> {
-    return this.recursiveDiscriminatedUnionIdentifiersSync(query);
-  }
-
-  recursiveDiscriminatedUnionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly RecursiveDiscriminatedUnion.Identifier[]> {
-    return this.recursiveDiscriminatedUnionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async recursiveDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion[]>> {
-    return this.recursiveDiscriminatedUnionsSync(query);
-  }
-
-  recursiveDiscriminatedUnionsSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly RecursiveDiscriminatedUnion[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      RecursiveDiscriminatedUnion,
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >(
-      [
-        {
-          filter: RecursiveDiscriminatedUnion.filter,
-          fromRdfResource: RecursiveDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-        {
-          filter: RecursiveDiscriminatedUnion.filter,
-          fromRdfResource: RecursiveDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-      ],
-      query,
-    );
-  }
-
-  async structDiscriminatedUnion(
-    identifier: StructDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnion>> {
-    return this.structDiscriminatedUnionSync(identifier, options);
-  }
-
-  structDiscriminatedUnionSync(
-    identifier: StructDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructDiscriminatedUnion> {
-    return this.structDiscriminatedUnionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnion.Filter,
-        StructDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structDiscriminatedUnionCountSync(query);
-  }
-
-  structDiscriminatedUnionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnion.Filter,
-        StructDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structDiscriminatedUnionsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion.Identifier[]>> {
-    return this.structDiscriminatedUnionIdentifiersSync(query);
-  }
-
-  structDiscriminatedUnionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnion.Identifier[]> {
-    return this.structDiscriminatedUnionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion[]>> {
-    return this.structDiscriminatedUnionsSync(query);
-  }
-
-  structDiscriminatedUnionsSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnion[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      StructDiscriminatedUnion,
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >(
-      [
-        {
-          filter: StructDiscriminatedUnion.filter,
-          fromRdfResource: StructDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-        {
-          filter: StructDiscriminatedUnion.filter,
-          fromRdfResource: StructDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-      ],
-      query,
-    );
-  }
-
-  async structIntersectionDiscriminatedUnion(
-    identifier: StructIntersectionDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionDiscriminatedUnion>> {
-    return this.structIntersectionDiscriminatedUnionSync(identifier, options);
-  }
-
-  structIntersectionDiscriminatedUnionSync(
-    identifier: StructIntersectionDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructIntersectionDiscriminatedUnion> {
-    return this.structIntersectionDiscriminatedUnionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structIntersectionDiscriminatedUnionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionDiscriminatedUnion.Filter,
-        StructIntersectionDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structIntersectionDiscriminatedUnionCountSync(query);
-  }
-
-  structIntersectionDiscriminatedUnionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionDiscriminatedUnion.Filter,
-        StructIntersectionDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structIntersectionDiscriminatedUnionsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structIntersectionDiscriminatedUnionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionDiscriminatedUnion.Identifier[]>
-  > {
-    return this.structIntersectionDiscriminatedUnionIdentifiersSync(query);
-  }
-
-  structIntersectionDiscriminatedUnionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionDiscriminatedUnion.Identifier[]> {
-    return this.structIntersectionDiscriminatedUnionsSync(query).map(
-      (objects) => objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structIntersectionDiscriminatedUnions(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionDiscriminatedUnion[]>> {
-    return this.structIntersectionDiscriminatedUnionsSync(query);
-  }
-
-  structIntersectionDiscriminatedUnionsSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionDiscriminatedUnion[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      StructIntersectionDiscriminatedUnion,
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >(
-      [
-        {
-          filter: StructIntersectionDiscriminatedUnion.filter,
-          fromRdfResource: StructIntersectionDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-        {
-          filter: StructIntersectionDiscriminatedUnion.filter,
-          fromRdfResource: StructIntersectionDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-        {
-          filter: StructIntersectionDiscriminatedUnion.filter,
-          fromRdfResource: StructIntersectionDiscriminatedUnion.fromRdfResource,
-          shaclTypes: [[]],
-        },
-      ],
-      query,
-    );
-  }
-
-  async classAndNodeConstraintsStruct(
-    identifier: ClassAndNodeConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>> {
-    return this.classAndNodeConstraintsStructSync(identifier, options);
-  }
-
-  classAndNodeConstraintsStructSync(
-    identifier: ClassAndNodeConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ClassAndNodeConstraintsStruct.Discriminated> {
-    return this.classAndNodeConstraintsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async classAndNodeConstraintsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassAndNodeConstraintsStruct.Filter,
-        ClassAndNodeConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.classAndNodeConstraintsStructCountSync(query);
-  }
-
-  classAndNodeConstraintsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassAndNodeConstraintsStruct.Filter,
-        ClassAndNodeConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.classAndNodeConstraintsStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async classAndNodeConstraintsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
-  > {
-    return this.classAndNodeConstraintsStructIdentifiersSync(query);
-  }
-
-  classAndNodeConstraintsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]> {
-    return this.classAndNodeConstraintsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async classAndNodeConstraintsStructs(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
-  > {
-    return this.classAndNodeConstraintsStructsSync(query);
-  }
-
-  classAndNodeConstraintsStructsSync(
-    query?: $ObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ClassAndNodeConstraintsStruct.Discriminated,
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >(
-      {
-        filter: ClassAndNodeConstraintsStruct.filter,
-        fromRdfResource: ClassAndNodeConstraintsStruct.fromRdfResource,
-        shaclTypes: ClassAndNodeConstraintsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async structInheritance2(
-    identifier: StructInheritance2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance2.Discriminated>> {
-    return this.structInheritance2Sync(identifier, options);
-  }
-
-  structInheritance2Sync(
-    identifier: StructInheritance2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructInheritance2.Discriminated> {
-    return this.structInheritance2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structInheritance2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance2.Filter,
-        StructInheritance2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structInheritance2CountSync(query);
-  }
-
-  structInheritance2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance2.Filter,
-        StructInheritance2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structInheritance2sSync(query).map((objects) => objects.length);
-  }
-
-  async structInheritance2Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Identifier[]>> {
-    return this.structInheritance2IdentifiersSync(query);
-  }
-
-  structInheritance2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance2.Identifier[]> {
-    return this.structInheritance2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structInheritance2s(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Discriminated[]>> {
-    return this.structInheritance2sSync(query);
-  }
-
-  structInheritance2sSync(
-    query?: $ObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance2.Discriminated[]> {
-    return this.#objectsSync<
-      StructInheritance2.Discriminated,
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >(
-      {
-        filter: StructInheritance2.filter,
-        fromRdfResource: StructInheritance2.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structInheritance3(
-    identifier: StructInheritance3.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance3.Discriminated>> {
-    return this.structInheritance3Sync(identifier, options);
-  }
-
-  structInheritance3Sync(
-    identifier: StructInheritance3.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructInheritance3.Discriminated> {
-    return this.structInheritance3sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structInheritance3Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance3.Filter,
-        StructInheritance3.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structInheritance3CountSync(query);
-  }
-
-  structInheritance3CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance3.Filter,
-        StructInheritance3.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structInheritance3sSync(query).map((objects) => objects.length);
-  }
-
-  async structInheritance3Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Identifier[]>> {
-    return this.structInheritance3IdentifiersSync(query);
-  }
-
-  structInheritance3IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance3.Identifier[]> {
-    return this.structInheritance3sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structInheritance3s(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Discriminated[]>> {
-    return this.structInheritance3sSync(query);
-  }
-
-  structInheritance3sSync(
-    query?: $ObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance3.Discriminated[]> {
-    return this.#objectsSync<
-      StructInheritance3.Discriminated,
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >(
-      {
-        filter: StructInheritance3.filter,
-        fromRdfResource: StructInheritance3.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structIntersection(
-    identifier: StructIntersection.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersection.Discriminated>> {
-    return this.structIntersectionSync(identifier, options);
-  }
-
-  structIntersectionSync(
-    identifier: StructIntersection.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructIntersection.Discriminated> {
-    return this.structIntersectionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structIntersectionCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersection.Filter,
-        StructIntersection.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structIntersectionCountSync(query);
-  }
-
-  structIntersectionCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersection.Filter,
-        StructIntersection.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structIntersectionsSync(query).map((objects) => objects.length);
-  }
-
-  async structIntersectionIdentifiers(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Identifier[]>> {
-    return this.structIntersectionIdentifiersSync(query);
-  }
-
-  structIntersectionIdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Either<Error, readonly StructIntersection.Identifier[]> {
-    return this.structIntersectionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structIntersections(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Discriminated[]>> {
-    return this.structIntersectionsSync(query);
-  }
-
-  structIntersectionsSync(
-    query?: $ObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Either<Error, readonly StructIntersection.Discriminated[]> {
-    return this.#objectsSync<
-      StructIntersection.Discriminated,
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >(
-      {
-        filter: StructIntersection.filter,
-        fromRdfResource: StructIntersection.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async anonymousTypesStruct(
-    identifier: AnonymousTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, AnonymousTypesStruct.Discriminated>> {
-    return this.anonymousTypesStructSync(identifier, options);
-  }
-
-  anonymousTypesStructSync(
-    identifier: AnonymousTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, AnonymousTypesStruct.Discriminated> {
-    return this.anonymousTypesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async anonymousTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        AnonymousTypesStruct.Filter,
-        AnonymousTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.anonymousTypesStructCountSync(query);
-  }
-
-  anonymousTypesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        AnonymousTypesStruct.Filter,
-        AnonymousTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.anonymousTypesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async anonymousTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Identifier[]>> {
-    return this.anonymousTypesStructIdentifiersSync(query);
-  }
-
-  anonymousTypesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly AnonymousTypesStruct.Identifier[]> {
-    return this.anonymousTypesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async anonymousTypesStructs(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Discriminated[]>> {
-    return this.anonymousTypesStructsSync(query);
-  }
-
-  anonymousTypesStructsSync(
-    query?: $ObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly AnonymousTypesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      AnonymousTypesStruct.Discriminated,
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >(
-      {
-        filter: AnonymousTypesStruct.filter,
-        fromRdfResource: AnonymousTypesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async blankNodeOrIriIdentifierStruct(
-    identifier: BlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, BlankNodeOrIriIdentifierStruct.Discriminated>> {
-    return this.blankNodeOrIriIdentifierStructSync(identifier, options);
-  }
-
-  blankNodeOrIriIdentifierStructSync(
-    identifier: BlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, BlankNodeOrIriIdentifierStruct.Discriminated> {
-    return this.blankNodeOrIriIdentifierStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async blankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        BlankNodeOrIriIdentifierStruct.Filter,
-        BlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.blankNodeOrIriIdentifierStructCountSync(query);
-  }
-
-  blankNodeOrIriIdentifierStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        BlankNodeOrIriIdentifierStruct.Filter,
-        BlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.blankNodeOrIriIdentifierStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async blankNodeOrIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Identifier[]>
-  > {
-    return this.blankNodeOrIriIdentifierStructIdentifiersSync(query);
-  }
-
-  blankNodeOrIriIdentifierStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly BlankNodeOrIriIdentifierStruct.Identifier[]> {
-    return this.blankNodeOrIriIdentifierStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async blankNodeOrIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Discriminated[]>
-  > {
-    return this.blankNodeOrIriIdentifierStructsSync(query);
-  }
-
-  blankNodeOrIriIdentifierStructsSync(
-    query?: $ObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly BlankNodeOrIriIdentifierStruct.Discriminated[]> {
-    return this.#objectsSync<
-      BlankNodeOrIriIdentifierStruct.Discriminated,
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >(
-      {
-        filter: BlankNodeOrIriIdentifierStruct.filter,
-        fromRdfResource: BlankNodeOrIriIdentifierStruct.fromRdfResource,
-        shaclTypes: BlankNodeOrIriIdentifierStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async classConstraintAndRdfTypePropertyStruct(
-    identifier: ClassConstraintAndRdfTypePropertyStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, ClassConstraintAndRdfTypePropertyStruct.Discriminated>
-  > {
-    return this.classConstraintAndRdfTypePropertyStructSync(
-      identifier,
-      options,
-    );
-  }
-
-  classConstraintAndRdfTypePropertyStructSync(
-    identifier: ClassConstraintAndRdfTypePropertyStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ClassConstraintAndRdfTypePropertyStruct.Discriminated> {
-    return this.classConstraintAndRdfTypePropertyStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async classConstraintAndRdfTypePropertyStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintAndRdfTypePropertyStruct.Filter,
-        ClassConstraintAndRdfTypePropertyStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.classConstraintAndRdfTypePropertyStructCountSync(query);
-  }
-
-  classConstraintAndRdfTypePropertyStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintAndRdfTypePropertyStruct.Filter,
-        ClassConstraintAndRdfTypePropertyStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.classConstraintAndRdfTypePropertyStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async classConstraintAndRdfTypePropertyStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassConstraintAndRdfTypePropertyStruct.Identifier[]>
-  > {
-    return this.classConstraintAndRdfTypePropertyStructIdentifiersSync(query);
-  }
-
-  classConstraintAndRdfTypePropertyStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly ClassConstraintAndRdfTypePropertyStruct.Identifier[]
-  > {
-    return this.classConstraintAndRdfTypePropertyStructsSync(query).map(
-      (objects) => objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async classConstraintAndRdfTypePropertyStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly ClassConstraintAndRdfTypePropertyStruct.Discriminated[]
-    >
-  > {
-    return this.classConstraintAndRdfTypePropertyStructsSync(query);
-  }
-
-  classConstraintAndRdfTypePropertyStructsSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly ClassConstraintAndRdfTypePropertyStruct.Discriminated[]
-  > {
-    return this.#objectsSync<
-      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >(
-      {
-        filter: ClassConstraintAndRdfTypePropertyStruct.filter,
-        fromRdfResource:
-          ClassConstraintAndRdfTypePropertyStruct.fromRdfResource,
-        shaclTypes: ClassConstraintAndRdfTypePropertyStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async classConstraintsStruct(
-    identifier: ClassConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintsStruct.Discriminated>> {
-    return this.classConstraintsStructSync(identifier, options);
-  }
-
-  classConstraintsStructSync(
-    identifier: ClassConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ClassConstraintsStruct.Discriminated> {
-    return this.classConstraintsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async classConstraintsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintsStruct.Filter,
-        ClassConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.classConstraintsStructCountSync(query);
-  }
-
-  classConstraintsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintsStruct.Filter,
-        ClassConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.classConstraintsStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async classConstraintsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Identifier[]>> {
-    return this.classConstraintsStructIdentifiersSync(query);
-  }
-
-  classConstraintsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassConstraintsStruct.Identifier[]> {
-    return this.classConstraintsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async classConstraintsStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Discriminated[]>> {
-    return this.classConstraintsStructsSync(query);
-  }
-
-  classConstraintsStructsSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassConstraintsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ClassConstraintsStruct.Discriminated,
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >(
-      {
-        filter: ClassConstraintsStruct.filter,
-        fromRdfResource: ClassConstraintsStruct.fromRdfResource,
-        shaclTypes: ClassConstraintsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async classConstraintStruct(
-    identifier: ClassConstraintStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintStruct.Discriminated>> {
-    return this.classConstraintStructSync(identifier, options);
-  }
-
-  classConstraintStructSync(
-    identifier: ClassConstraintStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ClassConstraintStruct.Discriminated> {
-    return this.classConstraintStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async classConstraintStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintStruct.Filter,
-        ClassConstraintStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.classConstraintStructCountSync(query);
-  }
-
-  classConstraintStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassConstraintStruct.Filter,
-        ClassConstraintStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.classConstraintStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async classConstraintStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Identifier[]>> {
-    return this.classConstraintStructIdentifiersSync(query);
-  }
-
-  classConstraintStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassConstraintStruct.Identifier[]> {
-    return this.classConstraintStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async classConstraintStructs(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Discriminated[]>> {
-    return this.classConstraintStructsSync(query);
-  }
-
-  classConstraintStructsSync(
-    query?: $ObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassConstraintStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ClassConstraintStruct.Discriminated,
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >(
-      {
-        filter: ClassConstraintStruct.filter,
-        fromRdfResource: ClassConstraintStruct.fromRdfResource,
-        shaclTypes: ClassConstraintStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async classPropertiesStruct(
-    identifier: ClassPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassPropertiesStruct.Discriminated>> {
-    return this.classPropertiesStructSync(identifier, options);
-  }
-
-  classPropertiesStructSync(
-    identifier: ClassPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ClassPropertiesStruct.Discriminated> {
-    return this.classPropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async classPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassPropertiesStruct.Filter,
-        ClassPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.classPropertiesStructCountSync(query);
-  }
-
-  classPropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ClassPropertiesStruct.Filter,
-        ClassPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.classPropertiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async classPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Identifier[]>> {
-    return this.classPropertiesStructIdentifiersSync(query);
-  }
-
-  classPropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassPropertiesStruct.Identifier[]> {
-    return this.classPropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async classPropertiesStructs(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Discriminated[]>> {
-    return this.classPropertiesStructsSync(query);
-  }
-
-  classPropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly ClassPropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ClassPropertiesStruct.Discriminated,
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >(
-      {
-        filter: ClassPropertiesStruct.filter,
-        fromRdfResource: ClassPropertiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async convertibleTypesStruct(
-    identifier: ConvertibleTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ConvertibleTypesStruct.Discriminated>> {
-    return this.convertibleTypesStructSync(identifier, options);
-  }
-
-  convertibleTypesStructSync(
-    identifier: ConvertibleTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ConvertibleTypesStruct.Discriminated> {
-    return this.convertibleTypesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async convertibleTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        ConvertibleTypesStruct.Filter,
-        ConvertibleTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.convertibleTypesStructCountSync(query);
-  }
-
-  convertibleTypesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        ConvertibleTypesStruct.Filter,
-        ConvertibleTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.convertibleTypesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async convertibleTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Identifier[]>> {
-    return this.convertibleTypesStructIdentifiersSync(query);
-  }
-
-  convertibleTypesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly ConvertibleTypesStruct.Identifier[]> {
-    return this.convertibleTypesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async convertibleTypesStructs(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Discriminated[]>> {
-    return this.convertibleTypesStructsSync(query);
-  }
-
-  convertibleTypesStructsSync(
-    query?: $ObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly ConvertibleTypesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ConvertibleTypesStruct.Discriminated,
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >(
-      {
-        filter: ConvertibleTypesStruct.filter,
-        fromRdfResource: ConvertibleTypesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async datatypeDiscriminatedUnionsStruct(
-    identifier: DatatypeDiscriminatedUnionsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatatypeDiscriminatedUnionsStruct.Discriminated>> {
-    return this.datatypeDiscriminatedUnionsStructSync(identifier, options);
-  }
-
-  datatypeDiscriminatedUnionsStructSync(
-    identifier: DatatypeDiscriminatedUnionsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, DatatypeDiscriminatedUnionsStruct.Discriminated> {
-    return this.datatypeDiscriminatedUnionsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async datatypeDiscriminatedUnionsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DatatypeDiscriminatedUnionsStruct.Filter,
-        DatatypeDiscriminatedUnionsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.datatypeDiscriminatedUnionsStructCountSync(query);
-  }
-
-  datatypeDiscriminatedUnionsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        DatatypeDiscriminatedUnionsStruct.Filter,
-        DatatypeDiscriminatedUnionsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.datatypeDiscriminatedUnionsStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async datatypeDiscriminatedUnionsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Identifier[]>
-  > {
-    return this.datatypeDiscriminatedUnionsStructIdentifiersSync(query);
-  }
-
-  datatypeDiscriminatedUnionsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Identifier[]> {
-    return this.datatypeDiscriminatedUnionsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async datatypeDiscriminatedUnionsStructs(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Discriminated[]>
-  > {
-    return this.datatypeDiscriminatedUnionsStructsSync(query);
-  }
-
-  datatypeDiscriminatedUnionsStructsSync(
-    query?: $ObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      DatatypeDiscriminatedUnionsStruct.Discriminated,
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >(
-      {
-        filter: DatatypeDiscriminatedUnionsStruct.filter,
-        fromRdfResource: DatatypeDiscriminatedUnionsStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async datesStruct(
-    identifier: DatesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatesStruct.Discriminated>> {
-    return this.datesStructSync(identifier, options);
-  }
-
-  datesStructSync(
-    identifier: DatesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, DatesStruct.Discriminated> {
-    return this.datesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async datesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.datesStructCountSync(query);
-  }
-
-  datesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.datesStructsSync(query).map((objects) => objects.length);
-  }
-
-  async datesStructIdentifiers(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Identifier[]>> {
-    return this.datesStructIdentifiersSync(query);
-  }
-
-  datesStructIdentifiersSync(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Either<Error, readonly DatesStruct.Identifier[]> {
-    return this.datesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async datesStructs(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Discriminated[]>> {
-    return this.datesStructsSync(query);
-  }
-
-  datesStructsSync(
-    query?: $ObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Either<Error, readonly DatesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      DatesStruct.Discriminated,
-      DatesStruct.Filter,
-      DatesStruct.Identifier
-    >(
-      {
-        filter: DatesStruct.filter,
-        fromRdfResource: DatesStruct.fromRdfResource,
-        shaclTypes: DatesStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async defaultValuesStruct(
-    identifier: DefaultValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DefaultValuesStruct.Discriminated>> {
-    return this.defaultValuesStructSync(identifier, options);
-  }
-
-  defaultValuesStructSync(
-    identifier: DefaultValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, DefaultValuesStruct.Discriminated> {
-    return this.defaultValuesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async defaultValuesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DefaultValuesStruct.Filter,
-        DefaultValuesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.defaultValuesStructCountSync(query);
-  }
-
-  defaultValuesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        DefaultValuesStruct.Filter,
-        DefaultValuesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.defaultValuesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async defaultValuesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Identifier[]>> {
-    return this.defaultValuesStructIdentifiersSync(query);
-  }
-
-  defaultValuesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Either<Error, readonly DefaultValuesStruct.Identifier[]> {
-    return this.defaultValuesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async defaultValuesStructs(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Discriminated[]>> {
-    return this.defaultValuesStructsSync(query);
-  }
-
-  defaultValuesStructsSync(
-    query?: $ObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Either<Error, readonly DefaultValuesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      DefaultValuesStruct.Discriminated,
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >(
-      {
-        filter: DefaultValuesStruct.filter,
-        fromRdfResource: DefaultValuesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async directRecursiveStruct(
-    identifier: DirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DirectRecursiveStruct.Discriminated>> {
-    return this.directRecursiveStructSync(identifier, options);
-  }
-
-  directRecursiveStructSync(
-    identifier: DirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, DirectRecursiveStruct.Discriminated> {
-    return this.directRecursiveStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async directRecursiveStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        DirectRecursiveStruct.Filter,
-        DirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.directRecursiveStructCountSync(query);
-  }
-
-  directRecursiveStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        DirectRecursiveStruct.Filter,
-        DirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.directRecursiveStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async directRecursiveStructIdentifiers(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Identifier[]>> {
-    return this.directRecursiveStructIdentifiersSync(query);
-  }
-
-  directRecursiveStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Either<Error, readonly DirectRecursiveStruct.Identifier[]> {
-    return this.directRecursiveStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async directRecursiveStructs(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Discriminated[]>> {
-    return this.directRecursiveStructsSync(query);
-  }
-
-  directRecursiveStructsSync(
-    query?: $ObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Either<Error, readonly DirectRecursiveStruct.Discriminated[]> {
-    return this.#objectsSync<
-      DirectRecursiveStruct.Discriminated,
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >(
-      {
-        filter: DirectRecursiveStruct.filter,
-        fromRdfResource: DirectRecursiveStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async displayStruct(
-    identifier: DisplayStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DisplayStruct.Discriminated>> {
-    return this.displayStructSync(identifier, options);
-  }
-
-  displayStructSync(
-    identifier: DisplayStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, DisplayStruct.Discriminated> {
-    return this.displayStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async displayStructCount(
-    query?: Pick<
-      $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.displayStructCountSync(query);
-  }
-
-  displayStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.displayStructsSync(query).map((objects) => objects.length);
-  }
-
-  async displayStructIdentifiers(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Promise<Either<Error, readonly DisplayStruct.Identifier[]>> {
-    return this.displayStructIdentifiersSync(query);
-  }
-
-  displayStructIdentifiersSync(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Either<Error, readonly DisplayStruct.Identifier[]> {
-    return this.displayStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async displayStructs(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Promise<Either<Error, readonly DisplayStruct.Discriminated[]>> {
-    return this.displayStructsSync(query);
-  }
-
-  displayStructsSync(
-    query?: $ObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-  ): Either<Error, readonly DisplayStruct.Discriminated[]> {
-    return this.#objectsSync<
-      DisplayStruct.Discriminated,
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    >(
-      {
-        filter: DisplayStruct.filter,
-        fromRdfResource: DisplayStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async hasValuesStruct(
-    identifier: HasValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, HasValuesStruct.Discriminated>> {
-    return this.hasValuesStructSync(identifier, options);
-  }
-
-  hasValuesStructSync(
-    identifier: HasValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, HasValuesStruct.Discriminated> {
-    return this.hasValuesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async hasValuesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<HasValuesStruct.Filter, HasValuesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.hasValuesStructCountSync(query);
-  }
-
-  hasValuesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<HasValuesStruct.Filter, HasValuesStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.hasValuesStructsSync(query).map((objects) => objects.length);
-  }
-
-  async hasValuesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Identifier[]>> {
-    return this.hasValuesStructIdentifiersSync(query);
-  }
-
-  hasValuesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Either<Error, readonly HasValuesStruct.Identifier[]> {
-    return this.hasValuesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async hasValuesStructs(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Discriminated[]>> {
-    return this.hasValuesStructsSync(query);
-  }
-
-  hasValuesStructsSync(
-    query?: $ObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Either<Error, readonly HasValuesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      HasValuesStruct.Discriminated,
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >(
-      {
-        filter: HasValuesStruct.filter,
-        fromRdfResource: HasValuesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async ignoredPropertiesStruct(
-    identifier: IgnoredPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IgnoredPropertiesStruct.Discriminated>> {
-    return this.ignoredPropertiesStructSync(identifier, options);
-  }
-
-  ignoredPropertiesStructSync(
-    identifier: IgnoredPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, IgnoredPropertiesStruct.Discriminated> {
-    return this.ignoredPropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async ignoredPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IgnoredPropertiesStruct.Filter,
-        IgnoredPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.ignoredPropertiesStructCountSync(query);
-  }
-
-  ignoredPropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        IgnoredPropertiesStruct.Filter,
-        IgnoredPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.ignoredPropertiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async ignoredPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Identifier[]>> {
-    return this.ignoredPropertiesStructIdentifiersSync(query);
-  }
-
-  ignoredPropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly IgnoredPropertiesStruct.Identifier[]> {
-    return this.ignoredPropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async ignoredPropertiesStructs(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Discriminated[]>> {
-    return this.ignoredPropertiesStructsSync(query);
-  }
-
-  ignoredPropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly IgnoredPropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      IgnoredPropertiesStruct.Discriminated,
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >(
-      {
-        filter: IgnoredPropertiesStruct.filter,
-        fromRdfResource: IgnoredPropertiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async indirectRecursiveStruct(
-    identifier: IndirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStruct.Discriminated>> {
-    return this.indirectRecursiveStructSync(identifier, options);
-  }
-
-  indirectRecursiveStructSync(
-    identifier: IndirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, IndirectRecursiveStruct.Discriminated> {
-    return this.indirectRecursiveStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async indirectRecursiveStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStruct.Filter,
-        IndirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.indirectRecursiveStructCountSync(query);
-  }
-
-  indirectRecursiveStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStruct.Filter,
-        IndirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.indirectRecursiveStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async indirectRecursiveStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Identifier[]>> {
-    return this.indirectRecursiveStructIdentifiersSync(query);
-  }
-
-  indirectRecursiveStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Either<Error, readonly IndirectRecursiveStruct.Identifier[]> {
-    return this.indirectRecursiveStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async indirectRecursiveStructs(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Discriminated[]>> {
-    return this.indirectRecursiveStructsSync(query);
-  }
-
-  indirectRecursiveStructsSync(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Either<Error, readonly IndirectRecursiveStruct.Discriminated[]> {
-    return this.#objectsSync<
-      IndirectRecursiveStruct.Discriminated,
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >(
-      {
-        filter: IndirectRecursiveStruct.filter,
-        fromRdfResource: IndirectRecursiveStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async indirectRecursiveStructHelper(
-    identifier: IndirectRecursiveStructHelper.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStructHelper.Discriminated>> {
-    return this.indirectRecursiveStructHelperSync(identifier, options);
-  }
-
-  indirectRecursiveStructHelperSync(
-    identifier: IndirectRecursiveStructHelper.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, IndirectRecursiveStructHelper.Discriminated> {
-    return this.indirectRecursiveStructHelpersSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async indirectRecursiveStructHelperCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStructHelper.Filter,
-        IndirectRecursiveStructHelper.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.indirectRecursiveStructHelperCountSync(query);
-  }
-
-  indirectRecursiveStructHelperCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        IndirectRecursiveStructHelper.Filter,
-        IndirectRecursiveStructHelper.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.indirectRecursiveStructHelpersSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async indirectRecursiveStructHelperIdentifiers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Identifier[]>
-  > {
-    return this.indirectRecursiveStructHelperIdentifiersSync(query);
-  }
-
-  indirectRecursiveStructHelperIdentifiersSync(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Either<Error, readonly IndirectRecursiveStructHelper.Identifier[]> {
-    return this.indirectRecursiveStructHelpersSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async indirectRecursiveStructHelpers(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Discriminated[]>
-  > {
-    return this.indirectRecursiveStructHelpersSync(query);
-  }
-
-  indirectRecursiveStructHelpersSync(
-    query?: $ObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Either<Error, readonly IndirectRecursiveStructHelper.Discriminated[]> {
-    return this.#objectsSync<
-      IndirectRecursiveStructHelper.Discriminated,
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >(
-      {
-        filter: IndirectRecursiveStructHelper.filter,
-        fromRdfResource: IndirectRecursiveStructHelper.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async inIdentifierStruct(
-    identifier: InIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InIdentifierStruct.Discriminated>> {
-    return this.inIdentifierStructSync(identifier, options);
-  }
-
-  inIdentifierStructSync(
-    identifier: InIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, InIdentifierStruct.Discriminated> {
-    return this.inIdentifierStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async inIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        InIdentifierStruct.Filter,
-        InIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.inIdentifierStructCountSync(query);
-  }
-
-  inIdentifierStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        InIdentifierStruct.Filter,
-        InIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.inIdentifierStructsSync(query).map((objects) => objects.length);
-  }
-
-  async inIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Identifier[]>> {
-    return this.inIdentifierStructIdentifiersSync(query);
-  }
-
-  inIdentifierStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly InIdentifierStruct.Identifier[]> {
-    return this.inIdentifierStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async inIdentifierStructs(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Discriminated[]>> {
-    return this.inIdentifierStructsSync(query);
-  }
-
-  inIdentifierStructsSync(
-    query?: $ObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly InIdentifierStruct.Discriminated[]> {
-    return this.#objectsSync<
-      InIdentifierStruct.Discriminated,
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >(
-      {
-        filter: InIdentifierStruct.filter,
-        fromRdfResource: InIdentifierStruct.fromRdfResource,
-        shaclTypes: InIdentifierStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async inPropertiesStruct(
-    identifier: InPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InPropertiesStruct.Discriminated>> {
-    return this.inPropertiesStructSync(identifier, options);
-  }
-
-  inPropertiesStructSync(
-    identifier: InPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, InPropertiesStruct.Discriminated> {
-    return this.inPropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async inPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        InPropertiesStruct.Filter,
-        InPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.inPropertiesStructCountSync(query);
-  }
-
-  inPropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        InPropertiesStruct.Filter,
-        InPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.inPropertiesStructsSync(query).map((objects) => objects.length);
-  }
-
-  async inPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Identifier[]>> {
-    return this.inPropertiesStructIdentifiersSync(query);
-  }
-
-  inPropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly InPropertiesStruct.Identifier[]> {
-    return this.inPropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async inPropertiesStructs(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Discriminated[]>> {
-    return this.inPropertiesStructsSync(query);
-  }
-
-  inPropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly InPropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      InPropertiesStruct.Discriminated,
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >(
-      {
-        filter: InPropertiesStruct.filter,
-        fromRdfResource: InPropertiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async intersectionPropertiesStruct(
-    identifier: IntersectionPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IntersectionPropertiesStruct.Discriminated>> {
-    return this.intersectionPropertiesStructSync(identifier, options);
-  }
-
-  intersectionPropertiesStructSync(
-    identifier: IntersectionPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, IntersectionPropertiesStruct.Discriminated> {
-    return this.intersectionPropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async intersectionPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IntersectionPropertiesStruct.Filter,
-        IntersectionPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.intersectionPropertiesStructCountSync(query);
-  }
-
-  intersectionPropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        IntersectionPropertiesStruct.Filter,
-        IntersectionPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.intersectionPropertiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async intersectionPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IntersectionPropertiesStruct.Identifier[]>
-  > {
-    return this.intersectionPropertiesStructIdentifiersSync(query);
-  }
-
-  intersectionPropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly IntersectionPropertiesStruct.Identifier[]> {
-    return this.intersectionPropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async intersectionPropertiesStructs(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IntersectionPropertiesStruct.Discriminated[]>
-  > {
-    return this.intersectionPropertiesStructsSync(query);
-  }
-
-  intersectionPropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly IntersectionPropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      IntersectionPropertiesStruct.Discriminated,
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >(
-      {
-        filter: IntersectionPropertiesStruct.filter,
-        fromRdfResource: IntersectionPropertiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async iriIdentifierStruct(
-    identifier: IriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IriIdentifierStruct.Discriminated>> {
-    return this.iriIdentifierStructSync(identifier, options);
-  }
-
-  iriIdentifierStructSync(
-    identifier: IriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, IriIdentifierStruct.Discriminated> {
-    return this.iriIdentifierStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async iriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        IriIdentifierStruct.Filter,
-        IriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.iriIdentifierStructCountSync(query);
-  }
-
-  iriIdentifierStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        IriIdentifierStruct.Filter,
-        IriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.iriIdentifierStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async iriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Identifier[]>> {
-    return this.iriIdentifierStructIdentifiersSync(query);
-  }
-
-  iriIdentifierStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly IriIdentifierStruct.Identifier[]> {
-    return this.iriIdentifierStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async iriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Discriminated[]>> {
-    return this.iriIdentifierStructsSync(query);
-  }
-
-  iriIdentifierStructsSync(
-    query?: $ObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly IriIdentifierStruct.Discriminated[]> {
-    return this.#objectsSync<
-      IriIdentifierStruct.Discriminated,
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >(
-      {
-        filter: IriIdentifierStruct.filter,
-        fromRdfResource: IriIdentifierStruct.fromRdfResource,
-        shaclTypes: IriIdentifierStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async labelStruct(
-    identifier: LabelStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LabelStruct.Discriminated>> {
-    return this.labelStructSync(identifier, options);
-  }
-
-  labelStructSync(
-    identifier: LabelStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LabelStruct.Discriminated> {
-    return this.labelStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async labelStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.labelStructCountSync(query);
-  }
-
-  labelStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.labelStructsSync(query).map((objects) => objects.length);
-  }
-
-  async labelStructIdentifiers(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
-    return this.labelStructIdentifiersSync(query);
-  }
-
-  labelStructIdentifiersSync(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Either<Error, readonly LabelStruct.Identifier[]> {
-    return this.labelStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async labelStructs(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
-    return this.labelStructsSync(query);
-  }
-
-  labelStructsSync(
-    query?: $ObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Either<Error, readonly LabelStruct.Discriminated[]> {
-    return this.#objectsSync<
-      LabelStruct.Discriminated,
-      LabelStruct.Filter,
-      LabelStruct.Identifier
-    >(
-      {
-        filter: LabelStruct.filter,
-        fromRdfResource: LabelStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async langStringStruct(
-    identifier: LangStringStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LangStringStruct.Discriminated>> {
-    return this.langStringStructSync(identifier, options);
-  }
-
-  langStringStructSync(
-    identifier: LangStringStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LangStringStruct.Discriminated> {
-    return this.langStringStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async langStringStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LangStringStruct.Filter, LangStringStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.langStringStructCountSync(query);
-  }
-
-  langStringStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<LangStringStruct.Filter, LangStringStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.langStringStructsSync(query).map((objects) => objects.length);
-  }
-
-  async langStringStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Identifier[]>> {
-    return this.langStringStructIdentifiersSync(query);
-  }
-
-  langStringStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Either<Error, readonly LangStringStruct.Identifier[]> {
-    return this.langStringStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async langStringStructs(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Discriminated[]>> {
-    return this.langStringStructsSync(query);
-  }
-
-  langStringStructsSync(
-    query?: $ObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Either<Error, readonly LangStringStruct.Discriminated[]> {
-    return this.#objectsSync<
-      LangStringStruct.Discriminated,
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >(
-      {
-        filter: LangStringStruct.filter,
-        fromRdfResource: LangStringStruct.fromRdfResource,
-        shaclTypes: LangStringStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async languageInStruct(
-    identifier: LanguageInStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LanguageInStruct.Discriminated>> {
-    return this.languageInStructSync(identifier, options);
-  }
-
-  languageInStructSync(
-    identifier: LanguageInStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LanguageInStruct.Discriminated> {
-    return this.languageInStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async languageInStructCount(
-    query?: Pick<
-      $ObjectSet.Query<LanguageInStruct.Filter, LanguageInStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.languageInStructCountSync(query);
-  }
-
-  languageInStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<LanguageInStruct.Filter, LanguageInStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.languageInStructsSync(query).map((objects) => objects.length);
-  }
-
-  async languageInStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Identifier[]>> {
-    return this.languageInStructIdentifiersSync(query);
-  }
-
-  languageInStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Either<Error, readonly LanguageInStruct.Identifier[]> {
-    return this.languageInStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async languageInStructs(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Discriminated[]>> {
-    return this.languageInStructsSync(query);
-  }
-
-  languageInStructsSync(
-    query?: $ObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Either<Error, readonly LanguageInStruct.Discriminated[]> {
-    return this.#objectsSync<
-      LanguageInStruct.Discriminated,
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >(
-      {
-        filter: LanguageInStruct.filter,
-        fromRdfResource: LanguageInStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStruct(
-    identifier: LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated>
-  > {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructSync(
-      identifier,
-      options,
-    );
-  }
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructSync(
-    identifier: LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated> {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructCountSync(query);
-  }
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier[]
-    >
-  > {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructIdentifiersSync(
-      query,
-    );
-  }
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier[]
-  > {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructsSync(query).map(
-      (objects) => objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated[]
-    >
-  > {
-    return this.lazilyResolvedBlankNodeOrIriIdentifierStructsSync(query);
-  }
-
-  lazilyResolvedBlankNodeOrIriIdentifierStructsSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated[]
-  > {
-    return this.#objectsSync<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >(
-      {
-        filter: LazilyResolvedBlankNodeOrIriIdentifierStruct.filter,
-        fromRdfResource:
-          LazilyResolvedBlankNodeOrIriIdentifierStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1(
-    identifier: LazilyResolvedDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember1.Discriminated>
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember1Sync(
-      identifier,
-      options,
-    );
-  }
-
-  lazilyResolvedDiscriminatedUnionMember1Sync(
-    identifier: LazilyResolvedDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazilyResolvedDiscriminatedUnionMember1.Discriminated> {
-    return this.lazilyResolvedDiscriminatedUnionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember1.Filter,
-        LazilyResolvedDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazilyResolvedDiscriminatedUnionMember1CountSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember1.Filter,
-        LazilyResolvedDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazilyResolvedDiscriminatedUnionMember1sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember1IdentifiersSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedDiscriminatedUnionMember1.Identifier[]
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember1sSync(query).map(
-      (objects) => objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember1.Discriminated[]
-    >
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember1sSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember1sSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedDiscriminatedUnionMember1.Discriminated[]
-  > {
-    return this.#objectsSync<
-      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >(
-      {
-        filter: LazilyResolvedDiscriminatedUnionMember1.filter,
-        fromRdfResource:
-          LazilyResolvedDiscriminatedUnionMember1.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2(
-    identifier: LazilyResolvedDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember2.Discriminated>
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember2Sync(
-      identifier,
-      options,
-    );
-  }
-
-  lazilyResolvedDiscriminatedUnionMember2Sync(
-    identifier: LazilyResolvedDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazilyResolvedDiscriminatedUnionMember2.Discriminated> {
-    return this.lazilyResolvedDiscriminatedUnionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember2.Filter,
-        LazilyResolvedDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazilyResolvedDiscriminatedUnionMember2CountSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember2.Filter,
-        LazilyResolvedDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazilyResolvedDiscriminatedUnionMember2sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember2IdentifiersSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedDiscriminatedUnionMember2.Identifier[]
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember2sSync(query).map(
-      (objects) => objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember2.Discriminated[]
-    >
-  > {
-    return this.lazilyResolvedDiscriminatedUnionMember2sSync(query);
-  }
-
-  lazilyResolvedDiscriminatedUnionMember2sSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly LazilyResolvedDiscriminatedUnionMember2.Discriminated[]
-  > {
-    return this.#objectsSync<
-      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >(
-      {
-        filter: LazilyResolvedDiscriminatedUnionMember2.filter,
-        fromRdfResource:
-          LazilyResolvedDiscriminatedUnionMember2.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async lazilyResolvedIriIdentifierStruct(
-    identifier: LazilyResolvedIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedIriIdentifierStruct.Discriminated>> {
-    return this.lazilyResolvedIriIdentifierStructSync(identifier, options);
-  }
-
-  lazilyResolvedIriIdentifierStructSync(
-    identifier: LazilyResolvedIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazilyResolvedIriIdentifierStruct.Discriminated> {
-    return this.lazilyResolvedIriIdentifierStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedIriIdentifierStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedIriIdentifierStruct.Filter,
-        LazilyResolvedIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazilyResolvedIriIdentifierStructCountSync(query);
-  }
-
-  lazilyResolvedIriIdentifierStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazilyResolvedIriIdentifierStruct.Filter,
-        LazilyResolvedIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazilyResolvedIriIdentifierStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazilyResolvedIriIdentifierStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Identifier[]>
-  > {
-    return this.lazilyResolvedIriIdentifierStructIdentifiersSync(query);
-  }
-
-  lazilyResolvedIriIdentifierStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly LazilyResolvedIriIdentifierStruct.Identifier[]> {
-    return this.lazilyResolvedIriIdentifierStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazilyResolvedIriIdentifierStructs(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Discriminated[]>
-  > {
-    return this.lazilyResolvedIriIdentifierStructsSync(query);
-  }
-
-  lazilyResolvedIriIdentifierStructsSync(
-    query?: $ObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Either<Error, readonly LazilyResolvedIriIdentifierStruct.Discriminated[]> {
-    return this.#objectsSync<
-      LazilyResolvedIriIdentifierStruct.Discriminated,
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >(
-      {
-        filter: LazilyResolvedIriIdentifierStruct.filter,
-        fromRdfResource: LazilyResolvedIriIdentifierStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async lazyPropertiesStruct(
-    identifier: LazyPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazyPropertiesStruct.Discriminated>> {
-    return this.lazyPropertiesStructSync(identifier, options);
-  }
-
-  lazyPropertiesStructSync(
-    identifier: LazyPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazyPropertiesStruct.Discriminated> {
-    return this.lazyPropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazyPropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazyPropertiesStruct.Filter,
-        LazyPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazyPropertiesStructCountSync(query);
-  }
-
-  lazyPropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        LazyPropertiesStruct.Filter,
-        LazyPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazyPropertiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async lazyPropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Identifier[]>> {
-    return this.lazyPropertiesStructIdentifiersSync(query);
-  }
-
-  lazyPropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly LazyPropertiesStruct.Identifier[]> {
-    return this.lazyPropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazyPropertiesStructs(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Discriminated[]>> {
-    return this.lazyPropertiesStructsSync(query);
-  }
-
-  lazyPropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly LazyPropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      LazyPropertiesStruct.Discriminated,
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >(
-      {
-        filter: LazyPropertiesStruct.filter,
-        fromRdfResource: LazyPropertiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async listSetsStruct(
-    identifier: ListSetsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListSetsStruct.Discriminated>> {
-    return this.listSetsStructSync(identifier, options);
-  }
-
-  listSetsStructSync(
-    identifier: ListSetsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ListSetsStruct.Discriminated> {
-    return this.listSetsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async listSetsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.listSetsStructCountSync(query);
-  }
-
-  listSetsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.listSetsStructsSync(query).map((objects) => objects.length);
-  }
-
-  async listSetsStructIdentifiers(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListSetsStruct.Identifier[]>> {
-    return this.listSetsStructIdentifiersSync(query);
-  }
-
-  listSetsStructIdentifiersSync(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Either<Error, readonly ListSetsStruct.Identifier[]> {
-    return this.listSetsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async listSetsStructs(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListSetsStruct.Discriminated[]>> {
-    return this.listSetsStructsSync(query);
-  }
-
-  listSetsStructsSync(
-    query?: $ObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-  ): Either<Error, readonly ListSetsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ListSetsStruct.Discriminated,
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    >(
-      {
-        filter: ListSetsStruct.filter,
-        fromRdfResource: ListSetsStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async listsStruct(
-    identifier: ListsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListsStruct.Discriminated>> {
-    return this.listsStructSync(identifier, options);
-  }
-
-  listsStructSync(
-    identifier: ListsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, ListsStruct.Discriminated> {
-    return this.listsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async listsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.listsStructCountSync(query);
-  }
-
-  listsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.listsStructsSync(query).map((objects) => objects.length);
-  }
-
-  async listsStructIdentifiers(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Identifier[]>> {
-    return this.listsStructIdentifiersSync(query);
-  }
-
-  listsStructIdentifiersSync(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Either<Error, readonly ListsStruct.Identifier[]> {
-    return this.listsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async listsStructs(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Discriminated[]>> {
-    return this.listsStructsSync(query);
-  }
-
-  listsStructsSync(
-    query?: $ObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Either<Error, readonly ListsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      ListsStruct.Discriminated,
-      ListsStruct.Filter,
-      ListsStruct.Identifier
-    >(
-      {
-        filter: ListsStruct.filter,
-        fromRdfResource: ListsStruct.fromRdfResource,
-        shaclTypes: ListsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async mutablePropertiesStruct(
-    identifier: MutablePropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, MutablePropertiesStruct.Discriminated>> {
-    return this.mutablePropertiesStructSync(identifier, options);
-  }
-
-  mutablePropertiesStructSync(
-    identifier: MutablePropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, MutablePropertiesStruct.Discriminated> {
-    return this.mutablePropertiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async mutablePropertiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        MutablePropertiesStruct.Filter,
-        MutablePropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.mutablePropertiesStructCountSync(query);
-  }
-
-  mutablePropertiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        MutablePropertiesStruct.Filter,
-        MutablePropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.mutablePropertiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async mutablePropertiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Identifier[]>> {
-    return this.mutablePropertiesStructIdentifiersSync(query);
-  }
-
-  mutablePropertiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly MutablePropertiesStruct.Identifier[]> {
-    return this.mutablePropertiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async mutablePropertiesStructs(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Discriminated[]>> {
-    return this.mutablePropertiesStructsSync(query);
-  }
-
-  mutablePropertiesStructsSync(
-    query?: $ObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Either<Error, readonly MutablePropertiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      MutablePropertiesStruct.Discriminated,
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >(
-      {
-        filter: MutablePropertiesStruct.filter,
-        fromRdfResource: MutablePropertiesStruct.fromRdfResource,
-        shaclTypes: MutablePropertiesStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async namedTypesStruct(
-    identifier: NamedTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NamedTypesStruct.Discriminated>> {
-    return this.namedTypesStructSync(identifier, options);
-  }
-
-  namedTypesStructSync(
-    identifier: NamedTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, NamedTypesStruct.Discriminated> {
-    return this.namedTypesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async namedTypesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NamedTypesStruct.Filter, NamedTypesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.namedTypesStructCountSync(query);
-  }
-
-  namedTypesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<NamedTypesStruct.Filter, NamedTypesStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.namedTypesStructsSync(query).map((objects) => objects.length);
-  }
-
-  async namedTypesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Identifier[]>> {
-    return this.namedTypesStructIdentifiersSync(query);
-  }
-
-  namedTypesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly NamedTypesStruct.Identifier[]> {
-    return this.namedTypesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async namedTypesStructs(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Discriminated[]>> {
-    return this.namedTypesStructsSync(query);
-  }
-
-  namedTypesStructsSync(
-    query?: $ObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Either<Error, readonly NamedTypesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      NamedTypesStruct.Discriminated,
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >(
-      {
-        filter: NamedTypesStruct.filter,
-        fromRdfResource: NamedTypesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async newName(
-    identifier: NewName.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NewName.Discriminated>> {
-    return this.newNameSync(identifier, options);
-  }
-
-  newNameSync(
-    identifier: NewName.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, NewName.Discriminated> {
-    return this.newNamesSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async newNameCount(
-    query?: Pick<
-      $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.newNameCountSync(query);
-  }
-
-  newNameCountSync(
-    query?: Pick<
-      $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.newNamesSync(query).map((objects) => objects.length);
-  }
-
-  async newNameIdentifiers(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Identifier[]>> {
-    return this.newNameIdentifiersSync(query);
-  }
-
-  newNameIdentifiersSync(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Either<Error, readonly NewName.Identifier[]> {
-    return this.newNamesSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async newNames(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Discriminated[]>> {
-    return this.newNamesSync(query);
-  }
-
-  newNamesSync(
-    query?: $ObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Either<Error, readonly NewName.Discriminated[]> {
-    return this.#objectsSync<
-      NewName.Discriminated,
-      NewName.Filter,
-      NewName.Identifier
-    >(
-      {
-        filter: NewName.filter,
-        fromRdfResource: NewName.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async nodeKindsStruct(
-    identifier: NodeKindsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NodeKindsStruct.Discriminated>> {
-    return this.nodeKindsStructSync(identifier, options);
-  }
-
-  nodeKindsStructSync(
-    identifier: NodeKindsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, NodeKindsStruct.Discriminated> {
-    return this.nodeKindsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async nodeKindsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NodeKindsStruct.Filter, NodeKindsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.nodeKindsStructCountSync(query);
-  }
-
-  nodeKindsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<NodeKindsStruct.Filter, NodeKindsStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.nodeKindsStructsSync(query).map((objects) => objects.length);
-  }
-
-  async nodeKindsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Identifier[]>> {
-    return this.nodeKindsStructIdentifiersSync(query);
-  }
-
-  nodeKindsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Either<Error, readonly NodeKindsStruct.Identifier[]> {
-    return this.nodeKindsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async nodeKindsStructs(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Discriminated[]>> {
-    return this.nodeKindsStructsSync(query);
-  }
-
-  nodeKindsStructsSync(
-    query?: $ObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Either<Error, readonly NodeKindsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      NodeKindsStruct.Discriminated,
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >(
-      {
-        filter: NodeKindsStruct.filter,
-        fromRdfResource: NodeKindsStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async numericsStruct(
-    identifier: NumericsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NumericsStruct.Discriminated>> {
-    return this.numericsStructSync(identifier, options);
-  }
-
-  numericsStructSync(
-    identifier: NumericsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, NumericsStruct.Discriminated> {
-    return this.numericsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async numericsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.numericsStructCountSync(query);
-  }
-
-  numericsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.numericsStructsSync(query).map((objects) => objects.length);
-  }
-
-  async numericsStructIdentifiers(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Promise<Either<Error, readonly NumericsStruct.Identifier[]>> {
-    return this.numericsStructIdentifiersSync(query);
-  }
-
-  numericsStructIdentifiersSync(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Either<Error, readonly NumericsStruct.Identifier[]> {
-    return this.numericsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async numericsStructs(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Promise<Either<Error, readonly NumericsStruct.Discriminated[]>> {
-    return this.numericsStructsSync(query);
-  }
-
-  numericsStructsSync(
-    query?: $ObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-  ): Either<Error, readonly NumericsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      NumericsStruct.Discriminated,
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    >(
-      {
-        filter: NumericsStruct.filter,
-        fromRdfResource: NumericsStruct.fromRdfResource,
-        shaclTypes: NumericsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async orderedStruct(
-    identifier: OrderedStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, OrderedStruct.Discriminated>> {
-    return this.orderedStructSync(identifier, options);
-  }
-
-  orderedStructSync(
-    identifier: OrderedStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, OrderedStruct.Discriminated> {
-    return this.orderedStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async orderedStructCount(
-    query?: Pick<
-      $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.orderedStructCountSync(query);
-  }
-
-  orderedStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.orderedStructsSync(query).map((objects) => objects.length);
-  }
-
-  async orderedStructIdentifiers(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Promise<Either<Error, readonly OrderedStruct.Identifier[]>> {
-    return this.orderedStructIdentifiersSync(query);
-  }
-
-  orderedStructIdentifiersSync(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Either<Error, readonly OrderedStruct.Identifier[]> {
-    return this.orderedStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async orderedStructs(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Promise<Either<Error, readonly OrderedStruct.Discriminated[]>> {
-    return this.orderedStructsSync(query);
-  }
-
-  orderedStructsSync(
-    query?: $ObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-  ): Either<Error, readonly OrderedStruct.Discriminated[]> {
-    return this.#objectsSync<
-      OrderedStruct.Discriminated,
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    >(
-      {
-        filter: OrderedStruct.filter,
-        fromRdfResource: OrderedStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async partialDiscriminatedUnionMember1(
-    identifier: PartialDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember1.Discriminated>> {
-    return this.partialDiscriminatedUnionMember1Sync(identifier, options);
-  }
-
-  partialDiscriminatedUnionMember1Sync(
-    identifier: PartialDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PartialDiscriminatedUnionMember1.Discriminated> {
-    return this.partialDiscriminatedUnionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember1.Filter,
-        PartialDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.partialDiscriminatedUnionMember1CountSync(query);
-  }
-
-  partialDiscriminatedUnionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember1.Filter,
-        PartialDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.partialDiscriminatedUnionMember1sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async partialDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.partialDiscriminatedUnionMember1IdentifiersSync(query);
-  }
-
-  partialDiscriminatedUnionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnionMember1.Identifier[]> {
-    return this.partialDiscriminatedUnionMember1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async partialDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.partialDiscriminatedUnionMember1sSync(query);
-  }
-
-  partialDiscriminatedUnionMember1sSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnionMember1.Discriminated[]> {
-    return this.#objectsSync<
-      PartialDiscriminatedUnionMember1.Discriminated,
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >(
-      {
-        filter: PartialDiscriminatedUnionMember1.filter,
-        fromRdfResource: PartialDiscriminatedUnionMember1.fromRdfResource,
-        shaclTypes: PartialDiscriminatedUnionMember1.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async partialDiscriminatedUnionMember2(
-    identifier: PartialDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember2.Discriminated>> {
-    return this.partialDiscriminatedUnionMember2Sync(identifier, options);
-  }
-
-  partialDiscriminatedUnionMember2Sync(
-    identifier: PartialDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PartialDiscriminatedUnionMember2.Discriminated> {
-    return this.partialDiscriminatedUnionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember2.Filter,
-        PartialDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.partialDiscriminatedUnionMember2CountSync(query);
-  }
-
-  partialDiscriminatedUnionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PartialDiscriminatedUnionMember2.Filter,
-        PartialDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.partialDiscriminatedUnionMember2sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async partialDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.partialDiscriminatedUnionMember2IdentifiersSync(query);
-  }
-
-  partialDiscriminatedUnionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnionMember2.Identifier[]> {
-    return this.partialDiscriminatedUnionMember2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async partialDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.partialDiscriminatedUnionMember2sSync(query);
-  }
-
-  partialDiscriminatedUnionMember2sSync(
-    query?: $ObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<Error, readonly PartialDiscriminatedUnionMember2.Discriminated[]> {
-    return this.#objectsSync<
-      PartialDiscriminatedUnionMember2.Discriminated,
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >(
-      {
-        filter: PartialDiscriminatedUnionMember2.filter,
-        fromRdfResource: PartialDiscriminatedUnionMember2.fromRdfResource,
-        shaclTypes: PartialDiscriminatedUnionMember2.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async partialStruct(
-    identifier: PartialStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialStruct.Discriminated>> {
-    return this.partialStructSync(identifier, options);
-  }
-
-  partialStructSync(
-    identifier: PartialStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PartialStruct.Discriminated> {
-    return this.partialStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async partialStructCount(
-    query?: Pick<
-      $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.partialStructCountSync(query);
-  }
-
-  partialStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.partialStructsSync(query).map((objects) => objects.length);
-  }
-
-  async partialStructIdentifiers(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Promise<Either<Error, readonly PartialStruct.Identifier[]>> {
-    return this.partialStructIdentifiersSync(query);
-  }
-
-  partialStructIdentifiersSync(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Either<Error, readonly PartialStruct.Identifier[]> {
-    return this.partialStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async partialStructs(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Promise<Either<Error, readonly PartialStruct.Discriminated[]>> {
-    return this.partialStructsSync(query);
-  }
-
-  partialStructsSync(
-    query?: $ObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-  ): Either<Error, readonly PartialStruct.Discriminated[]> {
-    return this.#objectsSync<
-      PartialStruct.Discriminated,
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    >(
-      {
-        filter: PartialStruct.filter,
-        fromRdfResource: PartialStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async propertyCardinalitiesStruct(
-    identifier: PropertyCardinalitiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyCardinalitiesStruct.Discriminated>> {
-    return this.propertyCardinalitiesStructSync(identifier, options);
-  }
-
-  propertyCardinalitiesStructSync(
-    identifier: PropertyCardinalitiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PropertyCardinalitiesStruct.Discriminated> {
-    return this.propertyCardinalitiesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async propertyCardinalitiesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyCardinalitiesStruct.Filter,
-        PropertyCardinalitiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.propertyCardinalitiesStructCountSync(query);
-  }
-
-  propertyCardinalitiesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyCardinalitiesStruct.Filter,
-        PropertyCardinalitiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.propertyCardinalitiesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async propertyCardinalitiesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyCardinalitiesStruct.Identifier[]>> {
-    return this.propertyCardinalitiesStructIdentifiersSync(query);
-  }
-
-  propertyCardinalitiesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyCardinalitiesStruct.Identifier[]> {
-    return this.propertyCardinalitiesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async propertyCardinalitiesStructs(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PropertyCardinalitiesStruct.Discriminated[]>
-  > {
-    return this.propertyCardinalitiesStructsSync(query);
-  }
-
-  propertyCardinalitiesStructsSync(
-    query?: $ObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyCardinalitiesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      PropertyCardinalitiesStruct.Discriminated,
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >(
-      {
-        filter: PropertyCardinalitiesStruct.filter,
-        fromRdfResource: PropertyCardinalitiesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async propertyNamesStruct(
-    identifier: PropertyNamesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyNamesStruct.Discriminated>> {
-    return this.propertyNamesStructSync(identifier, options);
-  }
-
-  propertyNamesStructSync(
-    identifier: PropertyNamesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PropertyNamesStruct.Discriminated> {
-    return this.propertyNamesStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async propertyNamesStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyNamesStruct.Filter,
-        PropertyNamesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.propertyNamesStructCountSync(query);
-  }
-
-  propertyNamesStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyNamesStruct.Filter,
-        PropertyNamesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.propertyNamesStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async propertyNamesStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Identifier[]>> {
-    return this.propertyNamesStructIdentifiersSync(query);
-  }
-
-  propertyNamesStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyNamesStruct.Identifier[]> {
-    return this.propertyNamesStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async propertyNamesStructs(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Discriminated[]>> {
-    return this.propertyNamesStructsSync(query);
-  }
-
-  propertyNamesStructsSync(
-    query?: $ObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyNamesStruct.Discriminated[]> {
-    return this.#objectsSync<
-      PropertyNamesStruct.Discriminated,
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >(
-      {
-        filter: PropertyNamesStruct.filter,
-        fromRdfResource: PropertyNamesStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async propertyPathsStruct(
-    identifier: PropertyPathsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyPathsStruct.Discriminated>> {
-    return this.propertyPathsStructSync(identifier, options);
-  }
-
-  propertyPathsStructSync(
-    identifier: PropertyPathsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, PropertyPathsStruct.Discriminated> {
-    return this.propertyPathsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async propertyPathsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyPathsStruct.Filter,
-        PropertyPathsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.propertyPathsStructCountSync(query);
-  }
-
-  propertyPathsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        PropertyPathsStruct.Filter,
-        PropertyPathsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.propertyPathsStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async propertyPathsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Identifier[]>> {
-    return this.propertyPathsStructIdentifiersSync(query);
-  }
-
-  propertyPathsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyPathsStruct.Identifier[]> {
-    return this.propertyPathsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async propertyPathsStructs(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Discriminated[]>> {
-    return this.propertyPathsStructsSync(query);
-  }
-
-  propertyPathsStructsSync(
-    query?: $ObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Either<Error, readonly PropertyPathsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      PropertyPathsStruct.Discriminated,
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >(
-      {
-        filter: PropertyPathsStruct.filter,
-        fromRdfResource: PropertyPathsStruct.fromRdfResource,
-        shaclTypes: PropertyPathsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async rdfTypePropertyOptionalStruct(
-    identifier: RdfTypePropertyOptionalStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyOptionalStruct.Discriminated>> {
-    return this.rdfTypePropertyOptionalStructSync(identifier, options);
-  }
-
-  rdfTypePropertyOptionalStructSync(
-    identifier: RdfTypePropertyOptionalStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RdfTypePropertyOptionalStruct.Discriminated> {
-    return this.rdfTypePropertyOptionalStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertyOptionalStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyOptionalStruct.Filter,
-        RdfTypePropertyOptionalStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.rdfTypePropertyOptionalStructCountSync(query);
-  }
-
-  rdfTypePropertyOptionalStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyOptionalStruct.Filter,
-        RdfTypePropertyOptionalStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.rdfTypePropertyOptionalStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async rdfTypePropertyOptionalStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Identifier[]>
-  > {
-    return this.rdfTypePropertyOptionalStructIdentifiersSync(query);
-  }
-
-  rdfTypePropertyOptionalStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertyOptionalStruct.Identifier[]> {
-    return this.rdfTypePropertyOptionalStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async rdfTypePropertyOptionalStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Discriminated[]>
-  > {
-    return this.rdfTypePropertyOptionalStructsSync(query);
-  }
-
-  rdfTypePropertyOptionalStructsSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertyOptionalStruct.Discriminated[]> {
-    return this.#objectsSync<
-      RdfTypePropertyOptionalStruct.Discriminated,
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >(
-      {
-        filter: RdfTypePropertyOptionalStruct.filter,
-        fromRdfResource: RdfTypePropertyOptionalStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async rdfTypePropertyRequiredStruct(
-    identifier: RdfTypePropertyRequiredStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyRequiredStruct.Discriminated>> {
-    return this.rdfTypePropertyRequiredStructSync(identifier, options);
-  }
-
-  rdfTypePropertyRequiredStructSync(
-    identifier: RdfTypePropertyRequiredStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RdfTypePropertyRequiredStruct.Discriminated> {
-    return this.rdfTypePropertyRequiredStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertyRequiredStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyRequiredStruct.Filter,
-        RdfTypePropertyRequiredStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.rdfTypePropertyRequiredStructCountSync(query);
-  }
-
-  rdfTypePropertyRequiredStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertyRequiredStruct.Filter,
-        RdfTypePropertyRequiredStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.rdfTypePropertyRequiredStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async rdfTypePropertyRequiredStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Identifier[]>
-  > {
-    return this.rdfTypePropertyRequiredStructIdentifiersSync(query);
-  }
-
-  rdfTypePropertyRequiredStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertyRequiredStruct.Identifier[]> {
-    return this.rdfTypePropertyRequiredStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async rdfTypePropertyRequiredStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Discriminated[]>
-  > {
-    return this.rdfTypePropertyRequiredStructsSync(query);
-  }
-
-  rdfTypePropertyRequiredStructsSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertyRequiredStruct.Discriminated[]> {
-    return this.#objectsSync<
-      RdfTypePropertyRequiredStruct.Discriminated,
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >(
-      {
-        filter: RdfTypePropertyRequiredStruct.filter,
-        fromRdfResource: RdfTypePropertyRequiredStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async rdfTypePropertySetStruct(
-    identifier: RdfTypePropertySetStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertySetStruct.Discriminated>> {
-    return this.rdfTypePropertySetStructSync(identifier, options);
-  }
-
-  rdfTypePropertySetStructSync(
-    identifier: RdfTypePropertySetStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RdfTypePropertySetStruct.Discriminated> {
-    return this.rdfTypePropertySetStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertySetStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertySetStruct.Filter,
-        RdfTypePropertySetStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.rdfTypePropertySetStructCountSync(query);
-  }
-
-  rdfTypePropertySetStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RdfTypePropertySetStruct.Filter,
-        RdfTypePropertySetStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.rdfTypePropertySetStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async rdfTypePropertySetStructIdentifiers(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Identifier[]>> {
-    return this.rdfTypePropertySetStructIdentifiersSync(query);
-  }
-
-  rdfTypePropertySetStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertySetStruct.Identifier[]> {
-    return this.rdfTypePropertySetStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async rdfTypePropertySetStructs(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Discriminated[]>> {
-    return this.rdfTypePropertySetStructsSync(query);
-  }
-
-  rdfTypePropertySetStructsSync(
-    query?: $ObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Either<Error, readonly RdfTypePropertySetStruct.Discriminated[]> {
-    return this.#objectsSync<
-      RdfTypePropertySetStruct.Discriminated,
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >(
-      {
-        filter: RdfTypePropertySetStruct.filter,
-        fromRdfResource: RdfTypePropertySetStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember1(
-    identifier: RecursiveDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember1.Discriminated>> {
-    return this.recursiveDiscriminatedUnionMember1Sync(identifier, options);
-  }
-
-  recursiveDiscriminatedUnionMember1Sync(
-    identifier: RecursiveDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RecursiveDiscriminatedUnionMember1.Discriminated> {
-    return this.recursiveDiscriminatedUnionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember1.Filter,
-        RecursiveDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.recursiveDiscriminatedUnionMember1CountSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember1.Filter,
-        RecursiveDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.recursiveDiscriminatedUnionMember1sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.recursiveDiscriminatedUnionMember1IdentifiersSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<Error, readonly RecursiveDiscriminatedUnionMember1.Identifier[]> {
-    return this.recursiveDiscriminatedUnionMember1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.recursiveDiscriminatedUnionMember1sSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember1sSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly RecursiveDiscriminatedUnionMember1.Discriminated[]
-  > {
-    return this.#objectsSync<
-      RecursiveDiscriminatedUnionMember1.Discriminated,
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >(
-      {
-        filter: RecursiveDiscriminatedUnionMember1.filter,
-        fromRdfResource: RecursiveDiscriminatedUnionMember1.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember2(
-    identifier: RecursiveDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember2.Discriminated>> {
-    return this.recursiveDiscriminatedUnionMember2Sync(identifier, options);
-  }
-
-  recursiveDiscriminatedUnionMember2Sync(
-    identifier: RecursiveDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RecursiveDiscriminatedUnionMember2.Discriminated> {
-    return this.recursiveDiscriminatedUnionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember2.Filter,
-        RecursiveDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.recursiveDiscriminatedUnionMember2CountSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        RecursiveDiscriminatedUnionMember2.Filter,
-        RecursiveDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.recursiveDiscriminatedUnionMember2sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.recursiveDiscriminatedUnionMember2IdentifiersSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<Error, readonly RecursiveDiscriminatedUnionMember2.Identifier[]> {
-    return this.recursiveDiscriminatedUnionMember2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async recursiveDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.recursiveDiscriminatedUnionMember2sSync(query);
-  }
-
-  recursiveDiscriminatedUnionMember2sSync(
-    query?: $ObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<
-    Error,
-    readonly RecursiveDiscriminatedUnionMember2.Discriminated[]
-  > {
-    return this.#objectsSync<
-      RecursiveDiscriminatedUnionMember2.Discriminated,
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >(
-      {
-        filter: RecursiveDiscriminatedUnionMember2.filter,
-        fromRdfResource: RecursiveDiscriminatedUnionMember2.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structDiscriminatedUnionMember1(
-    identifier: StructDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember1.Discriminated>> {
-    return this.structDiscriminatedUnionMember1Sync(identifier, options);
-  }
-
-  structDiscriminatedUnionMember1Sync(
-    identifier: StructDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructDiscriminatedUnionMember1.Discriminated> {
-    return this.structDiscriminatedUnionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember1.Filter,
-        StructDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structDiscriminatedUnionMember1CountSync(query);
-  }
-
-  structDiscriminatedUnionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember1.Filter,
-        StructDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structDiscriminatedUnionMember1sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structDiscriminatedUnionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.structDiscriminatedUnionMember1IdentifiersSync(query);
-  }
-
-  structDiscriminatedUnionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnionMember1.Identifier[]> {
-    return this.structDiscriminatedUnionMember1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structDiscriminatedUnionMember1s(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.structDiscriminatedUnionMember1sSync(query);
-  }
-
-  structDiscriminatedUnionMember1sSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnionMember1.Discriminated[]> {
-    return this.#objectsSync<
-      StructDiscriminatedUnionMember1.Discriminated,
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >(
-      {
-        filter: StructDiscriminatedUnionMember1.filter,
-        fromRdfResource: StructDiscriminatedUnionMember1.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structDiscriminatedUnionMember2(
-    identifier: StructDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember2.Discriminated>> {
-    return this.structDiscriminatedUnionMember2Sync(identifier, options);
-  }
-
-  structDiscriminatedUnionMember2Sync(
-    identifier: StructDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructDiscriminatedUnionMember2.Discriminated> {
-    return this.structDiscriminatedUnionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember2.Filter,
-        StructDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structDiscriminatedUnionMember2CountSync(query);
-  }
-
-  structDiscriminatedUnionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructDiscriminatedUnionMember2.Filter,
-        StructDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structDiscriminatedUnionMember2sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structDiscriminatedUnionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.structDiscriminatedUnionMember2IdentifiersSync(query);
-  }
-
-  structDiscriminatedUnionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnionMember2.Identifier[]> {
-    return this.structDiscriminatedUnionMember2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structDiscriminatedUnionMember2s(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.structDiscriminatedUnionMember2sSync(query);
-  }
-
-  structDiscriminatedUnionMember2sSync(
-    query?: $ObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Either<Error, readonly StructDiscriminatedUnionMember2.Discriminated[]> {
-    return this.#objectsSync<
-      StructDiscriminatedUnionMember2.Discriminated,
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >(
-      {
-        filter: StructDiscriminatedUnionMember2.filter,
-        fromRdfResource: StructDiscriminatedUnionMember2.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structInheritance1(
-    identifier: StructInheritance1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance1.Discriminated>> {
-    return this.structInheritance1Sync(identifier, options);
-  }
-
-  structInheritance1Sync(
-    identifier: StructInheritance1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructInheritance1.Discriminated> {
-    return this.structInheritance1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structInheritance1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance1.Filter,
-        StructInheritance1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structInheritance1CountSync(query);
-  }
-
-  structInheritance1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructInheritance1.Filter,
-        StructInheritance1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structInheritance1sSync(query).map((objects) => objects.length);
-  }
-
-  async structInheritance1Identifiers(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Identifier[]>> {
-    return this.structInheritance1IdentifiersSync(query);
-  }
-
-  structInheritance1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance1.Identifier[]> {
-    return this.structInheritance1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structInheritance1s(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Discriminated[]>> {
-    return this.structInheritance1sSync(query);
-  }
-
-  structInheritance1sSync(
-    query?: $ObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Either<Error, readonly StructInheritance1.Discriminated[]> {
-    return this.#objectsSync<
-      StructInheritance1.Discriminated,
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >(
-      {
-        filter: StructInheritance1.filter,
-        fromRdfResource: StructInheritance1.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structIntersectionMember1(
-    identifier: StructIntersectionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember1.Discriminated>> {
-    return this.structIntersectionMember1Sync(identifier, options);
-  }
-
-  structIntersectionMember1Sync(
-    identifier: StructIntersectionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructIntersectionMember1.Discriminated> {
-    return this.structIntersectionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structIntersectionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember1.Filter,
-        StructIntersectionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structIntersectionMember1CountSync(query);
-  }
-
-  structIntersectionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember1.Filter,
-        StructIntersectionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structIntersectionMember1sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structIntersectionMember1Identifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember1.Identifier[]>> {
-    return this.structIntersectionMember1IdentifiersSync(query);
-  }
-
-  structIntersectionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionMember1.Identifier[]> {
-    return this.structIntersectionMember1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structIntersectionMember1s(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionMember1.Discriminated[]>
-  > {
-    return this.structIntersectionMember1sSync(query);
-  }
-
-  structIntersectionMember1sSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionMember1.Discriminated[]> {
-    return this.#objectsSync<
-      StructIntersectionMember1.Discriminated,
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >(
-      {
-        filter: StructIntersectionMember1.filter,
-        fromRdfResource: StructIntersectionMember1.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structIntersectionMember2(
-    identifier: StructIntersectionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember2.Discriminated>> {
-    return this.structIntersectionMember2Sync(identifier, options);
-  }
-
-  structIntersectionMember2Sync(
-    identifier: StructIntersectionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructIntersectionMember2.Discriminated> {
-    return this.structIntersectionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structIntersectionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember2.Filter,
-        StructIntersectionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structIntersectionMember2CountSync(query);
-  }
-
-  structIntersectionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        StructIntersectionMember2.Filter,
-        StructIntersectionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structIntersectionMember2sSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async structIntersectionMember2Identifiers(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember2.Identifier[]>> {
-    return this.structIntersectionMember2IdentifiersSync(query);
-  }
-
-  structIntersectionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionMember2.Identifier[]> {
-    return this.structIntersectionMember2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structIntersectionMember2s(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionMember2.Discriminated[]>
-  > {
-    return this.structIntersectionMember2sSync(query);
-  }
-
-  structIntersectionMember2sSync(
-    query?: $ObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Either<Error, readonly StructIntersectionMember2.Discriminated[]> {
-    return this.#objectsSync<
-      StructIntersectionMember2.Discriminated,
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >(
-      {
-        filter: StructIntersectionMember2.filter,
-        fromRdfResource: StructIntersectionMember2.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  async structListStruct(
-    identifier: StructListStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructListStruct.Discriminated>> {
-    return this.structListStructSync(identifier, options);
-  }
-
-  structListStructSync(
-    identifier: StructListStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, StructListStruct.Discriminated> {
-    return this.structListStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async structListStructCount(
-    query?: Pick<
-      $ObjectSet.Query<StructListStruct.Filter, StructListStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.structListStructCountSync(query);
-  }
-
-  structListStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<StructListStruct.Filter, StructListStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.structListStructsSync(query).map((objects) => objects.length);
-  }
-
-  async structListStructIdentifiers(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Identifier[]>> {
-    return this.structListStructIdentifiersSync(query);
-  }
-
-  structListStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Either<Error, readonly StructListStruct.Identifier[]> {
-    return this.structListStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async structListStructs(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Discriminated[]>> {
-    return this.structListStructsSync(query);
-  }
-
-  structListStructsSync(
-    query?: $ObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Either<Error, readonly StructListStruct.Discriminated[]> {
-    return this.#objectsSync<
-      StructListStruct.Discriminated,
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >(
-      {
-        filter: StructListStruct.filter,
-        fromRdfResource: StructListStruct.fromRdfResource,
-        shaclTypes: StructListStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async termsStruct(
-    identifier: TermsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, TermsStruct.Discriminated>> {
-    return this.termsStructSync(identifier, options);
-  }
-
-  termsStructSync(
-    identifier: TermsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, TermsStruct.Discriminated> {
-    return this.termsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async termsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.termsStructCountSync(query);
-  }
-
-  termsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.termsStructsSync(query).map((objects) => objects.length);
-  }
-
-  async termsStructIdentifiers(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Identifier[]>> {
-    return this.termsStructIdentifiersSync(query);
-  }
-
-  termsStructIdentifiersSync(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Either<Error, readonly TermsStruct.Identifier[]> {
-    return this.termsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async termsStructs(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Discriminated[]>> {
-    return this.termsStructsSync(query);
-  }
-
-  termsStructsSync(
-    query?: $ObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Either<Error, readonly TermsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      TermsStruct.Discriminated,
-      TermsStruct.Filter,
-      TermsStruct.Identifier
-    >(
-      {
-        filter: TermsStruct.filter,
-        fromRdfResource: TermsStruct.fromRdfResource,
-        shaclTypes: TermsStruct.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async unionDiscriminantsStruct(
-    identifier: UnionDiscriminantsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionDiscriminantsStruct.Discriminated>> {
-    return this.unionDiscriminantsStructSync(identifier, options);
-  }
-
-  unionDiscriminantsStructSync(
-    identifier: UnionDiscriminantsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, UnionDiscriminantsStruct.Discriminated> {
-    return this.unionDiscriminantsStructsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async unionDiscriminantsStructCount(
-    query?: Pick<
-      $ObjectSet.Query<
-        UnionDiscriminantsStruct.Filter,
-        UnionDiscriminantsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.unionDiscriminantsStructCountSync(query);
-  }
-
-  unionDiscriminantsStructCountSync(
-    query?: Pick<
-      $ObjectSet.Query<
-        UnionDiscriminantsStruct.Filter,
-        UnionDiscriminantsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.unionDiscriminantsStructsSync(query).map(
-      (objects) => objects.length,
-    );
-  }
-
-  async unionDiscriminantsStructIdentifiers(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Identifier[]>> {
-    return this.unionDiscriminantsStructIdentifiersSync(query);
-  }
-
-  unionDiscriminantsStructIdentifiersSync(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Either<Error, readonly UnionDiscriminantsStruct.Identifier[]> {
-    return this.unionDiscriminantsStructsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async unionDiscriminantsStructs(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Discriminated[]>> {
-    return this.unionDiscriminantsStructsSync(query);
-  }
-
-  unionDiscriminantsStructsSync(
-    query?: $ObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Either<Error, readonly UnionDiscriminantsStruct.Discriminated[]> {
-    return this.#objectsSync<
-      UnionDiscriminantsStruct.Discriminated,
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >(
-      {
-        filter: UnionDiscriminantsStruct.filter,
-        fromRdfResource: UnionDiscriminantsStruct.fromRdfResource,
-        shaclTypes: [],
-      },
-      query,
-    );
-  }
-
-  #objectsSync<
-    ObjectT extends {
-      readonly $identifier: () => ObjectIdentifierT;
-      $type: string;
-    },
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectType: {
-      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      readonly shaclTypes: readonly NamedNode[];
-    },
-    query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Either<Error, readonly ObjectT[]> {
-    const graph = query?.graph ?? this.#graph;
-
-    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-    if (limit <= 0) {
-      return Right([]);
-    }
-
-    let offset = query?.offset ?? 0;
-    if (offset < 0) {
-      offset = 0;
-    }
-
-    const fromRdfResourceOptions: Parameters<
-      $FromRdfResourceFunction<ObjectT>
-    >[1] = {
-      graph,
-      objectSet: this,
-      preferredLanguages: query?.preferredLanguages,
+  ): $ObjectSets {
+    const objectSets: Partial<$ObjectSets> = {};
+    const delegateOptions = {
+      ...options,
+      objectSets: objectSets as $ObjectSets,
     };
-
-    let resources: { object?: ObjectT; resource: Resource }[];
-    const resourceSet = this.$resourceSet(); // Access once, in case it's instantiated lazily
-    let sortResources: boolean;
-    if (query?.identifiers) {
-      resources = query.identifiers.map((identifier) => ({
-        resource: resourceSet.resource(identifier),
-      }));
-      sortResources = false;
-    } else if (namedObjectType.shaclTypes.length > 0) {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
-      // shaclTypes is conjunctive.
-      const primaryShaclType = namedObjectType.shaclTypes[0];
-      const secondaryShaclTypes = namedObjectType.shaclTypes.slice(1);
-      for (const resource of resourceSet.instancesOf(primaryShaclType, {
-        graph,
-      })) {
-        if (
-          secondaryShaclTypes.every((shaclType) =>
-            resource.isInstanceOf(shaclType),
-          )
-        ) {
-          if (!identifierSet.has(resource.identifier)) {
-            identifierSet.add(resource.identifier);
-            resources.push({ resource });
-          }
-        }
-      }
-    } else {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const quad of resourceSet.dataset) {
-        if (graph && !quad.graph.equals(graph)) {
-          continue;
-        }
-
-        switch (quad.subject.termType) {
-          case "BlankNode":
-          case "NamedNode":
-            break;
-          default:
-            continue;
-        }
-
-        if (identifierSet.has(quad.subject)) {
-          continue;
-        }
-        identifierSet.add(quad.subject);
-        const resource = resourceSet.resource(quad.subject);
-        // Eagerly eliminate the majority of resources that won't match the object type
-        namedObjectType
-          .fromRdfResource(resource, fromRdfResourceOptions)
-          .ifRight((object) => {
-            resources.push({ object, resource });
-          });
-      }
-    }
-
-    if (sortResources) {
-      // Sort resources by identifier so limit and offset are deterministic
-      resources.sort((left, right) =>
-        left.resource.identifier.value.localeCompare(
-          right.resource.identifier.value,
-        ),
+    objectSets.lazilyResolvedDiscriminatedUnions =
+      LazilyResolvedDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
       );
-    }
-
-    let objectI = 0;
-    const objects: ObjectT[] = [];
-    for (let { object, resource } of resources) {
-      if (!object) {
-        const objectEither = namedObjectType.fromRdfResource(
-          resource,
-          fromRdfResourceOptions,
-        );
-        if (objectEither.isLeft()) {
-          return objectEither;
-        }
-        object = objectEither.unsafeCoerce();
-      }
-
-      if (query?.filter && !namedObjectType.filter(query.filter, object)) {
-        continue;
-      }
-
-      if (objectI++ >= offset) {
-        objects.push(object);
-        if (objects.length === limit) {
-          return Right(objects);
-        }
-      }
-    }
-    return Right(objects);
+    objectSets.partialDiscriminatedUnions =
+      PartialDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnions =
+      RecursiveDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnions =
+      StructDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structIntersectionDiscriminatedUnions =
+      StructIntersectionDiscriminatedUnion.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.classAndNodeConstraintsStructs =
+      ClassAndNodeConstraintsStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structInheritance2s =
+      StructInheritance2.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.structInheritance3s =
+      StructInheritance3.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.structIntersections =
+      StructIntersection.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.anonymousTypesStructs =
+      AnonymousTypesStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.blankNodeOrIriIdentifierStructs =
+      BlankNodeOrIriIdentifierStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.classConstraintAndRdfTypePropertyStructs =
+      ClassConstraintAndRdfTypePropertyStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.classConstraintsStructs =
+      ClassConstraintsStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.classConstraintStructs =
+      ClassConstraintStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.classPropertiesStructs =
+      ClassPropertiesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.convertibleTypesStructs =
+      ConvertibleTypesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.datatypeDiscriminatedUnionsStructs =
+      DatatypeDiscriminatedUnionsStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.datesStructs = DatesStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.defaultValuesStructs =
+      DefaultValuesStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.directRecursiveStructs =
+      DirectRecursiveStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.displayStructs = DisplayStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.hasValuesStructs = HasValuesStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.ignoredPropertiesStructs =
+      IgnoredPropertiesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.indirectRecursiveStructs =
+      IndirectRecursiveStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.indirectRecursiveStructHelpers =
+      IndirectRecursiveStructHelper.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.inIdentifierStructs =
+      InIdentifierStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.inPropertiesStructs =
+      InPropertiesStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.intersectionPropertiesStructs =
+      IntersectionPropertiesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.iriIdentifierStructs =
+      IriIdentifierStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.labelStructs = LabelStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.langStringStructs = LangStringStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.languageInStructs = LanguageInStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs =
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedDiscriminatedUnionMember1s =
+      LazilyResolvedDiscriminatedUnionMember1.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedDiscriminatedUnionMember2s =
+      LazilyResolvedDiscriminatedUnionMember2.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedIriIdentifierStructs =
+      LazilyResolvedIriIdentifierStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.lazyPropertiesStructs =
+      LazyPropertiesStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.listSetsStructs = ListSetsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.listsStructs = ListsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.mutablePropertiesStructs =
+      MutablePropertiesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.namedTypesStructs = NamedTypesStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.newNames = NewName.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.nodeKindsStructs = NodeKindsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.numericsStructs = NumericsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.orderedStructs = OrderedStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.partialDiscriminatedUnionMember1s =
+      PartialDiscriminatedUnionMember1.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.partialDiscriminatedUnionMember2s =
+      PartialDiscriminatedUnionMember2.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.partialStructs = PartialStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.propertyCardinalitiesStructs =
+      PropertyCardinalitiesStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.propertyNamesStructs =
+      PropertyNamesStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.propertyPathsStructs =
+      PropertyPathsStruct.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.rdfTypePropertyOptionalStructs =
+      RdfTypePropertyOptionalStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.rdfTypePropertyRequiredStructs =
+      RdfTypePropertyRequiredStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.rdfTypePropertySetStructs =
+      RdfTypePropertySetStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnionMember1s =
+      RecursiveDiscriminatedUnionMember1.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnionMember2s =
+      RecursiveDiscriminatedUnionMember2.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnionMember1s =
+      StructDiscriminatedUnionMember1.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnionMember2s =
+      StructDiscriminatedUnionMember2.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structInheritance1s =
+      StructInheritance1.ObjectSet.fromRdfjsDataset(dataset, delegateOptions);
+    objectSets.structIntersectionMember1s =
+      StructIntersectionMember1.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structIntersectionMember2s =
+      StructIntersectionMember2.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    objectSets.structListStructs = StructListStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.termsStructs = TermsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.unionDiscriminantsStructs =
+      UnionDiscriminantsStruct.ObjectSet.fromRdfjsDataset(
+        dataset,
+        delegateOptions,
+      );
+    return objectSets as $ObjectSets;
   }
 
-  #objectDiscriminatedUnionsSync<
-    ObjectT extends {
-      readonly $identifier: () => ObjectIdentifierT;
-      $type: string;
-    },
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectTypes: readonly {
-      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      readonly shaclTypes: readonly (readonly NamedNode[])[];
-    }[],
-    query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Either<Error, readonly ObjectT[]> {
-    const graph = query?.graph ?? this.#graph;
-
-    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-    if (limit <= 0) {
-      return Right([]);
-    }
-
-    let offset = query?.offset ?? 0;
-    if (offset < 0) {
-      offset = 0;
-    }
-
-    const fromRdfResourceOptions: Parameters<
-      $FromRdfResourceFunction<ObjectT>
-    >[1] = {
-      graph,
-      objectSet: this,
-      preferredLanguages: query?.preferredLanguages,
-    };
-
-    let resources: {
-      object?: ObjectT;
-      namedObjectType?: (typeof namedObjectTypes)[number];
-      resource: Resource;
-    }[];
-    const resourceSet = this.$resourceSet(); // Access once, in case it's instantiated lazily
-    let sortResources: boolean;
-    if (query?.identifiers) {
-      resources = query.identifiers.map((identifier) => ({
-        resource: resourceSet.resource(identifier),
-      }));
-      sortResources = false;
-    } else if (
-      namedObjectTypes.every(
-        (namedObjectType) =>
-          namedObjectType.shaclTypes.length > 0 &&
-          namedObjectType.shaclTypes.every(
-            (shaclTypes) => shaclTypes.length > 0,
-          ),
-      )
-    ) {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const namedObjectType of namedObjectTypes) {
-        for (const shaclTypes of namedObjectType.shaclTypes) {
-          // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
-          // shaclTypes is conjunctive.
-          const primaryShaclType = shaclTypes[0];
-          const secondaryShaclTypes = shaclTypes.slice(1);
-          for (const resource of resourceSet.instancesOf(primaryShaclType, {
-            graph,
-          })) {
-            if (
-              secondaryShaclTypes.every((shaclType) =>
-                resource.isInstanceOf(shaclType),
-              )
-            ) {
-              if (!identifierSet.has(resource.identifier)) {
-                identifierSet.add(resource.identifier);
-                resources.push({ namedObjectType, resource });
-              }
-            }
-          }
-        }
-      }
-    } else {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const quad of resourceSet.dataset) {
-        if (graph && !quad.graph.equals(graph)) {
-          continue;
-        }
-
-        switch (quad.subject.termType) {
-          case "BlankNode":
-          case "NamedNode":
-            break;
-          default:
-            continue;
-        }
-
-        if (identifierSet.has(quad.subject)) {
-          continue;
-        }
-        identifierSet.add(quad.subject);
-        // Eagerly eliminate the majority of resources that won't match the object types
-        const resource = resourceSet.resource(quad.subject);
-        for (const namedObjectType of namedObjectTypes) {
-          if (
-            namedObjectType
-              .fromRdfResource(resource, fromRdfResourceOptions)
-              .ifRight((object) => {
-                resources.push({ object, namedObjectType, resource });
-              })
-              .isRight()
-          ) {
-            break;
-          }
-        }
-      }
-    }
-
-    if (sortResources) {
-      // Sort resources by identifier so limit and offset are deterministic
-      resources.sort((left, right) =>
-        left.resource.identifier.value.localeCompare(
-          right.resource.identifier.value,
-        ),
-      );
-    }
-
-    let objectI = 0;
-    const objects: ObjectT[] = [];
-    for (let { object, namedObjectType, resource } of resources) {
-      if (!object) {
-        let objectEither: Either<Error, ObjectT>;
-        if (namedObjectType) {
-          objectEither = namedObjectType.fromRdfResource(
-            resource,
-            fromRdfResourceOptions,
-          );
-        } else {
-          objectEither = Left(new Error("no object types"));
-          for (const tryObjectType of namedObjectTypes) {
-            objectEither = tryObjectType.fromRdfResource(
-              resource,
-              fromRdfResourceOptions,
-            );
-            if (objectEither.isRight()) {
-              namedObjectType = tryObjectType;
-              break;
-            }
-          }
-        }
-        if (objectEither.isLeft()) {
-          return objectEither;
-        }
-        object = objectEither.unsafeCoerce();
-      }
-      if (!namedObjectType) {
-        throw new Error("namedObjectType should be set here");
-      }
-
-      if (query?.filter && !namedObjectType.filter(query.filter, object)) {
-        continue;
-      }
-
-      if (objectI++ >= offset) {
-        objects.push(object);
-        if (objects.length === limit) {
-          return Right(objects);
-        }
-      }
-    }
-    return Right(objects);
-  }
-}
-
-export class $SparqlObjectSet implements $ObjectSet {
-  readonly #countVariable = dataFactory.variable!("count");
-  readonly #graph?: Exclude<Quad_Graph, Variable>;
-  readonly #objectVariable = dataFactory.variable!("object");
-  readonly #sparqlClient: {
-    queryBindings: (query: string) => Promise<readonly Record<string, $Term>[]>;
-    queryQuads: (query: string) => Promise<readonly Quad[]>;
-  };
-  readonly #sparqlGenerator = new sparqljs.Generator();
-
-  constructor(
-    sparqlClient: {
-      queryBindings: (
-        query: string,
-      ) => Promise<readonly Record<string, $Term>[]>;
-      queryQuads: (query: string) => Promise<readonly Quad[]>;
-    },
+  export function fromSparql(
+    sparqlClient: $SparqlQueryClient,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ) {
-    this.#graph = options?.graph;
-    this.#sparqlClient = sparqlClient;
-  }
-
-  async lazilyResolvedDiscriminatedUnion(
-    identifier: LazilyResolvedDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedDiscriminatedUnion>> {
-    return (
-      await this.lazilyResolvedDiscriminatedUnions({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazilyResolvedDiscriminatedUnion.Filter,
-        LazilyResolvedDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >(LazilyResolvedDiscriminatedUnion, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnion.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >(LazilyResolvedDiscriminatedUnion, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnions(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazilyResolvedDiscriminatedUnion[]>> {
-    return this.#objects<
-      LazilyResolvedDiscriminatedUnion,
-      LazilyResolvedDiscriminatedUnion.Filter,
-      LazilyResolvedDiscriminatedUnion.Identifier
-    >(LazilyResolvedDiscriminatedUnion, query);
-  }
-
-  async partialDiscriminatedUnion(
-    identifier: PartialDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnion>> {
-    return (
-      await this.partialDiscriminatedUnions({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PartialDiscriminatedUnion.Filter,
-        PartialDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >(PartialDiscriminatedUnion, query);
-  }
-
-  async partialDiscriminatedUnionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion.Identifier[]>> {
-    return this.#objectIdentifiers<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >(PartialDiscriminatedUnion, query);
-  }
-
-  async partialDiscriminatedUnions(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialDiscriminatedUnion[]>> {
-    return this.#objects<
-      PartialDiscriminatedUnion,
-      PartialDiscriminatedUnion.Filter,
-      PartialDiscriminatedUnion.Identifier
-    >(PartialDiscriminatedUnion, query);
-  }
-
-  async recursiveDiscriminatedUnion(
-    identifier: RecursiveDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnion>> {
-    return (
-      await this.recursiveDiscriminatedUnions({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RecursiveDiscriminatedUnion.Filter,
-        RecursiveDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >(RecursiveDiscriminatedUnion, query);
-  }
-
-  async recursiveDiscriminatedUnionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion.Identifier[]>> {
-    return this.#objectIdentifiers<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >(RecursiveDiscriminatedUnion, query);
-  }
-
-  async recursiveDiscriminatedUnions(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly RecursiveDiscriminatedUnion[]>> {
-    return this.#objects<
-      RecursiveDiscriminatedUnion,
-      RecursiveDiscriminatedUnion.Filter,
-      RecursiveDiscriminatedUnion.Identifier
-    >(RecursiveDiscriminatedUnion, query);
-  }
-
-  async structDiscriminatedUnion(
-    identifier: StructDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnion>> {
-    return (
-      await this.structDiscriminatedUnions({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructDiscriminatedUnion.Filter,
-        StructDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >(StructDiscriminatedUnion, query);
-  }
-
-  async structDiscriminatedUnionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >(StructDiscriminatedUnion, query);
-  }
-
-  async structDiscriminatedUnions(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructDiscriminatedUnion[]>> {
-    return this.#objects<
-      StructDiscriminatedUnion,
-      StructDiscriminatedUnion.Filter,
-      StructDiscriminatedUnion.Identifier
-    >(StructDiscriminatedUnion, query);
-  }
-
-  async structIntersectionDiscriminatedUnion(
-    identifier: StructIntersectionDiscriminatedUnion.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionDiscriminatedUnion>> {
-    return (
-      await this.structIntersectionDiscriminatedUnions({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structIntersectionDiscriminatedUnionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructIntersectionDiscriminatedUnion.Filter,
-        StructIntersectionDiscriminatedUnion.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >(StructIntersectionDiscriminatedUnion, query);
-  }
-
-  async structIntersectionDiscriminatedUnionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionDiscriminatedUnion.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >(StructIntersectionDiscriminatedUnion, query);
-  }
-
-  async structIntersectionDiscriminatedUnions(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionDiscriminatedUnion[]>> {
-    return this.#objects<
-      StructIntersectionDiscriminatedUnion,
-      StructIntersectionDiscriminatedUnion.Filter,
-      StructIntersectionDiscriminatedUnion.Identifier
-    >(StructIntersectionDiscriminatedUnion, query);
-  }
-
-  async classAndNodeConstraintsStruct(
-    identifier: ClassAndNodeConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassAndNodeConstraintsStruct.Discriminated>> {
-    return (
-      await this.classAndNodeConstraintsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async classAndNodeConstraintsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ClassAndNodeConstraintsStruct.Filter,
-        ClassAndNodeConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >(ClassAndNodeConstraintsStruct, query);
-  }
-
-  async classAndNodeConstraintsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >(ClassAndNodeConstraintsStruct, query);
-  }
-
-  async classAndNodeConstraintsStructs(
-    query?: $SparqlObjectSet.Query<
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassAndNodeConstraintsStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      ClassAndNodeConstraintsStruct.Discriminated,
-      ClassAndNodeConstraintsStruct.Filter,
-      ClassAndNodeConstraintsStruct.Identifier
-    >(ClassAndNodeConstraintsStruct, query);
-  }
-
-  async structInheritance2(
-    identifier: StructInheritance2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance2.Discriminated>> {
-    return (
-      await this.structInheritance2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structInheritance2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructInheritance2.Filter,
-        StructInheritance2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >(StructInheritance2, query);
-  }
-
-  async structInheritance2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >(StructInheritance2, query);
-  }
-
-  async structInheritance2s(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance2.Discriminated[]>> {
-    return this.#objects<
-      StructInheritance2.Discriminated,
-      StructInheritance2.Filter,
-      StructInheritance2.Identifier
-    >(StructInheritance2, query);
-  }
-
-  async structInheritance3(
-    identifier: StructInheritance3.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance3.Discriminated>> {
-    return (
-      await this.structInheritance3s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structInheritance3Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructInheritance3.Filter,
-        StructInheritance3.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >(StructInheritance3, query);
-  }
-
-  async structInheritance3Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >(StructInheritance3, query);
-  }
-
-  async structInheritance3s(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance3.Discriminated[]>> {
-    return this.#objects<
-      StructInheritance3.Discriminated,
-      StructInheritance3.Filter,
-      StructInheritance3.Identifier
-    >(StructInheritance3, query);
-  }
-
-  async structIntersection(
-    identifier: StructIntersection.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersection.Discriminated>> {
-    return (
-      await this.structIntersections({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structIntersectionCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructIntersection.Filter,
-        StructIntersection.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >(StructIntersection, query);
-  }
-
-  async structIntersectionIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >(StructIntersection, query);
-  }
-
-  async structIntersections(
-    query?: $SparqlObjectSet.Query<
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersection.Discriminated[]>> {
-    return this.#objects<
-      StructIntersection.Discriminated,
-      StructIntersection.Filter,
-      StructIntersection.Identifier
-    >(StructIntersection, query);
-  }
-
-  async anonymousTypesStruct(
-    identifier: AnonymousTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, AnonymousTypesStruct.Discriminated>> {
-    return (
-      await this.anonymousTypesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async anonymousTypesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        AnonymousTypesStruct.Filter,
-        AnonymousTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >(AnonymousTypesStruct, query);
-  }
-
-  async anonymousTypesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >(AnonymousTypesStruct, query);
-  }
-
-  async anonymousTypesStructs(
-    query?: $SparqlObjectSet.Query<
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly AnonymousTypesStruct.Discriminated[]>> {
-    return this.#objects<
-      AnonymousTypesStruct.Discriminated,
-      AnonymousTypesStruct.Filter,
-      AnonymousTypesStruct.Identifier
-    >(AnonymousTypesStruct, query);
-  }
-
-  async blankNodeOrIriIdentifierStruct(
-    identifier: BlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, BlankNodeOrIriIdentifierStruct.Discriminated>> {
-    return (
-      await this.blankNodeOrIriIdentifierStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async blankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        BlankNodeOrIriIdentifierStruct.Filter,
-        BlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >(BlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async blankNodeOrIriIdentifierStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >(BlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async blankNodeOrIriIdentifierStructs(
-    query?: $SparqlObjectSet.Query<
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly BlankNodeOrIriIdentifierStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      BlankNodeOrIriIdentifierStruct.Discriminated,
-      BlankNodeOrIriIdentifierStruct.Filter,
-      BlankNodeOrIriIdentifierStruct.Identifier
-    >(BlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async classConstraintAndRdfTypePropertyStruct(
-    identifier: ClassConstraintAndRdfTypePropertyStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, ClassConstraintAndRdfTypePropertyStruct.Discriminated>
-  > {
-    return (
-      await this.classConstraintAndRdfTypePropertyStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async classConstraintAndRdfTypePropertyStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ClassConstraintAndRdfTypePropertyStruct.Filter,
-        ClassConstraintAndRdfTypePropertyStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >(ClassConstraintAndRdfTypePropertyStruct, query);
-  }
-
-  async classConstraintAndRdfTypePropertyStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly ClassConstraintAndRdfTypePropertyStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >(ClassConstraintAndRdfTypePropertyStruct, query);
-  }
-
-  async classConstraintAndRdfTypePropertyStructs(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly ClassConstraintAndRdfTypePropertyStruct.Discriminated[]
-    >
-  > {
-    return this.#objects<
-      ClassConstraintAndRdfTypePropertyStruct.Discriminated,
-      ClassConstraintAndRdfTypePropertyStruct.Filter,
-      ClassConstraintAndRdfTypePropertyStruct.Identifier
-    >(ClassConstraintAndRdfTypePropertyStruct, query);
-  }
-
-  async classConstraintsStruct(
-    identifier: ClassConstraintsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintsStruct.Discriminated>> {
-    return (
-      await this.classConstraintsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async classConstraintsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ClassConstraintsStruct.Filter,
-        ClassConstraintsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >(ClassConstraintsStruct, query);
-  }
-
-  async classConstraintsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >(ClassConstraintsStruct, query);
-  }
-
-  async classConstraintsStructs(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintsStruct.Discriminated[]>> {
-    return this.#objects<
-      ClassConstraintsStruct.Discriminated,
-      ClassConstraintsStruct.Filter,
-      ClassConstraintsStruct.Identifier
-    >(ClassConstraintsStruct, query);
-  }
-
-  async classConstraintStruct(
-    identifier: ClassConstraintStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassConstraintStruct.Discriminated>> {
-    return (
-      await this.classConstraintStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async classConstraintStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ClassConstraintStruct.Filter,
-        ClassConstraintStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >(ClassConstraintStruct, query);
-  }
-
-  async classConstraintStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >(ClassConstraintStruct, query);
-  }
-
-  async classConstraintStructs(
-    query?: $SparqlObjectSet.Query<
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassConstraintStruct.Discriminated[]>> {
-    return this.#objects<
-      ClassConstraintStruct.Discriminated,
-      ClassConstraintStruct.Filter,
-      ClassConstraintStruct.Identifier
-    >(ClassConstraintStruct, query);
-  }
-
-  async classPropertiesStruct(
-    identifier: ClassPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ClassPropertiesStruct.Discriminated>> {
-    return (
-      await this.classPropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async classPropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ClassPropertiesStruct.Filter,
-        ClassPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >(ClassPropertiesStruct, query);
-  }
-
-  async classPropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >(ClassPropertiesStruct, query);
-  }
-
-  async classPropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ClassPropertiesStruct.Discriminated[]>> {
-    return this.#objects<
-      ClassPropertiesStruct.Discriminated,
-      ClassPropertiesStruct.Filter,
-      ClassPropertiesStruct.Identifier
-    >(ClassPropertiesStruct, query);
-  }
-
-  async convertibleTypesStruct(
-    identifier: ConvertibleTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ConvertibleTypesStruct.Discriminated>> {
-    return (
-      await this.convertibleTypesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async convertibleTypesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        ConvertibleTypesStruct.Filter,
-        ConvertibleTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >(ConvertibleTypesStruct, query);
-  }
-
-  async convertibleTypesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >(ConvertibleTypesStruct, query);
-  }
-
-  async convertibleTypesStructs(
-    query?: $SparqlObjectSet.Query<
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ConvertibleTypesStruct.Discriminated[]>> {
-    return this.#objects<
-      ConvertibleTypesStruct.Discriminated,
-      ConvertibleTypesStruct.Filter,
-      ConvertibleTypesStruct.Identifier
-    >(ConvertibleTypesStruct, query);
-  }
-
-  async datatypeDiscriminatedUnionsStruct(
-    identifier: DatatypeDiscriminatedUnionsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatatypeDiscriminatedUnionsStruct.Discriminated>> {
-    return (
-      await this.datatypeDiscriminatedUnionsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async datatypeDiscriminatedUnionsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        DatatypeDiscriminatedUnionsStruct.Filter,
-        DatatypeDiscriminatedUnionsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >(DatatypeDiscriminatedUnionsStruct, query);
-  }
-
-  async datatypeDiscriminatedUnionsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >(DatatypeDiscriminatedUnionsStruct, query);
-  }
-
-  async datatypeDiscriminatedUnionsStructs(
-    query?: $SparqlObjectSet.Query<
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly DatatypeDiscriminatedUnionsStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      DatatypeDiscriminatedUnionsStruct.Discriminated,
-      DatatypeDiscriminatedUnionsStruct.Filter,
-      DatatypeDiscriminatedUnionsStruct.Identifier
-    >(DatatypeDiscriminatedUnionsStruct, query);
-  }
-
-  async datesStruct(
-    identifier: DatesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DatesStruct.Discriminated>> {
-    return (
-      await this.datesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async datesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<DatesStruct.Filter, DatesStruct.Identifier>(
-      DatesStruct,
-      query,
-    );
-  }
-
-  async datesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<DatesStruct.Filter, DatesStruct.Identifier>(
-      DatesStruct,
-      query,
-    );
-  }
-
-  async datesStructs(
-    query?: $SparqlObjectSet.Query<DatesStruct.Filter, DatesStruct.Identifier>,
-  ): Promise<Either<Error, readonly DatesStruct.Discriminated[]>> {
-    return this.#objects<
-      DatesStruct.Discriminated,
-      DatesStruct.Filter,
-      DatesStruct.Identifier
-    >(DatesStruct, query);
-  }
-
-  async defaultValuesStruct(
-    identifier: DefaultValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DefaultValuesStruct.Discriminated>> {
-    return (
-      await this.defaultValuesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async defaultValuesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        DefaultValuesStruct.Filter,
-        DefaultValuesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >(DefaultValuesStruct, query);
-  }
-
-  async defaultValuesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >(DefaultValuesStruct, query);
-  }
-
-  async defaultValuesStructs(
-    query?: $SparqlObjectSet.Query<
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DefaultValuesStruct.Discriminated[]>> {
-    return this.#objects<
-      DefaultValuesStruct.Discriminated,
-      DefaultValuesStruct.Filter,
-      DefaultValuesStruct.Identifier
-    >(DefaultValuesStruct, query);
-  }
-
-  async directRecursiveStruct(
-    identifier: DirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DirectRecursiveStruct.Discriminated>> {
-    return (
-      await this.directRecursiveStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async directRecursiveStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        DirectRecursiveStruct.Filter,
-        DirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >(DirectRecursiveStruct, query);
-  }
-
-  async directRecursiveStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >(DirectRecursiveStruct, query);
-  }
-
-  async directRecursiveStructs(
-    query?: $SparqlObjectSet.Query<
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DirectRecursiveStruct.Discriminated[]>> {
-    return this.#objects<
-      DirectRecursiveStruct.Discriminated,
-      DirectRecursiveStruct.Filter,
-      DirectRecursiveStruct.Identifier
-    >(DirectRecursiveStruct, query);
-  }
-
-  async displayStruct(
-    identifier: DisplayStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, DisplayStruct.Discriminated>> {
-    return (
-      await this.displayStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async displayStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<DisplayStruct.Filter, DisplayStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<DisplayStruct.Filter, DisplayStruct.Identifier>(
-      DisplayStruct,
-      query,
-    );
-  }
-
-  async displayStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DisplayStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    >(DisplayStruct, query);
-  }
-
-  async displayStructs(
-    query?: $SparqlObjectSet.Query<
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly DisplayStruct.Discriminated[]>> {
-    return this.#objects<
-      DisplayStruct.Discriminated,
-      DisplayStruct.Filter,
-      DisplayStruct.Identifier
-    >(DisplayStruct, query);
-  }
-
-  async hasValuesStruct(
-    identifier: HasValuesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, HasValuesStruct.Discriminated>> {
-    return (
-      await this.hasValuesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async hasValuesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        HasValuesStruct.Filter,
-        HasValuesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >(HasValuesStruct, query);
-  }
-
-  async hasValuesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >(HasValuesStruct, query);
-  }
-
-  async hasValuesStructs(
-    query?: $SparqlObjectSet.Query<
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly HasValuesStruct.Discriminated[]>> {
-    return this.#objects<
-      HasValuesStruct.Discriminated,
-      HasValuesStruct.Filter,
-      HasValuesStruct.Identifier
-    >(HasValuesStruct, query);
-  }
-
-  async ignoredPropertiesStruct(
-    identifier: IgnoredPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IgnoredPropertiesStruct.Discriminated>> {
-    return (
-      await this.ignoredPropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async ignoredPropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        IgnoredPropertiesStruct.Filter,
-        IgnoredPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >(IgnoredPropertiesStruct, query);
-  }
-
-  async ignoredPropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >(IgnoredPropertiesStruct, query);
-  }
-
-  async ignoredPropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IgnoredPropertiesStruct.Discriminated[]>> {
-    return this.#objects<
-      IgnoredPropertiesStruct.Discriminated,
-      IgnoredPropertiesStruct.Filter,
-      IgnoredPropertiesStruct.Identifier
-    >(IgnoredPropertiesStruct, query);
-  }
-
-  async indirectRecursiveStruct(
-    identifier: IndirectRecursiveStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStruct.Discriminated>> {
-    return (
-      await this.indirectRecursiveStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async indirectRecursiveStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        IndirectRecursiveStruct.Filter,
-        IndirectRecursiveStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >(IndirectRecursiveStruct, query);
-  }
-
-  async indirectRecursiveStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >(IndirectRecursiveStruct, query);
-  }
-
-  async indirectRecursiveStructs(
-    query?: $SparqlObjectSet.Query<
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IndirectRecursiveStruct.Discriminated[]>> {
-    return this.#objects<
-      IndirectRecursiveStruct.Discriminated,
-      IndirectRecursiveStruct.Filter,
-      IndirectRecursiveStruct.Identifier
-    >(IndirectRecursiveStruct, query);
-  }
-
-  async indirectRecursiveStructHelper(
-    identifier: IndirectRecursiveStructHelper.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IndirectRecursiveStructHelper.Discriminated>> {
-    return (
-      await this.indirectRecursiveStructHelpers({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async indirectRecursiveStructHelperCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        IndirectRecursiveStructHelper.Filter,
-        IndirectRecursiveStructHelper.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >(IndirectRecursiveStructHelper, query);
-  }
-
-  async indirectRecursiveStructHelperIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >(IndirectRecursiveStructHelper, query);
-  }
-
-  async indirectRecursiveStructHelpers(
-    query?: $SparqlObjectSet.Query<
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IndirectRecursiveStructHelper.Discriminated[]>
-  > {
-    return this.#objects<
-      IndirectRecursiveStructHelper.Discriminated,
-      IndirectRecursiveStructHelper.Filter,
-      IndirectRecursiveStructHelper.Identifier
-    >(IndirectRecursiveStructHelper, query);
-  }
-
-  async inIdentifierStruct(
-    identifier: InIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InIdentifierStruct.Discriminated>> {
-    return (
-      await this.inIdentifierStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async inIdentifierStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        InIdentifierStruct.Filter,
-        InIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >(InIdentifierStruct, query);
-  }
-
-  async inIdentifierStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >(InIdentifierStruct, query);
-  }
-
-  async inIdentifierStructs(
-    query?: $SparqlObjectSet.Query<
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InIdentifierStruct.Discriminated[]>> {
-    return this.#objects<
-      InIdentifierStruct.Discriminated,
-      InIdentifierStruct.Filter,
-      InIdentifierStruct.Identifier
-    >(InIdentifierStruct, query);
-  }
-
-  async inPropertiesStruct(
-    identifier: InPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, InPropertiesStruct.Discriminated>> {
-    return (
-      await this.inPropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async inPropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        InPropertiesStruct.Filter,
-        InPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >(InPropertiesStruct, query);
-  }
-
-  async inPropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >(InPropertiesStruct, query);
-  }
-
-  async inPropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly InPropertiesStruct.Discriminated[]>> {
-    return this.#objects<
-      InPropertiesStruct.Discriminated,
-      InPropertiesStruct.Filter,
-      InPropertiesStruct.Identifier
-    >(InPropertiesStruct, query);
-  }
-
-  async intersectionPropertiesStruct(
-    identifier: IntersectionPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IntersectionPropertiesStruct.Discriminated>> {
-    return (
-      await this.intersectionPropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async intersectionPropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        IntersectionPropertiesStruct.Filter,
-        IntersectionPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >(IntersectionPropertiesStruct, query);
-  }
-
-  async intersectionPropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IntersectionPropertiesStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >(IntersectionPropertiesStruct, query);
-  }
-
-  async intersectionPropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly IntersectionPropertiesStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      IntersectionPropertiesStruct.Discriminated,
-      IntersectionPropertiesStruct.Filter,
-      IntersectionPropertiesStruct.Identifier
-    >(IntersectionPropertiesStruct, query);
-  }
-
-  async iriIdentifierStruct(
-    identifier: IriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, IriIdentifierStruct.Discriminated>> {
-    return (
-      await this.iriIdentifierStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async iriIdentifierStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        IriIdentifierStruct.Filter,
-        IriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >(IriIdentifierStruct, query);
-  }
-
-  async iriIdentifierStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >(IriIdentifierStruct, query);
-  }
-
-  async iriIdentifierStructs(
-    query?: $SparqlObjectSet.Query<
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly IriIdentifierStruct.Discriminated[]>> {
-    return this.#objects<
-      IriIdentifierStruct.Discriminated,
-      IriIdentifierStruct.Filter,
-      IriIdentifierStruct.Identifier
-    >(IriIdentifierStruct, query);
-  }
-
-  async labelStruct(
-    identifier: LabelStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LabelStruct.Discriminated>> {
-    return (
-      await this.labelStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async labelStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<LabelStruct.Filter, LabelStruct.Identifier>(
-      LabelStruct,
-      query,
-    );
-  }
-
-  async labelStructIdentifiers(
-    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Identifier[]>> {
-    return this.#objectIdentifiers<LabelStruct.Filter, LabelStruct.Identifier>(
-      LabelStruct,
-      query,
-    );
-  }
-
-  async labelStructs(
-    query?: $SparqlObjectSet.Query<LabelStruct.Filter, LabelStruct.Identifier>,
-  ): Promise<Either<Error, readonly LabelStruct.Discriminated[]>> {
-    return this.#objects<
-      LabelStruct.Discriminated,
-      LabelStruct.Filter,
-      LabelStruct.Identifier
-    >(LabelStruct, query);
-  }
-
-  async langStringStruct(
-    identifier: LangStringStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LangStringStruct.Discriminated>> {
-    return (
-      await this.langStringStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async langStringStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LangStringStruct.Filter,
-        LangStringStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >(LangStringStruct, query);
-  }
-
-  async langStringStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >(LangStringStruct, query);
-  }
-
-  async langStringStructs(
-    query?: $SparqlObjectSet.Query<
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LangStringStruct.Discriminated[]>> {
-    return this.#objects<
-      LangStringStruct.Discriminated,
-      LangStringStruct.Filter,
-      LangStringStruct.Identifier
-    >(LangStringStruct, query);
-  }
-
-  async languageInStruct(
-    identifier: LanguageInStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LanguageInStruct.Discriminated>> {
-    return (
-      await this.languageInStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async languageInStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LanguageInStruct.Filter,
-        LanguageInStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >(LanguageInStruct, query);
-  }
-
-  async languageInStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >(LanguageInStruct, query);
-  }
-
-  async languageInStructs(
-    query?: $SparqlObjectSet.Query<
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LanguageInStruct.Discriminated[]>> {
-    return this.#objects<
-      LanguageInStruct.Discriminated,
-      LanguageInStruct.Filter,
-      LanguageInStruct.Identifier
-    >(LanguageInStruct, query);
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStruct(
-    identifier: LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated>
-  > {
-    return (
-      await this.lazilyResolvedBlankNodeOrIriIdentifierStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-        LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >(LazilyResolvedBlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier[]
-    >
-  > {
-    return this.#objectIdentifiers<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >(LazilyResolvedBlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async lazilyResolvedBlankNodeOrIriIdentifierStructs(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated[]
-    >
-  > {
-    return this.#objects<
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Discriminated,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Filter,
-      LazilyResolvedBlankNodeOrIriIdentifierStruct.Identifier
-    >(LazilyResolvedBlankNodeOrIriIdentifierStruct, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1(
-    identifier: LazilyResolvedDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember1.Discriminated>
-  > {
-    return (
-      await this.lazilyResolvedDiscriminatedUnionMember1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember1.Filter,
-        LazilyResolvedDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember1, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember1, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember1s(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember1.Discriminated[]
-    >
-  > {
-    return this.#objects<
-      LazilyResolvedDiscriminatedUnionMember1.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember1.Filter,
-      LazilyResolvedDiscriminatedUnionMember1.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember1, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2(
-    identifier: LazilyResolvedDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<
-    Either<Error, LazilyResolvedDiscriminatedUnionMember2.Discriminated>
-  > {
-    return (
-      await this.lazilyResolvedDiscriminatedUnionMember2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazilyResolvedDiscriminatedUnionMember2.Filter,
-        LazilyResolvedDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember2, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember2, query);
-  }
-
-  async lazilyResolvedDiscriminatedUnionMember2s(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<
-      Error,
-      readonly LazilyResolvedDiscriminatedUnionMember2.Discriminated[]
-    >
-  > {
-    return this.#objects<
-      LazilyResolvedDiscriminatedUnionMember2.Discriminated,
-      LazilyResolvedDiscriminatedUnionMember2.Filter,
-      LazilyResolvedDiscriminatedUnionMember2.Identifier
-    >(LazilyResolvedDiscriminatedUnionMember2, query);
-  }
-
-  async lazilyResolvedIriIdentifierStruct(
-    identifier: LazilyResolvedIriIdentifierStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazilyResolvedIriIdentifierStruct.Discriminated>> {
-    return (
-      await this.lazilyResolvedIriIdentifierStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazilyResolvedIriIdentifierStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazilyResolvedIriIdentifierStruct.Filter,
-        LazilyResolvedIriIdentifierStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >(LazilyResolvedIriIdentifierStruct, query);
-  }
-
-  async lazilyResolvedIriIdentifierStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >(LazilyResolvedIriIdentifierStruct, query);
-  }
-
-  async lazilyResolvedIriIdentifierStructs(
-    query?: $SparqlObjectSet.Query<
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly LazilyResolvedIriIdentifierStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      LazilyResolvedIriIdentifierStruct.Discriminated,
-      LazilyResolvedIriIdentifierStruct.Filter,
-      LazilyResolvedIriIdentifierStruct.Identifier
-    >(LazilyResolvedIriIdentifierStruct, query);
-  }
-
-  async lazyPropertiesStruct(
-    identifier: LazyPropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazyPropertiesStruct.Discriminated>> {
-    return (
-      await this.lazyPropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async lazyPropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        LazyPropertiesStruct.Filter,
-        LazyPropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >(LazyPropertiesStruct, query);
-  }
-
-  async lazyPropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >(LazyPropertiesStruct, query);
-  }
-
-  async lazyPropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly LazyPropertiesStruct.Discriminated[]>> {
-    return this.#objects<
-      LazyPropertiesStruct.Discriminated,
-      LazyPropertiesStruct.Filter,
-      LazyPropertiesStruct.Identifier
-    >(LazyPropertiesStruct, query);
-  }
-
-  async listSetsStruct(
-    identifier: ListSetsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListSetsStruct.Discriminated>> {
-    return (
-      await this.listSetsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async listSetsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<ListSetsStruct.Filter, ListSetsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<ListSetsStruct.Filter, ListSetsStruct.Identifier>(
-      ListSetsStruct,
-      query,
-    );
-  }
-
-  async listSetsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ListSetsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    >(ListSetsStruct, query);
-  }
-
-  async listSetsStructs(
-    query?: $SparqlObjectSet.Query<
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly ListSetsStruct.Discriminated[]>> {
-    return this.#objects<
-      ListSetsStruct.Discriminated,
-      ListSetsStruct.Filter,
-      ListSetsStruct.Identifier
-    >(ListSetsStruct, query);
-  }
-
-  async listsStruct(
-    identifier: ListsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, ListsStruct.Discriminated>> {
-    return (
-      await this.listsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async listsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<ListsStruct.Filter, ListsStruct.Identifier>(
-      ListsStruct,
-      query,
-    );
-  }
-
-  async listsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<ListsStruct.Filter, ListsStruct.Identifier>(
-      ListsStruct,
-      query,
-    );
-  }
-
-  async listsStructs(
-    query?: $SparqlObjectSet.Query<ListsStruct.Filter, ListsStruct.Identifier>,
-  ): Promise<Either<Error, readonly ListsStruct.Discriminated[]>> {
-    return this.#objects<
-      ListsStruct.Discriminated,
-      ListsStruct.Filter,
-      ListsStruct.Identifier
-    >(ListsStruct, query);
-  }
-
-  async mutablePropertiesStruct(
-    identifier: MutablePropertiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, MutablePropertiesStruct.Discriminated>> {
-    return (
-      await this.mutablePropertiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async mutablePropertiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        MutablePropertiesStruct.Filter,
-        MutablePropertiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >(MutablePropertiesStruct, query);
-  }
-
-  async mutablePropertiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >(MutablePropertiesStruct, query);
-  }
-
-  async mutablePropertiesStructs(
-    query?: $SparqlObjectSet.Query<
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly MutablePropertiesStruct.Discriminated[]>> {
-    return this.#objects<
-      MutablePropertiesStruct.Discriminated,
-      MutablePropertiesStruct.Filter,
-      MutablePropertiesStruct.Identifier
-    >(MutablePropertiesStruct, query);
-  }
-
-  async namedTypesStruct(
-    identifier: NamedTypesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NamedTypesStruct.Discriminated>> {
-    return (
-      await this.namedTypesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async namedTypesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        NamedTypesStruct.Filter,
-        NamedTypesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >(NamedTypesStruct, query);
-  }
-
-  async namedTypesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >(NamedTypesStruct, query);
-  }
-
-  async namedTypesStructs(
-    query?: $SparqlObjectSet.Query<
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NamedTypesStruct.Discriminated[]>> {
-    return this.#objects<
-      NamedTypesStruct.Discriminated,
-      NamedTypesStruct.Filter,
-      NamedTypesStruct.Identifier
-    >(NamedTypesStruct, query);
-  }
-
-  async newName(
-    identifier: NewName.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NewName.Discriminated>> {
-    return (
-      await this.newNames({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async newNameCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<NewName.Filter, NewName.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<NewName.Filter, NewName.Identifier>(
-      NewName,
-      query,
-    );
-  }
-
-  async newNameIdentifiers(
-    query?: $SparqlObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Identifier[]>> {
-    return this.#objectIdentifiers<NewName.Filter, NewName.Identifier>(
-      NewName,
-      query,
-    );
-  }
-
-  async newNames(
-    query?: $SparqlObjectSet.Query<NewName.Filter, NewName.Identifier>,
-  ): Promise<Either<Error, readonly NewName.Discriminated[]>> {
-    return this.#objects<
-      NewName.Discriminated,
-      NewName.Filter,
-      NewName.Identifier
-    >(NewName, query);
-  }
-
-  async nodeKindsStruct(
-    identifier: NodeKindsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NodeKindsStruct.Discriminated>> {
-    return (
-      await this.nodeKindsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async nodeKindsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        NodeKindsStruct.Filter,
-        NodeKindsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >(NodeKindsStruct, query);
-  }
-
-  async nodeKindsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >(NodeKindsStruct, query);
-  }
-
-  async nodeKindsStructs(
-    query?: $SparqlObjectSet.Query<
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NodeKindsStruct.Discriminated[]>> {
-    return this.#objects<
-      NodeKindsStruct.Discriminated,
-      NodeKindsStruct.Filter,
-      NodeKindsStruct.Identifier
-    >(NodeKindsStruct, query);
-  }
-
-  async numericsStruct(
-    identifier: NumericsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, NumericsStruct.Discriminated>> {
-    return (
-      await this.numericsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async numericsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<NumericsStruct.Filter, NumericsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<NumericsStruct.Filter, NumericsStruct.Identifier>(
-      NumericsStruct,
-      query,
-    );
-  }
-
-  async numericsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NumericsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    >(NumericsStruct, query);
-  }
-
-  async numericsStructs(
-    query?: $SparqlObjectSet.Query<
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly NumericsStruct.Discriminated[]>> {
-    return this.#objects<
-      NumericsStruct.Discriminated,
-      NumericsStruct.Filter,
-      NumericsStruct.Identifier
-    >(NumericsStruct, query);
-  }
-
-  async orderedStruct(
-    identifier: OrderedStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, OrderedStruct.Discriminated>> {
-    return (
-      await this.orderedStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async orderedStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<OrderedStruct.Filter, OrderedStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<OrderedStruct.Filter, OrderedStruct.Identifier>(
-      OrderedStruct,
-      query,
-    );
-  }
-
-  async orderedStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly OrderedStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    >(OrderedStruct, query);
-  }
-
-  async orderedStructs(
-    query?: $SparqlObjectSet.Query<
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly OrderedStruct.Discriminated[]>> {
-    return this.#objects<
-      OrderedStruct.Discriminated,
-      OrderedStruct.Filter,
-      OrderedStruct.Identifier
-    >(OrderedStruct, query);
-  }
-
-  async partialDiscriminatedUnionMember1(
-    identifier: PartialDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember1.Discriminated>> {
-    return (
-      await this.partialDiscriminatedUnionMember1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PartialDiscriminatedUnionMember1.Filter,
-        PartialDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >(PartialDiscriminatedUnionMember1, query);
-  }
-
-  async partialDiscriminatedUnionMember1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >(PartialDiscriminatedUnionMember1, query);
-  }
-
-  async partialDiscriminatedUnionMember1s(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.#objects<
-      PartialDiscriminatedUnionMember1.Discriminated,
-      PartialDiscriminatedUnionMember1.Filter,
-      PartialDiscriminatedUnionMember1.Identifier
-    >(PartialDiscriminatedUnionMember1, query);
-  }
-
-  async partialDiscriminatedUnionMember2(
-    identifier: PartialDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialDiscriminatedUnionMember2.Discriminated>> {
-    return (
-      await this.partialDiscriminatedUnionMember2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async partialDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PartialDiscriminatedUnionMember2.Filter,
-        PartialDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >(PartialDiscriminatedUnionMember2, query);
-  }
-
-  async partialDiscriminatedUnionMember2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >(PartialDiscriminatedUnionMember2, query);
-  }
-
-  async partialDiscriminatedUnionMember2s(
-    query?: $SparqlObjectSet.Query<
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PartialDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.#objects<
-      PartialDiscriminatedUnionMember2.Discriminated,
-      PartialDiscriminatedUnionMember2.Filter,
-      PartialDiscriminatedUnionMember2.Identifier
-    >(PartialDiscriminatedUnionMember2, query);
-  }
-
-  async partialStruct(
-    identifier: PartialStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PartialStruct.Discriminated>> {
-    return (
-      await this.partialStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async partialStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<PartialStruct.Filter, PartialStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<PartialStruct.Filter, PartialStruct.Identifier>(
-      PartialStruct,
-      query,
-    );
-  }
-
-  async partialStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    >(PartialStruct, query);
-  }
-
-  async partialStructs(
-    query?: $SparqlObjectSet.Query<
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PartialStruct.Discriminated[]>> {
-    return this.#objects<
-      PartialStruct.Discriminated,
-      PartialStruct.Filter,
-      PartialStruct.Identifier
-    >(PartialStruct, query);
-  }
-
-  async propertyCardinalitiesStruct(
-    identifier: PropertyCardinalitiesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyCardinalitiesStruct.Discriminated>> {
-    return (
-      await this.propertyCardinalitiesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async propertyCardinalitiesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PropertyCardinalitiesStruct.Filter,
-        PropertyCardinalitiesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >(PropertyCardinalitiesStruct, query);
-  }
-
-  async propertyCardinalitiesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyCardinalitiesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >(PropertyCardinalitiesStruct, query);
-  }
-
-  async propertyCardinalitiesStructs(
-    query?: $SparqlObjectSet.Query<
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly PropertyCardinalitiesStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      PropertyCardinalitiesStruct.Discriminated,
-      PropertyCardinalitiesStruct.Filter,
-      PropertyCardinalitiesStruct.Identifier
-    >(PropertyCardinalitiesStruct, query);
-  }
-
-  async propertyNamesStruct(
-    identifier: PropertyNamesStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyNamesStruct.Discriminated>> {
-    return (
-      await this.propertyNamesStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async propertyNamesStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PropertyNamesStruct.Filter,
-        PropertyNamesStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >(PropertyNamesStruct, query);
-  }
-
-  async propertyNamesStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >(PropertyNamesStruct, query);
-  }
-
-  async propertyNamesStructs(
-    query?: $SparqlObjectSet.Query<
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyNamesStruct.Discriminated[]>> {
-    return this.#objects<
-      PropertyNamesStruct.Discriminated,
-      PropertyNamesStruct.Filter,
-      PropertyNamesStruct.Identifier
-    >(PropertyNamesStruct, query);
-  }
-
-  async propertyPathsStruct(
-    identifier: PropertyPathsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, PropertyPathsStruct.Discriminated>> {
-    return (
-      await this.propertyPathsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async propertyPathsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        PropertyPathsStruct.Filter,
-        PropertyPathsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >(PropertyPathsStruct, query);
-  }
-
-  async propertyPathsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >(PropertyPathsStruct, query);
-  }
-
-  async propertyPathsStructs(
-    query?: $SparqlObjectSet.Query<
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly PropertyPathsStruct.Discriminated[]>> {
-    return this.#objects<
-      PropertyPathsStruct.Discriminated,
-      PropertyPathsStruct.Filter,
-      PropertyPathsStruct.Identifier
-    >(PropertyPathsStruct, query);
-  }
-
-  async rdfTypePropertyOptionalStruct(
-    identifier: RdfTypePropertyOptionalStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyOptionalStruct.Discriminated>> {
-    return (
-      await this.rdfTypePropertyOptionalStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertyOptionalStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RdfTypePropertyOptionalStruct.Filter,
-        RdfTypePropertyOptionalStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >(RdfTypePropertyOptionalStruct, query);
-  }
-
-  async rdfTypePropertyOptionalStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >(RdfTypePropertyOptionalStruct, query);
-  }
-
-  async rdfTypePropertyOptionalStructs(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyOptionalStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      RdfTypePropertyOptionalStruct.Discriminated,
-      RdfTypePropertyOptionalStruct.Filter,
-      RdfTypePropertyOptionalStruct.Identifier
-    >(RdfTypePropertyOptionalStruct, query);
-  }
-
-  async rdfTypePropertyRequiredStruct(
-    identifier: RdfTypePropertyRequiredStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertyRequiredStruct.Discriminated>> {
-    return (
-      await this.rdfTypePropertyRequiredStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertyRequiredStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RdfTypePropertyRequiredStruct.Filter,
-        RdfTypePropertyRequiredStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >(RdfTypePropertyRequiredStruct, query);
-  }
-
-  async rdfTypePropertyRequiredStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >(RdfTypePropertyRequiredStruct, query);
-  }
-
-  async rdfTypePropertyRequiredStructs(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RdfTypePropertyRequiredStruct.Discriminated[]>
-  > {
-    return this.#objects<
-      RdfTypePropertyRequiredStruct.Discriminated,
-      RdfTypePropertyRequiredStruct.Filter,
-      RdfTypePropertyRequiredStruct.Identifier
-    >(RdfTypePropertyRequiredStruct, query);
-  }
-
-  async rdfTypePropertySetStruct(
-    identifier: RdfTypePropertySetStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RdfTypePropertySetStruct.Discriminated>> {
-    return (
-      await this.rdfTypePropertySetStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async rdfTypePropertySetStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RdfTypePropertySetStruct.Filter,
-        RdfTypePropertySetStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >(RdfTypePropertySetStruct, query);
-  }
-
-  async rdfTypePropertySetStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >(RdfTypePropertySetStruct, query);
-  }
-
-  async rdfTypePropertySetStructs(
-    query?: $SparqlObjectSet.Query<
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly RdfTypePropertySetStruct.Discriminated[]>> {
-    return this.#objects<
-      RdfTypePropertySetStruct.Discriminated,
-      RdfTypePropertySetStruct.Filter,
-      RdfTypePropertySetStruct.Identifier
-    >(RdfTypePropertySetStruct, query);
-  }
-
-  async recursiveDiscriminatedUnionMember1(
-    identifier: RecursiveDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember1.Discriminated>> {
-    return (
-      await this.recursiveDiscriminatedUnionMember1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RecursiveDiscriminatedUnionMember1.Filter,
-        RecursiveDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >(RecursiveDiscriminatedUnionMember1, query);
-  }
-
-  async recursiveDiscriminatedUnionMember1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >(RecursiveDiscriminatedUnionMember1, query);
-  }
-
-  async recursiveDiscriminatedUnionMember1s(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.#objects<
-      RecursiveDiscriminatedUnionMember1.Discriminated,
-      RecursiveDiscriminatedUnionMember1.Filter,
-      RecursiveDiscriminatedUnionMember1.Identifier
-    >(RecursiveDiscriminatedUnionMember1, query);
-  }
-
-  async recursiveDiscriminatedUnionMember2(
-    identifier: RecursiveDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RecursiveDiscriminatedUnionMember2.Discriminated>> {
-    return (
-      await this.recursiveDiscriminatedUnionMember2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async recursiveDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        RecursiveDiscriminatedUnionMember2.Filter,
-        RecursiveDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >(RecursiveDiscriminatedUnionMember2, query);
-  }
-
-  async recursiveDiscriminatedUnionMember2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >(RecursiveDiscriminatedUnionMember2, query);
-  }
-
-  async recursiveDiscriminatedUnionMember2s(
-    query?: $SparqlObjectSet.Query<
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly RecursiveDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.#objects<
-      RecursiveDiscriminatedUnionMember2.Discriminated,
-      RecursiveDiscriminatedUnionMember2.Filter,
-      RecursiveDiscriminatedUnionMember2.Identifier
-    >(RecursiveDiscriminatedUnionMember2, query);
-  }
-
-  async structDiscriminatedUnionMember1(
-    identifier: StructDiscriminatedUnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember1.Discriminated>> {
-    return (
-      await this.structDiscriminatedUnionMember1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionMember1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructDiscriminatedUnionMember1.Filter,
-        StructDiscriminatedUnionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >(StructDiscriminatedUnionMember1, query);
-  }
-
-  async structDiscriminatedUnionMember1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >(StructDiscriminatedUnionMember1, query);
-  }
-
-  async structDiscriminatedUnionMember1s(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember1.Discriminated[]>
-  > {
-    return this.#objects<
-      StructDiscriminatedUnionMember1.Discriminated,
-      StructDiscriminatedUnionMember1.Filter,
-      StructDiscriminatedUnionMember1.Identifier
-    >(StructDiscriminatedUnionMember1, query);
-  }
-
-  async structDiscriminatedUnionMember2(
-    identifier: StructDiscriminatedUnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructDiscriminatedUnionMember2.Discriminated>> {
-    return (
-      await this.structDiscriminatedUnionMember2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structDiscriminatedUnionMember2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructDiscriminatedUnionMember2.Filter,
-        StructDiscriminatedUnionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >(StructDiscriminatedUnionMember2, query);
-  }
-
-  async structDiscriminatedUnionMember2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Identifier[]>
-  > {
-    return this.#objectIdentifiers<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >(StructDiscriminatedUnionMember2, query);
-  }
-
-  async structDiscriminatedUnionMember2s(
-    query?: $SparqlObjectSet.Query<
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructDiscriminatedUnionMember2.Discriminated[]>
-  > {
-    return this.#objects<
-      StructDiscriminatedUnionMember2.Discriminated,
-      StructDiscriminatedUnionMember2.Filter,
-      StructDiscriminatedUnionMember2.Identifier
-    >(StructDiscriminatedUnionMember2, query);
-  }
-
-  async structInheritance1(
-    identifier: StructInheritance1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructInheritance1.Discriminated>> {
-    return (
-      await this.structInheritance1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structInheritance1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructInheritance1.Filter,
-        StructInheritance1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >(StructInheritance1, query);
-  }
-
-  async structInheritance1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >(StructInheritance1, query);
-  }
-
-  async structInheritance1s(
-    query?: $SparqlObjectSet.Query<
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructInheritance1.Discriminated[]>> {
-    return this.#objects<
-      StructInheritance1.Discriminated,
-      StructInheritance1.Filter,
-      StructInheritance1.Identifier
-    >(StructInheritance1, query);
-  }
-
-  async structIntersectionMember1(
-    identifier: StructIntersectionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember1.Discriminated>> {
-    return (
-      await this.structIntersectionMember1s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structIntersectionMember1Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructIntersectionMember1.Filter,
-        StructIntersectionMember1.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >(StructIntersectionMember1, query);
-  }
-
-  async structIntersectionMember1Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember1.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >(StructIntersectionMember1, query);
-  }
-
-  async structIntersectionMember1s(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionMember1.Discriminated[]>
-  > {
-    return this.#objects<
-      StructIntersectionMember1.Discriminated,
-      StructIntersectionMember1.Filter,
-      StructIntersectionMember1.Identifier
-    >(StructIntersectionMember1, query);
-  }
-
-  async structIntersectionMember2(
-    identifier: StructIntersectionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructIntersectionMember2.Discriminated>> {
-    return (
-      await this.structIntersectionMember2s({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structIntersectionMember2Count(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructIntersectionMember2.Filter,
-        StructIntersectionMember2.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >(StructIntersectionMember2, query);
-  }
-
-  async structIntersectionMember2Identifiers(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructIntersectionMember2.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >(StructIntersectionMember2, query);
-  }
-
-  async structIntersectionMember2s(
-    query?: $SparqlObjectSet.Query<
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >,
-  ): Promise<
-    Either<Error, readonly StructIntersectionMember2.Discriminated[]>
-  > {
-    return this.#objects<
-      StructIntersectionMember2.Discriminated,
-      StructIntersectionMember2.Filter,
-      StructIntersectionMember2.Identifier
-    >(StructIntersectionMember2, query);
-  }
-
-  async structListStruct(
-    identifier: StructListStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, StructListStruct.Discriminated>> {
-    return (
-      await this.structListStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async structListStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        StructListStruct.Filter,
-        StructListStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >(StructListStruct, query);
-  }
-
-  async structListStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >(StructListStruct, query);
-  }
-
-  async structListStructs(
-    query?: $SparqlObjectSet.Query<
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly StructListStruct.Discriminated[]>> {
-    return this.#objects<
-      StructListStruct.Discriminated,
-      StructListStruct.Filter,
-      StructListStruct.Identifier
-    >(StructListStruct, query);
-  }
-
-  async termsStruct(
-    identifier: TermsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, TermsStruct.Discriminated>> {
-    return (
-      await this.termsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async termsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<TermsStruct.Filter, TermsStruct.Identifier>(
-      TermsStruct,
-      query,
-    );
-  }
-
-  async termsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<TermsStruct.Filter, TermsStruct.Identifier>(
-      TermsStruct,
-      query,
-    );
-  }
-
-  async termsStructs(
-    query?: $SparqlObjectSet.Query<TermsStruct.Filter, TermsStruct.Identifier>,
-  ): Promise<Either<Error, readonly TermsStruct.Discriminated[]>> {
-    return this.#objects<
-      TermsStruct.Discriminated,
-      TermsStruct.Filter,
-      TermsStruct.Identifier
-    >(TermsStruct, query);
-  }
-
-  async unionDiscriminantsStruct(
-    identifier: UnionDiscriminantsStruct.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionDiscriminantsStruct.Discriminated>> {
-    return (
-      await this.unionDiscriminantsStructs({
-        identifiers: [identifier],
-        preferredLanguages: options?.preferredLanguages,
-      })
-    ).map((objects) => objects[0]);
-  }
-
-  async unionDiscriminantsStructCount(
-    query?: Pick<
-      $SparqlObjectSet.Query<
-        UnionDiscriminantsStruct.Filter,
-        UnionDiscriminantsStruct.Identifier
-      >,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.#objectCount<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >(UnionDiscriminantsStruct, query);
-  }
-
-  async unionDiscriminantsStructIdentifiers(
-    query?: $SparqlObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Identifier[]>> {
-    return this.#objectIdentifiers<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >(UnionDiscriminantsStruct, query);
-  }
-
-  async unionDiscriminantsStructs(
-    query?: $SparqlObjectSet.Query<
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >,
-  ): Promise<Either<Error, readonly UnionDiscriminantsStruct.Discriminated[]>> {
-    return this.#objects<
-      UnionDiscriminantsStruct.Discriminated,
-      UnionDiscriminantsStruct.Filter,
-      UnionDiscriminantsStruct.Identifier
-    >(UnionDiscriminantsStruct, query);
-  }
-
-  #mapBindingsToCount(
-    bindings: readonly Record<string, $Term>[],
-    variable: string,
-  ): Either<Error, number> {
-    if (bindings.length === 0) {
-      return Left(new Error("empty result rows"));
-    }
-    if (bindings.length > 1) {
-      return Left(new Error("more than one result row"));
-    }
-    const count = bindings[0][variable];
-    if (count === undefined) {
-      return Left(new Error("no 'count' variable in result row"));
-    }
-    if (count.termType !== "Literal") {
-      return Left(new Error("'count' variable is not a Literal"));
-    }
-    const parsedCount = Number.parseInt(count.value, 10);
-    if (Number.isNaN(parsedCount)) {
-      return Left(new Error("'count' variable is NaN"));
-    }
-    return Right(parsedCount);
-  }
-
-  #mapBindingsToIdentifiers(
-    bindings: readonly Record<string, $Term>[],
-    variable: string,
-  ): readonly NamedNode[] {
-    const identifiers: NamedNode[] = [];
-    for (const bindings_ of bindings) {
-      const identifier = bindings_[variable];
-      if (identifier !== undefined && identifier.termType === "NamedNode") {
-        identifiers.push(identifier);
-      }
-    }
-    return identifiers;
-  }
-
-  async #objectIdentifiers<
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectType: {
-      focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
-    },
-    query?: $SparqlObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Promise<Either<Error, readonly ObjectIdentifierT[]>> {
-    if (query?.identifiers) {
-      return Right(query.identifiers);
-    }
-
-    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-    if (limit <= 0) {
-      return Right([]);
-    }
-
-    let offset = query?.offset ?? 0;
-    if (offset < 0) {
-      offset = 0;
-    }
-
-    const wherePatterns = this.#wherePatterns(namedObjectType, query);
-    if (wherePatterns.length === 0) {
-      return Left(new Error("no SPARQL WHERE patterns for identifiers"));
-    }
-
-    const selectQueryString = this.#sparqlGenerator.stringify({
-      distinct: true,
-      limit: limit < Number.MAX_SAFE_INTEGER ? limit : undefined,
-      offset,
-      order: query?.order
-        ? query.order(this.#objectVariable).concat()
-        : [{ expression: this.#objectVariable }],
-      prefixes: {},
-      queryType: "SELECT",
-      type: "query",
-      variables: [this.#objectVariable],
-      where: wherePatterns.concat(),
-    });
-
-    return EitherAsync(
-      async () =>
-        this.#mapBindingsToIdentifiers(
-          await this.#sparqlClient.queryBindings(selectQueryString),
-          this.#objectVariable.value,
-        ) as readonly ObjectIdentifierT[],
-    );
-  }
-
-  async #objects<
-    ObjectT extends {
-      readonly $identifier: () => ObjectIdentifierT;
-      $type: string;
-    },
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectType: {
-      focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
-      fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      sparqlConstructQueryString: (
-        parameters: {
-          filter?: ObjectFilterT;
-          subject: NamedNode | Variable;
-        } & Omit<sparqljs.ConstructQuery, "prefixes" | "queryType" | "type"> &
-          sparqljs.GeneratorOptions,
-      ) => string;
-    },
-    query?: $SparqlObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Promise<Either<Error, readonly ObjectT[]>> {
-    return EitherAsync(async ({ liftEither }) => {
-      const identifiers = await liftEither(
-        await this.#objectIdentifiers<ObjectFilterT, ObjectIdentifierT>(
-          namedObjectType,
-          query,
-        ),
+  ): $ObjectSets {
+    const objectSets: Partial<$ObjectSets> = {};
+    const delegateOptions = {
+      ...options,
+      objectSets: objectSets as $ObjectSets,
+    };
+    objectSets.lazilyResolvedDiscriminatedUnions =
+      LazilyResolvedDiscriminatedUnion.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
       );
-      if (identifiers.length === 0) {
-        return [];
-      }
-
-      const constructQueryString = namedObjectType.sparqlConstructQueryString({
-        subject: this.#objectVariable,
-        where: [
-          {
-            type: "values" as const,
-            values: identifiers.map((identifier) => {
-              const valuePatternRow: sparqljs.ValuePatternRow = {};
-              valuePatternRow["?object"] = identifier as NamedNode;
-              return valuePatternRow;
-            }),
-          },
-        ],
-      });
-
-      const quads = await this.#sparqlClient.queryQuads(constructQueryString);
-
-      const dataset = datasetFactory.dataset(quads.concat());
-      const objects: ObjectT[] = [];
-      for (const identifier of identifiers) {
-        objects.push(
-          await liftEither(
-            namedObjectType.fromRdfResource(
-              new Resource({
-                dataFactory: dataFactory,
-                dataset: dataset,
-                identifier: identifier as NamedNode,
-              }),
-              {
-                objectSet: this,
-                preferredLanguages: query?.preferredLanguages,
-              },
-            ),
-          ),
-        );
-      }
-      return objects;
-    });
-  }
-
-  async #objectCount<ObjectFilterT, ObjectIdentifierT extends $Identifier>(
-    namedObjectType: {
-      focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
-    },
-    query?: $SparqlObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Promise<Either<Error, number>> {
-    const wherePatterns = this.#wherePatterns(namedObjectType, query);
-    if (wherePatterns.length === 0) {
-      return Left(new Error("no SPARQL WHERE patterns for count"));
-    }
-
-    const selectQueryString = this.#sparqlGenerator.stringify({
-      prefixes: {},
-      queryType: "SELECT",
-      type: "query",
-      variables: [
-        {
-          expression: {
-            aggregation: "COUNT",
-            distinct: true,
-            expression: this.#objectVariable,
-            type: "aggregate",
-          },
-          variable: this.#countVariable,
-        },
-      ],
-      where: wherePatterns.concat(),
-    });
-
-    return EitherAsync(async ({ liftEither }) =>
-      liftEither(
-        this.#mapBindingsToCount(
-          await this.#sparqlClient.queryBindings(selectQueryString),
-          this.#countVariable.value,
-        ),
-      ),
+    objectSets.partialDiscriminatedUnions =
+      PartialDiscriminatedUnion.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnions =
+      RecursiveDiscriminatedUnion.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnions =
+      StructDiscriminatedUnion.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structIntersectionDiscriminatedUnions =
+      StructIntersectionDiscriminatedUnion.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.classAndNodeConstraintsStructs =
+      ClassAndNodeConstraintsStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structInheritance2s = StructInheritance2.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
     );
-  }
-
-  #wherePatterns<ObjectFilterT, ObjectIdentifierT extends $Identifier>(
-    namedObjectType: {
-      focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<ObjectFilterT>;
-    },
-    query?: $SparqlObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): readonly sparqljs.Pattern[] {
-    // Patterns should be most to least specific.
-    let patterns: sparqljs.Pattern[] = [];
-
-    if (query?.where) {
-      patterns = patterns.concat(query.where(this.#objectVariable));
-    }
-
-    patterns = patterns.concat(
-      namedObjectType.focusSparqlWherePatterns({
-        filter: query?.filter,
-        focusIdentifier: this.#objectVariable,
-        ignoreRdfType: false,
-        preferredLanguages: query?.preferredLanguages,
-        variablePrefix: this.#objectVariable.value,
-      }),
+    objectSets.structInheritance3s = StructInheritance3.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
     );
-
-    patterns = $normalizeSparqlWherePatterns(patterns).concat();
-
-    const graph = query?.graph ?? this.#graph;
-    if (graph) {
-      switch (graph.termType) {
-        case "DefaultGraph":
-          return patterns; // Patterns without a GRAPH pattern around them query the default graph
-        case "NamedNode":
-          return [{ name: graph, patterns, type: "graph" }];
-      }
-    }
-    // Union of all graphs: { ... patterns covering default graph ... } UNION { GRAPH ?g { ... patterns covering named graphs ... } }
-    return [
-      {
-        patterns: [
-          { patterns, type: "group" },
-          { name: dataFactory.variable!("g"), patterns, type: "graph" },
-        ],
-        type: "union",
-      },
-    ];
+    objectSets.structIntersections = StructIntersection.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.anonymousTypesStructs =
+      AnonymousTypesStruct.ObjectSet.fromSparql(sparqlClient, delegateOptions);
+    objectSets.blankNodeOrIriIdentifierStructs =
+      BlankNodeOrIriIdentifierStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.classConstraintAndRdfTypePropertyStructs =
+      ClassConstraintAndRdfTypePropertyStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.classConstraintsStructs =
+      ClassConstraintsStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.classConstraintStructs =
+      ClassConstraintStruct.ObjectSet.fromSparql(sparqlClient, delegateOptions);
+    objectSets.classPropertiesStructs =
+      ClassPropertiesStruct.ObjectSet.fromSparql(sparqlClient, delegateOptions);
+    objectSets.convertibleTypesStructs =
+      ConvertibleTypesStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.datatypeDiscriminatedUnionsStructs =
+      DatatypeDiscriminatedUnionsStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.datesStructs = DatesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.defaultValuesStructs = DefaultValuesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.directRecursiveStructs =
+      DirectRecursiveStruct.ObjectSet.fromSparql(sparqlClient, delegateOptions);
+    objectSets.displayStructs = DisplayStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.hasValuesStructs = HasValuesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.ignoredPropertiesStructs =
+      IgnoredPropertiesStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.indirectRecursiveStructs =
+      IndirectRecursiveStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.indirectRecursiveStructHelpers =
+      IndirectRecursiveStructHelper.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.inIdentifierStructs = InIdentifierStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.inPropertiesStructs = InPropertiesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.intersectionPropertiesStructs =
+      IntersectionPropertiesStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.iriIdentifierStructs = IriIdentifierStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.labelStructs = LabelStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.langStringStructs = LangStringStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.languageInStructs = LanguageInStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.lazilyResolvedBlankNodeOrIriIdentifierStructs =
+      LazilyResolvedBlankNodeOrIriIdentifierStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedDiscriminatedUnionMember1s =
+      LazilyResolvedDiscriminatedUnionMember1.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedDiscriminatedUnionMember2s =
+      LazilyResolvedDiscriminatedUnionMember2.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.lazilyResolvedIriIdentifierStructs =
+      LazilyResolvedIriIdentifierStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.lazyPropertiesStructs =
+      LazyPropertiesStruct.ObjectSet.fromSparql(sparqlClient, delegateOptions);
+    objectSets.listSetsStructs = ListSetsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.listsStructs = ListsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.mutablePropertiesStructs =
+      MutablePropertiesStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.namedTypesStructs = NamedTypesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.newNames = NewName.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.nodeKindsStructs = NodeKindsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.numericsStructs = NumericsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.orderedStructs = OrderedStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.partialDiscriminatedUnionMember1s =
+      PartialDiscriminatedUnionMember1.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.partialDiscriminatedUnionMember2s =
+      PartialDiscriminatedUnionMember2.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.partialStructs = PartialStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.propertyCardinalitiesStructs =
+      PropertyCardinalitiesStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.propertyNamesStructs = PropertyNamesStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.propertyPathsStructs = PropertyPathsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.rdfTypePropertyOptionalStructs =
+      RdfTypePropertyOptionalStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.rdfTypePropertyRequiredStructs =
+      RdfTypePropertyRequiredStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.rdfTypePropertySetStructs =
+      RdfTypePropertySetStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnionMember1s =
+      RecursiveDiscriminatedUnionMember1.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.recursiveDiscriminatedUnionMember2s =
+      RecursiveDiscriminatedUnionMember2.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnionMember1s =
+      StructDiscriminatedUnionMember1.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structDiscriminatedUnionMember2s =
+      StructDiscriminatedUnionMember2.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structInheritance1s = StructInheritance1.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.structIntersectionMember1s =
+      StructIntersectionMember1.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structIntersectionMember2s =
+      StructIntersectionMember2.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    objectSets.structListStructs = StructListStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.termsStructs = TermsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.unionDiscriminantsStructs =
+      UnionDiscriminantsStruct.ObjectSet.fromSparql(
+        sparqlClient,
+        delegateOptions,
+      );
+    return objectSets as $ObjectSets;
   }
-}
-
-export namespace $SparqlObjectSet {
-  export type Query<
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  > = $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT> & {
-    readonly order?: (objectVariable: Variable) => readonly sparqljs.Ordering[];
-    readonly where?: (objectVariable: Variable) => readonly sparqljs.Pattern[];
-  };
 }
