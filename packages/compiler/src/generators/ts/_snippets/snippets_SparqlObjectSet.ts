@@ -6,31 +6,43 @@ export const snippets_SparqlObjectSet: SnippetFactory = ({
   imports,
   snippets,
   syntheticNamePrefix,
-}) =>
-  conditionalOutput(
+}) => {
+  const companionObjectType = code`\
+{
+  readonly focusSparqlWherePatterns: ${snippets.FocusSparqlWherePatternsFunction}<ObjectFilterT>;
+  readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
+  readonly sparqlConstructQueryString: (parameters: { filter?: ObjectFilterT; subject: ${imports.NamedNode} | ${imports.Variable}; } & Omit<${imports.sparqljs}.ConstructQuery, "prefixes" | "queryType" | "type"> & ${imports.sparqljs}.GeneratorOptions) => string;
+}`;
+  const graphType = code`Exclude<${imports.Quad_Graph}, ${imports.Variable}>`;
+  const objectSetsType = `${syntheticNamePrefix}ObjectSets`;
+  const queryType = `${syntheticNamePrefix}SparqlObjectSet.Query<ObjectFilterT>`;
+
+  return conditionalOutput(
     `${syntheticNamePrefix}SparqlObjectSet`,
     code`\
-class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> implements ${snippets.ObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
+export class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> implements ${snippets.ObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
   private static readonly countVariable = ${imports.dataFactory}.variable!("count");
   private static readonly objectVariable = ${imports.dataFactory}.variable!("object");
   private static readonly sparqlGenerator = new ${imports.sparqljs}.Generator();
-  private readonly graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined;
+  private readonly companionObject: ${companionObjectType};
+  private readonly graph: ${graphType} | undefined;
+  private readonly objectSets: ${objectSetsType} | undefined;
+  private readonly sparqlClient: ${snippets.SparqlQueryClient};
 
-  constructor(
-    private readonly companionObject: {
-      readonly focusSparqlWherePatterns: ${snippets.FocusSparqlWherePatternsFunction}<ObjectFilterT>;
-      readonly fromRdfResource: ${snippets.FromRdfResourceFunction}<ObjectT>;
-      readonly sparqlConstructQueryString: (parameters: { filter?: ObjectFilterT; subject: ${imports.NamedNode} | ${imports.Variable}; } & Omit<${imports.sparqljs}.ConstructQuery, "prefixes" | "queryType" | "type"> & ${imports.sparqljs}.GeneratorOptions) => string;
-    },
-    private readonly graph: Exclude<${imports.Quad_Graph}, ${imports.Variable}> | undefined,
-    private readonly objectSets: ${syntheticNamePrefix}ObjectSets | undefined,
-    private readonly sparqlClient: ${snippets.SparqlQueryClient}
-  ) {
-    this.graph = options?.graph;
+  constructor(parameters: {
+    companionObject: ${companionObjectType},
+    graph: ${graphType} | undefined,
+    objectSets: ${objectSetsType} | undefined,
+    sparqlClient: ${snippets.SparqlQueryClient}
+  }) {
+    this.companionObject = parameters.companionObject;
+    this.graph = parameters.graph;
+    this.objectSets = parameters.objectSets;
+    this.sparqlClient = parameters.sparqlClient;
   }
 
-  async count(query?: Pick<${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>, "filter">): Promise<${imports.Either}<Error, number>> {
-    const wherePatterns = this.wherePatterns(namedObjectType, query);
+  async count(query?: Pick<${queryType}, "filter">): Promise<${imports.Either}<Error, number>> {
+    const wherePatterns = this.wherePatterns(query);
     if (wherePatterns.length === 0) {
       return ${imports.Left}(new Error("no SPARQL WHERE patterns for count"));
     }
@@ -68,7 +80,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     return (await this.getMany([identifier], options)).map(objects => objects[0]);
   }
 
-  async getMany(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): ${imports.Either}<Error, readonly ObjectT[]> {
+  async getMany(identifiers: readonly ObjectIdentifierT[], options?: { preferredLanguages?: readonly string[]; }): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
     return ${imports.EitherAsync}(async ({ liftEither }) => {
       const constructQueryString = this.companionObject.sparqlConstructQueryString({
         subject: ${syntheticNamePrefix}SparqlObjectSet.objectVariable,
@@ -93,13 +105,13 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     });
   }
 
-  async list(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
+  async list(query?: ${queryType}): Promise<${imports.Either}<Error, readonly ObjectT[]>> {
     return ${imports.EitherAsync}(async ({ liftEither }) =>
-      await liftEither(await this.getMany(await liftEither(await this.listIdentifiers(query)), { preferredLanguages: query?.preferredLanguages }));
+      await liftEither(await this.getMany(await liftEither(await this.listIdentifiers(query)), { preferredLanguages: query?.preferredLanguages }))
     );
   }
 
-  async listIdentifiers(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
+  async listIdentifiers(query?: ${queryType}): Promise<${imports.Either}<Error, readonly ObjectIdentifierT[]>> {
     const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
     if (limit <= 0) {
       return ${imports.Right}([]);
@@ -110,7 +122,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       offset = 0;
     }
 
-    const wherePatterns = this.wherePatterns(namedObjectType, query);
+    const wherePatterns = this.wherePatterns(query);
     if (wherePatterns.length === 0) {
       return ${imports.Left}(new Error("no SPARQL WHERE patterns for identifiers"));
     }
@@ -171,7 +183,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
     return identifiers;
   }
 
-  private wherePatterns(query?: ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT>): readonly ${imports.sparqljs}.Pattern[] {
+  private wherePatterns(query?: ${queryType}): readonly ${imports.sparqljs}.Pattern[] {
     // Patterns should be most to least specific.
     let patterns: ${imports.sparqljs}.Pattern[] = [];
 
@@ -179,7 +191,7 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
       patterns = patterns.concat(query.where(${syntheticNamePrefix}SparqlObjectSet.objectVariable));
     }
 
-    patterns = patterns.concat(namedObjectType.focusSparqlWherePatterns({ filter: query?.filter, focusIdentifier: ${syntheticNamePrefix}SparqlObjectSet.objectVariable, ignoreRdfType: false, preferredLanguages: query?.preferredLanguages, variablePrefix: ${syntheticNamePrefix}SparqlObjectSet.objectVariable.value }));
+    patterns = patterns.concat(this.companionObject.focusSparqlWherePatterns({ filter: query?.filter, focusIdentifier: ${syntheticNamePrefix}SparqlObjectSet.objectVariable, ignoreRdfType: false, preferredLanguages: query?.preferredLanguages, variablePrefix: ${syntheticNamePrefix}SparqlObjectSet.objectVariable.value }));
 
     patterns = ${snippets.normalizeSparqlWherePatterns}(patterns).concat();
 
@@ -197,8 +209,8 @@ class ${syntheticNamePrefix}SparqlObjectSet<ObjectT extends { readonly $identifi
   }
 }
   
-namespace ${syntheticNamePrefix}SparqlObjectSet {
-  export type Query<ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> = \
+export namespace ${syntheticNamePrefix}SparqlObjectSet {
+  export type Query<ObjectFilterT> = \
     ${syntheticNamePrefix}ObjectSet.Query<ObjectFilterT> & 
       {
         readonly order?: (objectVariable: ${imports.Variable}) => readonly ${imports.sparqljs}.Ordering[];
@@ -206,3 +218,4 @@ namespace ${syntheticNamePrefix}SparqlObjectSet {
       };
 }`,
   );
+};
