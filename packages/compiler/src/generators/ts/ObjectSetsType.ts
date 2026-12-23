@@ -62,41 +62,63 @@ export interface ${syntheticNamePrefix}ObjectSets {
 ${joinCode(
   Object.entries(objectSetTypes).map(
     ([propertyName, objectSetType]) =>
-      code`${propertyName}: ${objectSetType.expression};`,
+      code`readonly ${propertyName}: ${objectSetType.expression("ObjectSet")};`,
   ),
   { on: "\n" },
 )}
 }`);
 
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
+      declarations.push(code`\
+export interface ${syntheticNamePrefix}RdfjsDatasetObjectSets {
+${joinCode(
+  Object.entries(objectSetTypes).map(
+    ([propertyName, objectSetType]) =>
+      code`readonly ${propertyName}: ${objectSetType.expression("RdfjsDatasetObjectSet")};`,
+  ),
+  { on: "\n" },
+)}
+}`);
+
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
-export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
-  const objectSets: Partial<${syntheticNamePrefix}ObjectSets> = {};
-  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}ObjectSets };
+export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}RdfjsDatasetObjectSets {
+  const objectSets: ${this.reusables.snippets.Mutable}<Partial<${syntheticNamePrefix}RdfjsDatasetObjectSets>> = {};
+  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}RdfjsDatasetObjectSets };
   ${joinCode(
     Object.entries(objectSetTypes).map(
       ([propertyName, objectSetType]) =>
-        code`objectSets.${propertyName} = ${objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions);`,
+        code`objectSets.${propertyName} = ${objectSetType.expression("ObjectSet")}.fromRdfjsDataset(dataset, delegateOptions);`,
     ),
     { on: "\n" },
   )}
-  return objectSets as ${syntheticNamePrefix}ObjectSets;
+  return objectSets as ${syntheticNamePrefix}RdfjsDatasetObjectSets;
 }`;
     }
 
     if (this.configuration.features.has("SparqlObjectSet")) {
+      declarations.push(code`\
+export interface ${syntheticNamePrefix}SparqlObjectSets extends ${syntheticNamePrefix}ObjectSets {
+${joinCode(
+  Object.entries(objectSetTypes).map(
+    ([propertyName, objectSetType]) =>
+      code`readonly ${propertyName}: ${objectSetType.expression("SparqlObjectSet")};`,
+  ),
+  { on: "\n" },
+)}
+}`);
+
       companionObjectDeclarations["fromSparql"] = code`\
-export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
-  const objectSets: Partial<${syntheticNamePrefix}ObjectSets> = {};
-  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}ObjectSets };
+export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}SparqlObjectSets {
+  const objectSets: ${this.reusables.snippets.Mutable}<Partial<${syntheticNamePrefix}SparqlObjectSets>> = {};
+  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}SparqlObjectSets };
   ${joinCode(
     Object.entries(objectSetTypes).map(
       ([propertyName, objectSetType]) =>
-        code`objectSets.${propertyName} = ${objectSetType.expression}.fromSparql(sparqlClient, delegateOptions);`,
+        code`objectSets.${propertyName} = ${objectSetType.expression("ObjectSet")}.fromSparql(sparqlClient, delegateOptions);`,
     ),
     { on: "\n" },
   )}
-  return objectSets as ${syntheticNamePrefix}ObjectSets;
+  return objectSets as ${syntheticNamePrefix}SparqlObjectSets;
 }`;
     }
 
