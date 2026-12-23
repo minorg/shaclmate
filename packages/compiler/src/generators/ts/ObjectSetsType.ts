@@ -71,26 +71,32 @@ ${joinCode(
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
 export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
-  const delegateOptions = { ...options, objectSets: this };
-  return ${Object.fromEntries(
-    Object.entries(objectSetTypes).map(([propertyName, objectSetType]) => [
-      propertyName,
-      code`${objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions)`,
-    ]),
-  )};
+  const objectSets: Partial<${syntheticNamePrefix}ObjectSets> = {};
+  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}ObjectSets };
+  ${joinCode(
+    Object.entries(objectSetTypes).map(
+      ([propertyName, objectSetType]) =>
+        code`objectSets.${propertyName} = ${objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions);`,
+    ),
+    { on: "\n" },
+  )}
+  return objectSets as ${syntheticNamePrefix}ObjectSets;
 }`;
     }
 
     if (this.configuration.features.has("SparqlObjectSet")) {
       companionObjectDeclarations["fromSparql"] = code`\
 export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
-  const delegateOptions = { ...options, objectSets: this };
-  return ${Object.fromEntries(
-    Object.entries(objectSetTypes).map(([propertyName, objectSetType]) => [
-      propertyName,
-      code`${objectSetType.expression}.fromSparql(sparqlClient, delegateOptions)`,
-    ]),
-  )};
+  const objectSets: Partial<${syntheticNamePrefix}ObjectSets> = {};
+  const delegateOptions = { ...options, objectSets: objectSets as ${syntheticNamePrefix}ObjectSets };
+  ${joinCode(
+    Object.entries(objectSetTypes).map(
+      ([propertyName, objectSetType]) =>
+        code`objectSets.${propertyName} = ${objectSetType.expression}.fromSparql(sparqlClient, delegateOptions);`,
+    ),
+    { on: "\n" },
+  )}
+  return objectSets as ${syntheticNamePrefix}ObjectSets;
 }`;
     }
 
