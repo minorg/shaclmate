@@ -36,7 +36,7 @@ type $_FromRdfResourceFunction<T> = (
     context: undefined | unknown;
     graph: Exclude<Quad_Graph, Variable> | undefined;
     ignoreRdfType: boolean;
-    objectSet: $ObjectSet;
+    objectSets: $ObjectSets;
     preferredLanguages: readonly string[] | undefined;
   },
 ) => Either<Error, T>;
@@ -51,6 +51,82 @@ export type $_ToRdfResourceFunction<
   resource: Resource<IdentifierT>;
   resourceSet: ResourceSet;
 }) => void;
+
+abstract class $AbstractSyncObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> implements $ObjectSet<ObjectT, ObjectFilterT, ObjectIdentifierT>
+{
+  async count(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Promise<Either<Error, number>> {
+    return this.countSync(query);
+  }
+
+  abstract countSync(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Either<Error, number>;
+
+  async get(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, ObjectT>> {
+    return this.getSync(identifier, options);
+  }
+
+  abstract getSync(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, ObjectT>;
+
+  async getMany(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return this.getManySync(identifiers, options);
+  }
+
+  abstract getManySync(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, readonly ObjectT[]>;
+
+  async list(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectT[]>> {
+    return this.listSync(query);
+  }
+
+  abstract listSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectT[]>;
+
+  async listIdentifiers(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectIdentifierT[]>> {
+    return this.listIdentifiersSync(query);
+  }
+
+  abstract listIdentifiersSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectIdentifierT[]>;
+}
 
 namespace $Array {
   export function filter<ItemT, ItemFilterT>(
@@ -191,7 +267,7 @@ export type $FromRdfResourceFunction<T> = (
     context?: unknown;
     graph?: Exclude<Quad_Graph, Variable>;
     ignoreRdfType?: boolean;
-    objectSet?: $ObjectSet;
+    objectSets?: $ObjectSets;
     preferredLanguages?: readonly string[];
   },
 ) => Either<Error, T>;
@@ -203,7 +279,7 @@ export type $FromRdfResourceValuesFunction<ValueT, ValueSchemaT> = (
     graph?: Exclude<Quad_Graph, Variable>;
     focusResource: Resource;
     ignoreRdfType?: boolean;
-    objectSet: $ObjectSet;
+    objectSets: $ObjectSets;
     preferredLanguages?: readonly string[];
     propertyPath: $PropertyPath;
     schema: ValueSchemaT;
@@ -844,6 +920,49 @@ namespace $Numeric {
   }
 }
 
+export interface $ObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> {
+  count(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Promise<Either<Error, number>>;
+  get(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, ObjectT>>;
+  getMany(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Promise<Either<Error, readonly ObjectT[]>>;
+  list(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectT[]>>;
+  listIdentifiers(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Promise<Either<Error, readonly ObjectIdentifierT[]>>;
+}
+
+export namespace $ObjectSet {
+  export interface Query<ObjectFilterT> {
+    readonly filter?: ObjectFilterT;
+    readonly graph?: Exclude<Quad_Graph, Variable>;
+    readonly limit?: number;
+    readonly offset?: number;
+    readonly preferredLanguages?: readonly string[];
+  }
+}
+
 export type $PropertyPath = RdfxResourcePropertyPath;
 
 export namespace $PropertyPath {
@@ -972,6 +1091,245 @@ const $rdf_subject = dataFactory.namedNode(
 const $rdf_type = dataFactory.namedNode(
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
 );
+
+class $RdfjsDatasetObjectSet<
+  ObjectT extends {
+    readonly $identifier: () => ObjectIdentifierT;
+    $type: string;
+  },
+  ObjectFilterT,
+  ObjectIdentifierT extends $Identifier,
+> extends $AbstractSyncObjectSet<ObjectT, ObjectFilterT, ObjectIdentifierT> {
+  private readonly companionObjects: readonly {
+    readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+    readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+    readonly shaclTypes: readonly (readonly NamedNode[])[];
+  }[];
+  private readonly dataset: DatasetCore | (() => DatasetCore);
+  private readonly graph: Exclude<Quad_Graph, Variable> | undefined;
+  private readonly objectSets: $ObjectSets | undefined;
+
+  constructor(parameters: {
+    companionObjects: readonly {
+      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+      readonly shaclTypes: readonly (readonly NamedNode[])[];
+    }[];
+    dataset: DatasetCore | (() => DatasetCore);
+    graph: Exclude<Quad_Graph, Variable> | undefined;
+    objectSets: $ObjectSets | undefined;
+  }) {
+    super();
+    this.companionObjects = parameters.companionObjects;
+    this.dataset = parameters.dataset;
+    this.graph = parameters.graph;
+    this.objectSets = parameters.objectSets;
+  }
+
+  countSync(
+    query?: Pick<$ObjectSet.Query<ObjectFilterT>, "filter">,
+  ): Either<Error, number> {
+    return this.listSync(query).map((objects) => objects.length);
+  }
+
+  getSync(
+    identifier: ObjectIdentifierT,
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, ObjectT> {
+    return this.getManySync([identifier], options).map((objects) => objects[0]);
+  }
+
+  getManySync(
+    identifiers: readonly ObjectIdentifierT[],
+    options?: {
+      graph?: Exclude<Quad_Graph, Variable>;
+      preferredLanguages?: readonly string[];
+    },
+  ): Either<Error, readonly ObjectT[]> {
+    const fromRdfResourceOptions: Parameters<
+      $FromRdfResourceFunction<ObjectT>
+    >[1] = {
+      graph: options?.graph ?? this.graph,
+      objectSets: this.objectSets,
+      preferredLanguages: options?.preferredLanguages,
+    };
+    const objects: ObjectT[] = [];
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
+    for (const identifier of identifiers) {
+      let objectEither: Either<Error, ObjectT> | undefined;
+      for (const companionObject of this.companionObjects) {
+        objectEither = companionObject.fromRdfResource(
+          resourceSet.resource(identifier),
+          fromRdfResourceOptions,
+        );
+        if (objectEither.isRight()) {
+          break;
+        }
+      }
+      if (objectEither!.isLeft()) {
+        return objectEither!;
+      }
+      objects.push(objectEither!.extract() as ObjectT);
+    }
+    return Either.of(objects);
+  }
+
+  listSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectT[]> {
+    const graph = query?.graph ?? this.graph;
+
+    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
+    if (limit <= 0) {
+      return Right([]);
+    }
+
+    let offset = query?.offset ?? 0;
+    if (offset < 0) {
+      offset = 0;
+    }
+
+    const fromRdfResourceOptions: Parameters<
+      $FromRdfResourceFunction<ObjectT>
+    >[1] = {
+      graph,
+      objectSets: this.objectSets,
+      preferredLanguages: query?.preferredLanguages,
+    };
+    let resources: {
+      companionObject: {
+        readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
+        readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
+        readonly shaclTypes: readonly (readonly NamedNode[])[];
+      };
+      object?: ObjectT;
+      resource: Resource;
+    }[];
+    const resourceSet = this.resourceSet(); // Access once, in case it's instantiated lazily
+    if (
+      this.companionObjects.every(
+        (companionObject) =>
+          companionObject.shaclTypes.length > 0 &&
+          companionObject.shaclTypes.every(
+            (shaclTypes) => shaclTypes.length > 0,
+          ),
+      )
+    ) {
+      const identifierSet = new $IdentifierSet();
+      resources = [];
+      for (const companionObject of this.companionObjects) {
+        for (const shaclTypes of companionObject.shaclTypes) {
+          // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
+          // shaclTypes is conjunctive.
+          const primaryShaclType = shaclTypes[0];
+          const secondaryShaclTypes = shaclTypes.slice(1);
+          for (const resource of resourceSet.instancesOf(primaryShaclType, {
+            graph,
+          })) {
+            if (
+              secondaryShaclTypes.every((shaclType) =>
+                resource.isInstanceOf(shaclType),
+              )
+            ) {
+              if (!identifierSet.has(resource.identifier)) {
+                identifierSet.add(resource.identifier);
+                resources.push({ companionObject, resource });
+              }
+            }
+          }
+        }
+      }
+    } else {
+      const identifierSet = new $IdentifierSet();
+      resources = [];
+      for (const quad of resourceSet.dataset) {
+        if (graph && !quad.graph.equals(graph)) {
+          continue;
+        }
+
+        switch (quad.subject.termType) {
+          case "BlankNode":
+          case "NamedNode":
+            break;
+          default:
+            continue;
+        }
+
+        if (identifierSet.has(quad.subject)) {
+          continue;
+        }
+        identifierSet.add(quad.subject);
+        // Eagerly eliminate the majority of resources that won't match the object types
+        const resource = resourceSet.resource(quad.subject);
+        for (const companionObject of this.companionObjects) {
+          if (
+            companionObject
+              .fromRdfResource(resource, fromRdfResourceOptions)
+              .ifRight((object) => {
+                resources.push({ companionObject, object, resource });
+              })
+              .isRight()
+          ) {
+            break;
+          }
+        }
+      }
+    }
+
+    // Sort resources by identifier so limit and offset are deterministic
+    resources.sort((left, right) =>
+      left.resource.identifier.value.localeCompare(
+        right.resource.identifier.value,
+      ),
+    );
+
+    let objectI = 0;
+    const objects: ObjectT[] = [];
+    for (let { companionObject, object, resource } of resources) {
+      if (!object) {
+        const objectEither = companionObject.fromRdfResource(
+          resource,
+          fromRdfResourceOptions,
+        );
+        if (objectEither.isLeft()) {
+          return objectEither;
+        }
+        object = objectEither.extract() as ObjectT;
+      }
+
+      if (query?.filter && !companionObject.filter(query.filter, object)) {
+        continue;
+      }
+
+      if (objectI++ >= offset) {
+        objects.push(object);
+        if (objects.length === limit) {
+          return Right(objects);
+        }
+      }
+    }
+    return Right(objects);
+  }
+
+  listIdentifiersSync(
+    query?: $ObjectSet.Query<ObjectFilterT>,
+  ): Either<Error, readonly ObjectIdentifierT[]> {
+    return this.listSync(query).map((objects) =>
+      objects.map((object) => object.$identifier()),
+    );
+  }
+
+  private resourceSet(): ResourceSet {
+    return new ResourceSet({
+      dataFactory: dataFactory,
+      dataset:
+        typeof this.dataset === "function" ? this.dataset() : this.dataset,
+    });
+  }
+}
 
 function $rdfResourceIdentifierValues(resource: Resource): Resource.Values {
   return new Resource.Value({
@@ -1252,14 +1610,14 @@ function $wrap_FromRdfResourceFunction<T>(
       context,
       graph,
       ignoreRdfType = false,
-      objectSet,
+      objectSets,
       preferredLanguages,
     } = options ?? {};
     return _fromRdfResourceFunction(resource, {
       context,
       graph,
       ignoreRdfType,
-      objectSet: objectSet ?? new $RdfjsDatasetObjectSet(resource.dataset),
+      objectSets: objectSets ?? $ObjectSets.fromRdfjsDataset(resource.dataset),
       preferredLanguages,
     });
   };
@@ -1480,7 +1838,7 @@ export namespace UnionMember2 {
 
   export const GraphQL = new GraphQLObjectType<
     UnionMember2,
-    { objectSet: $ObjectSet }
+    { objectSets: $ObjectSets }
   >({
     description: undefined,
     fields: () => ({
@@ -1518,6 +1876,39 @@ export namespace UnionMember2 {
     $Identifier.is(value["$identifier"]()) &&
     "optionalStringProperty" in value &&
     $Maybe.is($String.is)(value["optionalStringProperty"]);
+
+  export type ObjectSet = $ObjectSet<
+    UnionMember2.Discriminated,
+    UnionMember2.Filter,
+    UnionMember2.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      UnionMember2.Discriminated,
+      UnionMember2.Filter,
+      UnionMember2.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: UnionMember2.filter,
+            fromRdfResource: UnionMember2.fromRdfResource,
+            shaclTypes: [UnionMember2.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+  }
 
   export const schema = {
     kind: "Object",
@@ -1730,7 +2121,7 @@ export namespace UnionMember1 {
 
   export const GraphQL = new GraphQLObjectType<
     UnionMember1,
-    { objectSet: $ObjectSet }
+    { objectSets: $ObjectSets }
   >({
     description: undefined,
     fields: () => ({
@@ -1768,6 +2159,39 @@ export namespace UnionMember1 {
     $Identifier.is(value["$identifier"]()) &&
     "optionalNumberProperty" in value &&
     $Maybe.is($Float.is)(value["optionalNumberProperty"]);
+
+  export type ObjectSet = $ObjectSet<
+    UnionMember1.Discriminated,
+    UnionMember1.Filter,
+    UnionMember1.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      UnionMember1.Discriminated,
+      UnionMember1.Filter,
+      UnionMember1.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: UnionMember1.filter,
+            fromRdfResource: UnionMember1.fromRdfResource,
+            shaclTypes: [UnionMember1.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+  }
 
   export const schema = {
     kind: "Object",
@@ -1976,6 +2400,36 @@ export namespace Union {
     value: unknown,
   ): value is Union => UnionMember1.is(value) || UnionMember2.is(value);
 
+  export type ObjectSet = $ObjectSet<Union, Union.Filter, Union.Identifier>;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<Union, Union.Filter, Union.Identifier> {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: Union.filter,
+            fromRdfResource: Union.fromRdfResource,
+            shaclTypes: [UnionMember1.schema.shaclTypes],
+          },
+          {
+            filter: Union.filter,
+            fromRdfResource: Union.fromRdfResource,
+            shaclTypes: [UnionMember2.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+  }
+
   export const schema = {
     kind: "ObjectDiscriminatedUnion",
     members: {
@@ -2100,16 +2554,15 @@ export namespace RootObject {
                   new $LazySet<$DefaultPartial, LazyObject>({
                     partials,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazyObjects({
-                        identifiers: partial.map((partial) =>
-                          partial.$identifier(),
-                        ),
-                        ...resolverOptions,
-                      });
+                      return objectSets.lazyObjects.getMany(
+                        partial.map((partial) => partial.$identifier()),
+                        resolverOptions,
+                      );
                     },
                   }),
               ),
@@ -2137,11 +2590,12 @@ export namespace RootObject {
                   new $LazyOption<$DefaultPartial, LazyObject>({
                     partial,
                     resolver: (partial, resolverOptions) => {
-                      const objectSet = fromRdfResourceValuesOptions?.objectSet;
-                      if (!objectSet) {
+                      const objectSets =
+                        fromRdfResourceValuesOptions?.objectSets;
+                      if (!objectSets) {
                         return $missingResolver();
                       }
-                      return objectSet.lazyObject(
+                      return objectSets.lazyObjects.get(
                         partial.$identifier(),
                         resolverOptions,
                       );
@@ -2429,7 +2883,7 @@ export namespace RootObject {
 
   export const GraphQL = new GraphQLObjectType<
     RootObject,
-    { objectSet: $ObjectSet }
+    { objectSets: $ObjectSets }
   >({
     description: undefined,
     fields: () => ({
@@ -2520,6 +2974,39 @@ export namespace RootObject {
     $Maybe.is($String.is)(value["optionalStringProperty"]) &&
     "requiredStringProperty" in value &&
     $String.is(value["requiredStringProperty"]);
+
+  export type ObjectSet = $ObjectSet<
+    RootObject.Discriminated,
+    RootObject.Filter,
+    RootObject.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      RootObject.Discriminated,
+      RootObject.Filter,
+      RootObject.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: RootObject.filter,
+            fromRdfResource: RootObject.fromRdfResource,
+            shaclTypes: [RootObject.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+  }
 
   export const schema = {
     kind: "Object",
@@ -2864,7 +3351,7 @@ export namespace LazyObject {
 
   export const GraphQL = new GraphQLObjectType<
     LazyObject,
-    { objectSet: $ObjectSet }
+    { objectSets: $ObjectSets }
   >({
     description: undefined,
     fields: () => ({
@@ -2921,6 +3408,39 @@ export namespace LazyObject {
     $Maybe.is($String.is)(value["optionalStringProperty"]) &&
     "requiredStringProperty" in value &&
     $String.is(value["requiredStringProperty"]);
+
+  export type ObjectSet = $ObjectSet<
+    LazyObject.Discriminated,
+    LazyObject.Filter,
+    LazyObject.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): $RdfjsDatasetObjectSet<
+      LazyObject.Discriminated,
+      LazyObject.Filter,
+      LazyObject.Identifier
+    > {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: LazyObject.filter,
+            fromRdfResource: LazyObject.fromRdfResource,
+            shaclTypes: [LazyObject.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+  }
 
   export const schema = {
     kind: "Object",
@@ -3098,7 +3618,7 @@ export namespace AnonymousObject {
 
   export const GraphQL = new GraphQLObjectType<
     AnonymousObject,
-    { objectSet: $ObjectSet }
+    { objectSets: $ObjectSets }
   >({
     description: undefined,
     fields: () => ({
@@ -3417,813 +3937,50 @@ export namespace $Object {
   }
 }
 
-export interface $ObjectSet {
-  union(
-    identifier: Union.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, Union>>;
-
-  unionCount(
-    query?: Pick<$ObjectSet.Query<Union.Filter, Union.Identifier>, "filter">,
-  ): Promise<Either<Error, number>>;
-
-  unionIdentifiers(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Promise<Either<Error, readonly Union.Identifier[]>>;
-
-  unions(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Promise<Either<Error, readonly Union[]>>;
-
-  lazyObject(
-    identifier: LazyObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazyObject.Discriminated>>;
-
-  lazyObjectCount(
-    query?: Pick<
-      $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  lazyObjectIdentifiers(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Promise<Either<Error, readonly LazyObject.Identifier[]>>;
-
-  lazyObjects(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Promise<Either<Error, readonly LazyObject.Discriminated[]>>;
-
-  rootObject(
-    identifier: RootObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RootObject.Discriminated>>;
-
-  rootObjectCount(
-    query?: Pick<
-      $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  rootObjectIdentifiers(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Promise<Either<Error, readonly RootObject.Identifier[]>>;
-
-  rootObjects(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Promise<Either<Error, readonly RootObject.Discriminated[]>>;
-
-  unionMember1(
-    identifier: UnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionMember1.Discriminated>>;
-
-  unionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  unionMember1Identifiers(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember1.Identifier[]>>;
-
-  unionMember1s(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember1.Discriminated[]>>;
-
-  unionMember2(
-    identifier: UnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionMember2.Discriminated>>;
-
-  unionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>>;
-
-  unionMember2Identifiers(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember2.Identifier[]>>;
-
-  unionMember2s(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember2.Discriminated[]>>;
+export interface $ObjectSets {
+  unions: Union.ObjectSet;
+  lazyObjects: LazyObject.ObjectSet;
+  rootObjects: RootObject.ObjectSet;
+  unionMember1s: UnionMember1.ObjectSet;
+  unionMember2s: UnionMember2.ObjectSet;
 }
 
-export namespace $ObjectSet {
-  export interface Query<ObjectFilterT, ObjectIdentifierT extends $Identifier> {
-    readonly filter?: ObjectFilterT;
-    readonly graph?: Exclude<Quad_Graph, Variable>;
-    readonly identifiers?: readonly ObjectIdentifierT[];
-    readonly limit?: number;
-    readonly offset?: number;
-    readonly preferredLanguages?: readonly string[];
-  }
-}
-
-export class $RdfjsDatasetObjectSet implements $ObjectSet {
-  readonly #dataset: DatasetCore | (() => DatasetCore);
-  readonly #graph?: Exclude<Quad_Graph, Variable>;
-
-  constructor(
-    dataset: DatasetCore | (() => DatasetCore),
+export namespace $ObjectSets {
+  export function fromRdfjsDataset(
+    dataset: DatasetCore,
     options?: { graph?: Exclude<Quad_Graph, Variable> },
-  ) {
-    this.#dataset = dataset;
-    this.#graph = options?.graph;
-  }
-
-  protected $dataset(): DatasetCore {
-    if (typeof this.#dataset === "object") {
-      return this.#dataset;
-    }
-    return this.#dataset();
-  }
-
-  protected $resourceSet(): ResourceSet {
-    return new ResourceSet({
-      dataFactory: dataFactory,
-      dataset: this.$dataset(),
-    });
-  }
-
-  async union(
-    identifier: Union.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, Union>> {
-    return this.unionSync(identifier, options);
-  }
-
-  unionSync(
-    identifier: Union.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, Union> {
-    return this.unionsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async unionCount(
-    query?: Pick<$ObjectSet.Query<Union.Filter, Union.Identifier>, "filter">,
-  ): Promise<Either<Error, number>> {
-    return this.unionCountSync(query);
-  }
-
-  unionCountSync(
-    query?: Pick<$ObjectSet.Query<Union.Filter, Union.Identifier>, "filter">,
-  ): Either<Error, number> {
-    return this.unionsSync(query).map((objects) => objects.length);
-  }
-
-  async unionIdentifiers(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Promise<Either<Error, readonly Union.Identifier[]>> {
-    return this.unionIdentifiersSync(query);
-  }
-
-  unionIdentifiersSync(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Either<Error, readonly Union.Identifier[]> {
-    return this.unionsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async unions(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Promise<Either<Error, readonly Union[]>> {
-    return this.unionsSync(query);
-  }
-
-  unionsSync(
-    query?: $ObjectSet.Query<Union.Filter, Union.Identifier>,
-  ): Either<Error, readonly Union[]> {
-    return this.#objectDiscriminatedUnionsSync<
-      Union,
-      Union.Filter,
-      Union.Identifier
-    >(
-      [
-        {
-          filter: Union.filter,
-          fromRdfResource: Union.fromRdfResource,
-          shaclTypes: [UnionMember1.schema.shaclTypes],
-        },
-        {
-          filter: Union.filter,
-          fromRdfResource: Union.fromRdfResource,
-          shaclTypes: [UnionMember2.schema.shaclTypes],
-        },
-      ],
-      query,
-    );
-  }
-
-  async lazyObject(
-    identifier: LazyObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, LazyObject.Discriminated>> {
-    return this.lazyObjectSync(identifier, options);
-  }
-
-  lazyObjectSync(
-    identifier: LazyObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, LazyObject.Discriminated> {
-    return this.lazyObjectsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async lazyObjectCount(
-    query?: Pick<
-      $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.lazyObjectCountSync(query);
-  }
-
-  lazyObjectCountSync(
-    query?: Pick<
-      $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.lazyObjectsSync(query).map((objects) => objects.length);
-  }
-
-  async lazyObjectIdentifiers(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Promise<Either<Error, readonly LazyObject.Identifier[]>> {
-    return this.lazyObjectIdentifiersSync(query);
-  }
-
-  lazyObjectIdentifiersSync(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Either<Error, readonly LazyObject.Identifier[]> {
-    return this.lazyObjectsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async lazyObjects(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Promise<Either<Error, readonly LazyObject.Discriminated[]>> {
-    return this.lazyObjectsSync(query);
-  }
-
-  lazyObjectsSync(
-    query?: $ObjectSet.Query<LazyObject.Filter, LazyObject.Identifier>,
-  ): Either<Error, readonly LazyObject.Discriminated[]> {
-    return this.#objectsSync<
-      LazyObject.Discriminated,
-      LazyObject.Filter,
-      LazyObject.Identifier
-    >(
-      {
-        filter: LazyObject.filter,
-        fromRdfResource: LazyObject.fromRdfResource,
-        shaclTypes: LazyObject.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async rootObject(
-    identifier: RootObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, RootObject.Discriminated>> {
-    return this.rootObjectSync(identifier, options);
-  }
-
-  rootObjectSync(
-    identifier: RootObject.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, RootObject.Discriminated> {
-    return this.rootObjectsSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async rootObjectCount(
-    query?: Pick<
-      $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.rootObjectCountSync(query);
-  }
-
-  rootObjectCountSync(
-    query?: Pick<
-      $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.rootObjectsSync(query).map((objects) => objects.length);
-  }
-
-  async rootObjectIdentifiers(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Promise<Either<Error, readonly RootObject.Identifier[]>> {
-    return this.rootObjectIdentifiersSync(query);
-  }
-
-  rootObjectIdentifiersSync(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Either<Error, readonly RootObject.Identifier[]> {
-    return this.rootObjectsSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async rootObjects(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Promise<Either<Error, readonly RootObject.Discriminated[]>> {
-    return this.rootObjectsSync(query);
-  }
-
-  rootObjectsSync(
-    query?: $ObjectSet.Query<RootObject.Filter, RootObject.Identifier>,
-  ): Either<Error, readonly RootObject.Discriminated[]> {
-    return this.#objectsSync<
-      RootObject.Discriminated,
-      RootObject.Filter,
-      RootObject.Identifier
-    >(
-      {
-        filter: RootObject.filter,
-        fromRdfResource: RootObject.fromRdfResource,
-        shaclTypes: RootObject.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async unionMember1(
-    identifier: UnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionMember1.Discriminated>> {
-    return this.unionMember1Sync(identifier, options);
-  }
-
-  unionMember1Sync(
-    identifier: UnionMember1.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, UnionMember1.Discriminated> {
-    return this.unionMember1sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async unionMember1Count(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.unionMember1CountSync(query);
-  }
-
-  unionMember1CountSync(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.unionMember1sSync(query).map((objects) => objects.length);
-  }
-
-  async unionMember1Identifiers(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember1.Identifier[]>> {
-    return this.unionMember1IdentifiersSync(query);
-  }
-
-  unionMember1IdentifiersSync(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Either<Error, readonly UnionMember1.Identifier[]> {
-    return this.unionMember1sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async unionMember1s(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember1.Discriminated[]>> {
-    return this.unionMember1sSync(query);
-  }
-
-  unionMember1sSync(
-    query?: $ObjectSet.Query<UnionMember1.Filter, UnionMember1.Identifier>,
-  ): Either<Error, readonly UnionMember1.Discriminated[]> {
-    return this.#objectsSync<
-      UnionMember1.Discriminated,
-      UnionMember1.Filter,
-      UnionMember1.Identifier
-    >(
-      {
-        filter: UnionMember1.filter,
-        fromRdfResource: UnionMember1.fromRdfResource,
-        shaclTypes: UnionMember1.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  async unionMember2(
-    identifier: UnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Promise<Either<Error, UnionMember2.Discriminated>> {
-    return this.unionMember2Sync(identifier, options);
-  }
-
-  unionMember2Sync(
-    identifier: UnionMember2.Identifier,
-    options?: { preferredLanguages?: readonly string[] },
-  ): Either<Error, UnionMember2.Discriminated> {
-    return this.unionMember2sSync({
-      identifiers: [identifier],
-      preferredLanguages: options?.preferredLanguages,
-    }).map((objects) => objects[0]);
-  }
-
-  async unionMember2Count(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-      "filter"
-    >,
-  ): Promise<Either<Error, number>> {
-    return this.unionMember2CountSync(query);
-  }
-
-  unionMember2CountSync(
-    query?: Pick<
-      $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-      "filter"
-    >,
-  ): Either<Error, number> {
-    return this.unionMember2sSync(query).map((objects) => objects.length);
-  }
-
-  async unionMember2Identifiers(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember2.Identifier[]>> {
-    return this.unionMember2IdentifiersSync(query);
-  }
-
-  unionMember2IdentifiersSync(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Either<Error, readonly UnionMember2.Identifier[]> {
-    return this.unionMember2sSync(query).map((objects) =>
-      objects.map((object) => object.$identifier()),
-    );
-  }
-
-  async unionMember2s(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Promise<Either<Error, readonly UnionMember2.Discriminated[]>> {
-    return this.unionMember2sSync(query);
-  }
-
-  unionMember2sSync(
-    query?: $ObjectSet.Query<UnionMember2.Filter, UnionMember2.Identifier>,
-  ): Either<Error, readonly UnionMember2.Discriminated[]> {
-    return this.#objectsSync<
-      UnionMember2.Discriminated,
-      UnionMember2.Filter,
-      UnionMember2.Identifier
-    >(
-      {
-        filter: UnionMember2.filter,
-        fromRdfResource: UnionMember2.fromRdfResource,
-        shaclTypes: UnionMember2.schema.shaclTypes,
-      },
-      query,
-    );
-  }
-
-  #objectsSync<
-    ObjectT extends {
-      readonly $identifier: () => ObjectIdentifierT;
-      $type: string;
-    },
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectType: {
-      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      readonly shaclTypes: readonly NamedNode[];
-    },
-    query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Either<Error, readonly ObjectT[]> {
-    const graph = query?.graph ?? this.#graph;
-
-    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-    if (limit <= 0) {
-      return Right([]);
-    }
-
-    let offset = query?.offset ?? 0;
-    if (offset < 0) {
-      offset = 0;
-    }
-
-    const fromRdfResourceOptions: Parameters<
-      $FromRdfResourceFunction<ObjectT>
-    >[1] = {
-      graph,
-      objectSet: this,
-      preferredLanguages: query?.preferredLanguages,
+  ): $ObjectSets {
+    const objectSets: Partial<$ObjectSets> = {};
+    const delegateOptions = {
+      ...options,
+      objectSets: objectSets as $ObjectSets,
     };
-
-    let resources: { object?: ObjectT; resource: Resource }[];
-    const resourceSet = this.$resourceSet(); // Access once, in case it's instantiated lazily
-    let sortResources: boolean;
-    if (query?.identifiers) {
-      resources = query.identifiers.map((identifier) => ({
-        resource: resourceSet.resource(identifier),
-      }));
-      sortResources = false;
-    } else if (namedObjectType.shaclTypes.length > 0) {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
-      // shaclTypes is conjunctive.
-      const primaryShaclType = namedObjectType.shaclTypes[0];
-      const secondaryShaclTypes = namedObjectType.shaclTypes.slice(1);
-      for (const resource of resourceSet.instancesOf(primaryShaclType, {
-        graph,
-      })) {
-        if (
-          secondaryShaclTypes.every((shaclType) =>
-            resource.isInstanceOf(shaclType),
-          )
-        ) {
-          if (!identifierSet.has(resource.identifier)) {
-            identifierSet.add(resource.identifier);
-            resources.push({ resource });
-          }
-        }
-      }
-    } else {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const quad of resourceSet.dataset) {
-        if (graph && !quad.graph.equals(graph)) {
-          continue;
-        }
-
-        switch (quad.subject.termType) {
-          case "BlankNode":
-          case "NamedNode":
-            break;
-          default:
-            continue;
-        }
-
-        if (identifierSet.has(quad.subject)) {
-          continue;
-        }
-        identifierSet.add(quad.subject);
-        const resource = resourceSet.resource(quad.subject);
-        // Eagerly eliminate the majority of resources that won't match the object type
-        namedObjectType
-          .fromRdfResource(resource, fromRdfResourceOptions)
-          .ifRight((object) => {
-            resources.push({ object, resource });
-          });
-      }
-    }
-
-    if (sortResources) {
-      // Sort resources by identifier so limit and offset are deterministic
-      resources.sort((left, right) =>
-        left.resource.identifier.value.localeCompare(
-          right.resource.identifier.value,
-        ),
-      );
-    }
-
-    let objectI = 0;
-    const objects: ObjectT[] = [];
-    for (let { object, resource } of resources) {
-      if (!object) {
-        const objectEither = namedObjectType.fromRdfResource(
-          resource,
-          fromRdfResourceOptions,
-        );
-        if (objectEither.isLeft()) {
-          return objectEither;
-        }
-        object = objectEither.unsafeCoerce();
-      }
-
-      if (query?.filter && !namedObjectType.filter(query.filter, object)) {
-        continue;
-      }
-
-      if (objectI++ >= offset) {
-        objects.push(object);
-        if (objects.length === limit) {
-          return Right(objects);
-        }
-      }
-    }
-    return Right(objects);
-  }
-
-  #objectDiscriminatedUnionsSync<
-    ObjectT extends {
-      readonly $identifier: () => ObjectIdentifierT;
-      $type: string;
-    },
-    ObjectFilterT,
-    ObjectIdentifierT extends $Identifier,
-  >(
-    namedObjectTypes: readonly {
-      readonly filter: (filter: ObjectFilterT, value: ObjectT) => boolean;
-      readonly fromRdfResource: $FromRdfResourceFunction<ObjectT>;
-      readonly shaclTypes: readonly (readonly NamedNode[])[];
-    }[],
-    query?: $ObjectSet.Query<ObjectFilterT, ObjectIdentifierT>,
-  ): Either<Error, readonly ObjectT[]> {
-    const graph = query?.graph ?? this.#graph;
-
-    const limit = query?.limit ?? Number.MAX_SAFE_INTEGER;
-    if (limit <= 0) {
-      return Right([]);
-    }
-
-    let offset = query?.offset ?? 0;
-    if (offset < 0) {
-      offset = 0;
-    }
-
-    const fromRdfResourceOptions: Parameters<
-      $FromRdfResourceFunction<ObjectT>
-    >[1] = {
-      graph,
-      objectSet: this,
-      preferredLanguages: query?.preferredLanguages,
-    };
-
-    let resources: {
-      object?: ObjectT;
-      namedObjectType?: (typeof namedObjectTypes)[number];
-      resource: Resource;
-    }[];
-    const resourceSet = this.$resourceSet(); // Access once, in case it's instantiated lazily
-    let sortResources: boolean;
-    if (query?.identifiers) {
-      resources = query.identifiers.map((identifier) => ({
-        resource: resourceSet.resource(identifier),
-      }));
-      sortResources = false;
-    } else if (
-      namedObjectTypes.every(
-        (namedObjectType) =>
-          namedObjectType.shaclTypes.length > 0 &&
-          namedObjectType.shaclTypes.every(
-            (shaclTypes) => shaclTypes.length > 0,
-          ),
-      )
-    ) {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const namedObjectType of namedObjectTypes) {
-        for (const shaclTypes of namedObjectType.shaclTypes) {
-          // Use the first SHACL type to find resources, then test whether the resources are instances of the secondary SHACL types.
-          // shaclTypes is conjunctive.
-          const primaryShaclType = shaclTypes[0];
-          const secondaryShaclTypes = shaclTypes.slice(1);
-          for (const resource of resourceSet.instancesOf(primaryShaclType, {
-            graph,
-          })) {
-            if (
-              secondaryShaclTypes.every((shaclType) =>
-                resource.isInstanceOf(shaclType),
-              )
-            ) {
-              if (!identifierSet.has(resource.identifier)) {
-                identifierSet.add(resource.identifier);
-                resources.push({ namedObjectType, resource });
-              }
-            }
-          }
-        }
-      }
-    } else {
-      const identifierSet = new $IdentifierSet();
-      resources = [];
-      sortResources = true;
-      for (const quad of resourceSet.dataset) {
-        if (graph && !quad.graph.equals(graph)) {
-          continue;
-        }
-
-        switch (quad.subject.termType) {
-          case "BlankNode":
-          case "NamedNode":
-            break;
-          default:
-            continue;
-        }
-
-        if (identifierSet.has(quad.subject)) {
-          continue;
-        }
-        identifierSet.add(quad.subject);
-        // Eagerly eliminate the majority of resources that won't match the object types
-        const resource = resourceSet.resource(quad.subject);
-        for (const namedObjectType of namedObjectTypes) {
-          if (
-            namedObjectType
-              .fromRdfResource(resource, fromRdfResourceOptions)
-              .ifRight((object) => {
-                resources.push({ object, namedObjectType, resource });
-              })
-              .isRight()
-          ) {
-            break;
-          }
-        }
-      }
-    }
-
-    if (sortResources) {
-      // Sort resources by identifier so limit and offset are deterministic
-      resources.sort((left, right) =>
-        left.resource.identifier.value.localeCompare(
-          right.resource.identifier.value,
-        ),
-      );
-    }
-
-    let objectI = 0;
-    const objects: ObjectT[] = [];
-    for (let { object, namedObjectType, resource } of resources) {
-      if (!object) {
-        let objectEither: Either<Error, ObjectT>;
-        if (namedObjectType) {
-          objectEither = namedObjectType.fromRdfResource(
-            resource,
-            fromRdfResourceOptions,
-          );
-        } else {
-          objectEither = Left(new Error("no object types"));
-          for (const tryObjectType of namedObjectTypes) {
-            objectEither = tryObjectType.fromRdfResource(
-              resource,
-              fromRdfResourceOptions,
-            );
-            if (objectEither.isRight()) {
-              namedObjectType = tryObjectType;
-              break;
-            }
-          }
-        }
-        if (objectEither.isLeft()) {
-          return objectEither;
-        }
-        object = objectEither.unsafeCoerce();
-      }
-      if (!namedObjectType) {
-        throw new Error("namedObjectType should be set here");
-      }
-
-      if (query?.filter && !namedObjectType.filter(query.filter, object)) {
-        continue;
-      }
-
-      if (objectI++ >= offset) {
-        objects.push(object);
-        if (objects.length === limit) {
-          return Right(objects);
-        }
-      }
-    }
-    return Right(objects);
+    objectSets.unions = Union.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.lazyObjects = LazyObject.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.rootObjects = RootObject.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.unionMember1s = UnionMember1.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.unionMember2s = UnionMember2.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    return objectSets as $ObjectSets;
   }
 }
 
 export const graphqlSchema = new GraphQLSchema({
-  query: new GraphQLObjectType<null, { objectSet: $ObjectSet }>({
+  query: new GraphQLObjectType<null, { objectSets: $ObjectSets }>({
     name: "Query",
     fields: {
       lazyObject: {
@@ -4231,12 +3988,12 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { identifier: string },
-          { objectSet },
+          { objectSets },
         ): Promise<LazyObject> =>
           (
             await EitherAsync<Error, LazyObject>(async ({ liftEither }) =>
               liftEither(
-                await objectSet.lazyObject(
+                await objectSets.lazyObjects.get(
                   await liftEither(
                     LazyObject.Identifier.parse(args.identifier),
                   ),
@@ -4251,10 +4008,10 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { limit: number | null; offset: number | null },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly string[]> =>
           (
-            await objectSet.lazyObjectIdentifiers({
+            await objectSets.lazyObjects.listIdentifiers({
               limit: args.limit !== null ? args.limit : undefined,
               offset: args.offset !== null ? args.offset : undefined,
             })
@@ -4276,7 +4033,7 @@ export const graphqlSchema = new GraphQLSchema({
             limit: number | null;
             offset: number | null;
           },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly LazyObject[]> =>
           (
             await EitherAsync<Error, readonly LazyObject[]>(
@@ -4294,7 +4051,7 @@ export const graphqlSchema = new GraphQLSchema({
                   filter = { $identifier: { in: identifiers } };
                 }
                 return await liftEither(
-                  await objectSet.lazyObjects({
+                  await objectSets.lazyObjects.list({
                     filter,
                     limit: args.limit !== null ? args.limit : undefined,
                     offset: args.offset !== null ? args.offset : undefined,
@@ -4308,8 +4065,8 @@ export const graphqlSchema = new GraphQLSchema({
         ),
       },
       lazyObjectCount: {
-        resolve: async (_source, _args, { objectSet }): Promise<number> =>
-          (await objectSet.lazyObjectCount()).unsafeCoerce(),
+        resolve: async (_source, _args, { objectSets }): Promise<number> =>
+          (await objectSets.lazyObjects.count()).unsafeCoerce(),
         type: new GraphQLNonNull(GraphQLInt),
       },
       rootObject: {
@@ -4317,12 +4074,12 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { identifier: string },
-          { objectSet },
+          { objectSets },
         ): Promise<RootObject> =>
           (
             await EitherAsync<Error, RootObject>(async ({ liftEither }) =>
               liftEither(
-                await objectSet.rootObject(
+                await objectSets.rootObjects.get(
                   await liftEither(
                     RootObject.Identifier.parse(args.identifier),
                   ),
@@ -4337,10 +4094,10 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { limit: number | null; offset: number | null },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly string[]> =>
           (
-            await objectSet.rootObjectIdentifiers({
+            await objectSets.rootObjects.listIdentifiers({
               limit: args.limit !== null ? args.limit : undefined,
               offset: args.offset !== null ? args.offset : undefined,
             })
@@ -4362,7 +4119,7 @@ export const graphqlSchema = new GraphQLSchema({
             limit: number | null;
             offset: number | null;
           },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly RootObject[]> =>
           (
             await EitherAsync<Error, readonly RootObject[]>(
@@ -4380,7 +4137,7 @@ export const graphqlSchema = new GraphQLSchema({
                   filter = { $identifier: { in: identifiers } };
                 }
                 return await liftEither(
-                  await objectSet.rootObjects({
+                  await objectSets.rootObjects.list({
                     filter,
                     limit: args.limit !== null ? args.limit : undefined,
                     offset: args.offset !== null ? args.offset : undefined,
@@ -4394,8 +4151,8 @@ export const graphqlSchema = new GraphQLSchema({
         ),
       },
       rootObjectCount: {
-        resolve: async (_source, _args, { objectSet }): Promise<number> =>
-          (await objectSet.rootObjectCount()).unsafeCoerce(),
+        resolve: async (_source, _args, { objectSets }): Promise<number> =>
+          (await objectSets.rootObjects.count()).unsafeCoerce(),
         type: new GraphQLNonNull(GraphQLInt),
       },
       unionMember1: {
@@ -4403,12 +4160,12 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { identifier: string },
-          { objectSet },
+          { objectSets },
         ): Promise<UnionMember1> =>
           (
             await EitherAsync<Error, UnionMember1>(async ({ liftEither }) =>
               liftEither(
-                await objectSet.unionMember1(
+                await objectSets.unionMember1s.get(
                   await liftEither(
                     UnionMember1.Identifier.parse(args.identifier),
                   ),
@@ -4423,10 +4180,10 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { limit: number | null; offset: number | null },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly string[]> =>
           (
-            await objectSet.unionMember1Identifiers({
+            await objectSets.unionMember1s.listIdentifiers({
               limit: args.limit !== null ? args.limit : undefined,
               offset: args.offset !== null ? args.offset : undefined,
             })
@@ -4448,7 +4205,7 @@ export const graphqlSchema = new GraphQLSchema({
             limit: number | null;
             offset: number | null;
           },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly UnionMember1[]> =>
           (
             await EitherAsync<Error, readonly UnionMember1[]>(
@@ -4466,7 +4223,7 @@ export const graphqlSchema = new GraphQLSchema({
                   filter = { $identifier: { in: identifiers } };
                 }
                 return await liftEither(
-                  await objectSet.unionMember1s({
+                  await objectSets.unionMember1s.list({
                     filter,
                     limit: args.limit !== null ? args.limit : undefined,
                     offset: args.offset !== null ? args.offset : undefined,
@@ -4480,8 +4237,8 @@ export const graphqlSchema = new GraphQLSchema({
         ),
       },
       unionMember1Count: {
-        resolve: async (_source, _args, { objectSet }): Promise<number> =>
-          (await objectSet.unionMember1Count()).unsafeCoerce(),
+        resolve: async (_source, _args, { objectSets }): Promise<number> =>
+          (await objectSets.unionMember1s.count()).unsafeCoerce(),
         type: new GraphQLNonNull(GraphQLInt),
       },
       unionMember2: {
@@ -4489,12 +4246,12 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { identifier: string },
-          { objectSet },
+          { objectSets },
         ): Promise<UnionMember2> =>
           (
             await EitherAsync<Error, UnionMember2>(async ({ liftEither }) =>
               liftEither(
-                await objectSet.unionMember2(
+                await objectSets.unionMember2s.get(
                   await liftEither(
                     UnionMember2.Identifier.parse(args.identifier),
                   ),
@@ -4509,10 +4266,10 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { limit: number | null; offset: number | null },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly string[]> =>
           (
-            await objectSet.unionMember2Identifiers({
+            await objectSets.unionMember2s.listIdentifiers({
               limit: args.limit !== null ? args.limit : undefined,
               offset: args.offset !== null ? args.offset : undefined,
             })
@@ -4534,7 +4291,7 @@ export const graphqlSchema = new GraphQLSchema({
             limit: number | null;
             offset: number | null;
           },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly UnionMember2[]> =>
           (
             await EitherAsync<Error, readonly UnionMember2[]>(
@@ -4552,7 +4309,7 @@ export const graphqlSchema = new GraphQLSchema({
                   filter = { $identifier: { in: identifiers } };
                 }
                 return await liftEither(
-                  await objectSet.unionMember2s({
+                  await objectSets.unionMember2s.list({
                     filter,
                     limit: args.limit !== null ? args.limit : undefined,
                     offset: args.offset !== null ? args.offset : undefined,
@@ -4566,8 +4323,8 @@ export const graphqlSchema = new GraphQLSchema({
         ),
       },
       unionMember2Count: {
-        resolve: async (_source, _args, { objectSet }): Promise<number> =>
-          (await objectSet.unionMember2Count()).unsafeCoerce(),
+        resolve: async (_source, _args, { objectSets }): Promise<number> =>
+          (await objectSets.unionMember2s.count()).unsafeCoerce(),
         type: new GraphQLNonNull(GraphQLInt),
       },
       union: {
@@ -4575,12 +4332,12 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { identifier: string },
-          { objectSet },
+          { objectSets },
         ): Promise<Union> =>
           (
             await EitherAsync<Error, Union>(async ({ liftEither }) =>
               liftEither(
-                await objectSet.union(
+                await objectSets.unions.get(
                   await liftEither(Union.Identifier.parse(args.identifier)),
                 ),
               ),
@@ -4593,10 +4350,10 @@ export const graphqlSchema = new GraphQLSchema({
         resolve: async (
           _source,
           args: { limit: number | null; offset: number | null },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly string[]> =>
           (
-            await objectSet.unionIdentifiers({
+            await objectSets.unions.listIdentifiers({
               limit: args.limit !== null ? args.limit : undefined,
               offset: args.offset !== null ? args.offset : undefined,
             })
@@ -4618,7 +4375,7 @@ export const graphqlSchema = new GraphQLSchema({
             limit: number | null;
             offset: number | null;
           },
-          { objectSet },
+          { objectSets },
         ): Promise<readonly Union[]> =>
           (
             await EitherAsync<Error, readonly Union[]>(
@@ -4634,7 +4391,7 @@ export const graphqlSchema = new GraphQLSchema({
                   filter = { $identifier: { in: identifiers } };
                 }
                 return await liftEither(
-                  await objectSet.unions({
+                  await objectSets.unions.list({
                     filter,
                     limit: args.limit !== null ? args.limit : undefined,
                     offset: args.offset !== null ? args.offset : undefined,
@@ -4648,8 +4405,8 @@ export const graphqlSchema = new GraphQLSchema({
         ),
       },
       unionCount: {
-        resolve: async (_source, _args, { objectSet }): Promise<number> =>
-          (await objectSet.unionCount()).unsafeCoerce(),
+        resolve: async (_source, _args, { objectSets }): Promise<number> =>
+          (await objectSets.unions.count()).unsafeCoerce(),
         type: new GraphQLNonNull(GraphQLInt),
       },
     },

@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
 import { createYoga } from "graphql-yoga";
 import { dataset } from "./dataset.js";
-import { $RdfjsDatasetObjectSet, graphqlSchema } from "./graphql.shaclmate.js";
+import { $ObjectSets, graphqlSchema } from "./graphql.shaclmate.js";
 
 const yoga = createYoga({
   context: {
-    objectSet: new $RdfjsDatasetObjectSet(dataset),
+    objectSets: $ObjectSets.fromRdfjsDataset(dataset),
   },
   schema: graphqlSchema,
 });
