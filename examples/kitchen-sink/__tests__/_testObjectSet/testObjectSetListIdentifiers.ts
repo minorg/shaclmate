@@ -3,13 +3,13 @@ import dataFactory from "@rdfx/data-factory";
 import { describe, it } from "vitest";
 import type * as kitchenSink from "../../src/index.js";
 import { data } from "./data.js";
-import type { ObjectSetFactory } from "./ObjectSetFactory.js";
+import type { ObjectSetsFactory } from "./ObjectSetsFactory.js";
 import { objectDataset } from "./objectDataset.js";
 
-export function testObjectIdentifiersMethods(
-  createObjectSet: ObjectSetFactory,
+export function testObjectSetListIdentifiers(
+  createObjectSets: ObjectSetsFactory,
 ) {
-  describe("object identifiers methods", () => {
+  describe("listIdentifiers", () => {
     describe("graphs", () => {
       const defaultGraphObjects = [data.termObjects[0], data.termObjects[1]];
       const namedGraph1Object = data.termObjects[2];
@@ -22,21 +22,21 @@ export function testObjectIdentifiersMethods(
       datasetObjects[namedGraph1Iri.value] = [namedGraph1Object];
       datasetObjects[namedGraph2Iri.value] = [namedGraph2Object];
       const dataset = objectDataset(datasetObjects);
-      const defaultGraphObjectSet = createObjectSet(dataset, {
+      const defaultGraphObjectSets = createObjectSets(dataset, {
         graph: dataFactory.defaultGraph(),
       });
-      const namedGraph1ObjectSet = createObjectSet(dataset, {
+      const namedGraph1ObjectSets = createObjectSets(dataset, {
         graph: namedGraph1Iri,
       });
-      // const namedGraph2ObjectSet = createObjectSet(dataset, {
+      // const namedGraph2ObjectSets = createObjectSets(dataset, {
       //   graph: namedGraph2Iri,
       // });
-      const unionGraphObjectSet = createObjectSet(dataset);
+      const unionGraphObjectSets = createObjectSets(dataset);
 
       describe("default graph", () => {
         it("no query", async ({ expect }) => {
           expect(
-            (await defaultGraphObjectSet.termsStructIdentifiers())
+            (await defaultGraphObjectSets.termsStructs.listIdentifiers())
               .unsafeCoerce()
               .map((_) => _.value)
               .sort(),
@@ -48,7 +48,7 @@ export function testObjectIdentifiersMethods(
         it("query of named graph", async ({ expect }) => {
           expect(
             (
-              await defaultGraphObjectSet.termsStructIdentifiers({
+              await defaultGraphObjectSets.termsStructs.listIdentifiers({
                 graph: namedGraph1Iri,
               })
             )
@@ -61,7 +61,7 @@ export function testObjectIdentifiersMethods(
       describe("named graph", () => {
         it("no query", async ({ expect }) => {
           expect(
-            (await namedGraph1ObjectSet.termsStructIdentifiers())
+            (await namedGraph1ObjectSets.termsStructs.listIdentifiers())
               .unsafeCoerce()
               .map((_) => _.value),
           ).toStrictEqual([namedGraph1Object.$identifier().value]);
@@ -70,7 +70,7 @@ export function testObjectIdentifiersMethods(
         it("query of different named graph", async ({ expect }) => {
           expect(
             (
-              await namedGraph1ObjectSet.termsStructIdentifiers({
+              await namedGraph1ObjectSets.termsStructs.listIdentifiers({
                 graph: namedGraph2Iri,
               })
             )
@@ -83,7 +83,7 @@ export function testObjectIdentifiersMethods(
       describe("union graph", () => {
         it("no query", async ({ expect }) => {
           expect(
-            (await unionGraphObjectSet.termsStructIdentifiers())
+            (await unionGraphObjectSets.termsStructs.listIdentifiers())
               .unsafeCoerce()
               .map((_) => _.value)
               .sort(),
@@ -97,7 +97,7 @@ export function testObjectIdentifiersMethods(
         it("query of default graph", async ({ expect }) => {
           expect(
             (
-              await unionGraphObjectSet.termsStructIdentifiers({
+              await unionGraphObjectSets.termsStructs.listIdentifiers({
                 graph: dataFactory.defaultGraph(),
               })
             )
@@ -111,7 +111,7 @@ export function testObjectIdentifiersMethods(
         it("query of named graph 1", async ({ expect }) => {
           expect(
             (
-              await unionGraphObjectSet.termsStructIdentifiers({
+              await unionGraphObjectSets.termsStructs.listIdentifiers({
                 graph: namedGraph1Iri,
               })
             )
@@ -123,7 +123,7 @@ export function testObjectIdentifiersMethods(
         it("query of named graph 2", async ({ expect }) => {
           expect(
             (
-              await unionGraphObjectSet.termsStructIdentifiers({
+              await unionGraphObjectSets.termsStructs.listIdentifiers({
                 graph: namedGraph2Iri,
               })
             )
@@ -135,9 +135,9 @@ export function testObjectIdentifiersMethods(
     });
 
     it("no options", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.termObjects));
+      const objectSets = createObjectSets(objectDataset(data.termObjects));
       expect(
-        (await objectSet.termsStructIdentifiers())
+        (await objectSets.termsStructs.listIdentifiers())
           .unsafeCoerce()
           .map((identifier) => identifier.value),
       ).toStrictEqual(
@@ -146,19 +146,19 @@ export function testObjectIdentifiersMethods(
     });
 
     it("limit 1", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.termObjects));
+      const objectSets = createObjectSets(objectDataset(data.termObjects));
       expect(
-        (await objectSet.termsStructIdentifiers({ limit: 1 }))
+        (await objectSets.termsStructs.listIdentifiers({ limit: 1 }))
           .unsafeCoerce()
           .map((identifier) => identifier.value),
       ).toStrictEqual([data.termObjects[0].$identifier().value]);
     });
 
     it("offset 1", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.termObjects));
+      const objectSets = createObjectSets(objectDataset(data.termObjects));
       expect(
         (
-          await objectSet.termsStructIdentifiers({
+          await objectSets.termsStructs.listIdentifiers({
             offset: 1,
           })
         )
@@ -170,10 +170,10 @@ export function testObjectIdentifiersMethods(
     });
 
     it("limit 2 offset 1", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.termObjects));
+      const objectSets = createObjectSets(objectDataset(data.termObjects));
       expect(
         (
-          await objectSet.termsStructIdentifiers({
+          await objectSets.termsStructs.listIdentifiers({
             limit: 2,
             offset: 1,
           })
@@ -189,10 +189,10 @@ export function testObjectIdentifiersMethods(
 
     describe("union", () => {
       it("no limit", async ({ expect }) => {
-        const objectSet = createObjectSet(objectDataset(data.unionObjects));
+        const objectSets = createObjectSets(objectDataset(data.unionObjects));
         expect(
           new Set(
-            (await objectSet.structDiscriminatedUnionIdentifiers())
+            (await objectSets.structDiscriminatedUnions.listIdentifiers())
               .unsafeCoerce()
               .map((identifier) => identifier.value),
           ),
@@ -204,9 +204,13 @@ export function testObjectIdentifiersMethods(
       });
 
       it("limit 1", async ({ expect }) => {
-        const objectSet = createObjectSet(objectDataset(data.unionObjects));
+        const objectSets = createObjectSets(objectDataset(data.unionObjects));
         expect(
-          (await objectSet.structDiscriminatedUnionIdentifiers({ limit: 1 }))
+          (
+            await objectSets.structDiscriminatedUnions.listIdentifiers({
+              limit: 1,
+            })
+          )
             .unsafeCoerce()
             .map((identifier) => identifier.value),
         ).toStrictEqual([data.unionObjects[0].$identifier().value]);

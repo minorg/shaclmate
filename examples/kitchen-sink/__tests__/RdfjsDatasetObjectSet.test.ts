@@ -8,6 +8,6 @@ describe("RdfjsDatasetObjectSet", () => {
     (
       dataset: DatasetCore,
       options?: { graph?: Exclude<Quad_Graph, Variable> },
-    ) => new kitchenSink.$RdfjsDatasetObjectSet(dataset, options),
+    ) => kitchenSink.$ObjectSets.fromRdfjsDataset(dataset, options),
   );
 });

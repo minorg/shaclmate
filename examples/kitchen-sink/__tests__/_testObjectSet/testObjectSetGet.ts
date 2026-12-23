@@ -2,27 +2,27 @@ import dataFactory from "@rdfx/data-factory";
 import { describe, it } from "vitest";
 import * as kitchenSink from "../../src/index.js";
 import { data } from "./data.js";
-import type { ObjectSetFactory } from "./ObjectSetFactory.js";
+import type { ObjectSetsFactory } from "./ObjectSetsFactory.js";
 import { objectDataset } from "./objectDataset.js";
 
-export function testObjectMethods(createObjectSet: ObjectSetFactory) {
-  describe("object methods", () => {
+export function testObjectSetGet(createObjectSets: ObjectSetsFactory) {
+  describe("get", () => {
     it("missing", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.termObjects));
+      const objectSets = createObjectSets(objectDataset(data.termObjects));
       expect(
-        await objectSet.termsStruct(
+        await objectSets.termsStructs.get(
           dataFactory.namedNode("http://example.com/nonextant"),
         ),
       ).toBeLeft();
     });
 
     it("union", async ({ expect }) => {
-      const objectSet = createObjectSet(objectDataset(data.unionObjects));
+      const objectSets = createObjectSets(objectDataset(data.unionObjects));
       for (const expectedUnion of data.unionObjects) {
         expect(
           kitchenSink.StructDiscriminatedUnion.equals(
             (
-              await objectSet.structDiscriminatedUnion(
+              await objectSets.structDiscriminatedUnions.get(
                 expectedUnion.$identifier(),
               )
             ).unsafeCoerce(),
