@@ -67,7 +67,6 @@ export class AbstractUserDefinedType_ObjectSetType {
               shaclTypes: code`${arrayOf(...shaclTypesExpressions(member.type))}`,
             }}`,
         ),
-        {},
       )}`;
     } else {
       objectTypeCompanionObjectsExpression = code`[${{
