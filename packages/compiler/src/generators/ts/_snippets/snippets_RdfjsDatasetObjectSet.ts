@@ -20,7 +20,7 @@ export const snippets_RdfjsDatasetObjectSet: SnippetFactory = ({
   return conditionalOutput(
     `${syntheticNamePrefix}RdfjsDatasetObjectSet`,
     code`\
-class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> extends ${snippets.AbstractSyncObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
+export class ${syntheticNamePrefix}RdfjsDatasetObjectSet<ObjectT extends { readonly $identifier: () => ObjectIdentifierT; ${configuration.objectDiscriminantProperty.name}: string; }, ObjectFilterT, ObjectIdentifierT extends ${snippets.Identifier}> extends ${snippets.AbstractSyncObjectSet}<ObjectT, ObjectFilterT, ObjectIdentifierT> {
   private readonly companionObjects: readonly ${companionObjectType}[];
   private readonly dataset: ${datasetType};
   private readonly graph: ${graphType} | undefined;
