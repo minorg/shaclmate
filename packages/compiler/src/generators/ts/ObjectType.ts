@@ -268,12 +268,26 @@ export class ObjectType extends AbstractUserDefinedType {
   }
 
   @Memoize()
-  get objectSetType(): AbstractUserDefinedType.ObjectSetType {
-    return new AbstractUserDefinedType.ObjectSetType({
-      configuration: this.configuration,
-      objectType: this,
-      reusables: this.reusables,
-    });
+  get objectSetType(): Maybe<AbstractUserDefinedType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.extern || this.synthetic) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractUserDefinedType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
   }
 
   @Memoize()
@@ -501,7 +515,9 @@ export namespace Discriminated {
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
     }
 
     return companionObjectDeclarations;

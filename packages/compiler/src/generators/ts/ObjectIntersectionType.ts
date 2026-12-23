@@ -137,12 +137,22 @@ export class ObjectIntersectionType extends AbstractIntersectionType<ObjectInter
   }
 
   @Memoize()
-  get objectSetType(): AbstractIntersectionType.ObjectSetType {
-    return new AbstractIntersectionType.ObjectSetType({
-      configuration: this.configuration,
-      objectType: this,
-      reusables: this.reusables,
-    });
+  get objectSetType(): Maybe<AbstractIntersectionType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractIntersectionType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
   }
 
   @Memoize()
@@ -285,7 +295,9 @@ export namespace Discriminated {
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
     }
 
     return companionObjectDeclarations;

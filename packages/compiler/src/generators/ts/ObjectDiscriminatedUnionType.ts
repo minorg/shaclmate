@@ -1,3 +1,4 @@
+import { Maybe } from "purify-ts";
 import { invariant } from "ts-invariant";
 import { Memoize } from "typescript-memoize";
 import { ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction } from "./_ObjectDiscriminatedUnionType/ObjectDiscriminatedUnionType_focusSparqlConstructTriplesFunction.js";
@@ -60,12 +61,22 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
   }
 
   @Memoize()
-  get objectSetType(): AbstractDiscriminatedUnionType.ObjectSetType {
-    return new AbstractDiscriminatedUnionType.ObjectSetType({
-      configuration: this.configuration,
-      objectType: this,
-      reusables: this.reusables,
-    });
+  get objectSetType(): Maybe<AbstractDiscriminatedUnionType.ObjectSetType> {
+    if (this.identifierProperty.isNothing()) {
+      return Maybe.empty();
+    }
+
+    if (this.name.isNothing()) {
+      return Maybe.empty();
+    }
+
+    return Maybe.of(
+      new AbstractDiscriminatedUnionType.ObjectSetType({
+        configuration: this.configuration,
+        objectType: this,
+        reusables: this.reusables,
+      }),
+    );
   }
 
   @Memoize()
@@ -151,7 +162,9 @@ export class ObjectDiscriminatedUnionType extends AbstractDiscriminatedUnionType
     }
 
     if (this.configuration.features.has("ObjectSet")) {
-      companionObjectDeclarations["ObjectSet"] = this.objectSetType.declaration;
+      this.objectSetType.ifJust((objectSetType) => {
+        companionObjectDeclarations["ObjectSet"] = objectSetType.declaration;
+      });
     }
 
     return companionObjectDeclarations;

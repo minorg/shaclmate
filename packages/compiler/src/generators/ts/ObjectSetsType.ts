@@ -1,6 +1,7 @@
 import type { Logger } from "@rdfx/logger";
 import { camelCase, trainCase } from "change-case";
 import plur from "plur";
+import type { AbstractUserDefinedType } from "./AbstractUserDefinedType.js";
 import type { ObjectDiscriminatedUnionType } from "./ObjectDiscriminatedUnionType.js";
 import type { ObjectIntersectionType } from "./ObjectIntersectionType.js";
 import type { ObjectType } from "./ObjectType.js";
@@ -32,58 +33,50 @@ export class ObjectSetsType {
     reusables: Reusables;
   }) {
     this.configuration = configuration;
-    this.namedObjectTypes = namedObjectTypes.filter((namedObjectType) => {
-      if (namedObjectType.identifierProperty.isNothing()) {
-        return false;
-      }
-      if (namedObjectType.name.isNothing()) {
-        return false;
-      }
-      if (
-        namedObjectType.kind === "Object" &&
-        (namedObjectType.extern || namedObjectType.synthetic)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    this.namedObjectTypes = namedObjectTypes;
     this.reusables = reusables;
   }
 
   get declaration(): Code {
-    const declarations: Code[] = [];
+    const objectSetTypes = this.namedObjectTypes.reduce(
+      (acc, namedObjectType) => {
+        namedObjectType.objectSetType.ifJust((objectSetType) => {
+          acc[ObjectSetsType.propertyName(namedObjectType)] = objectSetType;
+        });
+        return acc;
+      },
+      {} as Record<string, AbstractUserDefinedType.ObjectSetType>,
+    );
+
     const syntheticNamePrefix = this.configuration.syntheticNamePrefix;
 
-    if (this.namedObjectTypes.length > 0) {
-      declarations.push(code`\
+    if (Object.keys(objectSetTypes).length === 0) {
+      return code`export type ${syntheticNamePrefix}ObjectSets = Record<string, never>;`;
+    }
+
+    const declarations: Code[] = [];
+    const companionObjectDeclarations: Record<string, Code> = {};
+
+    declarations.push(code`\
 export interface ${syntheticNamePrefix}ObjectSets {
 ${joinCode(
-  this.namedObjectTypes.map(
-    (namedObjectType) =>
-      code`${ObjectSetsType.propertyName(namedObjectType)}: ${namedObjectType.objectSetType.expression};`,
+  Object.entries(objectSetTypes).map(
+    ([propertyName, objectSetType]) =>
+      code`${propertyName}: ${objectSetType.expression};`,
   ),
   { on: "\n" },
 )}
 }`);
-    } else {
-      declarations.push(
-        code`export type ${syntheticNamePrefix}ObjectSets = Record<string, never>;`,
-      );
-    }
-
-    const companionObjectDeclarations: Record<string, Code> = {};
 
     if (this.configuration.features.has("RdfjsDatasetObjectSet")) {
       companionObjectDeclarations["fromRdfjsDataset"] = code`\
 export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
   const delegateOptions = { ...options, objectSets: this };
-  return ${this.namedObjectTypes.reduce(
-    (acc, namedObjectType) => {
-      acc[namedObjectType.objectSetsPropertyName] =
-        code`${namedObjectType.objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions)`;
-      return acc;
-    },
-    {} as Record<string, Code>,
+  return ${Object.fromEntries(
+    Object.entries(objectSetTypes).map(([propertyName, objectSetType]) => [
+      propertyName,
+      code`${objectSetType.expression}.fromRdfjsDataset(dataset, delegateOptions)`,
+    ]),
   )};
 }`;
     }
@@ -92,13 +85,11 @@ export function fromRdfjsDataset(dataset: ${this.reusables.imports.DatasetCore},
       companionObjectDeclarations["fromSparql"] = code`\
 export function fromSparql(sparqlClient: ${this.reusables.snippets.SparqlQueryClient}, options?: { graph?: Exclude<${this.reusables.imports.Quad_Graph}, ${this.reusables.imports.Variable}> }): ${syntheticNamePrefix}ObjectSets {
   const delegateOptions = { ...options, objectSets: this };
-  return ${this.namedObjectTypes.reduce(
-    (acc, namedObjectType) => {
-      acc[namedObjectType.objectSetsPropertyName] =
-        code`${namedObjectType.objectSetType.expression}.fromSparql(sparqlClient, delegateOptions)`;
-      return acc;
-    },
-    {} as Record<string, Code>,
+  return ${Object.fromEntries(
+    Object.entries(objectSetTypes).map(([propertyName, objectSetType]) => [
+      propertyName,
+      code`${objectSetType.expression}.fromSparql(sparqlClient, delegateOptions)`,
+    ]),
   )};
 }`;
     }
