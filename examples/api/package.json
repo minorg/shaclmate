@@ -2,10 +2,9 @@
   "dependencies": {},
   "devDependencies": {
     "@shaclmate/compiler": "4.0.128",
-    "@rdfjs/namespace": "~2.0.1",
+    "@rdfx/iri": "0.0.81",
     "@rdfx/logger": "0.0.81",
-    "@tpluscode/rdf-ns-builders": "~7.0.0",
-    "@types/rdfjs__namespace": "~2.0.10"
+    "@tpluscode/rdf-ns-builders": "~7.0.0"
   },
   "files": [
     "dist/**/*.d.ts",

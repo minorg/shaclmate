@@ -20,7 +20,6 @@ const externalDependencies = {
   // "@mui/lab": "6.0.0-beta.22",
   "@mui/material": "~6.1.0",
   "@mui/x-date-pickers": "~7.17.0",
-  "@rdfjs/namespace": "~2.0.1",
   "@rdfjs/types": "~2.0.1",
   "@rdfx/collection": rdfxVersion,
   "@rdfx/data-factory": rdfxVersion,
@@ -39,7 +38,6 @@ const externalDependencies = {
   "@tsconfig/node22": "^22",
   "@tsconfig/strictest": "~2.0.8",
   "@types/node": "^22",
-  "@types/rdfjs__namespace": "~2.0.10",
   "@types/react": "~18",
   "@types/react-dom": "~18",
   "@types/sparqljs": "3.1.12",
@@ -187,12 +185,7 @@ const workspaces = {
   examples: {
     api: {
       devDependencies: {
-        external: [
-          "@rdfjs/namespace",
-          "@rdfx/logger",
-          "@tpluscode/rdf-ns-builders",
-          "@types/rdfjs__namespace",
-        ],
+        external: ["@rdfx/iri", "@rdfx/logger", "@tpluscode/rdf-ns-builders"],
         internal: ["compiler"],
       },
       scripts: {
@@ -239,7 +232,7 @@ const workspaces = {
       },
       tsconfig: {
         compilerOptions: {
-          tsBuildInfoFile: "./node_modules/.tmp/tsconfig.tsbuildinfo",
+          tsBuildInfoFile: "./node_modules/.tmp/tsconfig.tsbuildinfo" as any,
           target: "es2020" as any,
           exactOptionalPropertyTypes: false,
           useDefineForClassFields: true,
@@ -384,12 +377,11 @@ const workspaces = {
       },
       devDependencies: {
         external: [
-          "@rdfjs/namespace",
           "@rdfx/collection",
           "@rdfx/fs",
+          "@rdfx/iri",
           "@rdfx/literal",
           "@rdfx/testing",
-          "@types/rdfjs__namespace",
           "ts-invariant",
         ],
       },

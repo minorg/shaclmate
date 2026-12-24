@@ -1,4 +1,4 @@
-import namespace from "@rdfjs/namespace";
+import { namespace } from "@rdfx/iri";
 import { NodeShape, PropertyShape, ShapesGraph } from "@shaclmate/compiler";
 import { xsd } from "@tpluscode/rdf-ns-builders";
 
