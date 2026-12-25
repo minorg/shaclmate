@@ -43,6 +43,7 @@ shaclmate:NodeShape-export
     sh:datatype xsd:boolean ;
     sh:description "Whether a top-level node shape should be exported from the generated module (in TypeScript, the export keyword). It's typically used to hide base node shapes from the module public interface." ;
     sh:maxCount 1 ;
+    sh:name "export_" ;
     sh:path shaclmate:export .
 
 shaclmate:NodeShape-extern

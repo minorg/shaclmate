@@ -13,6 +13,7 @@ import { shapeNodeKinds } from "./shapeNodeKinds.js";
 import { transformPropertyShapeToAstStructTypeField } from "./transformPropertyShapeToAstStructTypeField.js";
 
 const listPropertiesStructType = new ast.StructType({
+  export: true,
   extern: false,
   comments: [],
   labels: ast.LabelsByType.empty,

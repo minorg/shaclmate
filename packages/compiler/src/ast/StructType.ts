@@ -24,6 +24,14 @@ export class StructType extends AbstractType {
   private finalized: boolean = false;
 
   /**
+   * If true, declarations associated with this StructType should be exported from the generated module(s).
+   *
+   * Corresponds to the export keyword in TypeScript.
+   * Defaults to true.
+   */
+  readonly export: boolean;
+
+  /**
    * If true, the code for this StructType is defined externally and should not be generated.
    *
    * Defaults to false.
@@ -73,6 +81,7 @@ export class StructType extends AbstractType {
     tsImports,
     ...superParameters
   }: {
+    export: boolean;
     extern: boolean;
     identifierType: BlankNodeType | IdentifierType | IriType;
     shaclTypes: readonly NamedNode[];
@@ -80,6 +89,7 @@ export class StructType extends AbstractType {
     tsImports: readonly string[];
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
+    this.export = superParameters["export"];
     this.extern = extern;
     this.identifierType = identifierType;
     this.shaclTypes = shaclTypes;
@@ -143,6 +153,7 @@ export class StructType extends AbstractType {
   with({ name }: { name?: Maybe<string> }): StructType {
     const result = new StructType({
       comments: this.comments,
+      export: this.export,
       extern: this.extern,
       identifierType: this.identifierType,
       labels: this.labels,

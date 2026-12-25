@@ -32,6 +32,7 @@ export function synthesizePartialAstStructType(
 
   partialAstStructType = new ast.StructType({
     comments: [],
+    export: true,
     extern: false,
     identifierType,
     labels: ast.LabelsByType.empty,

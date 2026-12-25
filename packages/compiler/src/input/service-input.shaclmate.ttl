@@ -61,6 +61,10 @@ shaclmate:OperationError-httpBinding
     sh:node shaclmate:OperationErrorHttpBinding ;
     sh:path shaclmate:httpBinding .
 
+shaclmate:OperationErrorDifferentia
+    a sh:NodeShape ;
+    sh:property shaclmate:OperationError-httpBinding .
+
 shaclmate:OperationErrorHttpBinding
     a sh:NodeShape ;
     rdfs:comment "HTTP binding for an operation error." ;
@@ -74,10 +78,6 @@ shaclmate:OperationErrorHttpBinding-statusCode
     sh:name "statusCode" ;
     sh:node shaclmate:HttpErrorStatusCode ;
     sh:path shaclmate:httpStatusCode .
-
-shaclmate:OperationErrorDifferentia
-    a sh:NodeShape ;
-    sh:property shaclmate:OperationError-httpBinding .
 
 shaclmate:OperationHttpBinding
     a sh:NodeShape ;
@@ -120,6 +120,10 @@ shaclmate:OperationInput-httpBinding
     sh:node shaclmate:OperationInputHttpBinding ;
     sh:path shaclmate:httpBinding .
 
+shaclmate:OperationInputDifferentia
+    a sh:NodeShape ;
+    sh:property shaclmate:OperationInput-httpBinding .
+
 shaclmate:OperationInputHttpBinding
     a sh:NodeShape ;
     rdfs:comment "HTTP binding for an operation input." ;
@@ -137,10 +141,6 @@ shaclmate:OperationInputHttpBindingContentType
     sh:in ("application/json"
     ) .
 
-shaclmate:OperationInputDifferentia
-    a sh:NodeShape ;
-    sh:property shaclmate:OperationInput-httpBinding .
-
 shaclmate:OperationOutput
     a sh:NodeShape ;
     rdfs:comment "Result associated with an operation." ;
@@ -154,6 +154,10 @@ shaclmate:OperationOutput-httpBinding
     sh:maxCount 1 ;
     sh:node shaclmate:OperationOutputHttpBinding ;
     sh:path shaclmate:httpBinding .
+
+shaclmate:OperationOutputDifferentia
+    a sh:NodeShape ;
+    sh:property shaclmate:OperationOutput-httpBinding .
 
 shaclmate:OperationOutputHttpBinding
     a sh:NodeShape ;
@@ -171,10 +175,6 @@ shaclmate:OperationOutputHttpBindingContentType
     a sh:NodeShape ;
     sh:in ("application/json"
     ) .
-
-shaclmate:OperationOutputDifferentia
-    a sh:NodeShape ;
-    sh:property shaclmate:OperationOutput-httpBinding .
 
 shaclmate:Service
     a sh:NodeShape ;

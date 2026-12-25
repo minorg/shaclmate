@@ -275,6 +275,7 @@ function transformOperationInput(
         const fields = astInputType.fields;
         astInputType = new ast.StructType({
           comments: astInputType.comments,
+          export: true,
           extern: false,
           identifierType: new ast.BlankNodeType({
             comments: [],
@@ -316,6 +317,7 @@ function transformOperationOutput(
     .call(this, {
       astStructType: new ast.StructType({
         comments: [],
+        export: true,
         extern: false,
         identifierType: new ast.IdentifierType({
           comments: [],
