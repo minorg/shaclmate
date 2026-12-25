@@ -4535,6 +4535,9 @@ export type NodeShapeSpecificProperties = {
    */
   readonly discriminantValue: Maybe<string>;
 
+  /**
+   * Signals to the generator that the code for this node shape should not be generated, but only referenced with the same signatures generated code would have. It's typically paired with shaclmate:tsImport in order to interoperate with handwritten code.
+   */
   readonly extern: Maybe<boolean>;
 
   readonly ignoredProperties: Maybe<readonly NamedNode[]>;

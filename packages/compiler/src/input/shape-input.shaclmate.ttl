@@ -38,9 +38,17 @@ in order to discriminate values at runtime. With shaclmate:discriminantValue fro
     sh:maxCount 1 ;
     sh:path shaclmate:discriminantValue .
 
+shaclmate:NodeShape-export
+    a sh:PropertyShape ;
+    sh:datatype xsd:boolean ;
+    sh:description "Whether a top-level node shape should be exported from the generated module (in TypeScript, the export keyword). It's typically used to hide base node shapes from the module public interface." ;
+    sh:maxCount 1 ;
+    sh:path shaclmate:export .
+
 shaclmate:NodeShape-extern
     a sh:PropertyShape ;
     sh:datatype xsd:boolean ;
+    sh:description "Signals to the generator that the code for this node shape should not be generated, but only referenced with the same signatures generated code would have. It's typically paired with shaclmate:tsImport in order to interoperate with handwritten code." ;
     sh:maxCount 1 ;
     sh:path shaclmate:extern .
 
@@ -50,9 +58,9 @@ shaclmate:NodeShape-tsImport
     sh:name "tsImports" ;
     sh:path shaclmate:tsImport .
 
-shaclmate:NodeShapeSpecificProperties
+shaclmate:NodeShapeDifferentia
     a sh:NodeShape ;
-    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-extern, shaclmate:NodeShape-tsImport .
+    sh:property shaclmate:NodeShape-discriminantValue, shaclmate:NodeShape-export, shaclmate:NodeShape-extern, shaclmate:NodeShape-tsImport .
 
 shaclmate:PropertyShape-display
     a sh:PropertyShape ;
@@ -76,7 +84,7 @@ shaclmate:PropertyShape-resolve
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:path shaclmate:resolve .
 
-shaclmate:PropertyShapeSpecificProperties
+shaclmate:PropertyShapeDifferentia
     sh:property shaclmate:PropertyShape-display, shaclmate:PropertyShape-jsonName, shaclmate:PropertyShape-resolve .
 
 shaclmate:Shape-altLabel
