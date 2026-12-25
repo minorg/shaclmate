@@ -7,8 +7,8 @@
     "noUncheckedIndexedAccess": false
   },
   "extends": [
-    "@tsconfig/strictest/tsconfig.json",
-    "@tsconfig/node24/tsconfig.json"
+    "@tsconfig/node24/tsconfig.json",
+    "@tsconfig/strictest/tsconfig.json"
   ],
   "include": [
     "./**/*.ts",

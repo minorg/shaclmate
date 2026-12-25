@@ -102,8 +102,8 @@ const exampleTsconfig: Tsconfig = {
     types: ["node"],
   },
   extends: [
-    "@tsconfig/strictest/tsconfig.json",
     "@tsconfig/node24/tsconfig.json",
+    "@tsconfig/strictest/tsconfig.json",
   ],
   include: ["src/**/*.ts"],
 };
@@ -122,8 +122,8 @@ const publishTsconfig: Tsconfig = {
     types: ["node"],
   },
   extends: [
-    "@tsconfig/strictest/tsconfig.json",
     "@tsconfig/node24/tsconfig.json",
+    "@tsconfig/strictest/tsconfig.json",
   ],
   include: ["src/**/*.ts"],
 };
@@ -619,8 +619,8 @@ for (const [workspacesDirectoryAny, workspaces_] of Object.entries(
               noUncheckedIndexedAccess: false,
             },
             extends: [
-              "@tsconfig/strictest/tsconfig.json",
               "@tsconfig/node24/tsconfig.json",
+              "@tsconfig/strictest/tsconfig.json",
             ],
             include: ["./**/*.ts", "../src/**/*"],
           },
