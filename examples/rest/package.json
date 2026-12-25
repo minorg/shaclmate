@@ -2,11 +2,11 @@
   "dependencies": {
     "@hono/zod-validator": "~0.9.1",
     "@rdfjs/types": "~2.0.1",
-    "@rdfx/collection": "0.0.81",
-    "@rdfx/data-factory": "0.0.81",
-    "@rdfx/iri": "0.0.81",
-    "@rdfx/logger": "0.0.81",
-    "@rdfx/resource": "0.0.81",
+    "@rdfx/collection": "0.0.82",
+    "@rdfx/data-factory": "0.0.82",
+    "@rdfx/iri": "0.0.82",
+    "@rdfx/logger": "0.0.82",
+    "@rdfx/resource": "0.0.82",
     "hono": "~4.13.13",
     "purify-ts": "~2.1.4"
   },

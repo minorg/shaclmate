@@ -7,7 +7,7 @@ import type { CompilerOptions } from "typescript/sync";
 
 const VERSION = "4.0.128";
 
-const rdfxVersion = "0.0.81";
+const rdfxVersion = "0.0.82";
 const vitestVersion = "~4.1.5";
 
 const externalDependencies = {

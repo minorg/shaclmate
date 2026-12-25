@@ -2,8 +2,8 @@
   "dependencies": {},
   "devDependencies": {
     "@shaclmate/compiler": "4.0.128",
-    "@rdfx/iri": "0.0.81",
-    "@rdfx/logger": "0.0.81",
+    "@rdfx/iri": "0.0.82",
+    "@rdfx/logger": "0.0.82",
     "@tpluscode/rdf-ns-builders": "~7.0.0"
   },
   "files": [

@@ -1,12 +1,12 @@
 {
   "dependencies": {
     "@rdfjs/types": "~2.0.1",
-    "@rdfx/collection": "0.0.81",
-    "@rdfx/data-factory": "0.0.81",
-    "@rdfx/iri": "0.0.81",
-    "@rdfx/literal": "0.0.81",
-    "@rdfx/resource": "0.0.81",
-    "@rdfx/string": "0.0.81",
+    "@rdfx/collection": "0.0.82",
+    "@rdfx/data-factory": "0.0.82",
+    "@rdfx/iri": "0.0.82",
+    "@rdfx/literal": "0.0.82",
+    "@rdfx/resource": "0.0.82",
+    "@rdfx/string": "0.0.82",
     "graphql": "16.11.0",
     "graphql-yoga": "5.14.0",
     "purify-ts": "~2.1.4"
