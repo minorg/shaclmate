@@ -13,21 +13,6 @@ import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
  * Abstract base class for user-defined types (compound types, object types).
  */
 export abstract class AbstractUserDefinedType extends AbstractType {
-  /**
-   * If true, export declarations associated with this type from the generated module.
-   */
-
-  readonly export: boolean;
-
-  constructor(
-    parameters: {
-      export: boolean;
-    } & ConstructorParameters<typeof AbstractType>[0],
-  ) {
-    super(parameters);
-    this.export = parameters["export"];
-  }
-
   @Memoize()
   override get equalsFunction(): Callable {
     return this._function({
@@ -47,11 +32,41 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   }
 
   @Memoize()
-  override get typeGuardFunction(): Callable {
+  get filterType(): Code {
+    return this.name
+      .map((name) => code`${name}.Filter`)
+      .orDefaultLazy(() => this.filterTypeExpression());
+  }
+
+  @Memoize()
+  get fromJsonObjectFunction(): Callable {
     return this._function({
-      type: () => this.typeGuardFunctionType(),
-      unannotatedExpression: () => this.typeGuardFunctionExpression(),
-      unqualifiedName: "is",
+      type: () => this.fromJsonObjectFunctionType(),
+      unannotatedExpression: () => this.fromJsonObjectFunctionExpression(),
+      unqualifiedName: "fromJson",
+    });
+  }
+
+  override get fromJsonValueFunction(): Callable {
+    return this.fromJsonObjectFunction;
+  }
+
+  @Memoize()
+  override get fromRdfResourceValuesFunction(): Callable {
+    return this._function({
+      type: () => this.fromRdfResourceValuesFunctionType(),
+      unannotatedExpression: () =>
+        this.fromRdfResourceValuesFunctionExpression(),
+      unqualifiedName: "fromRdfResourceValues",
+    });
+  }
+
+  @Memoize()
+  override get hashFunction(): Callable {
+    return this._function({
+      type: () => this.hashFunctionType(),
+      unannotatedExpression: () => this.hashFunctionExpression(),
+      unqualifiedName: "hash",
     });
   }
 
@@ -75,55 +90,16 @@ export abstract class AbstractUserDefinedType extends AbstractType {
   }
 
   @Memoize()
-  get filterType(): Code {
-    return this.name
-      .map((name) => code`${name}.Filter`)
-      .orDefaultLazy(() => this.filterTypeExpression());
-  }
-
-  override get fromJsonValueFunction(): Callable {
-    return this.fromJsonObjectFunction;
-  }
-
-  @Memoize()
-  get fromJsonObjectFunction(): Callable {
-    return this._function({
-      type: () => this.fromJsonObjectFunctionType(),
-      unannotatedExpression: () => this.fromJsonObjectFunctionExpression(),
-      unqualifiedName: "fromJson",
-    });
-  }
-
-  @Memoize()
-  override get fromRdfResourceValuesFunction(): Callable {
-    return this._function({
-      type: () => this.fromRdfResourceValuesFunctionType(),
-      unannotatedExpression: () =>
-        this.fromRdfResourceValuesFunctionExpression(),
-      unqualifiedName: "fromRdfResourceValues",
-    });
-  }
-
-  @Memoize()
-  override get hashFunction(): Callable {
-    return this._function({
-      type: () => this.hashFunctionType(),
-      unannotatedExpression: () => this.hashFunctionExpression(),
-      unqualifiedName: "hash",
-    });
-  }
-
-  override get toJsonValueFunction(): Callable {
-    return this.toJsonObjectFunction;
-  }
-
-  @Memoize()
   get toJsonObjectFunction(): Callable {
     return this._function({
       type: () => this.toJsonObjectFunctionType(),
       unannotatedExpression: () => this.toJsonObjectFunctionExpression(),
       unqualifiedName: "toJson",
     });
+  }
+
+  override get toJsonValueFunction(): Callable {
+    return this.toJsonObjectFunction;
   }
 
   @Memoize()
@@ -150,6 +126,15 @@ export abstract class AbstractUserDefinedType extends AbstractType {
       type: () => this.toStringFunctionType(),
       unannotatedExpression: () => this.toStringFunctionExpression(),
       unqualifiedName: `${this.configuration.syntheticNamePrefix}toString`,
+    });
+  }
+
+  @Memoize()
+  override get typeGuardFunction(): Callable {
+    return this._function({
+      type: () => this.typeGuardFunctionType(),
+      unannotatedExpression: () => this.typeGuardFunctionExpression(),
+      unqualifiedName: "is",
     });
   }
 
@@ -241,38 +226,6 @@ export abstract class AbstractUserDefinedType extends AbstractType {
       .orDefault(new InlineCallable(unannotatedExpression, { type }));
   }
 
-  protected abstract equalsFunctionExpression(): Code;
-
-  protected equalsFunctionType(): Code {
-    return code`${this.reusables.snippets.EqualsFunction}<${this.expression}>`;
-  }
-
-  protected abstract filterFunctionExpression(): Code;
-
-  protected filterFunctionType(): Code {
-    return code`${this.reusables.snippets.FilterFunction}<${this.filterType}, ${this.expression}>`;
-  }
-
-  protected abstract filterTypeExpression(): Code;
-
-  protected abstract fromJsonObjectFunctionExpression(): Code;
-
-  protected fromJsonObjectFunctionType(): Code {
-    return code`${this.reusables.snippets.FromJsonFunction}<${this.jsonObjectType.expression}, ${this.expression}, undefined>`;
-  }
-
-  protected abstract fromRdfResourceValuesFunctionExpression(): Code;
-
-  protected fromRdfResourceValuesFunctionType(): Code {
-    return code`${this.reusables.snippets.FromRdfResourceValuesFunction}<${this.expression}, ${this.schema.type.expression}>`;
-  }
-
-  protected abstract hashFunctionExpression(): Code;
-
-  protected hashFunctionType(): Code {
-    return code`${this.reusables.snippets.HashFunction}<${this.expression}>`;
-  }
-
   protected override companionObjectDeclarations(
     name: string,
   ): Record<string, Code> {
@@ -344,6 +297,38 @@ export abstract class AbstractUserDefinedType extends AbstractType {
     }
 
     return companionObjectDeclarations;
+  }
+
+  protected abstract equalsFunctionExpression(): Code;
+
+  protected equalsFunctionType(): Code {
+    return code`${this.reusables.snippets.EqualsFunction}<${this.expression}>`;
+  }
+
+  protected abstract filterFunctionExpression(): Code;
+
+  protected filterFunctionType(): Code {
+    return code`${this.reusables.snippets.FilterFunction}<${this.filterType}, ${this.expression}>`;
+  }
+
+  protected abstract filterTypeExpression(): Code;
+
+  protected abstract fromJsonObjectFunctionExpression(): Code;
+
+  protected fromJsonObjectFunctionType(): Code {
+    return code`${this.reusables.snippets.FromJsonFunction}<${this.jsonObjectType.expression}, ${this.expression}, undefined>`;
+  }
+
+  protected abstract fromRdfResourceValuesFunctionExpression(): Code;
+
+  protected fromRdfResourceValuesFunctionType(): Code {
+    return code`${this.reusables.snippets.FromRdfResourceValuesFunction}<${this.expression}, ${this.schema.type.expression}>`;
+  }
+
+  protected abstract hashFunctionExpression(): Code;
+
+  protected hashFunctionType(): Code {
+    return code`${this.reusables.snippets.HashFunction}<${this.expression}>`;
   }
 
   protected abstract toJsonObjectFunctionExpression(): Code;

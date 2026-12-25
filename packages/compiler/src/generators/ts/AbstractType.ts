@@ -26,6 +26,11 @@ import {
  */
 export abstract class AbstractType extends AbstractConstruct {
   /**
+   * If true, export declarations associated with this type from the generated module.
+   */
+  readonly export: boolean;
+
+  /**
    * Inline TypeScript type expression.
    */
   protected abstract readonly inlineExpression: Code;
@@ -236,6 +241,7 @@ export abstract class AbstractType extends AbstractConstruct {
     shapeIdentifier,
     ...superParameters
   }: {
+    export: boolean;
     jsonTypeFactory: AbstractType.JsonTypeFactory;
     name: Maybe<string>;
     shapeIdentifier: BlankNode | NamedNode;
@@ -244,6 +250,7 @@ export abstract class AbstractType extends AbstractConstruct {
     "descriptions"
   >) {
     super({ ...superParameters, descriptions: [] });
+    this.export = superParameters["export"];
     this.jsonTypeFactory = jsonTypeFactory;
     this.name = name;
     this.shapeIdentifier = shapeIdentifier;
@@ -263,7 +270,7 @@ export abstract class AbstractType extends AbstractConstruct {
 
     if (this.configuration.features.has("Object.type")) {
       declarations.push(
-        code`${this.comment.orDefault("")}export type ${def(name)} = ${this.inlineExpression};`,
+        code`${this.comment.orDefault("")}${this.export ? "export " : ""}type ${def(name)} = ${this.inlineExpression};`,
       );
     }
 
@@ -272,7 +279,7 @@ export abstract class AbstractType extends AbstractConstruct {
     );
     if (companionObjectDeclarations.length > 0) {
       declarations.push(code`\
-export namespace ${def(name)} {
+${this.export ? "export " : ""}namespace ${def(name)} {
 ${joinCode(
   companionObjectDeclarations
     .sort((left, right) => left[0].localeCompare(right[0]))
