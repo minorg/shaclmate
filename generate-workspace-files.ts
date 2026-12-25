@@ -35,7 +35,7 @@ const externalDependencies = {
   "@rdfx/testing": rdfxVersion,
   "@sindresorhus/base62": "~0.1.0",
   "@tpluscode/rdf-ns-builders": "~7.0.0",
-  "@tsconfig/node22": "^22",
+  "@tsconfig/node24": "^24",
   "@tsconfig/strictest": "~2.0.8",
   "@types/node": "^22",
   "@types/react": "~18",
@@ -103,7 +103,7 @@ const exampleTsconfig: Tsconfig = {
   },
   extends: [
     "@tsconfig/strictest/tsconfig.json",
-    "@tsconfig/node22/tsconfig.json",
+    "@tsconfig/node24/tsconfig.json",
   ],
   include: ["src/**/*.ts"],
 };
@@ -123,7 +123,7 @@ const publishTsconfig: Tsconfig = {
   },
   extends: [
     "@tsconfig/strictest/tsconfig.json",
-    "@tsconfig/node22/tsconfig.json",
+    "@tsconfig/node24/tsconfig.json",
   ],
   include: ["src/**/*.ts"],
 };
@@ -620,7 +620,7 @@ for (const [workspacesDirectoryAny, workspaces_] of Object.entries(
             },
             extends: [
               "@tsconfig/strictest/tsconfig.json",
-              "@tsconfig/node22/tsconfig.json",
+              "@tsconfig/node24/tsconfig.json",
             ],
             include: ["./**/*.ts", "../src/**/*"],
           },
@@ -641,7 +641,7 @@ fs.writeFileSync(
         [
           "@biomejs/biome",
           "@rdfx/testing",
-          "@tsconfig/node22",
+          "@tsconfig/node24",
           "@tsconfig/strictest",
           "@types/node",
           "@vitest/coverage-v8",
@@ -710,7 +710,7 @@ fs.writeFileSync(
         types: ["node"],
       },
       extends: [
-        "@tsconfig/node22/tsconfig.json",
+        "@tsconfig/node24/tsconfig.json",
         "@tsconfig/strictest/tsconfig.json",
       ],
       include: [
