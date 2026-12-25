@@ -167,8 +167,8 @@ const testShapesGraphsLiteral = {
     counts: {
       namedDiscriminatedUnionTypes: 7,
       namedIntersectionTypes: 4,
-      namedStructTypes: 58,
-      nodeShapes: 153,
+      namedStructTypes: 59,
+      nodeShapes: 154,
       propertyGroups: 0,
       propertyShapes: 183,
     },
