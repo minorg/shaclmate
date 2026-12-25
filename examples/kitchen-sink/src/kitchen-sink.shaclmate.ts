@@ -13048,11 +13048,11 @@ export namespace UnionDiscriminantsStruct {
 /**
  * Struct node shape marked shaclmate:export false, so generated code will be unexported/module-locally (e.g., without an export qualifier in TypeScript). shaclmate:export true is the default.
  */
-export type UnexportedStruct = {
+type UnexportedStruct = {
   readonly $identifier: () => UnexportedStruct.Identifier;
 };
 
-export namespace UnexportedStruct {
+namespace UnexportedStruct {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     UnexportedStruct.Discriminated
   > = (resource, options) =>
