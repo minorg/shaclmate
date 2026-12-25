@@ -1,9 +1,9 @@
 {
   "dependencies": {},
   "devDependencies": {
-    "@shaclmate/compiler": "4.0.128",
-    "@rdfx/iri": "0.0.81",
-    "@rdfx/logger": "0.0.81",
+    "@shaclmate/compiler": "4.0.129",
+    "@rdfx/iri": "0.0.82",
+    "@rdfx/logger": "0.0.82",
     "@tpluscode/rdf-ns-builders": "~7.0.0"
   },
   "files": [
@@ -31,5 +31,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "4.0.128"
+  "version": "4.0.129"
 }
