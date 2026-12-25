@@ -13,6 +13,21 @@ import { type Code, code, joinCode, literalOf } from "./ts-poet-wrapper.js";
  * Abstract base class for user-defined types (compound types, object types).
  */
 export abstract class AbstractUserDefinedType extends AbstractType {
+  /**
+   * If true, export declarations associated with this type from the generated module.
+   */
+
+  readonly export: boolean;
+
+  constructor(
+    parameters: {
+      export: boolean;
+    } & ConstructorParameters<typeof AbstractType>[0],
+  ) {
+    super(parameters);
+    this.export = parameters["export"];
+  }
+
   @Memoize()
   override get equalsFunction(): Callable {
     return this._function({
