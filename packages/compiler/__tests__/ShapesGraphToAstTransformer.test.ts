@@ -1,7 +1,8 @@
-import { type ast, ShapesGraphToAstTransformer } from "@shaclmate/compiler";
 import { invariant } from "ts-invariant";
 import { beforeAll, describe, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
+import type * as ast from "../src/ast/index.js";
+import { ShapesGraphToAstTransformer } from "../src/ShapesGraphToAstTransformer.js";
 import { logger } from "./logger.js";
 import { parseTestShapesGraph } from "./parseTestShapesGraph.js";
 

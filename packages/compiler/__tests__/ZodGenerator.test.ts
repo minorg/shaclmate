@@ -1,8 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ShapesGraphToAstTransformer, ZodGenerator } from "@shaclmate/compiler";
 import { describe, expect, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
+import { ZodGenerator } from "../src/generators/ts/ZodGenerator.js";
+import { ShapesGraphToAstTransformer } from "../src/ShapesGraphToAstTransformer.js";
 import { compileTs } from "./compileTs.js";
 import { logger } from "./logger.js";
 import { parseTestShapesGraph } from "./parseTestShapesGraph.js";
