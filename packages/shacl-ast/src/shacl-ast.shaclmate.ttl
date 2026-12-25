@@ -90,7 +90,7 @@ shaclmate:NodeShape
     shaclmate:name "NodeShape" ;
     a sh:NodeShape ;
     sh:and (shaclmate:BaseShape
-        shaclmate:NodeShapeSpecificProperties
+        shaclmate:NodeShapeDifferentia
     ) .
 
 shaclmate:NodeShape-closed
@@ -116,8 +116,8 @@ shaclmate:NodeShape-subClassOf
     sh:nodeKind sh:IRI ;
     sh:path rdfs:subClassOf .
 
-shaclmate:NodeShapeSpecificProperties
-    shaclmate:name "NodeShapeSpecificProperties" ;
+shaclmate:NodeShapeDifferentia
+    shaclmate:name "NodeShapeDifferentia" ;
     sh:property shaclmate:NodeShape-closed, shaclmate:NodeShape-ignoredProperties, shaclmate:NodeShape-property, shaclmate:NodeShape-subClassOf .
 
 shaclmate:Ontology
@@ -140,7 +140,7 @@ shaclmate:PropertyShape
     shaclmate:name "PropertyShape" ;
     a sh:NodeShape ;
     sh:and (shaclmate:BaseShape
-        shaclmate:PropertyShapeSpecificProperties
+        shaclmate:PropertyShapeDifferentia
     ) .
 
 shaclmate:PropertyShape-defaultValue
@@ -243,8 +243,8 @@ shaclmate:PropertyShape-uniqueLang
     sh:maxCount 1 ;
     sh:path sh:uniqueLang .
 
-shaclmate:PropertyShapeSpecificProperties
-    shaclmate:name "PropertyShapeSpecificProperties" ;
+shaclmate:PropertyShapeDifferentia
+    shaclmate:name "PropertyShapeDifferentia" ;
     a sh:NodeShape ;
     sh:property shaclmate:PropertyShape-defaultValue, shaclmate:PropertyShape-description, shaclmate:PropertyShape-disjoint, shaclmate:PropertyShape-equals, shaclmate:PropertyShape-group, shaclmate:PropertyShape-lessThan, shaclmate:PropertyShape-lessThanOrEquals, shaclmate:PropertyShape-maxCount, shaclmate:PropertyShape-minCount, shaclmate:PropertyShape-name, shaclmate:PropertyShape-order, shaclmate:PropertyShape-path, shaclmate:PropertyShape-qualifiedMaxCount, shaclmate:PropertyShape-qualifiedMinCount, shaclmate:PropertyShape-qualifiedValueShape, shaclmate:PropertyShape-qualifiedValueShapesDisjoint, shaclmate:PropertyShape-uniqueLang .
 

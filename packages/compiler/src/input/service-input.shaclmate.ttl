@@ -51,7 +51,7 @@ shaclmate:OperationError
     a sh:NodeShape ;
     rdfs:comment "Error type associated with an operation. Must be a struct type (i.e., have at least one sh:property)." ;
     sh:and (shaclmate:NodeShape
-        shaclmate:OperationErrorSpecificProperties
+        shaclmate:OperationErrorDifferentia
     ) .
 
 shaclmate:OperationError-httpBinding
@@ -75,7 +75,7 @@ shaclmate:OperationErrorHttpBinding-statusCode
     sh:node shaclmate:HttpErrorStatusCode ;
     sh:path shaclmate:httpStatusCode .
 
-shaclmate:OperationErrorSpecificProperties
+shaclmate:OperationErrorDifferentia
     a sh:NodeShape ;
     sh:property shaclmate:OperationError-httpBinding .
 
@@ -110,7 +110,7 @@ shaclmate:OperationInput
     a sh:NodeShape ;
     rdfs:comment "Parameter associated with an operation." ;
     sh:and (shaclmate:NodeShape
-        shaclmate:OperationInputSpecificProperties
+        shaclmate:OperationInputDifferentia
     ) .
 
 shaclmate:OperationInput-httpBinding
@@ -137,7 +137,7 @@ shaclmate:OperationInputHttpBindingContentType
     sh:in ("application/json"
     ) .
 
-shaclmate:OperationInputSpecificProperties
+shaclmate:OperationInputDifferentia
     a sh:NodeShape ;
     sh:property shaclmate:OperationInput-httpBinding .
 
@@ -145,7 +145,7 @@ shaclmate:OperationOutput
     a sh:NodeShape ;
     rdfs:comment "Result associated with an operation." ;
     sh:and (shaclmate:PropertyShape
-        shaclmate:OperationOutputSpecificProperties
+        shaclmate:OperationOutputDifferentia
     ) .
 
 shaclmate:OperationOutput-httpBinding
@@ -172,7 +172,7 @@ shaclmate:OperationOutputHttpBindingContentType
     sh:in ("application/json"
     ) .
 
-shaclmate:OperationOutputSpecificProperties
+shaclmate:OperationOutputDifferentia
     a sh:NodeShape ;
     sh:property shaclmate:OperationOutput-httpBinding .
 
