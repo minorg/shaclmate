@@ -24,7 +24,7 @@ export class StructType extends AbstractType {
   private finalized: boolean = false;
 
   /**
-   * If true, declarations associated with this StructType should be exported from the generated module(s).
+   * If true, declarations associated with this type should be exported from the generated module(s).
    *
    * Corresponds to the export keyword in TypeScript.
    * Defaults to true.

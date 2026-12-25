@@ -64,6 +64,7 @@ export function transformShapeToAstCompoundType(
             : ast.DiscriminatedUnionType
         )({
           comments: shape.comments,
+          export: isNodeShape(shape) ? shape.export_.orDefault(true) : true,
           labels: shapeLabels(shape),
           name: shapeAstTypeName.call(this, shape),
           shapeIdentifier: shape.$identifier(),

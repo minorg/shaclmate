@@ -26,6 +26,14 @@ export abstract class AbstractCompoundType<
   private finalized: boolean = false;
 
   /**
+   * If true, declarations associated with this type should be exported from the generated module(s).
+   *
+   * Corresponds to the export keyword in TypeScript.
+   * Defaults to true.
+   */
+  readonly export: boolean;
+
+  /**
    * Members.
    *
    * Mutable to support cycle-handling logic in the compiler.
@@ -46,9 +54,11 @@ export abstract class AbstractCompoundType<
     synthetic,
     ...superParameters
   }: {
+    export: boolean;
     synthetic: boolean;
   } & ConstructorParameters<typeof AbstractType>[0]) {
     super(superParameters);
+    this.export = superParameters["export"];
     this.synthetic = synthetic;
   }
 

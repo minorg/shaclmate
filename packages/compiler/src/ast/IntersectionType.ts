@@ -29,6 +29,7 @@ export class IntersectionType<
   with({ name }: { name?: Maybe<string> }): IntersectionType<MemberTypeT> {
     const result = new IntersectionType<MemberTypeT>({
       comments: this.comments,
+      export: this.export,
       labels: this.labels,
       name: name ?? this.name,
       shapeIdentifier: this.shapeIdentifier,
