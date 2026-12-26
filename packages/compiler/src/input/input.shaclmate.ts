@@ -2692,7 +2692,7 @@ export namespace PropertyShapeDifferentia {
     });
 }
 
-export type BaseShape = {
+type BaseShape = {
   readonly $identifier: () => BaseShape.Identifier;
 
   readonly altLabels: readonly LangStringOrString[];
@@ -2786,7 +2786,7 @@ export type BaseShape = {
   readonly xone: Maybe<readonly $Identifier[]>;
 };
 
-export namespace BaseShape {
+namespace BaseShape {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     BaseShape.Discriminated
   > = (resource, options) =>

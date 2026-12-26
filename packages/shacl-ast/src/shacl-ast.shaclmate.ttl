@@ -12,6 +12,7 @@
     rdfs:seeAlso <https://www.w3.org/TR/shacl/#shacl-shacl> .
 
 shaclmate:BaseShape
+    shaclmate:export false ;
     shaclmate:name "BaseShape" ;
     a sh:NodeShape ;
     sh:property shaclmate:Shape-and, shaclmate:Shape-class, shaclmate:Shape-datatype, shaclmate:Shape-deactivated, shaclmate:Shape-flags, shaclmate:Shape-hasValue, shaclmate:Shape-in, shaclmate:Shape-isDefinedBy, shaclmate:Shape-languageIn, shaclmate:Shape-maxExclusive, shaclmate:Shape-maxInclusive, shaclmate:Shape-maxLength, shaclmate:Shape-message, shaclmate:Shape-minExclusive, shaclmate:Shape-minInclusive, shaclmate:Shape-minLength, shaclmate:Shape-node, shaclmate:Shape-nodeKind, shaclmate:Shape-not, shaclmate:Shape-or, shaclmate:Shape-pattern, shaclmate:Shape-severity, shaclmate:Shape-targetClass, shaclmate:Shape-targetNode, shaclmate:Shape-targetObjectsOf, shaclmate:Shape-targetSubjectsOf, shaclmate:Shape-type, shaclmate:Shape-xone, shaclmate:comment, shaclmate:label .
