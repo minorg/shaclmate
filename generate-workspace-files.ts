@@ -5,7 +5,7 @@ import path from "node:path";
 import url from "node:url";
 import type { CompilerOptions } from "typescript/sync";
 
-const VERSION = "4.0.129";
+const VERSION = "4.0.130";
 
 const rdfxVersion = "0.0.82";
 const vitestVersion = "~4.1.5";
