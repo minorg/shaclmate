@@ -5,6 +5,12 @@ import type { SchemaObject } from "./SchemaObject.js";
  * Abstract base class for built-in types (container types, term types, et al.) -- anything that is not user-defined.
  */
 export abstract class AbstractBuiltinType extends AbstractType {
+  constructor(
+    parameters: Omit<ConstructorParameters<typeof AbstractType>[0], "export">,
+  ) {
+    super({ ...parameters, export: true });
+  }
+
   override get schema(): SchemaObject<
     SchemaObject.AbstractType | SchemaObject.BuiltinType
   > {

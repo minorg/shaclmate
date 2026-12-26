@@ -5938,7 +5938,7 @@ const $xsd_unsignedShort = dataFactory.namedNode(
 );
 
 /**
- * Struct node shape shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality.
+ * Struct node shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality.
  */
 export type UnionDiscriminantsStruct = {
   readonly $identifier: () => UnionDiscriminantsStruct.Identifier;
@@ -13036,6 +13036,457 @@ export namespace UnionDiscriminantsStruct {
   }) =>
     (propertyPatterns as readonly $SparqlPattern[]).concat(
       UnionDiscriminantsStruct.focusSparqlWherePatterns({
+        filter,
+        focusIdentifier: valueVariable,
+        ignoreRdfType,
+        preferredLanguages,
+        variablePrefix,
+      }),
+    );
+}
+
+/**
+ * Struct node shape marked shaclmate:export false, so generated code will be unexported/module-locally (e.g., without an export qualifier in TypeScript). shaclmate:export true is the default.
+ */
+type UnexportedStruct = {
+  readonly $identifier: () => UnexportedStruct.Identifier;
+};
+
+namespace UnexportedStruct {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    UnexportedStruct.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: UnexportedStruct.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      $shaclType: $ShaclTypeProperty.fromRdf({
+        focusResource: resource,
+        graph: options.graph,
+        ignoreRdfType: options.ignoreRdfType,
+        shaclTypes: UnexportedStruct.schema.shaclTypes,
+      }),
+    }).chain((properties) => UnexportedStruct.create(properties));
+
+  export const _toRdfResource: $_ToRdfResourceFunction<
+    UnexportedStruct.Identifier,
+    UnexportedStruct
+  > = (parameters) => {
+    if (!parameters.ignoreRdfType) {
+      parameters.resource.add(
+        $rdf_type,
+        UnexportedStruct.schema.shaclTypes,
+        parameters.graph,
+      );
+    }
+    return parameters.resource;
+  };
+
+  export const $toString: $ToStringFunction<UnexportedStruct> = (
+    _unexportedStruct,
+  ) =>
+    `UnexportedStruct(${JSON.stringify(UnexportedStruct.toStringRecord(_unexportedStruct))})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: UnexportedStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, UnexportedStruct.Discriminated> = (parameters = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("UnexportedStruct" as const),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        toJson: UnexportedStruct.toJson,
+        $toString: UnexportedStruct.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => UnexportedStruct.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: UnexportedStruct.CreateParameters<$DefaultNamespaceT>,
+  ) => UnexportedStruct.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = UnexportedStruct & {
+    readonly $type: "UnexportedStruct";
+  };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      UnexportedStruct.is(value) &&
+      "$type" in value &&
+      value["$type"] === "UnexportedStruct";
+  }
+
+  export const equals: $EqualsFunction<UnexportedStruct> = (left, right) =>
+    $propertyEquals(
+      { equalsFunction: $booleanEquals, name: "$identifier" },
+      [left, left.$identifier()],
+      [right, right.$identifier()],
+    );
+
+  export const filter: $FilterFunction<
+    UnexportedStruct.Filter,
+    UnexportedStruct
+  > = (filter, value) => {
+    if (
+      filter.$identifier !== undefined &&
+      !$Identifier.filter(filter.$identifier, value.$identifier())
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  export type Filter = { readonly $identifier?: $Identifier.Filter };
+
+  export const focusSparqlConstructTriples: $FocusSparqlConstructTriplesFunction<
+    UnexportedStruct.Filter
+  > = (parameters) => {
+    let triples: sparqljs.Triple[] = [];
+    triples = triples.concat(
+      parameters.ignoreRdfType
+        ? []
+        : [
+            {
+              subject: parameters.focusIdentifier,
+              predicate: $rdf_type,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+            },
+            {
+              subject: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfType`,
+              ),
+              predicate: $rdfs_subClassOf,
+              object: dataFactory.variable!(
+                `${parameters.variablePrefix}RdfClass`,
+              ),
+            },
+          ],
+    );
+    return triples;
+  };
+
+  export const focusSparqlWherePatterns: $FocusSparqlWherePatternsFunction<
+    UnexportedStruct.Filter
+  > = (parameters) => {
+    let patterns: $SparqlPattern[] = [];
+    if (parameters.focusIdentifier.termType === "Variable") {
+      patterns = patterns.concat(
+        $Identifier.sparqlWherePatterns({
+          filter: parameters.filter?.$identifier,
+          ignoreRdfType: true,
+          preferredLanguages: parameters.preferredLanguages,
+          propertyPatterns: [],
+          schema: UnexportedStruct.schema.properties.$identifier.type,
+          valueVariable: parameters.focusIdentifier,
+          variablePrefix: parameters.variablePrefix,
+        }),
+      );
+    }
+    patterns = patterns.concat(
+      $ShaclTypeProperty.sparqlWherePatterns({
+        focusIdentifier: parameters.focusIdentifier,
+        ignoreRdfType: parameters.ignoreRdfType,
+        shaclTypes: UnexportedStruct.schema.shaclTypes,
+        variablePrefix: parameters.variablePrefix,
+      }),
+    );
+    return patterns;
+  };
+
+  export const fromJson: $FromJsonFunction<
+    UnexportedStruct.Json,
+    UnexportedStruct.Discriminated,
+    undefined
+  > = (jsonObject, options = {}) =>
+    $sequenceRecord({
+      $identifier: $Identifier.fromJsonString(jsonObject["@id"], {
+        ...options,
+        schema: UnexportedStruct.schema.properties.$identifier.type,
+      }),
+    }).chain(UnexportedStruct.create);
+
+  export const fromRdfResource: $FromRdfResourceFunction<UnexportedStruct.Discriminated> =
+    $wrap_FromRdfResourceFunction(UnexportedStruct._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    UnexportedStruct.Discriminated,
+    UnexportedStruct.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          UnexportedStruct.fromRdfResource(resource, options),
+        ),
+    );
+
+  export const hash: $HashFunction<
+    Omit<UnexportedStruct, "$identifier"> & {
+      readonly $identifier?: () => UnexportedStruct.Identifier;
+    }
+  > = (hasher, _unexportedStruct) => {
+    if (_unexportedStruct.$identifier) {
+      hasher.update(_unexportedStruct.$identifier().value);
+    }
+  };
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<UnexportedStruct> = (
+    value: unknown,
+  ): value is UnexportedStruct =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]());
+
+  export type Json = { "@id": string; "@type": string };
+
+  export namespace Json {
+    export function parse(json: unknown): Either<Error, Json> {
+      const jsonSafeParseResult = schema().safeParse(json);
+      if (!jsonSafeParseResult.success) {
+        return Left(jsonSafeParseResult.error);
+      }
+      return Right(jsonSafeParseResult.data);
+    }
+
+    export function schema() {
+      return z.object({
+        "@id": z
+          .string()
+          .min(1)
+          .default(() => `_:${dataFactory.blankNode().value}`),
+        "@type": z.string().default("http://example.com/UnexportedStruct"),
+      }) satisfies z.ZodType<Json>;
+    }
+
+    export const uiSchema = (_options?: { scopePrefix?: string }): any => {
+      return {
+        elements: [
+          {
+            label: "Identifier",
+            scope: `${_options?.scopePrefix ?? "#"}/properties/@id`,
+            type: "Control",
+          },
+        ],
+        type: "Group",
+        label: "UnexportedStruct",
+      };
+    };
+  }
+
+  export type ObjectSet = $ObjectSet<
+    UnexportedStruct.Discriminated,
+    UnexportedStruct.Filter,
+    UnexportedStruct.Identifier
+  >;
+
+  export type RdfjsDatasetObjectSet = $RdfjsDatasetObjectSet<
+    UnexportedStruct.Discriminated,
+    UnexportedStruct.Filter,
+    UnexportedStruct.Identifier
+  >;
+
+  export type SparqlObjectSet = $SparqlObjectSet<
+    UnexportedStruct.Discriminated,
+    UnexportedStruct.Filter,
+    UnexportedStruct.Identifier
+  >;
+
+  export namespace ObjectSet {
+    export function fromRdfjsDataset(
+      dataset: DatasetCore,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): RdfjsDatasetObjectSet {
+      return new $RdfjsDatasetObjectSet({
+        companionObjects: [
+          {
+            filter: UnexportedStruct.filter,
+            fromRdfResource: UnexportedStruct.fromRdfResource,
+            shaclTypes: [UnexportedStruct.schema.shaclTypes],
+          },
+        ],
+        dataset,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+      });
+    }
+
+    export function fromSparql(
+      sparqlClient: $SparqlQueryClient,
+      options?: {
+        graph?: Exclude<Quad_Graph, Variable>;
+        objectSets?: $ObjectSets;
+      },
+    ): SparqlObjectSet {
+      return new $SparqlObjectSet({
+        companionObject: UnexportedStruct,
+        graph: options?.graph,
+        objectSets: options?.objectSets,
+        sparqlClient,
+      });
+    }
+  }
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+    },
+    shaclTypes: [dataFactory.namedNode("http://example.com/UnexportedStruct")],
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const sparqlConstructQuery: $SparqlConstructQueryFunction<
+    UnexportedStruct.Filter
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    prefixes,
+    subject,
+    ...queryParameters
+  }) => {
+    const variablePrefix =
+      subject.termType === "Variable" ? subject.value : "unexportedStruct";
+
+    return {
+      ...queryParameters,
+      prefixes: prefixes ?? {},
+      queryType: "CONSTRUCT",
+      template: (queryParameters.template ?? []).concat(
+        UnexportedStruct.focusSparqlConstructTriples({
+          filter,
+          focusIdentifier: subject,
+          ignoreRdfType: !!ignoreRdfType,
+          variablePrefix,
+        }),
+      ),
+      type: "query",
+      where: (queryParameters.where ?? []).concat(
+        $normalizeSparqlWherePatterns(
+          UnexportedStruct.focusSparqlWherePatterns({
+            filter,
+            focusIdentifier: subject,
+            ignoreRdfType: !!ignoreRdfType,
+            preferredLanguages,
+            variablePrefix,
+          }),
+        ),
+      ),
+    };
+  };
+
+  export const sparqlConstructQueryString: $SparqlConstructQueryStringFunction<
+    UnexportedStruct.Filter
+  > = (parameters) =>
+    new sparqljs.Generator(parameters).stringify(
+      UnexportedStruct.sparqlConstructQuery(parameters),
+    );
+
+  export const toJson: $ToJsonFunction<
+    UnexportedStruct,
+    UnexportedStruct.Json
+  > = (_unexportedStruct) =>
+    JSON.parse(
+      JSON.stringify({
+        "@id":
+          _unexportedStruct.$identifier().termType === "BlankNode"
+            ? `_:${_unexportedStruct.$identifier().value}`
+            : _unexportedStruct.$identifier().value,
+        "@type": "http://example.com/UnexportedStruct",
+      }),
+    );
+
+  export const toLoggable: $ToLoggableFunction<UnexportedStruct> = (
+    _unexportedStruct,
+  ) => $compactRecord({ $identifier: _unexportedStruct.$identifier().value });
+
+  export const toRdfResource: $ToRdfResourceFunction<
+    UnexportedStruct.Identifier,
+    UnexportedStruct
+  > = $wrap_ToRdfResourceFunction<
+    UnexportedStruct.Identifier,
+    UnexportedStruct
+  >(UnexportedStruct._toRdfResource);
+
+  export const toRdfResourceValues: $ToRdfResourceValuesFunction<
+    UnexportedStruct,
+    BlankNode | NamedNode
+  > = (value, options) => [
+    UnexportedStruct.toRdfResource(value, {
+      graph: options.graph,
+      resourceSet: options.resourceSet,
+    }).identifier,
+  ];
+
+  export const toStringRecord: $ToStringRecordFunction<UnexportedStruct> = (
+    _unexportedStruct,
+  ) =>
+    $compactRecord({ $identifier: _unexportedStruct.$identifier().toString() });
+
+  export const valueSparqlConstructTriples: $ValueSparqlConstructTriplesFunction<
+    UnexportedStruct.Filter,
+    UnexportedStruct.Schema
+  > = ({ filter, ignoreRdfType, valueVariable, variablePrefix }) =>
+    UnexportedStruct.focusSparqlConstructTriples({
+      filter,
+      focusIdentifier: valueVariable,
+      ignoreRdfType,
+      variablePrefix,
+    });
+
+  export const valueSparqlWherePatterns: $ValueSparqlWherePatternsFunction<
+    UnexportedStruct.Filter,
+    UnexportedStruct.Schema
+  > = ({
+    filter,
+    ignoreRdfType,
+    preferredLanguages,
+    propertyPatterns,
+    valueVariable,
+    variablePrefix,
+  }) =>
+    (propertyPatterns as readonly $SparqlPattern[]).concat(
+      UnexportedStruct.focusSparqlWherePatterns({
         filter,
         focusIdentifier: valueVariable,
         ignoreRdfType,
@@ -70614,6 +71065,7 @@ export type $Object =
   | StructIntersectionMember2.Discriminated
   | StructListStruct.Discriminated
   | TermsStruct.Discriminated
+  | UnexportedStruct.Discriminated
   | UnionDiscriminantsStruct.Discriminated
   | ClassAndNodeConstraintsStruct.Discriminated
   | StructInheritance2.Discriminated
@@ -70841,6 +71293,8 @@ export namespace $Object {
         return StructListStruct.equals(left, right as StructListStruct);
       case "TermsStruct":
         return TermsStruct.equals(left, right as TermsStruct);
+      case "UnexportedStruct":
+        return UnexportedStruct.equals(left, right as UnexportedStruct);
       case "UnionDiscriminantsStruct":
         return UnionDiscriminantsStruct.equals(
           left,
@@ -71035,6 +71489,9 @@ export namespace $Object {
         break;
       case "TermsStruct":
         TermsStruct.hash(hasher, object);
+        break;
+      case "UnexportedStruct":
+        UnexportedStruct.hash(hasher, object);
         break;
       case "UnionDiscriminantsStruct":
         UnionDiscriminantsStruct.hash(hasher, object);
@@ -71395,6 +71852,12 @@ export namespace $Object {
     object: $Object,
   ): object is TermsStruct.Discriminated {
     return object.$type === "TermsStruct";
+  }
+
+  export function isUnexportedStruct(
+    object: $Object,
+  ): object is UnexportedStruct.Discriminated {
+    return object.$type === "UnexportedStruct";
   }
 
   export function isUnionDiscriminantsStruct(
@@ -71760,6 +72223,11 @@ export namespace $Object {
         };
       case "TermsStruct":
         return { ...TermsStruct.toJson(object), $type: "TermsStruct" as const };
+      case "UnexportedStruct":
+        return {
+          ...UnexportedStruct.toJson(object),
+          $type: "UnexportedStruct" as const,
+        };
       case "UnionDiscriminantsStruct":
         return {
           ...UnionDiscriminantsStruct.toJson(object),
@@ -71928,6 +72396,8 @@ export namespace $Object {
         return StructListStruct.toRdfResource(object, options);
       case "TermsStruct":
         return TermsStruct.toRdfResource(object, options);
+      case "UnexportedStruct":
+        return UnexportedStruct.toRdfResource(object, options);
       case "UnionDiscriminantsStruct":
         return UnionDiscriminantsStruct.toRdfResource(object, options);
       case "ClassAndNodeConstraintsStruct":
@@ -72060,6 +72530,8 @@ export namespace $Object {
         return StructListStruct.$toString(object);
       case "TermsStruct":
         return TermsStruct.$toString(object);
+      case "UnexportedStruct":
+        return UnexportedStruct.$toString(object);
       case "UnionDiscriminantsStruct":
         return UnionDiscriminantsStruct.$toString(object);
       case "ClassAndNodeConstraintsStruct":
@@ -72141,6 +72613,7 @@ export interface $ObjectSets {
   readonly structIntersectionMember2s: StructIntersectionMember2.ObjectSet;
   readonly structListStructs: StructListStruct.ObjectSet;
   readonly termsStructs: TermsStruct.ObjectSet;
+  readonly unexportedStructs: UnexportedStruct.ObjectSet;
   readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.ObjectSet;
 }
 
@@ -72208,6 +72681,7 @@ export interface $RdfjsDatasetObjectSets {
   readonly structIntersectionMember2s: StructIntersectionMember2.RdfjsDatasetObjectSet;
   readonly structListStructs: StructListStruct.RdfjsDatasetObjectSet;
   readonly termsStructs: TermsStruct.RdfjsDatasetObjectSet;
+  readonly unexportedStructs: UnexportedStruct.RdfjsDatasetObjectSet;
   readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.RdfjsDatasetObjectSet;
 }
 
@@ -72275,6 +72749,7 @@ export interface $SparqlObjectSets extends $ObjectSets {
   readonly structIntersectionMember2s: StructIntersectionMember2.SparqlObjectSet;
   readonly structListStructs: StructListStruct.SparqlObjectSet;
   readonly termsStructs: TermsStruct.SparqlObjectSet;
+  readonly unexportedStructs: UnexportedStruct.SparqlObjectSet;
   readonly unionDiscriminantsStructs: UnionDiscriminantsStruct.SparqlObjectSet;
 }
 
@@ -72548,6 +73023,10 @@ export namespace $ObjectSets {
       delegateOptions,
     );
     objectSets.termsStructs = TermsStruct.ObjectSet.fromRdfjsDataset(
+      dataset,
+      delegateOptions,
+    );
+    objectSets.unexportedStructs = UnexportedStruct.ObjectSet.fromRdfjsDataset(
       dataset,
       delegateOptions,
     );
@@ -72839,6 +73318,10 @@ export namespace $ObjectSets {
       delegateOptions,
     );
     objectSets.termsStructs = TermsStruct.ObjectSet.fromSparql(
+      sparqlClient,
+      delegateOptions,
+    );
+    objectSets.unexportedStructs = UnexportedStruct.ObjectSet.fromSparql(
       sparqlClient,
       delegateOptions,
     );

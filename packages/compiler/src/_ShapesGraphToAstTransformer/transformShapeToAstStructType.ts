@@ -97,6 +97,7 @@ export function transformShapeToAstStructType(
       // we'll return this placeholder.
       const astStructType = new ast.StructType({
         comments: shape.comments,
+        export: isNodeShape(shape) ? shape.export_.orDefault(true) : true,
         extern: isNodeShape(shape) ? shape.extern.orDefault(false) : false,
         identifierType,
         labels: shapeLabels(shape),

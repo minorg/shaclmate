@@ -103,6 +103,7 @@ export class TypeFactory {
     return new DiscriminatedUnionType({
       ...this.constructorParameters,
       comments: astType.comments,
+      export: astType.export,
       identifierProperty: Maybe.empty(),
       labels: astType.labels,
       members: astType.members.map((member) => ({
@@ -153,6 +154,7 @@ export class TypeFactory {
     const objectDiscriminatedUnionType = new ObjectDiscriminatedUnionType({
       ...this.constructorParameters,
       comments: astType.comments,
+      export: astType.export,
       identifierProperty:
         objectDiscriminatedUnionIdentifierType.kind !== "BlankNode"
           ? Maybe.of(
@@ -219,6 +221,7 @@ export class TypeFactory {
     const objectIntersectionType = new ObjectIntersectionType({
       ...this.constructorParameters,
       comments: astType.comments,
+      export: astType.export,
       identifierProperty:
         objectIntersectionIdentifierType.kind !== "BlankNode"
           ? Maybe.of(
@@ -301,6 +304,7 @@ export class TypeFactory {
       ...this.constructorParameters,
       discriminantProperty,
       comments: astType.comments,
+      export: astType.export,
       extern: astType.extern,
       identifierProperty,
       identifierType,

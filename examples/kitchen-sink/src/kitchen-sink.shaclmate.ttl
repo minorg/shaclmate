@@ -1439,9 +1439,15 @@
         sh:path :term
     ] .
 
+:UnexportedStruct
+    a sh:NodeShape ;
+    rdfs:comment "Struct node shape marked shaclmate:export false, so generated code will be unexported/module-locally (e.g., without an export qualifier in TypeScript). shaclmate:export true is the default." ;
+    sh:class :UnexportedStruct ;
+    shaclmate:export false .
+
 :UnionDiscriminantsStruct
     a sh:NodeShape ;
-    rdfs:comment "Struct node shape shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality." ;
+    rdfs:comment "Struct node shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality." ;
     sh:property [
         sh:description "Discriminated union with an extrinsic discriminant (multiple+duplicate typeofs, no intrinsic discriminant property)." ;
         sh:maxCount 1 ;

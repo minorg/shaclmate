@@ -8,6 +8,7 @@ import { arrayEquals, termEquals } from "../ast/equals.js";
 import * as ast from "../ast/index.js";
 import type * as input from "../input/index.js";
 import type { ShapesGraphToAstTransformer } from "../ShapesGraphToAstTransformer.js";
+import { isNodeShape } from "./isNodeShape.js";
 import { shapeAstTypeName } from "./shapeAstTypeName.js";
 
 class AstStructLikeType {
@@ -203,6 +204,7 @@ export function conjoinAstTypes(
     ast.StructIntersectionType | ast.StructType
   >({
     comments: [],
+    export: isNodeShape(shape) ? shape.export_.orDefault(true) : true,
     labels: ast.LabelsByType.empty,
     name: shapeAstTypeName.call(this, shape),
     shapeIdentifier: shape.$identifier(),

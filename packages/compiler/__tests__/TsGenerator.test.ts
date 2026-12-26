@@ -1,14 +1,12 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  type ShapesGraph,
-  ShapesGraphToAstTransformer,
-  TsGenerator,
-} from "@shaclmate/compiler";
 import { describe, expect, it } from "vitest";
 import { testShapesGraphs } from "../../../test-shapes-graphs/index.js";
 import type { TsFeature } from "../src/generators/ts/TsFeature.js";
 import { TS_FEATURES } from "../src/generators/ts/TsFeature.js";
+import { TsGenerator } from "../src/generators/ts/TsGenerator.js";
+import type { ShapesGraph } from "../src/input/ShapesGraph.js";
+import { ShapesGraphToAstTransformer } from "../src/ShapesGraphToAstTransformer.js";
 import { compileTs } from "./compileTs.js";
 import { logger } from "./logger.js";
 import { parseTestShapesGraph } from "./parseTestShapesGraph.js";

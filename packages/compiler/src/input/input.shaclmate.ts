@@ -1807,8 +1807,8 @@ export namespace ValidationReport {
     $compactRecord({ $identifier: _validationReport.$identifier().toString() });
 }
 
-export type PropertyShapeSpecificProperties = {
-  readonly $identifier: () => PropertyShapeSpecificProperties.Identifier;
+export type PropertyShapeDifferentia = {
+  readonly $identifier: () => PropertyShapeDifferentia.Identifier;
 
   readonly defaultValue: Maybe<NamedNode | Literal>;
 
@@ -1857,9 +1857,9 @@ export type PropertyShapeSpecificProperties = {
   readonly uniqueLang: Maybe<boolean>;
 };
 
-export namespace PropertyShapeSpecificProperties {
+export namespace PropertyShapeDifferentia {
   export const _fromRdfResource: $_FromRdfResourceFunction<
-    PropertyShapeSpecificProperties.Discriminated
+    PropertyShapeDifferentia.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
       $identifier: $Identifier
@@ -1867,8 +1867,7 @@ export namespace PropertyShapeSpecificProperties {
           ...options,
           focusResource: resource,
           propertyPath: $rdf_subject,
-          schema:
-            PropertyShapeSpecificProperties.schema.properties.$identifier.type,
+          schema: PropertyShapeDifferentia.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
       defaultValue: $PropertyShapeProperty.fromRdf<
@@ -1878,8 +1877,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.defaultValue,
+        propertySchema: PropertyShapeDifferentia.schema.properties.defaultValue,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           NamedNode | Literal,
           $Term.Schema<NamedNode | Literal>
@@ -1892,8 +1890,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.descriptions,
+        propertySchema: PropertyShapeDifferentia.schema.properties.descriptions,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           LangStringOrString,
           LangStringOrString.Schema
@@ -1906,8 +1903,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.disjoint,
+        propertySchema: PropertyShapeDifferentia.schema.properties.disjoint,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -1920,8 +1916,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.display,
+        propertySchema: PropertyShapeDifferentia.schema.properties.display,
         typeFromRdfResourceValues: $DefaultValue.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
@@ -1934,8 +1929,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.equals,
+        propertySchema: PropertyShapeDifferentia.schema.properties.equals,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -1948,8 +1942,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.groups,
+        propertySchema: PropertyShapeDifferentia.schema.properties.groups,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
@@ -1962,8 +1955,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.jsonName,
+        propertySchema: PropertyShapeDifferentia.schema.properties.jsonName,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
           $String.Schema<string>
@@ -1976,8 +1968,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.lessThan,
+        propertySchema: PropertyShapeDifferentia.schema.properties.lessThan,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -1991,7 +1982,7 @@ export namespace PropertyShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals,
+          PropertyShapeDifferentia.schema.properties.lessThanOrEquals,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -2004,8 +1995,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.maxCount,
+        propertySchema: PropertyShapeDifferentia.schema.properties.maxCount,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
           $Numeric.Schema<bigint>
@@ -2018,8 +2008,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.minCount,
+        propertySchema: PropertyShapeDifferentia.schema.properties.minCount,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
           $Numeric.Schema<bigint>
@@ -2032,7 +2021,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: PropertyShapeSpecificProperties.schema.properties.names,
+        propertySchema: PropertyShapeDifferentia.schema.properties.names,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           LangStringOrString,
           LangStringOrString.Schema
@@ -2045,7 +2034,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: PropertyShapeSpecificProperties.schema.properties.order,
+        propertySchema: PropertyShapeDifferentia.schema.properties.order,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           number,
           $Numeric.Schema<number>
@@ -2056,8 +2045,7 @@ export namespace PropertyShapeSpecificProperties {
           ...options,
           focusResource: resource,
           ignoreRdfType: true,
-          propertySchema:
-            PropertyShapeSpecificProperties.schema.properties.path,
+          propertySchema: PropertyShapeDifferentia.schema.properties.path,
           typeFromRdfResourceValues: $PropertyPath.fromRdfResourceValues,
         },
       ),
@@ -2069,7 +2057,7 @@ export namespace PropertyShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.qualifiedMaxCount,
+          PropertyShapeDifferentia.schema.properties.qualifiedMaxCount,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
           $Numeric.Schema<bigint>
@@ -2083,7 +2071,7 @@ export namespace PropertyShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.qualifiedMinCount,
+          PropertyShapeDifferentia.schema.properties.qualifiedMinCount,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           bigint,
           $Numeric.Schema<bigint>
@@ -2097,7 +2085,7 @@ export namespace PropertyShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.qualifiedValueShape,
+          PropertyShapeDifferentia.schema.properties.qualifiedValueShape,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
@@ -2111,7 +2099,7 @@ export namespace PropertyShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          PropertyShapeSpecificProperties.schema.properties
+          PropertyShapeDifferentia.schema.properties
             .qualifiedValueShapesDisjoint,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
@@ -2125,8 +2113,7 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.resolve,
+        propertySchema: PropertyShapeDifferentia.schema.properties.resolve,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
@@ -2139,46 +2126,37 @@ export namespace PropertyShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          PropertyShapeSpecificProperties.schema.properties.uniqueLang,
+        propertySchema: PropertyShapeDifferentia.schema.properties.uniqueLang,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
         >($Boolean.fromRdfResourceValues<boolean>),
       }),
-    }).chain((properties) =>
-      PropertyShapeSpecificProperties.create(properties),
-    );
+    }).chain((properties) => PropertyShapeDifferentia.create(properties));
 
   export const $toString: $ToStringFunction<
-    Pick<PropertyShapeSpecificProperties, "$identifier" | "path">
-  > = (_propertyShapeSpecificProperties) =>
-    `PropertyShapeSpecificProperties(${JSON.stringify(
-      PropertyShapeSpecificProperties.toStringRecord(
-        _propertyShapeSpecificProperties,
-      ),
-    )})`;
+    Pick<PropertyShapeDifferentia, "$identifier" | "path">
+  > = (_propertyShapeDifferentia) =>
+    `PropertyShapeDifferentia(${JSON.stringify(PropertyShapeDifferentia.toStringRecord(_propertyShapeDifferentia))})`;
 
   export const create: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters: PropertyShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, PropertyShapeSpecificProperties.Discriminated> = (
-    parameters,
-  ) => {
+    parameters: PropertyShapeDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, PropertyShapeDifferentia.Discriminated> = (parameters) => {
     type $DefaultNamespaceT = NonNullable<typeof parameters.$defaultNamespace>;
     return $sequenceRecord({
       $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      $type: Right("PropertyShapeSpecificProperties" as const),
+      $type: Right("PropertyShapeDifferentia" as const),
       defaultValue: $Maybe
         .fromJs($identityFromJsFunction)(parameters.defaultValue, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.defaultValue.type,
+            PropertyShapeDifferentia.schema.properties.defaultValue.type,
             value,
           ),
         ),
@@ -2188,7 +2166,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.descriptions.type,
+            PropertyShapeDifferentia.schema.properties.descriptions.type,
             value,
           ),
         ),
@@ -2198,7 +2176,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.disjoint.type,
+            PropertyShapeDifferentia.schema.properties.disjoint.type,
             value,
           ),
         ),
@@ -2212,7 +2190,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.equals.type,
+            PropertyShapeDifferentia.schema.properties.equals.type,
             value,
           ),
         ),
@@ -2222,7 +2200,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.groups.type,
+            PropertyShapeDifferentia.schema.properties.groups.type,
             value,
           ),
         ),
@@ -2232,7 +2210,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.jsonName.type,
+            PropertyShapeDifferentia.schema.properties.jsonName.type,
             value,
           ),
         ),
@@ -2242,7 +2220,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.lessThan.type,
+            PropertyShapeDifferentia.schema.properties.lessThan.type,
             value,
           ),
         ),
@@ -2252,8 +2230,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.lessThanOrEquals
-              .type,
+            PropertyShapeDifferentia.schema.properties.lessThanOrEquals.type,
             value,
           ),
         ),
@@ -2263,7 +2240,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.maxCount.type,
+            PropertyShapeDifferentia.schema.properties.maxCount.type,
             value,
           ),
         ),
@@ -2273,7 +2250,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.minCount.type,
+            PropertyShapeDifferentia.schema.properties.minCount.type,
             value,
           ),
         ),
@@ -2283,7 +2260,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.names.type,
+            PropertyShapeDifferentia.schema.properties.names.type,
             value,
           ),
         ),
@@ -2293,7 +2270,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.order.type,
+            PropertyShapeDifferentia.schema.properties.order.type,
             value,
           ),
         ),
@@ -2304,8 +2281,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.qualifiedMaxCount
-              .type,
+            PropertyShapeDifferentia.schema.properties.qualifiedMaxCount.type,
             value,
           ),
         ),
@@ -2315,8 +2291,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.qualifiedMinCount
-              .type,
+            PropertyShapeDifferentia.schema.properties.qualifiedMinCount.type,
             value,
           ),
         ),
@@ -2326,8 +2301,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties
-              .qualifiedValueShape.type,
+            PropertyShapeDifferentia.schema.properties.qualifiedValueShape.type,
             value,
           ),
         ),
@@ -2340,7 +2314,7 @@ export namespace PropertyShapeSpecificProperties {
         )
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties
+            PropertyShapeDifferentia.schema.properties
               .qualifiedValueShapesDisjoint.type,
             value,
           ),
@@ -2351,7 +2325,7 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.resolve.type,
+            PropertyShapeDifferentia.schema.properties.resolve.type,
             value,
           ),
         ),
@@ -2361,13 +2335,13 @@ export namespace PropertyShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            PropertyShapeSpecificProperties.schema.properties.uniqueLang.type,
+            PropertyShapeDifferentia.schema.properties.uniqueLang.type,
             value,
           ),
         ),
     }).map((object) =>
       $monkeyPatchObject(object, {
-        $toString: PropertyShapeSpecificProperties.$toString,
+        $toString: PropertyShapeDifferentia.$toString,
       }),
     );
   };
@@ -2377,7 +2351,7 @@ export namespace PropertyShapeSpecificProperties {
   > = {
     readonly $defaultNamespace?: $DefaultNamespaceT;
     readonly $identifier?:
-      | (() => PropertyShapeSpecificProperties.Identifier)
+      | (() => PropertyShapeDifferentia.Identifier)
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
@@ -2435,37 +2409,35 @@ export namespace PropertyShapeSpecificProperties {
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters: PropertyShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => PropertyShapeSpecificProperties.Discriminated = (parameters) =>
+    parameters: PropertyShapeDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => PropertyShapeDifferentia.Discriminated = (parameters) =>
     create(parameters).unsafeCoerce();
 
-  export type Discriminated = PropertyShapeSpecificProperties & {
-    readonly $type: "PropertyShapeSpecificProperties";
+  export type Discriminated = PropertyShapeDifferentia & {
+    readonly $type: "PropertyShapeDifferentia";
   };
 
   export namespace Discriminated {
     export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      PropertyShapeSpecificProperties.is(value) &&
+      PropertyShapeDifferentia.is(value) &&
       "$type" in value &&
-      value["$type"] === "PropertyShapeSpecificProperties";
+      value["$type"] === "PropertyShapeDifferentia";
   }
 
-  export const fromRdfResource: $FromRdfResourceFunction<PropertyShapeSpecificProperties.Discriminated> =
-    $wrap_FromRdfResourceFunction(
-      PropertyShapeSpecificProperties._fromRdfResource,
-    );
+  export const fromRdfResource: $FromRdfResourceFunction<PropertyShapeDifferentia.Discriminated> =
+    $wrap_FromRdfResourceFunction(PropertyShapeDifferentia._fromRdfResource);
 
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    PropertyShapeSpecificProperties.Discriminated,
-    PropertyShapeSpecificProperties.Schema
+    PropertyShapeDifferentia.Discriminated,
+    PropertyShapeDifferentia.Schema
   > = (values, options) =>
     values.chainMap((value) =>
       value
         .toResource()
         .chain((resource) =>
-          PropertyShapeSpecificProperties.fromRdfResource(resource, options),
+          PropertyShapeDifferentia.fromRdfResource(resource, options),
         ),
     );
 
@@ -2474,9 +2446,9 @@ export namespace PropertyShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const is: $TypeGuardFunction<PropertyShapeSpecificProperties> = (
+  export const is: $TypeGuardFunction<PropertyShapeDifferentia> = (
     value: unknown,
-  ): value is PropertyShapeSpecificProperties =>
+  ): value is PropertyShapeDifferentia =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
@@ -2712,15 +2684,15 @@ export namespace PropertyShapeSpecificProperties {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<PropertyShapeSpecificProperties, "$identifier" | "path">
-  > = (_propertyShapeSpecificProperties) =>
+    Pick<PropertyShapeDifferentia, "$identifier" | "path">
+  > = (_propertyShapeDifferentia) =>
     $compactRecord({
-      $identifier: _propertyShapeSpecificProperties.$identifier().toString(),
-      path: $PropertyPath.$toString(_propertyShapeSpecificProperties.path),
+      $identifier: _propertyShapeDifferentia.$identifier().toString(),
+      path: $PropertyPath.$toString(_propertyShapeDifferentia.path),
     });
 }
 
-export type BaseShape = {
+type BaseShape = {
   readonly $identifier: () => BaseShape.Identifier;
 
   readonly altLabels: readonly LangStringOrString[];
@@ -2814,7 +2786,7 @@ export type BaseShape = {
   readonly xone: Maybe<readonly $Identifier[]>;
 };
 
-export namespace BaseShape {
+namespace BaseShape {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     BaseShape.Discriminated
   > = (resource, options) =>
@@ -4407,14 +4379,14 @@ export namespace BaseShape {
     });
 }
 
-export type PropertyShape = BaseShape & PropertyShapeSpecificProperties;
+export type PropertyShape = BaseShape & PropertyShapeDifferentia;
 
 export namespace PropertyShape {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     PropertyShape.Discriminated
   > = (resource, options) =>
     BaseShape.fromRdfResource(resource, options).chain((member0) =>
-      PropertyShapeSpecificProperties.fromRdfResource(resource, options).map(
+      PropertyShapeDifferentia.fromRdfResource(resource, options).map(
         (member1) => ({
           ...member0,
           ...member1,
@@ -4426,7 +4398,7 @@ export namespace PropertyShape {
   export const $toString: $ToStringFunction<PropertyShape> = (value) =>
     JSON.stringify([
       BaseShape.$toString(value),
-      PropertyShapeSpecificProperties.$toString(value),
+      PropertyShapeDifferentia.$toString(value),
     ]);
 
   export const create: <
@@ -4436,7 +4408,7 @@ export namespace PropertyShape {
   ) => Either<Error, PropertyShape.Discriminated> = (parameters) =>
     BaseShape.create(parameters)
       .chain((member0) =>
-        PropertyShapeSpecificProperties.create(parameters).map((member1) => ({
+        PropertyShapeDifferentia.create(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "PropertyShape" as const,
@@ -4449,7 +4421,7 @@ export namespace PropertyShape {
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   > = BaseShape.CreateParameters<$DefaultNamespaceT> &
-    PropertyShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>;
+    PropertyShapeDifferentia.CreateParameters<$DefaultNamespaceT>;
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -4492,21 +4464,18 @@ export namespace PropertyShape {
   export const is: $TypeGuardFunction<PropertyShape> = (
     value: unknown,
   ): value is PropertyShape.Discriminated =>
-    BaseShape.is(value) && PropertyShapeSpecificProperties.is(value);
+    BaseShape.is(value) && PropertyShapeDifferentia.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
-    members: [
-      BaseShape.schema,
-      PropertyShapeSpecificProperties.schema,
-    ] as const,
+    members: [BaseShape.schema, PropertyShapeDifferentia.schema] as const,
   } as const;
 
   export type Schema = typeof schema;
 }
 
-export type NodeShapeSpecificProperties = {
-  readonly $identifier: () => NodeShapeSpecificProperties.Identifier;
+export type NodeShapeDifferentia = {
+  readonly $identifier: () => NodeShapeDifferentia.Identifier;
 
   readonly closed: Maybe<boolean>;
 
@@ -4535,6 +4504,14 @@ export type NodeShapeSpecificProperties = {
    */
   readonly discriminantValue: Maybe<string>;
 
+  /**
+   * Whether a top-level node shape should be exported from the generated module (in TypeScript, the export keyword). It's typically used to hide base node shapes from the module public interface.
+   */
+  readonly export_: Maybe<boolean>;
+
+  /**
+   * Signals to the generator that the code for this node shape should not be generated, but only referenced with the same signatures generated code would have. It's typically paired with shaclmate:tsImport in order to interoperate with handwritten code.
+   */
   readonly extern: Maybe<boolean>;
 
   readonly ignoredProperties: Maybe<readonly NamedNode[]>;
@@ -4546,9 +4523,9 @@ export type NodeShapeSpecificProperties = {
   readonly tsImports: readonly string[];
 };
 
-export namespace NodeShapeSpecificProperties {
+export namespace NodeShapeDifferentia {
   export const _fromRdfResource: $_FromRdfResourceFunction<
-    NodeShapeSpecificProperties.Discriminated
+    NodeShapeDifferentia.Discriminated
   > = (resource, options) =>
     $sequenceRecord({
       $identifier: $Identifier
@@ -4556,8 +4533,7 @@ export namespace NodeShapeSpecificProperties {
           ...options,
           focusResource: resource,
           propertyPath: $rdf_subject,
-          schema:
-            NodeShapeSpecificProperties.schema.properties.$identifier.type,
+          schema: NodeShapeDifferentia.schema.properties.$identifier.type,
         })
         .chain((values) => values.head()),
       closed: $PropertyShapeProperty.fromRdf<
@@ -4567,7 +4543,7 @@ export namespace NodeShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: NodeShapeSpecificProperties.schema.properties.closed,
+        propertySchema: NodeShapeDifferentia.schema.properties.closed,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
@@ -4581,11 +4557,24 @@ export namespace NodeShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          NodeShapeSpecificProperties.schema.properties.discriminantValue,
+          NodeShapeDifferentia.schema.properties.discriminantValue,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
+      }),
+      export_: $PropertyShapeProperty.fromRdf<
+        Maybe<boolean>,
+        $Maybe.Schema<$Boolean.Schema<boolean>>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: NodeShapeDifferentia.schema.properties.export_,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          boolean,
+          $Boolean.Schema<boolean>
+        >($Boolean.fromRdfResourceValues<boolean>),
       }),
       extern: $PropertyShapeProperty.fromRdf<
         Maybe<boolean>,
@@ -4594,7 +4583,7 @@ export namespace NodeShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: NodeShapeSpecificProperties.schema.properties.extern,
+        propertySchema: NodeShapeDifferentia.schema.properties.extern,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           boolean,
           $Boolean.Schema<boolean>
@@ -4608,7 +4597,7 @@ export namespace NodeShapeSpecificProperties {
         focusResource: resource,
         ignoreRdfType: true,
         propertySchema:
-          NodeShapeSpecificProperties.schema.properties.ignoredProperties,
+          NodeShapeDifferentia.schema.properties.ignoredProperties,
         typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
           readonly NamedNode[],
           $Collection.Schema<$NamedNode.Schema<string>>
@@ -4625,8 +4614,7 @@ export namespace NodeShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.properties,
+        propertySchema: NodeShapeDifferentia.schema.properties.properties,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           $Identifier,
           $Identifier.Schema
@@ -4639,8 +4627,7 @@ export namespace NodeShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema:
-          NodeShapeSpecificProperties.schema.properties.subClassOf,
+        propertySchema: NodeShapeDifferentia.schema.properties.subClassOf,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           NamedNode,
           $NamedNode.Schema<string>
@@ -4653,40 +4640,36 @@ export namespace NodeShapeSpecificProperties {
         ...options,
         focusResource: resource,
         ignoreRdfType: true,
-        propertySchema: NodeShapeSpecificProperties.schema.properties.tsImports,
+        propertySchema: NodeShapeDifferentia.schema.properties.tsImports,
         typeFromRdfResourceValues: $Set.fromRdfResourceValues<
           string,
           $String.Schema<string>
         >($String.fromRdfResourceValues<string>),
       }),
-    }).chain((properties) => NodeShapeSpecificProperties.create(properties));
+    }).chain((properties) => NodeShapeDifferentia.create(properties));
 
   export const $toString: $ToStringFunction<
-    Pick<NodeShapeSpecificProperties, "$identifier">
-  > = (_nodeShapeSpecificProperties) =>
-    `NodeShapeSpecificProperties(${JSON.stringify(
-      NodeShapeSpecificProperties.toStringRecord(_nodeShapeSpecificProperties),
-    )})`;
+    Pick<NodeShapeDifferentia, "$identifier">
+  > = (_nodeShapeDifferentia) =>
+    `NodeShapeDifferentia(${JSON.stringify(NodeShapeDifferentia.toStringRecord(_nodeShapeDifferentia))})`;
 
   export const create: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters?: NodeShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, NodeShapeSpecificProperties.Discriminated> = (
-    parameters = {},
-  ) =>
+    parameters?: NodeShapeDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, NodeShapeDifferentia.Discriminated> = (parameters = {}) =>
     $sequenceRecord({
       $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
         defaultNamespace: parameters.$defaultNamespace,
       }),
-      $type: Right("NodeShapeSpecificProperties" as const),
+      $type: Right("NodeShapeDifferentia" as const),
       closed: $Maybe
         .fromJs($identityFromJsFunction)(parameters.closed, {
           defaultNamespace: parameters.$defaultNamespace,
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.closed.type,
+            NodeShapeDifferentia.schema.properties.closed.type,
             value,
           ),
         ),
@@ -4696,8 +4679,17 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.discriminantValue
-              .type,
+            NodeShapeDifferentia.schema.properties.discriminantValue.type,
+            value,
+          ),
+        ),
+      export_: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.export_, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            NodeShapeDifferentia.schema.properties.export_.type,
             value,
           ),
         ),
@@ -4707,7 +4699,7 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.extern.type,
+            NodeShapeDifferentia.schema.properties.extern.type,
             value,
           ),
         ),
@@ -4717,8 +4709,7 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Maybe.validate($Array.validate($identityValidationFunction))(
-            NodeShapeSpecificProperties.schema.properties.ignoredProperties
-              .type,
+            NodeShapeDifferentia.schema.properties.ignoredProperties.type,
             value,
           ),
         ),
@@ -4728,7 +4719,7 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.properties.type,
+            NodeShapeDifferentia.schema.properties.properties.type,
             value,
           ),
         ),
@@ -4738,7 +4729,7 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.subClassOf.type,
+            NodeShapeDifferentia.schema.properties.subClassOf.type,
             value,
           ),
         ),
@@ -4748,14 +4739,12 @@ export namespace NodeShapeSpecificProperties {
         })
         .chain((value) =>
           $Array.validate($identityValidationFunction)(
-            NodeShapeSpecificProperties.schema.properties.tsImports.type,
+            NodeShapeDifferentia.schema.properties.tsImports.type,
             value,
           ),
         ),
     }).map((object) =>
-      $monkeyPatchObject(object, {
-        $toString: NodeShapeSpecificProperties.$toString,
-      }),
+      $monkeyPatchObject(object, { $toString: NodeShapeDifferentia.$toString }),
     );
 
   export type CreateParameters<
@@ -4763,12 +4752,13 @@ export namespace NodeShapeSpecificProperties {
   > = {
     readonly $defaultNamespace?: $DefaultNamespaceT;
     readonly $identifier?:
-      | (() => NodeShapeSpecificProperties.Identifier)
+      | (() => NodeShapeDifferentia.Identifier)
       | BlankNode
       | NamedNode
       | (keyof $DefaultNamespaceT & string);
     readonly closed?: boolean | Maybe<boolean>;
     readonly discriminantValue?: string | Maybe<string>;
+    readonly export_?: boolean | Maybe<boolean>;
     readonly extern?: boolean | Maybe<boolean>;
     readonly ignoredProperties?:
       | readonly ((keyof $DefaultNamespaceT & string) | NamedNode)[]
@@ -4793,35 +4783,35 @@ export namespace NodeShapeSpecificProperties {
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   >(
-    parameters?: NodeShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => NodeShapeSpecificProperties.Discriminated = (parameters) =>
+    parameters?: NodeShapeDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => NodeShapeDifferentia.Discriminated = (parameters) =>
     create(parameters).unsafeCoerce();
 
-  export type Discriminated = NodeShapeSpecificProperties & {
-    readonly $type: "NodeShapeSpecificProperties";
+  export type Discriminated = NodeShapeDifferentia & {
+    readonly $type: "NodeShapeDifferentia";
   };
 
   export namespace Discriminated {
     export const is: $TypeGuardFunction<Discriminated> = (
       value,
     ): value is Discriminated =>
-      NodeShapeSpecificProperties.is(value) &&
+      NodeShapeDifferentia.is(value) &&
       "$type" in value &&
-      value["$type"] === "NodeShapeSpecificProperties";
+      value["$type"] === "NodeShapeDifferentia";
   }
 
-  export const fromRdfResource: $FromRdfResourceFunction<NodeShapeSpecificProperties.Discriminated> =
-    $wrap_FromRdfResourceFunction(NodeShapeSpecificProperties._fromRdfResource);
+  export const fromRdfResource: $FromRdfResourceFunction<NodeShapeDifferentia.Discriminated> =
+    $wrap_FromRdfResourceFunction(NodeShapeDifferentia._fromRdfResource);
 
   export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    NodeShapeSpecificProperties.Discriminated,
-    NodeShapeSpecificProperties.Schema
+    NodeShapeDifferentia.Discriminated,
+    NodeShapeDifferentia.Schema
   > = (values, options) =>
     values.chainMap((value) =>
       value
         .toResource()
         .chain((resource) =>
-          NodeShapeSpecificProperties.fromRdfResource(resource, options),
+          NodeShapeDifferentia.fromRdfResource(resource, options),
         ),
     );
 
@@ -4830,9 +4820,9 @@ export namespace NodeShapeSpecificProperties {
     export const parse = $Identifier.parse;
   }
 
-  export const is: $TypeGuardFunction<NodeShapeSpecificProperties> = (
+  export const is: $TypeGuardFunction<NodeShapeDifferentia> = (
     value: unknown,
-  ): value is NodeShapeSpecificProperties =>
+  ): value is NodeShapeDifferentia =>
     typeof value === "object" &&
     value !== null &&
     "$identifier" in value &&
@@ -4842,6 +4832,8 @@ export namespace NodeShapeSpecificProperties {
     $Maybe.is($Boolean.is)(value["closed"]) &&
     "discriminantValue" in value &&
     $Maybe.is($String.is)(value["discriminantValue"]) &&
+    "export_" in value &&
+    $Maybe.is($Boolean.is)(value["export_"]) &&
     "extern" in value &&
     $Maybe.is($Boolean.is)(value["extern"]) &&
     "ignoredProperties" in value &&
@@ -4875,6 +4867,16 @@ export namespace NodeShapeSpecificProperties {
         ),
         type: {
           itemType: { datatype: $xsd_string, kind: "String" } as const,
+          kind: "Option",
+        } as const,
+      } as const,
+      export_: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#export",
+        ),
+        type: {
+          itemType: { datatype: $xsd_boolean, kind: "Boolean" } as const,
           kind: "Option",
         } as const,
       } as const,
@@ -4930,21 +4932,21 @@ export namespace NodeShapeSpecificProperties {
   export type Schema = typeof schema;
 
   export const toStringRecord: $ToStringRecordFunction<
-    Pick<NodeShapeSpecificProperties, "$identifier">
-  > = (_nodeShapeSpecificProperties) =>
+    Pick<NodeShapeDifferentia, "$identifier">
+  > = (_nodeShapeDifferentia) =>
     $compactRecord({
-      $identifier: _nodeShapeSpecificProperties.$identifier().toString(),
+      $identifier: _nodeShapeDifferentia.$identifier().toString(),
     });
 }
 
-export type NodeShape = BaseShape & NodeShapeSpecificProperties;
+export type NodeShape = BaseShape & NodeShapeDifferentia;
 
 export namespace NodeShape {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     NodeShape.Discriminated
   > = (resource, options) =>
     BaseShape.fromRdfResource(resource, options).chain((member0) =>
-      NodeShapeSpecificProperties.fromRdfResource(resource, options).map(
+      NodeShapeDifferentia.fromRdfResource(resource, options).map(
         (member1) => ({
           ...member0,
           ...member1,
@@ -4956,7 +4958,7 @@ export namespace NodeShape {
   export const $toString: $ToStringFunction<NodeShape> = (value) =>
     JSON.stringify([
       BaseShape.$toString(value),
-      NodeShapeSpecificProperties.$toString(value),
+      NodeShapeDifferentia.$toString(value),
     ]);
 
   export const create: <
@@ -4966,7 +4968,7 @@ export namespace NodeShape {
   ) => Either<Error, NodeShape.Discriminated> = (parameters) =>
     BaseShape.create(parameters)
       .chain((member0) =>
-        NodeShapeSpecificProperties.create(parameters).map((member1) => ({
+        NodeShapeDifferentia.create(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "NodeShape" as const,
@@ -4979,7 +4981,7 @@ export namespace NodeShape {
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   > = BaseShape.CreateParameters<$DefaultNamespaceT> &
-    NodeShapeSpecificProperties.CreateParameters<$DefaultNamespaceT>;
+    NodeShapeDifferentia.CreateParameters<$DefaultNamespaceT>;
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -5018,11 +5020,11 @@ export namespace NodeShape {
   export const is: $TypeGuardFunction<NodeShape> = (
     value: unknown,
   ): value is NodeShape.Discriminated =>
-    BaseShape.is(value) && NodeShapeSpecificProperties.is(value);
+    BaseShape.is(value) && NodeShapeDifferentia.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
-    members: [BaseShape.schema, NodeShapeSpecificProperties.schema] as const,
+    members: [BaseShape.schema, NodeShapeDifferentia.schema] as const,
   } as const;
 
   export type Schema = typeof schema;
@@ -5659,187 +5661,6 @@ export namespace PropertyGroup {
     $compactRecord({ $identifier: _propertyGroup.$identifier().toString() });
 }
 
-export type OperationOutputSpecificProperties = {
-  readonly $identifier: () => OperationOutputSpecificProperties.Identifier;
-
-  /**
-   * HTTP binding for the operation output.
-   */
-  readonly httpBinding: Maybe<OperationOutputHttpBinding>;
-};
-
-export namespace OperationOutputSpecificProperties {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    OperationOutputSpecificProperties.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      $identifier: $Identifier
-        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
-          ...options,
-          focusResource: resource,
-          propertyPath: $rdf_subject,
-          schema:
-            OperationOutputSpecificProperties.schema.properties.$identifier
-              .type,
-        })
-        .chain((values) => values.head()),
-      httpBinding: $PropertyShapeProperty.fromRdf<
-        Maybe<OperationOutputHttpBinding>,
-        $Maybe.Schema<OperationOutputHttpBinding.Schema>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          OperationOutputSpecificProperties.schema.properties.httpBinding,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          OperationOutputHttpBinding,
-          OperationOutputHttpBinding.Schema
-        >(OperationOutputHttpBinding.fromRdfResourceValues),
-      }),
-    }).chain((properties) =>
-      OperationOutputSpecificProperties.create(properties),
-    );
-
-  export const $toString: $ToStringFunction<
-    Pick<OperationOutputSpecificProperties, "$identifier">
-  > = (_operationOutputSpecificProperties) =>
-    `OperationOutputSpecificProperties(${JSON.stringify(
-      OperationOutputSpecificProperties.toStringRecord(
-        _operationOutputSpecificProperties,
-      ),
-    )})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationOutputSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, OperationOutputSpecificProperties.Discriminated> = (
-    parameters = {},
-  ) =>
-    $sequenceRecord({
-      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      $type: Right("OperationOutputSpecificProperties" as const),
-      httpBinding: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            OperationOutputSpecificProperties.schema.properties.httpBinding
-              .type,
-            value,
-          ),
-        ),
-    }).map((object) =>
-      $monkeyPatchObject(object, {
-        $toString: OperationOutputSpecificProperties.$toString,
-      }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly $identifier?:
-      | (() => OperationOutputSpecificProperties.Identifier)
-      | BlankNode
-      | NamedNode
-      | (keyof $DefaultNamespaceT & string);
-    readonly httpBinding?:
-      | OperationOutputHttpBinding
-      | Maybe<OperationOutputHttpBinding>;
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationOutputSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => OperationOutputSpecificProperties.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = OperationOutputSpecificProperties & {
-    readonly $type: "OperationOutputSpecificProperties";
-  };
-
-  export namespace Discriminated {
-    export const is: $TypeGuardFunction<Discriminated> = (
-      value,
-    ): value is Discriminated =>
-      OperationOutputSpecificProperties.is(value) &&
-      "$type" in value &&
-      value["$type"] === "OperationOutputSpecificProperties";
-  }
-
-  export const fromRdfResource: $FromRdfResourceFunction<OperationOutputSpecificProperties.Discriminated> =
-    $wrap_FromRdfResourceFunction(
-      OperationOutputSpecificProperties._fromRdfResource,
-    );
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    OperationOutputSpecificProperties.Discriminated,
-    OperationOutputSpecificProperties.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) =>
-          OperationOutputSpecificProperties.fromRdfResource(resource, options),
-        ),
-    );
-
-  export type Identifier = $Identifier;
-  export namespace Identifier {
-    export const parse = $Identifier.parse;
-  }
-
-  export const is: $TypeGuardFunction<OperationOutputSpecificProperties> = (
-    value: unknown,
-  ): value is OperationOutputSpecificProperties =>
-    typeof value === "object" &&
-    value !== null &&
-    "$identifier" in value &&
-    typeof value["$identifier"] === "function" &&
-    $Identifier.is(value["$identifier"]()) &&
-    "httpBinding" in value &&
-    $Maybe.is(OperationOutputHttpBinding.is)(value["httpBinding"]);
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      $identifier: {
-        kind: "Identifier",
-        type: { kind: "Identifier" } as const,
-      } as const,
-      httpBinding: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#httpBinding",
-        ),
-        get type() {
-          return {
-            get itemType() {
-              return OperationOutputHttpBinding.schema;
-            },
-            kind: "Option",
-          } as const;
-        },
-      } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toStringRecord: $ToStringRecordFunction<
-    Pick<OperationOutputSpecificProperties, "$identifier">
-  > = (_operationOutputSpecificProperties) =>
-    $compactRecord({
-      $identifier: _operationOutputSpecificProperties.$identifier().toString(),
-    });
-}
-
 export type OperationOutputHttpBindingContentType =
   OperationOutputHttpBindingContentType.Schema["in"][number];
 
@@ -6036,17 +5857,189 @@ export namespace OperationOutputHttpBinding {
     });
 }
 
+export type OperationOutputDifferentia = {
+  readonly $identifier: () => OperationOutputDifferentia.Identifier;
+
+  /**
+   * HTTP binding for the operation output.
+   */
+  readonly httpBinding: Maybe<OperationOutputHttpBinding>;
+};
+
+export namespace OperationOutputDifferentia {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    OperationOutputDifferentia.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: OperationOutputDifferentia.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      httpBinding: $PropertyShapeProperty.fromRdf<
+        Maybe<OperationOutputHttpBinding>,
+        $Maybe.Schema<OperationOutputHttpBinding.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema:
+          OperationOutputDifferentia.schema.properties.httpBinding,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          OperationOutputHttpBinding,
+          OperationOutputHttpBinding.Schema
+        >(OperationOutputHttpBinding.fromRdfResourceValues),
+      }),
+    }).chain((properties) => OperationOutputDifferentia.create(properties));
+
+  export const $toString: $ToStringFunction<
+    Pick<OperationOutputDifferentia, "$identifier">
+  > = (_operationOutputDifferentia) =>
+    `OperationOutputDifferentia(${JSON.stringify(
+      OperationOutputDifferentia.toStringRecord(_operationOutputDifferentia),
+    )})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationOutputDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, OperationOutputDifferentia.Discriminated> = (
+    parameters = {},
+  ) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("OperationOutputDifferentia" as const),
+      httpBinding: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            OperationOutputDifferentia.schema.properties.httpBinding.type,
+            value,
+          ),
+        ),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        $toString: OperationOutputDifferentia.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => OperationOutputDifferentia.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly httpBinding?:
+      | OperationOutputHttpBinding
+      | Maybe<OperationOutputHttpBinding>;
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationOutputDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => OperationOutputDifferentia.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = OperationOutputDifferentia & {
+    readonly $type: "OperationOutputDifferentia";
+  };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      OperationOutputDifferentia.is(value) &&
+      "$type" in value &&
+      value["$type"] === "OperationOutputDifferentia";
+  }
+
+  export const fromRdfResource: $FromRdfResourceFunction<OperationOutputDifferentia.Discriminated> =
+    $wrap_FromRdfResourceFunction(OperationOutputDifferentia._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    OperationOutputDifferentia.Discriminated,
+    OperationOutputDifferentia.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          OperationOutputDifferentia.fromRdfResource(resource, options),
+        ),
+    );
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<OperationOutputDifferentia> = (
+    value: unknown,
+  ): value is OperationOutputDifferentia =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]()) &&
+    "httpBinding" in value &&
+    $Maybe.is(OperationOutputHttpBinding.is)(value["httpBinding"]);
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      httpBinding: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#httpBinding",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return OperationOutputHttpBinding.schema;
+            },
+            kind: "Option",
+          } as const;
+        },
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<OperationOutputDifferentia, "$identifier">
+  > = (_operationOutputDifferentia) =>
+    $compactRecord({
+      $identifier: _operationOutputDifferentia.$identifier().toString(),
+    });
+}
+
 /**
  * Result associated with an operation.
  */
-export type OperationOutput = PropertyShape & OperationOutputSpecificProperties;
+export type OperationOutput = PropertyShape & OperationOutputDifferentia;
 
 export namespace OperationOutput {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     OperationOutput.Discriminated
   > = (resource, options) =>
     PropertyShape.fromRdfResource(resource, options).chain((member0) =>
-      OperationOutputSpecificProperties.fromRdfResource(resource, options).map(
+      OperationOutputDifferentia.fromRdfResource(resource, options).map(
         (member1) => ({
           ...member0,
           ...member1,
@@ -6058,7 +6051,7 @@ export namespace OperationOutput {
   export const $toString: $ToStringFunction<OperationOutput> = (value) =>
     JSON.stringify([
       PropertyShape.$toString(value),
-      OperationOutputSpecificProperties.$toString(value),
+      OperationOutputDifferentia.$toString(value),
     ]);
 
   export const create: <
@@ -6068,7 +6061,7 @@ export namespace OperationOutput {
   ) => Either<Error, OperationOutput.Discriminated> = (parameters) =>
     PropertyShape.create(parameters)
       .chain((member0) =>
-        OperationOutputSpecificProperties.create(parameters).map((member1) => ({
+        OperationOutputDifferentia.create(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "OperationOutput" as const,
@@ -6081,7 +6074,7 @@ export namespace OperationOutput {
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   > = PropertyShape.CreateParameters<$DefaultNamespaceT> &
-    OperationOutputSpecificProperties.CreateParameters<$DefaultNamespaceT>;
+    OperationOutputDifferentia.CreateParameters<$DefaultNamespaceT>;
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -6126,196 +6119,14 @@ export namespace OperationOutput {
   export const is: $TypeGuardFunction<OperationOutput> = (
     value: unknown,
   ): value is OperationOutput.Discriminated =>
-    PropertyShape.is(value) && OperationOutputSpecificProperties.is(value);
+    PropertyShape.is(value) && OperationOutputDifferentia.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
-    members: [
-      PropertyShape.schema,
-      OperationOutputSpecificProperties.schema,
-    ] as const,
+    members: [PropertyShape.schema, OperationOutputDifferentia.schema] as const,
   } as const;
 
   export type Schema = typeof schema;
-}
-
-export type OperationInputSpecificProperties = {
-  readonly $identifier: () => OperationInputSpecificProperties.Identifier;
-
-  /**
-   * HTTP binding for the operation input.
-   */
-  readonly httpBinding: Maybe<OperationInputHttpBinding>;
-};
-
-export namespace OperationInputSpecificProperties {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    OperationInputSpecificProperties.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      $identifier: $Identifier
-        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
-          ...options,
-          focusResource: resource,
-          propertyPath: $rdf_subject,
-          schema:
-            OperationInputSpecificProperties.schema.properties.$identifier.type,
-        })
-        .chain((values) => values.head()),
-      httpBinding: $PropertyShapeProperty.fromRdf<
-        Maybe<OperationInputHttpBinding>,
-        $Maybe.Schema<OperationInputHttpBinding.Schema>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          OperationInputSpecificProperties.schema.properties.httpBinding,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          OperationInputHttpBinding,
-          OperationInputHttpBinding.Schema
-        >(OperationInputHttpBinding.fromRdfResourceValues),
-      }),
-    }).chain((properties) =>
-      OperationInputSpecificProperties.create(properties),
-    );
-
-  export const $toString: $ToStringFunction<
-    Pick<OperationInputSpecificProperties, "$identifier">
-  > = (_operationInputSpecificProperties) =>
-    `OperationInputSpecificProperties(${JSON.stringify(
-      OperationInputSpecificProperties.toStringRecord(
-        _operationInputSpecificProperties,
-      ),
-    )})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationInputSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, OperationInputSpecificProperties.Discriminated> = (
-    parameters = {},
-  ) =>
-    $sequenceRecord({
-      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      $type: Right("OperationInputSpecificProperties" as const),
-      httpBinding: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            OperationInputSpecificProperties.schema.properties.httpBinding.type,
-            value,
-          ),
-        ),
-    }).map((object) =>
-      $monkeyPatchObject(object, {
-        $toString: OperationInputSpecificProperties.$toString,
-      }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly $identifier?:
-      | (() => OperationInputSpecificProperties.Identifier)
-      | BlankNode
-      | NamedNode
-      | (keyof $DefaultNamespaceT & string);
-    readonly httpBinding?:
-      | OperationInputHttpBinding
-      | Maybe<OperationInputHttpBinding>;
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationInputSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => OperationInputSpecificProperties.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = OperationInputSpecificProperties & {
-    readonly $type: "OperationInputSpecificProperties";
-  };
-
-  export namespace Discriminated {
-    export const is: $TypeGuardFunction<Discriminated> = (
-      value,
-    ): value is Discriminated =>
-      OperationInputSpecificProperties.is(value) &&
-      "$type" in value &&
-      value["$type"] === "OperationInputSpecificProperties";
-  }
-
-  export const fromRdfResource: $FromRdfResourceFunction<OperationInputSpecificProperties.Discriminated> =
-    $wrap_FromRdfResourceFunction(
-      OperationInputSpecificProperties._fromRdfResource,
-    );
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    OperationInputSpecificProperties.Discriminated,
-    OperationInputSpecificProperties.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) =>
-          OperationInputSpecificProperties.fromRdfResource(resource, options),
-        ),
-    );
-
-  export type Identifier = $Identifier;
-  export namespace Identifier {
-    export const parse = $Identifier.parse;
-  }
-
-  export const is: $TypeGuardFunction<OperationInputSpecificProperties> = (
-    value: unknown,
-  ): value is OperationInputSpecificProperties =>
-    typeof value === "object" &&
-    value !== null &&
-    "$identifier" in value &&
-    typeof value["$identifier"] === "function" &&
-    $Identifier.is(value["$identifier"]()) &&
-    "httpBinding" in value &&
-    $Maybe.is(OperationInputHttpBinding.is)(value["httpBinding"]);
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      $identifier: {
-        kind: "Identifier",
-        type: { kind: "Identifier" } as const,
-      } as const,
-      httpBinding: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#httpBinding",
-        ),
-        get type() {
-          return {
-            get itemType() {
-              return OperationInputHttpBinding.schema;
-            },
-            kind: "Option",
-          } as const;
-        },
-      } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toStringRecord: $ToStringRecordFunction<
-    Pick<OperationInputSpecificProperties, "$identifier">
-  > = (_operationInputSpecificProperties) =>
-    $compactRecord({
-      $identifier: _operationInputSpecificProperties.$identifier().toString(),
-    });
 }
 
 export type OperationInputHttpBindingContentType =
@@ -6511,17 +6322,188 @@ export namespace OperationInputHttpBinding {
     });
 }
 
+export type OperationInputDifferentia = {
+  readonly $identifier: () => OperationInputDifferentia.Identifier;
+
+  /**
+   * HTTP binding for the operation input.
+   */
+  readonly httpBinding: Maybe<OperationInputHttpBinding>;
+};
+
+export namespace OperationInputDifferentia {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    OperationInputDifferentia.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: OperationInputDifferentia.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      httpBinding: $PropertyShapeProperty.fromRdf<
+        Maybe<OperationInputHttpBinding>,
+        $Maybe.Schema<OperationInputHttpBinding.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: OperationInputDifferentia.schema.properties.httpBinding,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          OperationInputHttpBinding,
+          OperationInputHttpBinding.Schema
+        >(OperationInputHttpBinding.fromRdfResourceValues),
+      }),
+    }).chain((properties) => OperationInputDifferentia.create(properties));
+
+  export const $toString: $ToStringFunction<
+    Pick<OperationInputDifferentia, "$identifier">
+  > = (_operationInputDifferentia) =>
+    `OperationInputDifferentia(${JSON.stringify(
+      OperationInputDifferentia.toStringRecord(_operationInputDifferentia),
+    )})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationInputDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, OperationInputDifferentia.Discriminated> = (
+    parameters = {},
+  ) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("OperationInputDifferentia" as const),
+      httpBinding: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            OperationInputDifferentia.schema.properties.httpBinding.type,
+            value,
+          ),
+        ),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        $toString: OperationInputDifferentia.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => OperationInputDifferentia.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly httpBinding?:
+      | OperationInputHttpBinding
+      | Maybe<OperationInputHttpBinding>;
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationInputDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => OperationInputDifferentia.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = OperationInputDifferentia & {
+    readonly $type: "OperationInputDifferentia";
+  };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      OperationInputDifferentia.is(value) &&
+      "$type" in value &&
+      value["$type"] === "OperationInputDifferentia";
+  }
+
+  export const fromRdfResource: $FromRdfResourceFunction<OperationInputDifferentia.Discriminated> =
+    $wrap_FromRdfResourceFunction(OperationInputDifferentia._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    OperationInputDifferentia.Discriminated,
+    OperationInputDifferentia.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          OperationInputDifferentia.fromRdfResource(resource, options),
+        ),
+    );
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<OperationInputDifferentia> = (
+    value: unknown,
+  ): value is OperationInputDifferentia =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]()) &&
+    "httpBinding" in value &&
+    $Maybe.is(OperationInputHttpBinding.is)(value["httpBinding"]);
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      httpBinding: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#httpBinding",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return OperationInputHttpBinding.schema;
+            },
+            kind: "Option",
+          } as const;
+        },
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<OperationInputDifferentia, "$identifier">
+  > = (_operationInputDifferentia) =>
+    $compactRecord({
+      $identifier: _operationInputDifferentia.$identifier().toString(),
+    });
+}
+
 /**
  * Parameter associated with an operation.
  */
-export type OperationInput = NodeShape & OperationInputSpecificProperties;
+export type OperationInput = NodeShape & OperationInputDifferentia;
 
 export namespace OperationInput {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     OperationInput.Discriminated
   > = (resource, options) =>
     NodeShape.fromRdfResource(resource, options).chain((member0) =>
-      OperationInputSpecificProperties.fromRdfResource(resource, options).map(
+      OperationInputDifferentia.fromRdfResource(resource, options).map(
         (member1) => ({
           ...member0,
           ...member1,
@@ -6533,7 +6515,7 @@ export namespace OperationInput {
   export const $toString: $ToStringFunction<OperationInput> = (value) =>
     JSON.stringify([
       NodeShape.$toString(value),
-      OperationInputSpecificProperties.$toString(value),
+      OperationInputDifferentia.$toString(value),
     ]);
 
   export const create: <
@@ -6543,7 +6525,7 @@ export namespace OperationInput {
   ) => Either<Error, OperationInput.Discriminated> = (parameters) =>
     NodeShape.create(parameters)
       .chain((member0) =>
-        OperationInputSpecificProperties.create(parameters).map((member1) => ({
+        OperationInputDifferentia.create(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "OperationInput" as const,
@@ -6556,7 +6538,7 @@ export namespace OperationInput {
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   > = NodeShape.CreateParameters<$DefaultNamespaceT> &
-    OperationInputSpecificProperties.CreateParameters<$DefaultNamespaceT>;
+    OperationInputDifferentia.CreateParameters<$DefaultNamespaceT>;
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -6599,14 +6581,11 @@ export namespace OperationInput {
   export const is: $TypeGuardFunction<OperationInput> = (
     value: unknown,
   ): value is OperationInput.Discriminated =>
-    NodeShape.is(value) && OperationInputSpecificProperties.is(value);
+    NodeShape.is(value) && OperationInputDifferentia.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
-    members: [
-      NodeShape.schema,
-      OperationInputSpecificProperties.schema,
-    ] as const,
+    members: [NodeShape.schema, OperationInputDifferentia.schema] as const,
   } as const;
 
   export type Schema = typeof schema;
@@ -6857,185 +6836,6 @@ export namespace OperationHttpBinding {
     });
 }
 
-export type OperationErrorSpecificProperties = {
-  readonly $identifier: () => OperationErrorSpecificProperties.Identifier;
-
-  /**
-   * HTTP binding for the operation error.
-   */
-  readonly httpBinding: Maybe<OperationErrorHttpBinding>;
-};
-
-export namespace OperationErrorSpecificProperties {
-  export const _fromRdfResource: $_FromRdfResourceFunction<
-    OperationErrorSpecificProperties.Discriminated
-  > = (resource, options) =>
-    $sequenceRecord({
-      $identifier: $Identifier
-        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
-          ...options,
-          focusResource: resource,
-          propertyPath: $rdf_subject,
-          schema:
-            OperationErrorSpecificProperties.schema.properties.$identifier.type,
-        })
-        .chain((values) => values.head()),
-      httpBinding: $PropertyShapeProperty.fromRdf<
-        Maybe<OperationErrorHttpBinding>,
-        $Maybe.Schema<OperationErrorHttpBinding.Schema>
-      >({
-        ...options,
-        focusResource: resource,
-        ignoreRdfType: true,
-        propertySchema:
-          OperationErrorSpecificProperties.schema.properties.httpBinding,
-        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
-          OperationErrorHttpBinding,
-          OperationErrorHttpBinding.Schema
-        >(OperationErrorHttpBinding.fromRdfResourceValues),
-      }),
-    }).chain((properties) =>
-      OperationErrorSpecificProperties.create(properties),
-    );
-
-  export const $toString: $ToStringFunction<
-    Pick<OperationErrorSpecificProperties, "$identifier">
-  > = (_operationErrorSpecificProperties) =>
-    `OperationErrorSpecificProperties(${JSON.stringify(
-      OperationErrorSpecificProperties.toStringRecord(
-        _operationErrorSpecificProperties,
-      ),
-    )})`;
-
-  export const create: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationErrorSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => Either<Error, OperationErrorSpecificProperties.Discriminated> = (
-    parameters = {},
-  ) =>
-    $sequenceRecord({
-      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
-        defaultNamespace: parameters.$defaultNamespace,
-      }),
-      $type: Right("OperationErrorSpecificProperties" as const),
-      httpBinding: $Maybe
-        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
-          defaultNamespace: parameters.$defaultNamespace,
-        })
-        .chain((value) =>
-          $Maybe.validate($identityValidationFunction)(
-            OperationErrorSpecificProperties.schema.properties.httpBinding.type,
-            value,
-          ),
-        ),
-    }).map((object) =>
-      $monkeyPatchObject(object, {
-        $toString: OperationErrorSpecificProperties.$toString,
-      }),
-    );
-
-  export type CreateParameters<
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  > = {
-    readonly $defaultNamespace?: $DefaultNamespaceT;
-    readonly $identifier?:
-      | (() => OperationErrorSpecificProperties.Identifier)
-      | BlankNode
-      | NamedNode
-      | (keyof $DefaultNamespaceT & string);
-    readonly httpBinding?:
-      | OperationErrorHttpBinding
-      | Maybe<OperationErrorHttpBinding>;
-  };
-
-  export const createUnsafe: <
-    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
-  >(
-    parameters?: OperationErrorSpecificProperties.CreateParameters<$DefaultNamespaceT>,
-  ) => OperationErrorSpecificProperties.Discriminated = (parameters) =>
-    create(parameters).unsafeCoerce();
-
-  export type Discriminated = OperationErrorSpecificProperties & {
-    readonly $type: "OperationErrorSpecificProperties";
-  };
-
-  export namespace Discriminated {
-    export const is: $TypeGuardFunction<Discriminated> = (
-      value,
-    ): value is Discriminated =>
-      OperationErrorSpecificProperties.is(value) &&
-      "$type" in value &&
-      value["$type"] === "OperationErrorSpecificProperties";
-  }
-
-  export const fromRdfResource: $FromRdfResourceFunction<OperationErrorSpecificProperties.Discriminated> =
-    $wrap_FromRdfResourceFunction(
-      OperationErrorSpecificProperties._fromRdfResource,
-    );
-
-  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
-    OperationErrorSpecificProperties.Discriminated,
-    OperationErrorSpecificProperties.Schema
-  > = (values, options) =>
-    values.chainMap((value) =>
-      value
-        .toResource()
-        .chain((resource) =>
-          OperationErrorSpecificProperties.fromRdfResource(resource, options),
-        ),
-    );
-
-  export type Identifier = $Identifier;
-  export namespace Identifier {
-    export const parse = $Identifier.parse;
-  }
-
-  export const is: $TypeGuardFunction<OperationErrorSpecificProperties> = (
-    value: unknown,
-  ): value is OperationErrorSpecificProperties =>
-    typeof value === "object" &&
-    value !== null &&
-    "$identifier" in value &&
-    typeof value["$identifier"] === "function" &&
-    $Identifier.is(value["$identifier"]()) &&
-    "httpBinding" in value &&
-    $Maybe.is(OperationErrorHttpBinding.is)(value["httpBinding"]);
-
-  export const schema = {
-    kind: "Object",
-    properties: {
-      $identifier: {
-        kind: "Identifier",
-        type: { kind: "Identifier" } as const,
-      } as const,
-      httpBinding: {
-        kind: "Shacl",
-        path: dataFactory.namedNode(
-          "http://purl.org/shaclmate/ontology#httpBinding",
-        ),
-        get type() {
-          return {
-            get itemType() {
-              return OperationErrorHttpBinding.schema;
-            },
-            kind: "Option",
-          } as const;
-        },
-      } as const,
-    },
-  } as const;
-
-  export type Schema = typeof schema;
-
-  export const toStringRecord: $ToStringRecordFunction<
-    Pick<OperationErrorSpecificProperties, "$identifier">
-  > = (_operationErrorSpecificProperties) =>
-    $compactRecord({
-      $identifier: _operationErrorSpecificProperties.$identifier().toString(),
-    });
-}
-
 /**
  * HTTP binding for an operation error.
  */
@@ -7194,17 +6994,188 @@ export namespace OperationErrorHttpBinding {
     });
 }
 
+export type OperationErrorDifferentia = {
+  readonly $identifier: () => OperationErrorDifferentia.Identifier;
+
+  /**
+   * HTTP binding for the operation error.
+   */
+  readonly httpBinding: Maybe<OperationErrorHttpBinding>;
+};
+
+export namespace OperationErrorDifferentia {
+  export const _fromRdfResource: $_FromRdfResourceFunction<
+    OperationErrorDifferentia.Discriminated
+  > = (resource, options) =>
+    $sequenceRecord({
+      $identifier: $Identifier
+        .fromRdfResourceValues($rdfResourceIdentifierValues(resource), {
+          ...options,
+          focusResource: resource,
+          propertyPath: $rdf_subject,
+          schema: OperationErrorDifferentia.schema.properties.$identifier.type,
+        })
+        .chain((values) => values.head()),
+      httpBinding: $PropertyShapeProperty.fromRdf<
+        Maybe<OperationErrorHttpBinding>,
+        $Maybe.Schema<OperationErrorHttpBinding.Schema>
+      >({
+        ...options,
+        focusResource: resource,
+        ignoreRdfType: true,
+        propertySchema: OperationErrorDifferentia.schema.properties.httpBinding,
+        typeFromRdfResourceValues: $Maybe.fromRdfResourceValues<
+          OperationErrorHttpBinding,
+          OperationErrorHttpBinding.Schema
+        >(OperationErrorHttpBinding.fromRdfResourceValues),
+      }),
+    }).chain((properties) => OperationErrorDifferentia.create(properties));
+
+  export const $toString: $ToStringFunction<
+    Pick<OperationErrorDifferentia, "$identifier">
+  > = (_operationErrorDifferentia) =>
+    `OperationErrorDifferentia(${JSON.stringify(
+      OperationErrorDifferentia.toStringRecord(_operationErrorDifferentia),
+    )})`;
+
+  export const create: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationErrorDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => Either<Error, OperationErrorDifferentia.Discriminated> = (
+    parameters = {},
+  ) =>
+    $sequenceRecord({
+      $identifier: $Identifier.Thunk.fromJs(parameters.$identifier, {
+        defaultNamespace: parameters.$defaultNamespace,
+      }),
+      $type: Right("OperationErrorDifferentia" as const),
+      httpBinding: $Maybe
+        .fromJs($identityFromJsFunction)(parameters.httpBinding, {
+          defaultNamespace: parameters.$defaultNamespace,
+        })
+        .chain((value) =>
+          $Maybe.validate($identityValidationFunction)(
+            OperationErrorDifferentia.schema.properties.httpBinding.type,
+            value,
+          ),
+        ),
+    }).map((object) =>
+      $monkeyPatchObject(object, {
+        $toString: OperationErrorDifferentia.$toString,
+      }),
+    );
+
+  export type CreateParameters<
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  > = {
+    readonly $defaultNamespace?: $DefaultNamespaceT;
+    readonly $identifier?:
+      | (() => OperationErrorDifferentia.Identifier)
+      | BlankNode
+      | NamedNode
+      | (keyof $DefaultNamespaceT & string);
+    readonly httpBinding?:
+      | OperationErrorHttpBinding
+      | Maybe<OperationErrorHttpBinding>;
+  };
+
+  export const createUnsafe: <
+    $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
+  >(
+    parameters?: OperationErrorDifferentia.CreateParameters<$DefaultNamespaceT>,
+  ) => OperationErrorDifferentia.Discriminated = (parameters) =>
+    create(parameters).unsafeCoerce();
+
+  export type Discriminated = OperationErrorDifferentia & {
+    readonly $type: "OperationErrorDifferentia";
+  };
+
+  export namespace Discriminated {
+    export const is: $TypeGuardFunction<Discriminated> = (
+      value,
+    ): value is Discriminated =>
+      OperationErrorDifferentia.is(value) &&
+      "$type" in value &&
+      value["$type"] === "OperationErrorDifferentia";
+  }
+
+  export const fromRdfResource: $FromRdfResourceFunction<OperationErrorDifferentia.Discriminated> =
+    $wrap_FromRdfResourceFunction(OperationErrorDifferentia._fromRdfResource);
+
+  export const fromRdfResourceValues: $FromRdfResourceValuesFunction<
+    OperationErrorDifferentia.Discriminated,
+    OperationErrorDifferentia.Schema
+  > = (values, options) =>
+    values.chainMap((value) =>
+      value
+        .toResource()
+        .chain((resource) =>
+          OperationErrorDifferentia.fromRdfResource(resource, options),
+        ),
+    );
+
+  export type Identifier = $Identifier;
+  export namespace Identifier {
+    export const parse = $Identifier.parse;
+  }
+
+  export const is: $TypeGuardFunction<OperationErrorDifferentia> = (
+    value: unknown,
+  ): value is OperationErrorDifferentia =>
+    typeof value === "object" &&
+    value !== null &&
+    "$identifier" in value &&
+    typeof value["$identifier"] === "function" &&
+    $Identifier.is(value["$identifier"]()) &&
+    "httpBinding" in value &&
+    $Maybe.is(OperationErrorHttpBinding.is)(value["httpBinding"]);
+
+  export const schema = {
+    kind: "Object",
+    properties: {
+      $identifier: {
+        kind: "Identifier",
+        type: { kind: "Identifier" } as const,
+      } as const,
+      httpBinding: {
+        kind: "Shacl",
+        path: dataFactory.namedNode(
+          "http://purl.org/shaclmate/ontology#httpBinding",
+        ),
+        get type() {
+          return {
+            get itemType() {
+              return OperationErrorHttpBinding.schema;
+            },
+            kind: "Option",
+          } as const;
+        },
+      } as const,
+    },
+  } as const;
+
+  export type Schema = typeof schema;
+
+  export const toStringRecord: $ToStringRecordFunction<
+    Pick<OperationErrorDifferentia, "$identifier">
+  > = (_operationErrorDifferentia) =>
+    $compactRecord({
+      $identifier: _operationErrorDifferentia.$identifier().toString(),
+    });
+}
+
 /**
  * Error type associated with an operation. Must be a struct type (i.e., have at least one sh:property).
  */
-export type OperationError = NodeShape & OperationErrorSpecificProperties;
+export type OperationError = NodeShape & OperationErrorDifferentia;
 
 export namespace OperationError {
   export const _fromRdfResource: $_FromRdfResourceFunction<
     OperationError.Discriminated
   > = (resource, options) =>
     NodeShape.fromRdfResource(resource, options).chain((member0) =>
-      OperationErrorSpecificProperties.fromRdfResource(resource, options).map(
+      OperationErrorDifferentia.fromRdfResource(resource, options).map(
         (member1) => ({
           ...member0,
           ...member1,
@@ -7216,7 +7187,7 @@ export namespace OperationError {
   export const $toString: $ToStringFunction<OperationError> = (value) =>
     JSON.stringify([
       NodeShape.$toString(value),
-      OperationErrorSpecificProperties.$toString(value),
+      OperationErrorDifferentia.$toString(value),
     ]);
 
   export const create: <
@@ -7226,7 +7197,7 @@ export namespace OperationError {
   ) => Either<Error, OperationError.Discriminated> = (parameters) =>
     NodeShape.create(parameters)
       .chain((member0) =>
-        OperationErrorSpecificProperties.create(parameters).map((member1) => ({
+        OperationErrorDifferentia.create(parameters).map((member1) => ({
           ...member0,
           ...member1,
           $type: "OperationError" as const,
@@ -7239,7 +7210,7 @@ export namespace OperationError {
   export type CreateParameters<
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
   > = NodeShape.CreateParameters<$DefaultNamespaceT> &
-    OperationErrorSpecificProperties.CreateParameters<$DefaultNamespaceT>;
+    OperationErrorDifferentia.CreateParameters<$DefaultNamespaceT>;
 
   export const createUnsafe: <
     $DefaultNamespaceT extends NamespaceBuilder = NamespaceBuilder,
@@ -7282,14 +7253,11 @@ export namespace OperationError {
   export const is: $TypeGuardFunction<OperationError> = (
     value: unknown,
   ): value is OperationError.Discriminated =>
-    NodeShape.is(value) && OperationErrorSpecificProperties.is(value);
+    NodeShape.is(value) && OperationErrorDifferentia.is(value);
 
   export const schema = {
     kind: "ObjectIntersection",
-    members: [
-      NodeShape.schema,
-      OperationErrorSpecificProperties.schema,
-    ] as const,
+    members: [NodeShape.schema, OperationErrorDifferentia.schema] as const,
   } as const;
 
   export type Schema = typeof schema;
@@ -8054,18 +8022,18 @@ export namespace HttpErrorStatusCode {
 
 export type $Object =
   | BaseShape.Discriminated
-  | NodeShapeSpecificProperties.Discriminated
+  | NodeShapeDifferentia.Discriminated
   | Ontology.Discriminated
   | Operation.Discriminated
+  | OperationErrorDifferentia.Discriminated
   | OperationErrorHttpBinding.Discriminated
-  | OperationErrorSpecificProperties.Discriminated
   | OperationHttpBinding.Discriminated
+  | OperationInputDifferentia.Discriminated
   | OperationInputHttpBinding.Discriminated
-  | OperationInputSpecificProperties.Discriminated
+  | OperationOutputDifferentia.Discriminated
   | OperationOutputHttpBinding.Discriminated
-  | OperationOutputSpecificProperties.Discriminated
   | PropertyGroup.Discriminated
-  | PropertyShapeSpecificProperties.Discriminated
+  | PropertyShapeDifferentia.Discriminated
   | Service.Discriminated
   | ValidationReport.Discriminated
   | ValidationResult.Discriminated
@@ -8082,10 +8050,10 @@ export namespace $Object {
     return object.$type === "BaseShape";
   }
 
-  export function isNodeShapeSpecificProperties(
+  export function isNodeShapeDifferentia(
     object: $Object,
-  ): object is NodeShapeSpecificProperties.Discriminated {
-    return object.$type === "NodeShapeSpecificProperties";
+  ): object is NodeShapeDifferentia.Discriminated {
+    return object.$type === "NodeShapeDifferentia";
   }
 
   export function isOntology(
@@ -8100,16 +8068,16 @@ export namespace $Object {
     return object.$type === "Operation";
   }
 
+  export function isOperationErrorDifferentia(
+    object: $Object,
+  ): object is OperationErrorDifferentia.Discriminated {
+    return object.$type === "OperationErrorDifferentia";
+  }
+
   export function isOperationErrorHttpBinding(
     object: $Object,
   ): object is OperationErrorHttpBinding.Discriminated {
     return object.$type === "OperationErrorHttpBinding";
-  }
-
-  export function isOperationErrorSpecificProperties(
-    object: $Object,
-  ): object is OperationErrorSpecificProperties.Discriminated {
-    return object.$type === "OperationErrorSpecificProperties";
   }
 
   export function isOperationHttpBinding(
@@ -8118,16 +8086,22 @@ export namespace $Object {
     return object.$type === "OperationHttpBinding";
   }
 
+  export function isOperationInputDifferentia(
+    object: $Object,
+  ): object is OperationInputDifferentia.Discriminated {
+    return object.$type === "OperationInputDifferentia";
+  }
+
   export function isOperationInputHttpBinding(
     object: $Object,
   ): object is OperationInputHttpBinding.Discriminated {
     return object.$type === "OperationInputHttpBinding";
   }
 
-  export function isOperationInputSpecificProperties(
+  export function isOperationOutputDifferentia(
     object: $Object,
-  ): object is OperationInputSpecificProperties.Discriminated {
-    return object.$type === "OperationInputSpecificProperties";
+  ): object is OperationOutputDifferentia.Discriminated {
+    return object.$type === "OperationOutputDifferentia";
   }
 
   export function isOperationOutputHttpBinding(
@@ -8136,22 +8110,16 @@ export namespace $Object {
     return object.$type === "OperationOutputHttpBinding";
   }
 
-  export function isOperationOutputSpecificProperties(
-    object: $Object,
-  ): object is OperationOutputSpecificProperties.Discriminated {
-    return object.$type === "OperationOutputSpecificProperties";
-  }
-
   export function isPropertyGroup(
     object: $Object,
   ): object is PropertyGroup.Discriminated {
     return object.$type === "PropertyGroup";
   }
 
-  export function isPropertyShapeSpecificProperties(
+  export function isPropertyShapeDifferentia(
     object: $Object,
-  ): object is PropertyShapeSpecificProperties.Discriminated {
-    return object.$type === "PropertyShapeSpecificProperties";
+  ): object is PropertyShapeDifferentia.Discriminated {
+    return object.$type === "PropertyShapeDifferentia";
   }
 
   export function isService(object: $Object): object is Service.Discriminated {
@@ -8214,30 +8182,30 @@ export namespace $Object {
     switch (object.$type) {
       case "BaseShape":
         return BaseShape.$toString(object);
-      case "NodeShapeSpecificProperties":
-        return NodeShapeSpecificProperties.$toString(object);
+      case "NodeShapeDifferentia":
+        return NodeShapeDifferentia.$toString(object);
       case "Ontology":
         return Ontology.$toString(object);
       case "Operation":
         return Operation.$toString(object);
+      case "OperationErrorDifferentia":
+        return OperationErrorDifferentia.$toString(object);
       case "OperationErrorHttpBinding":
         return OperationErrorHttpBinding.$toString(object);
-      case "OperationErrorSpecificProperties":
-        return OperationErrorSpecificProperties.$toString(object);
       case "OperationHttpBinding":
         return OperationHttpBinding.$toString(object);
+      case "OperationInputDifferentia":
+        return OperationInputDifferentia.$toString(object);
       case "OperationInputHttpBinding":
         return OperationInputHttpBinding.$toString(object);
-      case "OperationInputSpecificProperties":
-        return OperationInputSpecificProperties.$toString(object);
+      case "OperationOutputDifferentia":
+        return OperationOutputDifferentia.$toString(object);
       case "OperationOutputHttpBinding":
         return OperationOutputHttpBinding.$toString(object);
-      case "OperationOutputSpecificProperties":
-        return OperationOutputSpecificProperties.$toString(object);
       case "PropertyGroup":
         return PropertyGroup.$toString(object);
-      case "PropertyShapeSpecificProperties":
-        return PropertyShapeSpecificProperties.$toString(object);
+      case "PropertyShapeDifferentia":
+        return PropertyShapeDifferentia.$toString(object);
       case "Service":
         return Service.$toString(object);
       case "ValidationReport":

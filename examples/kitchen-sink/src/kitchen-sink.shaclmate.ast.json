@@ -6999,7 +6999,29 @@
     },
     {
       "comments": [
-        "Struct node shape shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality."
+        "Struct node shape marked shaclmate:export false, so generated code will be unexported/module-locally (e.g., without an export qualifier in TypeScript). shaclmate:export true is the default."
+      ],
+      "kind": "Struct",
+      "name": "UnexportedStruct",
+      "shapeIdentifier": {
+        "prefix": "",
+        "reference": "UnexportedStruct",
+        "termType": "NamedNode",
+        "value": "http://example.com/UnexportedStruct"
+      },
+      "shaclTypes": [
+        {
+          "prefix": "",
+          "reference": "UnexportedStruct",
+          "termType": "NamedNode",
+          "value": "http://example.com/UnexportedStruct"
+        }
+      ],
+      "properties": []
+    },
+    {
+      "comments": [
+        "Struct node shape with sh:xone (union) properties with different discriminant types (extrinsic, hybrid, intrinsic, typeof) x cardinality."
       ],
       "kind": "Struct",
       "name": "UnionDiscriminantsStruct",
